@@ -355,6 +355,114 @@ public class SettingsPanel extends VBox {
         dirtyHint.visibleProperty().bind(dirty);
         scroll.vvalueProperty().addListener(obs -> reportShownSection());
         page.heightProperty().addListener(obs -> reportShownSection());
+        deferLaterGroups();
+    }
+
+    // ----- groups shown step by step -----------------------------------------
+
+    /**
+     * The card grids of every group but the first, taken out of the page until they are attached: the first CSS and
+     * layout pass over the whole page blocked slow Windows machines for 2-9 s when Settings opened (telemetry 3.6.0).
+     * Values, bindings and listeners are set while loading, so a detached grid is complete; only its styling and
+     * layout wait. Keyed by group in page order, with the grid's index inside its group.
+     */
+    private final java.util.LinkedHashMap<VBox, java.util.Map.Entry<Integer, SettingsCardGrid>> deferredGrids =
+            new java.util.LinkedHashMap<>();
+    /** Attaches one deferred group after each layout pulse once the page is in a scene. */
+    private Runnable attachStep;
+
+    private void deferLaterGroups() {
+        java.util.List<VBox> all = groupNodes();
+        for (VBox group : all.subList(Math.min(1, all.size()), all.size())) {
+            for (int i = 0; i < group.getChildren().size(); i++) {
+                if (group.getChildren().get(i) instanceof SettingsCardGrid grid) {
+                    deferredGrids.put(group, java.util.Map.entry(i, grid));
+                    group.getChildren().remove(i);
+                    break;
+                }
+            }
+        }
+        sceneProperty().addListener((obs, old, scene) -> {
+            if (old != null && attachStep != null) {
+                old.removePostLayoutPulseListener(attachStep);
+            }
+            attachStep = null;
+            if (scene != null && !deferredGrids.isEmpty()) {
+                attachStep = () -> {
+                    // one group per frame: each pass styles and lays out a single group
+                    attachNext();
+                    if (deferredGrids.isEmpty()) {
+                        scene.removePostLayoutPulseListener(attachStep);
+                        attachStep = null;
+                    } else {
+                        javafx.application.Platform.requestNextPulse();
+                    }
+                };
+                scene.addPostLayoutPulseListener(attachStep);
+            }
+        });
+    }
+
+    private void attachNext() {
+        if (!deferredGrids.isEmpty()) {
+            attach(deferredGrids.keySet().iterator().next());
+        }
+    }
+
+    private void attach(VBox group) {
+        var entry = deferredGrids.remove(group);
+        if (entry != null) {
+            group.getChildren().add(Math.min(entry.getKey(), group.getChildren().size()), entry.getValue());
+        }
+    }
+
+    /** Attaches every group up to and including {@code target} (positions above it must be final). */
+    private void attachUpTo(VBox target) {
+        for (VBox group : groupNodes()) {
+            attach(group);
+            if (group == target) {
+                return;
+            }
+        }
+    }
+
+    /** Attaches every group that still waits. */
+    void attachAllGroups() {
+        for (VBox group : java.util.List.copyOf(deferredGrids.keySet())) {
+            attach(group);
+        }
+    }
+
+    /** @return whether the group with this key shows its cards (tests) */
+    boolean groupAttached(String key) {
+        return groupNodes().stream().anyMatch(g -> (GROUP_ID_PREFIX + key).equals(g.getId())
+                && !deferredGrids.containsKey(g));
+    }
+
+    /** @return whether some groups are not attached yet (tests) */
+    boolean hasDeferredGroups() {
+        return !deferredGrids.isEmpty();
+    }
+
+    /**
+     * Finds nodes in every group, also in the cards that still wait and behind the scroll pane before it has a skin.
+     * Changes nothing, so it may run on any thread.
+     */
+    @Override
+    public javafx.scene.Node lookup(String selector) {
+        javafx.scene.Node found = super.lookup(selector);
+        if (found == null && groups != null) {
+            found = groups.lookup(selector);
+        }
+        if (found == null) {
+            for (var entry : java.util.List.copyOf(deferredGrids.values())) {
+                found = entry.getValue().lookup(selector);
+                if (found != null) {
+                    break;
+                }
+            }
+        }
+        return found;
     }
 
     // ----- groups, side-panel navigation and filter --------------------------
@@ -380,10 +488,12 @@ public class SettingsPanel extends VBox {
 
     /** Scrolls the group with the given key to the top of the page (as far as the page allows). */
     public void showSection(String key) {
-        javafx.scene.Node group = groups.lookup("#" + GROUP_ID_PREFIX + key);
+        VBox group = groupNodes().stream().filter(g -> (GROUP_ID_PREFIX + key).equals(g.getId())).findFirst()
+                .orElse(null);
         if (group == null) {
             return;
         }
+        attachUpTo(group);
         page.applyCss();
         page.layout();
         double max = page.getHeight() - scroll.getViewportBounds().getHeight();
@@ -408,6 +518,9 @@ public class SettingsPanel extends VBox {
      */
     public void filter(String query) {
         String q = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!q.isEmpty()) {
+            attachAllGroups(); // matches may be anywhere on the page
+        }
         boolean any = false;
         for (VBox group : groupNodes()) {
             boolean groupMatch = false;
@@ -444,7 +557,11 @@ public class SettingsPanel extends VBox {
     }
 
     /** @return the cards of a group (the children of its card grid) */
-    private static java.util.List<javafx.scene.Node> cards(VBox group) {
+    private java.util.List<javafx.scene.Node> cards(VBox group) {
+        var deferred = deferredGrids.get(group);
+        if (deferred != null) {
+            return deferred.getValue().getChildren();
+        }
         for (javafx.scene.Node node : group.getChildren()) {
             if (node instanceof SettingsCardGrid grid) {
                 return grid.getChildren();

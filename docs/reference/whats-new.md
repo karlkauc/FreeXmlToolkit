@@ -16,6 +16,8 @@ running is shown under **Help → About FreeXmlToolkit**.
 - **Large RELAX NG schemas bind instead of running out of memory.** Binding DocBook or TEI (RELAX NG) filled the
   memory for minutes and left the application broken. Such a schema now binds and validates within seconds, without
   auto-completion; schemas that fit keep it. [More](../guides/validate/dtd-relaxng.md#what-you-get)
+- **Settings open faster on slow computers.** The page shows its first section at once and adds the others one per
+  frame, instead of styling and laying out all of them before anything appears.
 
 ## 3.6.0 (2026-11-27)
 
