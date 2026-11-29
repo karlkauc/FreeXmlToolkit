@@ -94,6 +94,14 @@ public interface EditorView {
         return false;
     }
 
+    /**
+     * @return whether the last {@link #loadSchema} failed only because the schema's element tree did not fit into
+     *         memory: the schema can still be bound for validation, without IntelliSense
+     */
+    default boolean schemaTooLargeForIntelliSense() {
+        return false;
+    }
+
     /** Unbinds the XSD again (the document no longer references one). No-op if unsupported. */
     default void clearSchema() {
     }

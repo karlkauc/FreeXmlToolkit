@@ -88,6 +88,11 @@ final class XmlEditorView implements EditorView {
         return schemaProvider.loadSchema(xsd);
     }
 
+    @Override
+    public boolean schemaTooLargeForIntelliSense() {
+        return schemaProvider.lastLoadTooLarge();
+    }
+
     /**
      * @return the parsed model of {@code xsd} if it is the schema this view has loaded, else {@code null};
      *         lets the inspector's schema provider reuse it instead of parsing the same XSD a second time

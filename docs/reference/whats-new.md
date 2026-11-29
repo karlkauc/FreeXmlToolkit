@@ -13,6 +13,9 @@ running is shown under **Help → About FreeXmlToolkit**.
 - **Minified JSON stays responsive.** A JSON or YAML document with a very long line (minified, several MB) no
   longer freezes the window: lines over 20,000 characters are shown without colours, and the hover tooltip is off
   while a line is longer than 10,000 characters.
+- **Large RELAX NG schemas bind instead of running out of memory.** Binding DocBook or TEI (RELAX NG) filled the
+  memory for minutes and left the application broken. Such a schema now binds and validates within seconds, without
+  auto-completion; schemas that fit keep it. [More](../guides/validate/dtd-relaxng.md#what-you-get)
 
 ## 3.6.0 (2026-11-27)
 

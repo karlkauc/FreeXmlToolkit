@@ -100,7 +100,10 @@ pattern in the same way as an XSD.
 - **Auto-completion**, the grid's entry helpers and the Properties inspector work too. They use an
   XML Schema that is translated from the DTD or RELAX NG schema in the background (with Trang).
   Where RELAX NG says more than an XSD can express, the suggestions are an approximation;
-  validation is not affected.
+  validation is not affected. Very large grammars such as DocBook or TEI expand to more element
+  paths than fit into memory: the schema is then bound and validates, but without auto-completion
+  and entry helpers (the application stops building the paths before memory runs out). The same
+  holds for an XSD of that size.
 - **Batch validation** and **Validate Project** use the declared or bound schema for every file.
 
 ## What is not there

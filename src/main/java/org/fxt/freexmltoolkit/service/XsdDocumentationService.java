@@ -234,6 +234,12 @@ public class XsdDocumentationService {
     private String sampleExpansionKey;
     /** Node limit while expanding for a sample; -1 outside such an expansion. */
     private int expansionNodeLimit = -1;
+    /** Nodes added since the last {@link MemoryGuard} check. */
+    private int nodesSinceMemoryCheck;
+    /** How many new nodes pass between two {@link MemoryGuard} checks. */
+    static final int MEMORY_CHECK_INTERVAL = 4096;
+    /** Test hook: whether the heap counts as nearly full ({@link MemoryGuard#nearlyFull()}). */
+    public static volatile java.util.function.BooleanSupplier memoryNearlyFull = MemoryGuard::nearlyFull;
     private String expansionRootName;
     /** Skip optional particles while expanding for a mandatory-only sample. */
     private boolean pruneOptionalParticles;
@@ -1363,6 +1369,15 @@ public class XsdDocumentationService {
         }
         if (expansionNodeLimit >= 0 && xsdDocumentationData.getExtendedXsdElementMap().size() > expansionNodeLimit) {
             throw SampleXmlLimits.nodeLimitExceeded(expansionRootName, expansionNodeLimit);
+        }
+        if (++nodesSinceMemoryCheck >= MEMORY_CHECK_INTERVAL) {
+            nodesSinceMemoryCheck = 0;
+            if (memoryNearlyFull.getAsBoolean()) {
+                // stop before an OutOfMemoryError, which would leave the whole application broken
+                throw new SchemaTooLargeException(String.format(java.util.Locale.ROOT,
+                        "The schema expands to more element paths than fit into memory (%,d so far)",
+                        xsdDocumentationData.getExtendedXsdElementMap().size()));
+            }
         }
         if (pruneOptionalParticles && level > 0 && isOptionalParticle(node)) {
             return;

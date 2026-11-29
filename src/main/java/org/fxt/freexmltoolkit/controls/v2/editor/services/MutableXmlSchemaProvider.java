@@ -58,6 +58,14 @@ public class MutableXmlSchemaProvider implements XmlSchemaProvider {
         logger.debug("MutableXmlSchemaProvider created");
     }
 
+    /** Whether the last {@link #loadSchema} stopped because the schema did not fit into memory. */
+    private volatile boolean lastLoadTooLarge;
+
+    /** @return whether the last load stopped because the schema's element tree did not fit into memory */
+    public boolean lastLoadTooLarge() {
+        return lastLoadTooLarge;
+    }
+
     /**
      * Loads an XSD schema from a file. Loads are serialized: the Xerces deferred DOM inside
      * {@link XsdDocumentationService} is not thread-safe — concurrent loads corrupted
@@ -75,6 +83,7 @@ public class MutableXmlSchemaProvider implements XmlSchemaProvider {
      * @return true if the schema was loaded (and not cleared meanwhile), false otherwise
      */
     public boolean loadSchema(File xsdFile) {
+        lastLoadTooLarge = false;
         if (xsdFile == null || !xsdFile.exists()) {
             logger.warn("Cannot load XSD: file is null or does not exist");
             return false;
@@ -115,6 +124,10 @@ public class MutableXmlSchemaProvider implements XmlSchemaProvider {
                 pcs.firePropertyChange("hasSchema", oldFile != null, true);
 
                 return true;
+            } catch (org.fxt.freexmltoolkit.service.SchemaTooLargeException e) {
+                logger.warn("No IntelliSense for {}: {}", xsdFile.getName(), e.getMessage());
+                lastLoadTooLarge = true;
+                return false;
             } catch (Exception e) {
                 logger.error("Failed to load XSD schema: {}", e.getMessage(), e);
                 return false;
