@@ -10,6 +10,12 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Properties pane for XProc.** For a pipeline the pane describes the selected step with its ports and options
+  (XProc 3.0), offers the missing options, checks expressions and value templates, and an **XPROC** section shows
+  how the step is connected - where each input comes from, also the implicit default readable port, and who reads
+  each output - with the pipeline's steps in order on `p:declare-step`. Pipelines are now checked while typing:
+  XML Calabash compiles them without running them, and static errors appear in PROBLEMS with their line.
+  [More](inspector.md#xproc-files)
 - **Properties pane for Schematron.** For a Schematron schema the pane describes the selected element and its
   attributes (ISO Schematron and SQF), offers the missing attributes, checks expressions, and edits the message of
   an assertion or report as text with `{xpath}` for `sch:value-of`. A **SCHEMATRON** section shows what the

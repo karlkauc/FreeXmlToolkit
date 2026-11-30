@@ -70,6 +70,14 @@ last step's result goes to the `result` port.
     `expand-text="false"` leaves the braces to XSLT. Without it, `count(order)` above would be
     computed by the pipeline and the result would say `count="0"`.
 
+## Check and read a pipeline
+
+While you type, the pipeline is compiled (not run): static errors - an unknown step, port or
+option, a wrong connection - appear in the PROBLEMS panel with their line. The **Properties** pane
+describes the selected step, its ports and options, and shows where each input comes from and who
+reads each output, including the implicit connections through the default readable port - see
+[XProc Files](../../reference/inspector.md#xproc-files).
+
 ## Run the pipeline
 
 1. Open `orders.xml` and `open-orders.xpl`, and make the pipeline the active tab.

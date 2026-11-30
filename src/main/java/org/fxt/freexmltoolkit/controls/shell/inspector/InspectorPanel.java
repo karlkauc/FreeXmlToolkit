@@ -1355,7 +1355,7 @@ public class InspectorPanel extends VBox {
 
     /** Puts the sections in the order for instance (XML/JSON) nodes or schema nodes; no-op when unchanged. */
     private void orderSections(boolean instance) {
-        boolean xslt = instance && currentXmlNode != null && (xsltDocument() || schematronDocument());
+        boolean xslt = instance && currentXmlNode != null && (xsltDocument() || schematronDocument() || xprocDocument());
         List<Node> wanted = xslt ? xsltOrder : instance ? instanceOrder : schemaOrder;
         if (!wanted.isEmpty() && !sectionsBox.getChildren().equals(wanted)) {
             sectionsBox.getChildren().setAll(wanted);
@@ -2241,8 +2241,10 @@ public class InspectorPanel extends VBox {
         boolean xsl = isXsl(el);
         boolean schDoc = schematronDocument();
         boolean sch = isSchematron(el);
+        boolean xplDoc = xprocDocument();
+        boolean xpl = xplDoc && isXProc(el);
         // An XSLT instruction / a Schematron element is described by its catalog, not by a schema bound to the file
-        var info = xsl || sch ? java.util.Optional.<org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider.ElementTypeInfo>empty()
+        var info = xsl || sch || xplDoc ? java.util.Optional.<org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider.ElementTypeInfo>empty()
                 : editorHost.resolveActiveXmlElementInfo(xpath);
         setHeader(el.getQualifiedName(), I18n.t("InspectorPanel.element"), info.map(i -> i.typeName()).orElse(null), XmlNodeIcons.icon(el));
         kindValue.setText(I18n.t("InspectorPanel.element"));
@@ -2277,7 +2279,7 @@ public class InspectorPanel extends VBox {
             show(xmlTextBox, leaf && (!text.isBlank() || (xsl && "text".equals(el.getName()))));
             show(childContentHint, false);
         }
-        if (schDoc) {
+        if (schDoc || xplDoc) {
             show(childContentHint, false);
             show(xmlTextBox, leaf && !text.isBlank());
             if (SchematronMessage.carriesMessage(el)) {
@@ -2288,13 +2290,16 @@ public class InspectorPanel extends VBox {
         List<InspectorKeyValueList.Entry<String>> entries = new ArrayList<>();
         el.getAttributes().forEach((k, v) -> entries.add(xsl ? xsltAttributeEntry(el, k, v)
                 : sch ? schematronAttributeEntry(el, k, v)
-                : xsltDoc ? literalAttributeEntry(k, v) : attributeEntry(xpath, k, v, info.isPresent())));
+                : xpl ? xprocAttributeEntry(el, k, v)
+                : xsltDoc || xplDoc ? literalAttributeEntry(k, v) : attributeEntry(xpath, k, v, info.isPresent())));
         xmlAttrList.setItems(entries);
         show(xmlAttrBox, true);
         if (xsl) {
             fillXsltMissingAttributes(el);
         } else if (sch) {
             fillSchematronMissingAttributes(el);
+        } else if (xpl) {
+            fillXProcMissingAttributes(el);
         } else if (info.isPresent()) {
             fillMissingAttributes(el, xpath);
         }
@@ -2314,14 +2319,313 @@ public class InspectorPanel extends VBox {
                     .element(el.getNamespaceURI(), el.getName()).map(e -> e.description())
                     .orElse(I18n.t("InspectorPanel.schematron-unknown-element")));
         }
-        xsltSection.setText(I18n.t(schDoc ? "InspectorPanel.schematronSection.text" : "InspectorPanel.xsltSection.text"));
+        if (xpl) {
+            showDescription(xprocDescription(el));
+        }
+        xsltSection.setText(I18n.t(schDoc ? "InspectorPanel.schematronSection.text"
+                : xplDoc ? "InspectorPanel.xprocSection.text" : "InspectorPanel.xsltSection.text"));
         if (xsltDoc) {
             loadXsltConnections(el);
             populateDebug();
         } else if (schDoc) {
             showSchematronConnections(el);
             populateDebug();
+        } else if (xplDoc) {
+            showXProcConnections(el);
         }
+    }
+
+    // ----- XProc ------------------------------------------------------------------------------
+
+    private boolean xprocDocument() {
+        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.XPROC).orElse(false);
+    }
+
+    private static boolean isXProc(XmlElement el) {
+        return org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.NAMESPACE.equals(el.getNamespaceURI());
+    }
+
+    /**
+     * An attribute of an XProc element: its description from the catalog (an option of a step,
+     * or an attribute of a core element), {@code *} for a required one, values as a drop-down, and a
+     * warning when an expression or value template does not compile.
+     */
+    private InspectorKeyValueList.Entry<String> xprocAttributeEntry(XmlElement el, String name, String value) {
+        if (name.equals("xmlns") || name.startsWith("xmlns:")) {
+            return new InspectorKeyValueList.Entry<>(name, name, value);
+        }
+        String warning = xprocExpressionProblem(name, value);
+        var element = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.element(el.getName()).orElse(null);
+        if (element == null || name.contains(":")) {
+            return new InspectorKeyValueList.Entry<>(name, name, value, false, null, null, List.of(), warning);
+        }
+        var option = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.option(element, name).orElse(null);
+        if (option == null && element.step() && org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.COMMON_STEP_ATTRIBUTES.contains(name)) {
+            return new InspectorKeyValueList.Entry<>(name, name, value, false, I18n.t("InspectorPanel.xproc-common-attribute"),
+                    null, List.of(), warning);
+        }
+        if (option == null) {
+            return new InspectorKeyValueList.Entry<>(name, name, value, false,
+                    I18n.t("InspectorPanel.xproc-unknown-attribute", el.getQualifiedName()), I18n.t("InspectorPanel.undeclared"),
+                    List.of(), warning);
+        }
+        return new InspectorKeyValueList.Entry<>(name, name, value, false, option.description()
+                + (option.required() ? " · " + I18n.t("InspectorPanel.note-required") : ""),
+                option.required() ? "*" : null, option.values(), warning);
+    }
+
+    /** @return why an XPath attribute or a value template does not compile, or {@code null} */
+    static String xprocExpressionProblem(String attribute, String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        if (org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.EXPRESSION_ATTRIBUTES.contains(attribute)) {
+            return org.fxt.freexmltoolkit.debugger.ExpressionCheck.checkXPath(value);
+        }
+        if (!"match".equals(attribute) && value.indexOf('{') >= 0) {
+            return org.fxt.freexmltoolkit.debugger.ExpressionCheck.checkLogMessage(value); // a value template
+        }
+        return null;
+    }
+
+    /** DECLARED, NOT SET for an XProc element: its options / attributes from the catalog, required ones first. */
+    private void fillXProcMissingAttributes(XmlElement el) {
+        missingAttrPane.getChildren().clear();
+        var element = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.element(el.getName());
+        if (element.isPresent()) {
+            var missing = new ArrayList<>(element.get().options().stream()
+                    .filter(o -> !el.getAttributes().containsKey(o.name())).toList());
+            missing.sort(java.util.Comparator.comparing(o -> !o.required()));
+            for (var option : missing) {
+                Button chip = new Button("+ " + option.name() + (option.required() ? " *" : ""));
+                chip.getStyleClass().add("fxt-inspector-chip");
+                if (option.required()) {
+                    chip.getStyleClass().add("fxt-inspector-chip-required");
+                }
+                chip.setTooltip(new javafx.scene.control.Tooltip(option.description()));
+                String initial = option.values().isEmpty() ? "" : option.values().get(0);
+                chip.setOnAction(e -> editorHost.setActiveXmlAttribute(option.name(), initial));
+                missingAttrPane.getChildren().add(chip);
+            }
+        }
+        show(missingAttrBox, !missingAttrPane.getChildren().isEmpty());
+    }
+
+    /** What an XProc element is: the catalog text, a step's ports, and whether it can run here. */
+    private String xprocDescription(XmlElement el) {
+        var element = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.element(el.getName()).orElse(null);
+        if (element == null) {
+            return I18n.t("InspectorPanel.xproc-unknown-element");
+        }
+        StringBuilder text = new StringBuilder(element.description());
+        if (element.step() && !(element.inputs().isEmpty() && element.outputs().isEmpty())) {
+            text.append("\n\n").append(I18n.t("InspectorPanel.xproc-ports", ports(element.inputs()), ports(element.outputs())));
+        }
+        if (org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.UNAVAILABLE_STEPS.contains(el.getName())) {
+            text.append("\n\n").append(I18n.t("XProcRunner.step-not-available", el.getQualifiedName()));
+        } else if (org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.RESTRICTED_STEPS.contains(el.getName())
+                && !org.fxt.freexmltoolkit.controls.shell.editor.XProcSecurity.unrestricted()) {
+            text.append("\n\n").append(I18n.t("InspectorPanel.xproc-restricted", el.getQualifiedName()));
+        }
+        return text.toString();
+    }
+
+    private static String ports(List<org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.Port> ports) {
+        if (ports.isEmpty()) {
+            return "—";
+        }
+        return String.join(", ", ports.stream().map(p -> p.name() + (p.primary() ? " (primary" + (p.sequence() ? ", sequence)" : ")")
+                : p.sequence() ? " (sequence)" : "")).toList());
+    }
+
+    /**
+     * XPROC section: how the selected step is connected - where each input comes from (explicitly
+     * or the default readable port), who reads each output - the uses of an option or variable, the
+     * files an import or href names, and for a pipeline or compound step its steps in order.
+     */
+    private void showXProcConnections(XmlElement el) {
+        xsltBox.getChildren().clear();
+        String text = editorHost.getActiveViewText().orElse(null);
+        int[] lines = editorHost.activeXmlElementStartTagLines();
+        if (text == null || text.length() > 4 * 1024 * 1024 || lines == null) {
+            show(xsltSection, false);
+            return;
+        }
+        var index = org.fxt.freexmltoolkit.service.XProcIndex.of(text);
+        var step = index.stepAt(lines[1]);
+        var attrs = el.getAttributes();
+        if (step != null) {
+            showStepPorts(index, step);
+            var inside = index.stepsIn(step.id());
+            if (!inside.isEmpty()) {
+                xsltLinks("InspectorPanel.xproc-steps", inside.stream()
+                        .map(s -> localLink(s.line(), (s.order() + 1) + ". " + s.label()
+                                + (s.name() != null ? " (" + (s.xproc() ? "p:" : "") + s.type() + ")" : ""))).toList(), false);
+            }
+        } else if (isXProc(el)) {
+            switch (el.getName()) {
+                case "pipe" -> {
+                    String from = attrs.get("step");
+                    var target = from == null ? null : index.named(from);
+                    xsltLinks("InspectorPanel.xproc-reads", target == null ? List.of(new Link(from == null
+                            ? I18n.t("InspectorPanel.xproc-default-readable") : I18n.t("InspectorPanel.schematron-missing", from), null))
+                            : List.of(localLink(target.line(), target.label() + "." + nz(attrs.get("port")))), false);
+                }
+                case "option", "variable" -> {
+                    String name = attrs.get("name");
+                    if (name != null) {
+                        xsltLinks("InspectorPanel.xslt-used-by", index.uses(name).stream()
+                                .filter(u -> u.line() >= lines[0])
+                                .map(u -> localLink(u.line(), "$" + name)).toList(), false);
+                    }
+                }
+                default -> {
+                    // hrefs below
+                }
+            }
+        }
+        String href = attrs.get("href");
+        var doc = editorHost.getActiveDocument().orElse(null);
+        if (href != null && !href.contains("{") && doc != null && doc.getPath() != null && !href.matches("(?i)[a-z][a-z0-9+.-]*:.*")) {
+            java.nio.file.Path target = doc.getPath().resolveSibling(href).normalize();
+            boolean exists = java.nio.file.Files.isRegularFile(target);
+            xsltBox.getChildren().add(linkRow(I18n.t(exists ? "InspectorPanel.xslt-open-module"
+                    : "InspectorPanel.xslt-missing-module", target.getFileName()), exists
+                    ? () -> editorHost.openFileAtLine(target, 1) : null));
+        }
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+    }
+
+    /** Where the inputs of a step come from and who reads its outputs. */
+    private void showStepPorts(org.fxt.freexmltoolkit.service.XProcIndex index, org.fxt.freexmltoolkit.service.XProcIndex.Step step) {
+        if (step.type().equals("declare-step") && step.xproc()) {
+            var declared = index.declarations().stream().filter(d -> d.container() == step.id()).toList();
+            String ins = String.join(", ", declared.stream().filter(d -> d.kind().equals("input"))
+                    .map(d -> d.name() + (d.primary() ? " *" : "")).toList());
+            String outs = String.join(", ", declared.stream().filter(d -> d.kind().equals("output"))
+                    .map(d -> d.name() + (d.primary() ? " *" : "")).toList());
+            xsltRow("InspectorPanel.xproc-inputs", ins.isEmpty() ? "—" : ins);
+            xsltRow("InspectorPanel.xproc-outputs", outs.isEmpty() ? "—" : outs);
+            return;
+        }
+        var element = step.xproc() ? org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.element(step.type()).orElse(null) : null;
+        if (element == null || (element.inputs().isEmpty() && element.outputs().isEmpty())) {
+            if (!step.xproc()) {
+                xsltRow("InspectorPanel.xproc-inputs", I18n.t("InspectorPanel.xproc-ports-unknown"));
+            }
+            return;
+        }
+        var siblings = index.stepsIn(step.container());
+        for (var port : element.inputs()) {
+            var explicit = index.bindings().stream().filter(b -> b.step() == step.id() && !b.output()
+                    && (port.name().equals(b.port()) || (b.port() == null && port.primary()))).toList();
+            List<Link> links = new ArrayList<>();
+            for (var b : explicit) {
+                links.add(bindingLink(index, b, siblings, step));
+            }
+            if (explicit.isEmpty()) {
+                links.add(port.primary() ? defaultReadable(index, step, siblings)
+                        : new Link(I18n.t("InspectorPanel.xproc-not-connected"), null));
+            }
+            xsltLinks(I18n.t("InspectorPanel.xproc-input", port.name()), links, explicit.isEmpty() && !port.primary());
+        }
+        for (var port : element.outputs()) {
+            List<Link> readers = new ArrayList<>();
+            if (step.name() != null) {
+                for (var b : index.bindings()) {
+                    if ("pipe".equals(b.kind()) && step.name().equals(b.fromStep())
+                            && (port.name().equals(b.fromPort()) || (b.fromPort() == null && port.primary()))) {
+                        var reader = index.step(b.step());
+                        readers.add(reader == null ? new Link("?", null)
+                                : localLink(b.line(), b.output() ? I18n.t("InspectorPanel.xproc-pipeline-output", nz(b.port()))
+                                : reader.label() + (b.port() == null ? "" : "." + b.port())));
+                    }
+                }
+            }
+            if (port.primary() && step.order() >= 0) {
+                if (step.order() + 1 < siblings.size()) {
+                    var next = siblings.get(step.order() + 1);
+                    if (readsDefault(index, next)) {
+                        readers.add(localLink(next.line(), next.label() + " " + I18n.t("InspectorPanel.xproc-implicit")));
+                    }
+                } else {
+                    var container = index.step(step.container());
+                    if (container != null && container.type().equals("declare-step")) {
+                        index.declarations().stream().filter(d -> d.container() == container.id() && d.kind().equals("output")
+                                && index.bindings().stream().noneMatch(b -> b.output() && b.step() == container.id()
+                                        && java.util.Objects.equals(b.port(), d.name())))
+                                .findFirst().ifPresent(d -> readers.add(localLink(d.line(),
+                                        I18n.t("InspectorPanel.xproc-pipeline-output", d.name()) + " " + I18n.t("InspectorPanel.xproc-implicit"))));
+                    }
+                }
+            }
+            xsltLinks(I18n.t("InspectorPanel.xproc-output", port.name()), readers, false);
+        }
+    }
+
+    /** Whether a step's primary input is left to the default readable port (no explicit binding). */
+    private static boolean readsDefault(org.fxt.freexmltoolkit.service.XProcIndex index,
+            org.fxt.freexmltoolkit.service.XProcIndex.Step step) {
+        var element = step.xproc() ? org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.element(step.type()).orElse(null) : null;
+        if (element == null || element.primaryInput() == null) {
+            return false;
+        }
+        String primary = element.primaryInput().name();
+        return index.bindings().stream().noneMatch(b -> b.step() == step.id() && !b.output()
+                && (b.port() == null || primary.equals(b.port())));
+    }
+
+    private Link bindingLink(org.fxt.freexmltoolkit.service.XProcIndex index, org.fxt.freexmltoolkit.service.XProcIndex.Binding b,
+            List<org.fxt.freexmltoolkit.service.XProcIndex.Step> siblings, org.fxt.freexmltoolkit.service.XProcIndex.Step step) {
+        return switch (b.kind()) {
+            case "pipe" -> {
+                if (b.fromStep() == null) {
+                    Link def = defaultReadable(index, step, siblings);
+                    yield new Link(def.text() + (b.fromPort() == null ? "" : " ." + b.fromPort()), def.open());
+                }
+                var from = index.named(b.fromStep());
+                yield from == null ? new Link(I18n.t("InspectorPanel.schematron-missing", b.fromStep()), null)
+                        : localLink(from.line(), from.label() + "." + (b.fromPort() == null ? "(primary)" : b.fromPort()));
+            }
+            case "href", "document" -> fileLink(b.href());
+            case "inline" -> new Link(I18n.t("InspectorPanel.xproc-inline"), null);
+            default -> new Link(I18n.t("InspectorPanel.xproc-empty"), null);
+        };
+    }
+
+    /** A file an input reads: a link that opens it when it exists next to the pipeline, else the bare URI. */
+    private Link fileLink(String href) {
+        var doc = editorHost.getActiveDocument().orElse(null);
+        if (href == null || href.contains("{") || doc == null || doc.getPath() == null || href.matches("(?i)[a-z][a-z0-9+.-]*:.*")) {
+            return new Link(nz(href), null);
+        }
+        java.nio.file.Path target = doc.getPath().resolveSibling(href).normalize();
+        return java.nio.file.Files.isRegularFile(target) ? new Link(href, () -> editorHost.openFileAtLine(target, 1))
+                : new Link(I18n.t("InspectorPanel.xslt-missing-module", href), null);
+    }
+
+    /** The default readable port: the previous step's primary output, or what the container provides. */
+    private Link defaultReadable(org.fxt.freexmltoolkit.service.XProcIndex index,
+            org.fxt.freexmltoolkit.service.XProcIndex.Step step, List<org.fxt.freexmltoolkit.service.XProcIndex.Step> siblings) {
+        if (step.order() > 0) {
+            var previous = siblings.get(step.order() - 1);
+            return localLink(previous.line(), previous.label() + " " + I18n.t("InspectorPanel.xproc-implicit"));
+        }
+        var container = index.step(step.container());
+        if (container == null) {
+            return new Link(I18n.t("InspectorPanel.xproc-default-readable"), null);
+        }
+        return switch (container.type()) {
+            case "declare-step" -> index.declarations().stream()
+                    .filter(d -> d.container() == container.id() && d.kind().equals("input") && d.primary())
+                    .findFirst().or(() -> index.declarations().stream()
+                            .filter(d -> d.container() == container.id() && d.kind().equals("input")).findFirst())
+                    .map(d -> localLink(d.line(), I18n.t("InspectorPanel.xproc-pipeline-input", d.name())))
+                    .orElse(new Link(I18n.t("InspectorPanel.xproc-no-input"), null));
+            case "for-each" -> new Link(I18n.t("InspectorPanel.xproc-current-document"), null);
+            case "viewport" -> new Link(I18n.t("InspectorPanel.xproc-current-part"), null);
+            default -> new Link(I18n.t("InspectorPanel.xproc-container-input"), null);
+        };
     }
 
     // ----- Schematron -------------------------------------------------------------------------
@@ -2925,7 +3229,8 @@ public class InspectorPanel extends VBox {
 
     /** A sublabel with a count and the links below it; {@code warn} marks a list that signals a conflict. */
     private void xsltLinks(String labelKey, List<Link> links, boolean warn) {
-        Label title = new Label(I18n.t(labelKey) + " (" + links.size() + ")");
+        String label = labelKey.startsWith("InspectorPanel.") ? I18n.t(labelKey) : labelKey;
+        Label title = new Label(label + " (" + links.size() + ")");
         title.getStyleClass().add("fxt-inspector-sublabel");
         xsltBox.getChildren().add(title);
         if (links.isEmpty()) {

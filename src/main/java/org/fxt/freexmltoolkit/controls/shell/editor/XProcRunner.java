@@ -159,6 +159,74 @@ public final class XProcRunner {
         }
     }
 
+    /**
+     * A finding of {@link #check}: a line of the pipeline (0 = not in this text), a message, and
+     * whether it is only a warning.
+     */
+    public record Finding(int line, int column, String message, boolean warning) {
+    }
+
+    /**
+     * Checks a pipeline without running it: XML Calabash parses and compiles it (static errors -
+     * unknown steps, ports and options, wrong connections, bad expressions - with their line;
+     * Calabash stops at the first), and steps the restrictions refuse or the bundled engine does
+     * not have are named. Nothing is read from the network and no step runs.
+     *
+     * @param pipelineText the {@code .xpl} source
+     * @param pipelineFile the backing file (relative imports), or {@code null}
+     */
+    public static List<Finding> check(String pipelineText, File pipelineFile) {
+        List<Finding> findings = new java.util.ArrayList<>();
+        boolean unrestricted = XProcSecurity.unrestricted();
+        if (!unrestricted) {
+            for (String step : XProcSecurity.restrictedSteps(pipelineText, pipelineFile)) {
+                findings.add(new Finding(stepLine(pipelineText, step), 0, XProcSecurity.refusal(List.of(step)), true));
+            }
+        }
+        for (String step : org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.UNAVAILABLE_STEPS) {
+            int line = stepLine(pipelineText, step);
+            if (line > 0) {
+                findings.add(new Finding(line, 0, I18n.t("XProcRunner.step-not-available", "p:" + step), true));
+            }
+        }
+        try {
+            XmlCalabash calabash = newCalabash(unrestricted);
+            StreamSource pipelineSource = new StreamSource(new StringReader(pipelineText));
+            String systemId = baseUriFor(pipelineFile);
+            pipelineSource.setSystemId(systemId);
+            calabash.newXProcParser().parse(pipelineSource).getExecutable();
+        } catch (XProcException e) {
+            var location = e.getError().getErrorLocation();
+            boolean here = location != null && location.getBaseUri() != null
+                    && location.getBaseUri().toString().equals(baseUriFor(pipelineFile));
+            int line = here ? Math.max(0, location.getLineNumber()) : 0;
+            String message = xprocMessage(e);
+            if (location != null && !here && location.getBaseUri() != null) {
+                message = message + " (" + location.getBaseUri() + ":" + location.getLineNumber() + ")";
+            }
+            findings.add(new Finding(line, here ? Math.max(0, location.getColumnNumber()) : 0, message, false));
+        } catch (Throwable t) {
+            findings.add(new Finding(0, 0, t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName(), false));
+        }
+        return findings;
+    }
+
+    /** @return the line of the first {@code <prefix:step} element in the text, or 0 */
+    private static int stepLine(String text, String step) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("<(?:[\\w.-]+:)?" + java.util.regex.Pattern.quote(step)
+                + "[\\s/>]").matcher(text);
+        if (!m.find()) {
+            return 0;
+        }
+        int line = 1;
+        for (int i = 0; i < m.start(); i++) {
+            if (text.charAt(i) == '\n') {
+                line++;
+            }
+        }
+        return line;
+    }
+
     private static Result error(String message, org.fxt.freexmltoolkit.service.telemetry.QueryFailure failure) {
         return new Result("ERROR: " + message, XsltTransformationEngine.OutputFormat.TEXT, failure);
     }

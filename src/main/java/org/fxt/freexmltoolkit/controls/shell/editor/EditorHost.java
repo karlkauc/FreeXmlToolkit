@@ -4090,6 +4090,7 @@ public class EditorHost extends BorderPane {
         bookmarks.install(tab);
         XsltLiveCheck.install(this, tab, debugSupport::openStylesheetTexts);
         SchematronLiveCheck.install(this, tab);
+        XProcLiveCheck.install(this, tab);
         if (select) {
             tabPane.getSelectionModel().select(tab);
         }

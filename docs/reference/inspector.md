@@ -288,6 +288,41 @@ PROBLEMS, ATTRIBUTES, **SCHEMATRON**, VALUE, **DEBUG**, then DOCUMENTATION.
 - **DEBUG** (saved schemas) - the breakpoint on the element's line, its condition and the last
   debug run's coverage, as for [XSLT](#xslt-files).
 
+## XProc Files {#xproc-files}
+
+For an XProc pipeline the pane knows XProc 3.0 - the core elements and the standard steps. The
+order is PROBLEMS, ATTRIBUTES, **XPROC**, VALUE (only where there is text, e.g. in `p:inline`),
+then DOCUMENTATION.
+
+- **What a step is** - DOCUMENTATION describes the selected element; for a step also its ports
+  (*Inputs: source (primary, sequence), stylesheet · Outputs: result (primary, sequence),
+  secondary*). A step the bundled engine cannot run (`p:validate-with-xml-schema`,
+  `p:xsl-formatter`, `p:validate-with-json-schema`) or the default restrictions refuse
+  (`p:os-exec`, `p:run`, `p:http-request`) says so. Each option has its description as tooltip
+  (`*` = required, an unknown one is marked **undeclared**); **DECLARED, NOT SET** offers the
+  missing options as chips, options with fixed values get a drop-down.
+- **Expression checks** - `select`, `test` and `use-when` are compiled when shown, value templates
+  (`{…}` in other attributes, e.g. `href="{$dir}/out.xml"`) too; one that does not compile gets a
+  warning icon. `match` patterns are not judged.
+- **Checked while typing** - after a pause in typing the pipeline is **compiled with XML Calabash,
+  not run** (nothing is read from the network, no step runs): static errors - an unknown step,
+  port or option, a wrong connection - appear in PROBLEMS with their line (source *XProc*; Calabash
+  reports the first one), together with refused and unavailable steps. Errors that only show when
+  the pipeline runs (e.g. in an expression) are still reported by **Run Pipeline**. The setting
+  `xproc.liveCheck=false` switches the check off.
+- **XPROC** - how the step is connected, each entry a link to its line:
+  - **Input *port*** - where it reads from: the step and port of a `p:pipe` (also `pipe="port@step"`),
+    a file (`href`, `p:document`), an inline document, `p:empty` - or, for a primary input without a
+    binding, the **default readable port** marked *(implicit)*: the previous step's primary output,
+    the pipeline's primary input for the first step, the current document of `p:for-each` or the
+    current part of `p:viewport`. A secondary input without a binding is shown as *not connected*.
+  - **Output *port*** - who reads it: the steps that `p:pipe` to it, the next step through its
+    primary input *(implicit)*, or for the last step the pipeline's primary output.
+  - For `p:declare-step` its declared inputs and outputs (`*` = primary) and **Steps** - the steps
+    of the pipeline in order; the same list for a compound step (`p:for-each`, `p:group`, …).
+  - `p:option` / `p:variable`: where `$name` is used; `p:pipe`: the step it reads; an `href`
+    (`p:import`, `p:with-input`, `p:document`, `p:load`, …): the file, to open.
+
 ## XSD Files
 
 When an XSD (schema) file is open, the Properties sidebar shows the selected schema node and
