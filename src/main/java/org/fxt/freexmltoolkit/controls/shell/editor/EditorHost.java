@@ -3093,11 +3093,14 @@ public class EditorHost extends BorderPane {
             if (refuseLockedSelection(et)) {
                 return false;
             }
+            XsdNode edited = et.currentSelection;
             boolean ok = edit.test(et);
             if (ok) {
-                // applyModelChange clears the selection; in the Text view re-resolve the node at the
-                // caret so the inspector keeps showing it (Tree/Graphic re-render their selection).
-                if (et.viewMode == ViewMode.TEXT && et.document.getFileType() == EditorFileType.XSD) {
+                // applyModelChange clears the selection; in the Text view put the caret back on the
+                // edited node (the written-back text may have moved it) or, when the edit removed
+                // it, re-resolve the node at the caret (Tree/Graphic re-render their selection).
+                if (et.viewMode == ViewMode.TEXT && et.document.getFileType() == EditorFileType.XSD
+                        && !et.placeCaretOnXsdNode(edited)) {
                     et.resolveCaretXsdNode();
                 }
                 refreshSelectedNode();

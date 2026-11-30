@@ -121,6 +121,16 @@ class InspectorXsdEditingTest {
         assertFalse(restriction.isSelected());
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> restriction.setSelected(true));
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> text().contains("block=\"extension restriction\""));
+        assertStaysOn("item", "Element");
+    }
+
+    /** After an edit (the text is written back) the pane still shows the edited node. */
+    private void assertStaysOn(String name, String kind) throws Exception {
+        WaitForAsyncUtils.waitForFxEvents();
+        Thread.sleep(400); // the caret mapping is debounced
+        WaitForAsyncUtils.waitForFxEvents();
+        assertEquals(name, inspector.getNodeNameText());
+        assertEquals(kind, inspector.getKindText());
     }
 
     @Test
@@ -146,6 +156,7 @@ class InspectorXsdEditingTest {
         assertEquals(List.of("Base"), inspector.getDefinitionLabels());
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> inspector.editDefinitionForTest("Base", "xs:token"));
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> text().contains("<xs:restriction base=\"xs:token\""));
+        assertStaysOn("restriction", "Restriction");
 
         select("<xs:list", "List");
         assertEquals(List.of("Item type"), inspector.getDefinitionLabels());
@@ -176,8 +187,12 @@ class InspectorXsdEditingTest {
             fail("no final in:\n" + text());
         }
 
-        // the Text view rewrites the schema after an edit (the caret may land elsewhere): select again
-        select("<xs:simpleType name=\"Code\"", "Simple type");
+        // the edit rewrote the text (2-space indentation becomes the serializer's): the pane stays on the type
+        WaitForAsyncUtils.waitForFxEvents();
+        Thread.sleep(400); // the caret mapping is debounced
+        WaitForAsyncUtils.waitForFxEvents();
+        assertEquals("Code", inspector.getNodeNameText());
+        assertEquals("Simple type", inspector.getKindText());
         int line = text().lines().toList().indexOf(text().lines().filter(l -> l.contains("name=\"Code\"")).findFirst().orElseThrow()) + 1;
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.setActiveProblems(List.of(
                 new ValidationProblem("XSD", "error", line, "something about Code"),

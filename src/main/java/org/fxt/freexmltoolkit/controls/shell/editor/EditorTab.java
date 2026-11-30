@@ -2607,7 +2607,50 @@ final class EditorTab extends Tab {
             xsdGraphView.selectModelNode(node);
         } else if (viewMode == ViewMode.OVERVIEW && schemaOverview != null) {
             schemaOverview.select(node);
+        } else if (viewMode == ViewMode.TEXT && document.getFileType() == EditorFileType.XSD) {
+            placeCaretOnXsdNode(node);
         }
+    }
+
+    /**
+     * Text view of a schema after a model edit: the text was written back from the model (with the
+     * serializer's layout the edited region can be large), so the caret's old offset may now lie in
+     * another node and the caret mapping would select that one. Put the caret on the start tag of
+     * the edited node instead - the mapping then selects it again.
+     *
+     * @return whether the node was found in the text (else the caret is left where it is)
+     */
+    boolean placeCaretOnXsdNode(XsdNode node) {
+        String text = view.getText();
+        if (node == null || text == null || text.length() > TEXT_RANGE_SCAN_LIMIT || !inSchemaTree(node)) {
+            return false;
+        }
+        java.util.List<Integer> path = node instanceof org.fxt.freexmltoolkit.controls.v2.model.XsdSchema
+                ? java.util.List.of() : xsdModelIndexPath(node);
+        if (path == null) {
+            return false;
+        }
+        var range = org.fxt.freexmltoolkit.controls.shared.utilities.XmlElementAtCaret.rangeOf(text, path, XSD_TEXT_SKIP);
+        if (range.isEmpty()) {
+            return false;
+        }
+        var area = view.getCodeArea();
+        int target = Math.min(range.get().start(), area.getLength());
+        if (area.getCaretPosition() != target) {
+            area.moveTo(target);
+            area.requestFollowCaret();
+        }
+        currentSelection = node;
+        return true;
+    }
+
+    /** @return whether {@code node} is still part of the edited schema (not deleted by the edit) */
+    private boolean inSchemaTree(XsdNode node) {
+        XsdNode current = node;
+        while (current.getParent() != null) {
+            current = current.getParent();
+        }
+        return editorContext != null && current == editorContext.getSchema();
     }
 
     boolean undoStructured() {
