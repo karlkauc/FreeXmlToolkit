@@ -5013,8 +5013,13 @@ home folder help with a bug report: <code>fxt-update-debug.log</code> (all platf
 </tr>
 </tbody>
 </table>
-<p>The update needs <code>api.github.com</code> and <code>github.com</code> (including the addresses GitHub redirects
-release downloads to) to be reachable through the proxy.</p>
+<p>The update needs <code>api.github.com</code>, <code>github.com</code> and <code>release-assets.githubusercontent.com</code> to be
+reachable through the proxy: GitHub answers a download from <code>github.com</code> with a redirect to
+<code>release-assets.githubusercontent.com</code>, where the file is. A proxy can let <code>github.com</code> through
+and still refuse that host or ask it for a sign-in - then the update check works and only the
+download fails. Test with a download address, for example
+<code>https://github.com/karlkauc/FreeXmlToolkit/releases/latest/download/SHA256SUMS.txt</code>
+(<strong>Test Connection</strong> follows the redirect).</p>
 <h2 id="network">Network access<a class="headerlink" href="#network" title="Permanent link">¶</a></h2>
 <p>Every connection FreeXmlToolkit opens goes through one place and uses the settings of the
 <strong>HTTP PROXY</strong> card under <strong>Settings → Network &amp; Security</strong>: schema and catalog downloads, the
