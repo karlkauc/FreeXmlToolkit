@@ -50,6 +50,8 @@ import org.fxt.freexmltoolkit.controls.v2.view.XsdDiagramOptions;
 import org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement;
 import org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlNode;
 import org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlNodeXPath;
+import org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel;
+import org.fxt.freexmltoolkit.controls.v2.xmleditor.view.TableEditOps;
 import org.fxt.freexmltoolkit.i18n.I18n;
 import org.fxt.freexmltoolkit.util.MarkdownSupport;
 
@@ -228,6 +230,8 @@ public class InspectorPanel extends VBox {
     @FXML private javafx.scene.layout.FlowPane exampleValuesPane;
     @FXML private VBox validChildrenBox;
     @FXML private javafx.scene.layout.FlowPane validChildrenPane;
+    @FXML private VBox siblingsBox;
+    @FXML private javafx.scene.layout.FlowPane siblingsPane;
     @FXML private VBox usedInBox;
     @FXML private VBox usedInList;
     @FXML private TitledPane typeFacetsSection;
@@ -1022,6 +1026,7 @@ public class InspectorPanel extends VBox {
         show(valueCheckBox, false);
         show(examplesBox, false);
         show(validChildrenBox, false);
+        show(siblingsBox, false);
         show(usedInBox, false);
         show(xmlSchemaDocValue, false);
         show(xmlDocTagsValue, false);
@@ -1035,6 +1040,7 @@ public class InspectorPanel extends VBox {
         usedInList.getChildren().clear();
         exampleValuesPane.getChildren().clear();
         validChildrenPane.getChildren().clear();
+        siblingsPane.getChildren().clear();
     }
 
     /**
@@ -1676,11 +1682,7 @@ public class InspectorPanel extends VBox {
             editorHost.validateActiveXmlElementValue(xpath, text).ifPresent(result -> showValueCheck(
                     result.errorMessage() == null, result.errorMessage()));
         }
-        fillChips(exampleValuesPane, examplesBox, editorHost.resolveExampleValues(xpath),
-                I18n.t("InspectorPanel.set-as-the-element-text"), editorHost::setActiveXmlElementText, null);
-        fillChips(validChildrenPane, validChildrenBox, editorHost.resolveValidChildren(xpath),
-                I18n.t("InspectorPanel.add-as-a-child-element"), editorHost::addActiveXmlChildElement,
-                leaf ? null : I18n.t("InspectorPanel.none"));
+        fillEntryHelpers(xpath, leaf);
         if (el.getParent() instanceof XmlElement parent) {
             String parentType = editorHost.resolveActiveXmlElementInfo(xmlXPath(parent))
                     .map(i -> i.typeName()).filter(t -> t != null && !t.isBlank()).orElse(I18n.t("InspectorPanel.element-fallback"));
@@ -1824,7 +1826,7 @@ public class InspectorPanel extends VBox {
     private void updateDocSectionVisibility() {
         boolean any = false;
         for (Node part : new Node[]{xmlSchemaDocValue, xmlDocTagsValue, xmlAppInfoBox, valueCheckBox, examplesBox,
-                validChildrenBox, usedInBox, docBox}) {
+                validChildrenBox, siblingsBox, usedInBox, docBox}) {
             any |= part.isVisible();
         }
         show(docSection, any);
@@ -1843,6 +1845,105 @@ public class InspectorPanel extends VBox {
      * Fills a chip row; a click on a chip runs {@code action} with its text. An empty list hides the
      * box, or shows {@code emptyText} as a muted note when one is given.
      */
+    /**
+     * EXAMPLE VALUES, VALID CHILDREN and SIBLINGS. With a bound schema the lists are the grid's
+     * entry helpers ({@code EntryHelperModel}: required ones marked, ones that cannot be added any
+     * more disabled); without one (schema still loading) the documentation model's names.
+     */
+    private void fillEntryHelpers(String xpath, boolean leaf) {
+        if (!editorHost.hasActiveXmlEntryHelpers()) {
+            fillChips(exampleValuesPane, examplesBox, editorHost.resolveExampleValues(xpath),
+                    I18n.t("InspectorPanel.set-as-the-element-text"), editorHost::setActiveXmlElementText, null);
+            fillChips(validChildrenPane, validChildrenBox, editorHost.resolveValidChildren(xpath),
+                    I18n.t("InspectorPanel.add-as-a-child-element"), editorHost::addActiveXmlChildElement,
+                    leaf ? null : I18n.t("InspectorPanel.none"));
+            siblingsPane.getChildren().clear();
+            show(siblingsBox, false);
+            return;
+        }
+        // xs:example values first; else the enumeration (the current value disabled)
+        var values = editorHost.activeXmlEntryHelpers(EditorHost.EntryHelperList.VALUES);
+        List<String> examples = editorHost.resolveExampleValues(xpath);
+        if (values.isEmpty() || examples.stream().anyMatch(v -> values.stream().noneMatch(e -> e.name().equals(v)))) {
+            fillChips(exampleValuesPane, examplesBox, examples,
+                    I18n.t("InspectorPanel.set-as-the-element-text"), editorHost::setActiveXmlElementText, null);
+        } else {
+            fillEntryChips(exampleValuesPane, examplesBox, values, I18n.t("InspectorPanel.set-as-the-element-text"),
+                    editorHost::setActiveXmlHelperValue, null, null);
+        }
+        // Attributes are offered by the missing-attributes chips above
+        var children = editorHost.activeXmlEntryHelpers(EditorHost.EntryHelperList.CHILDREN).stream()
+                .filter(e -> e.kind() == EntryHelperModel.Kind.ELEMENT).toList();
+        fillEntryChips(validChildrenPane, validChildrenBox, children, I18n.t("InspectorPanel.add-as-a-child-element"),
+                editorHost::addActiveXmlChild, leaf ? null : I18n.t("InspectorPanel.none"), null);
+        var siblings = editorHost.activeXmlEntryHelpers(EditorHost.EntryHelperList.SIBLINGS).stream()
+                .filter(e -> e.kind() == EntryHelperModel.Kind.ELEMENT).toList();
+        fillEntryChips(siblingsPane, siblingsBox, siblings, I18n.t("InspectorPanel.insert-after-the-selection"),
+                e -> editorHost.insertActiveXmlSibling(e, TableEditOps.Placement.AFTER), null, this::siblingMenu);
+    }
+
+    /**
+     * Chips for entry-helper entries: required ones carry " *" and the required style, ones that
+     * cannot be added here any more are disabled.
+     */
+    private void fillEntryChips(javafx.scene.layout.FlowPane pane, VBox box, List<EntryHelperModel.Entry> entries,
+            String tooltip, java.util.function.Consumer<EntryHelperModel.Entry> action, String emptyText,
+            java.util.function.Function<EntryHelperModel.Entry, javafx.scene.control.ContextMenu> menu) {
+        pane.getChildren().clear();
+        if (entries.isEmpty() && emptyText != null) {
+            Label none = new Label(emptyText);
+            none.getStyleClass().add("fxt-inspector-chip-none");
+            pane.getChildren().add(none);
+            show(box, true);
+            return;
+        }
+        for (EntryHelperModel.Entry entry : entries) {
+            javafx.scene.control.Button chip = new javafx.scene.control.Button(entry.name() + (entry.mandatory() ? " *" : ""));
+            chip.getStyleClass().add("fxt-inspector-chip");
+            if (entry.mandatory()) {
+                chip.getStyleClass().add("fxt-inspector-chip-required");
+            }
+            String tip = entry.available() ? tooltip
+                    : I18n.t(entry.kind() == EntryHelperModel.Kind.VALUE ? "InspectorPanel.current-value"
+                            : "InspectorPanel.cannot-be-added-here");
+            if (entry.mandatory()) {
+                tip = I18n.t("InspectorPanel.required-by-the-schema") + " · " + tip;
+            }
+            chip.setTooltip(new javafx.scene.control.Tooltip(tip));
+            chip.setDisable(!entry.available());
+            chip.setOnAction(e -> action.accept(entry));
+            if (menu != null && entry.available()) {
+                chip.setOnContextMenuRequested(e -> {
+                    menu.apply(entry).show(chip, e.getScreenX(), e.getScreenY());
+                    e.consume();
+                });
+            }
+            pane.getChildren().add(chip);
+        }
+        show(box, !entries.isEmpty());
+    }
+
+    /** Insert before / after the selection or at the end of the parent. */
+    private javafx.scene.control.ContextMenu siblingMenu(EntryHelperModel.Entry entry) {
+        boolean positional = editorHost.canInsertActiveXmlSiblingPositional(entry);
+        var before = menuItem(I18n.t("InspectorPanel.insert-before"), "bi-arrow-up",
+                () -> editorHost.insertActiveXmlSibling(entry, TableEditOps.Placement.BEFORE));
+        before.setDisable(!positional);
+        var after = menuItem(I18n.t("InspectorPanel.insert-after"), "bi-arrow-down",
+                () -> editorHost.insertActiveXmlSibling(entry, TableEditOps.Placement.AFTER));
+        var append = menuItem(I18n.t("InspectorPanel.append-to-parent"), "bi-arrow-bar-down",
+                () -> editorHost.insertActiveXmlSibling(entry, TableEditOps.Placement.APPEND));
+        return new javafx.scene.control.ContextMenu(before, after, append);
+    }
+
+    private static javafx.scene.control.MenuItem menuItem(String text, String icon, Runnable action) {
+        IconifyIcon graphic = new IconifyIcon(icon);
+        graphic.setIconSize(16);
+        javafx.scene.control.MenuItem item = new javafx.scene.control.MenuItem(text, graphic);
+        item.setOnAction(e -> action.run());
+        return item;
+    }
+
     private void fillChips(javafx.scene.layout.FlowPane pane, VBox box, List<String> values, String tooltip,
             java.util.function.Consumer<String> action, String emptyText) {
         pane.getChildren().clear();
@@ -2376,6 +2477,18 @@ public class InspectorPanel extends VBox {
     /** @return the XSD-derived documentation shown for a selected XML element (for tests/observers). */
     public String getSchemaDocText() {
         return xmlSchemaDocValue.getText() == null ? "" : xmlSchemaDocValue.getText();
+    }
+
+    /** @return the sibling elements listed, " *" marking required ones (for tests/observers). */
+    public List<String> getSiblingChipTexts() {
+        return siblingsPane.getChildren().stream().filter(n -> n instanceof javafx.scene.control.Button)
+                .map(n -> ((javafx.scene.control.Button) n).getText()).toList();
+    }
+
+    /** @return the sibling chips that are disabled (cannot be added any more; for tests). */
+    public List<String> getDisabledSiblingChipTexts() {
+        return siblingsPane.getChildren().stream().filter(n -> n instanceof javafx.scene.control.Button && n.isDisable())
+                .map(n -> ((javafx.scene.control.Button) n).getText()).toList();
     }
 
     /** @return the number of valid child elements listed (for tests/observers). */

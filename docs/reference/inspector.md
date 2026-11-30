@@ -124,8 +124,12 @@ The **DOCUMENTATION & REFS** section adds:
 - a **value check** - *"Value matches the schema facets"* in green, or an amber warning such
   as *"Value should be one of: …"* when the current text breaks a facet;
 - **EXAMPLE VALUES** as chips - click one to set it as the element's text;
-- **VALID CHILDREN** as chips - click one to add that child element (*None* for a container
-  element that allows no children);
+- **VALID CHILDREN** as chips - click one to add that child element at its schema position
+  (*None* for a container element that allows no children);
+- **SIBLINGS** as chips - the elements allowed next to the selected one; click inserts after
+  it, right-click offers *Insert Before the Selection* / *Append to the Parent*. Like the grid's
+  [entry helpers](../guides/edit-xml/grid.md#entry-helpers), required elements carry a `*` and
+  elements that cannot occur again are greyed out;
 - **USED IN** - the containing element and its type.
 
 **Attributes with a bound schema:** each attribute row shows its declared type as a small badge

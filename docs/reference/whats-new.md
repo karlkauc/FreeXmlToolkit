@@ -10,6 +10,10 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Entry helpers in the Properties pane.** The grid's Siblings / Children / Values lists are now also in the
+  Properties pane, in the Text and Tree views too: a new **SIBLINGS** section (click = insert after the selection,
+  right-click = before / at the end), and **VALID CHILDREN** marks required elements and greys out the ones that
+  cannot occur again. [More](../guides/edit-xml/properties.md)
 - **Minified JSON stays responsive.** A JSON or YAML document with a very long line (minified, several MB) no
   longer freezes the window: lines over 20,000 characters are shown without colours, and the hover tooltip is off
   while a line is longer than 10,000 characters.

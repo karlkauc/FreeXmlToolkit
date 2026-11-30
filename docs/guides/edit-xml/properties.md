@@ -76,9 +76,17 @@ errors, or *Well-formed · no schema bound* when no schema is bound.
   schema"* when there is none).
 - **Value check** - *"Value matches the schema facets"* in green, or an amber warning such as
   *"Value should be one of: …"* when the current text breaks a facet.
-- **EXAMPLE VALUES** - shown as chips; click one to use it as the element's text.
-- **VALID CHILDREN** - shown as chips; click one to add that child element (*None* when the
-  element allows no children).
+- **EXAMPLE VALUES** - shown as chips; click one to use it as the element's text. Without
+  `xs:example` values these are the enumeration values; the current one is greyed out.
+- **VALID CHILDREN** - shown as chips; click one to add that child element at the place the
+  schema declares it (*None* when the element allows no children).
+- **SIBLINGS** - the elements the schema allows next to the selected one; click one to insert
+  it after the selection, right-click for *Insert Before the Selection* or *Append to the
+  Parent*.
+
+  VALID CHILDREN and SIBLINGS are the same lists as the grid's
+  [entry helpers](grid.md#entry-helpers): required elements carry a `*`, elements that cannot
+  occur again there are greyed out. Every insertion is one undo step.
 - **USED IN** - the containing element and its type.
 - **Attributes** - each row shows its declared type as a badge (`*` = required); attributes the
   schema does not declare are marked **undeclared**; enumerated attributes get a drop-down.

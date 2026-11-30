@@ -291,6 +291,9 @@ outside an optional or choice group) carry a red **!**. A double-click inserts:
 
 Every insertion is one undo step. The panel stays open or closed across sessions.
 
+The same lists are also in the Properties pane - in every view, not only the grid: **SIBLINGS**,
+**VALID CHILDREN** and **EXAMPLE VALUES** (see [Properties](properties.md)).
+
 ### Typed values {#typed-values}
 
 With a bound XSD the inline editor follows the type behind an element or attribute, however it is declared: a

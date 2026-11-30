@@ -4515,6 +4515,86 @@ public class EditorHost extends BorderPane {
                 el, new org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement(name)));
     }
 
+    // ----- entry helpers (the grid's Siblings / Children / Values, for the Inspector) ---------
+
+    /** Which list of the entry helpers. */
+    public enum EntryHelperList {
+        SIBLINGS,
+        CHILDREN,
+        VALUES
+    }
+
+    /** The schema of the active XML tab when one is bound, else {@code null}. */
+    private org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider activeXmlSchemaProvider() {
+        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
+            var schema = et.xmlEditorContext != null && et.xmlEditorContext.getSchemaProvider() != null
+                    ? et.xmlEditorContext.getSchemaProvider() : et.xmlSchemaProvider;
+            return schema != null && schema.hasSchema() ? schema : null;
+        }
+        return null;
+    }
+
+    /** The entry-helper focus of the selected XML node of the active tab. */
+    private org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Focus activeXmlHelperFocus() {
+        var node = tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et ? et.currentXmlSelection : null;
+        return org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Focus.of(node, null);
+    }
+
+    /** @return whether the active XML tab has a bound schema the entry helpers can read */
+    public boolean hasActiveXmlEntryHelpers() {
+        return activeXmlSchemaProvider() != null;
+    }
+
+    /**
+     * The entry-helper list (the same as the grid's Entry Helpers pane) for the selected XML
+     * element of the active tab; empty without a bound schema.
+     */
+    public java.util.List<org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Entry>
+            activeXmlEntryHelpers(EntryHelperList list) {
+        var schema = activeXmlSchemaProvider();
+        if (schema == null) {
+            return java.util.List.of();
+        }
+        var focus = activeXmlHelperFocus();
+        return switch (list) {
+            case SIBLINGS -> org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.siblings(schema, focus);
+            case CHILDREN -> org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.children(schema, focus);
+            case VALUES -> org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.values(schema, focus);
+        };
+    }
+
+    /** @return whether a sibling can go before/after the selection (else only appended) */
+    public boolean canInsertActiveXmlSiblingPositional(
+            org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Entry entry) {
+        var focus = activeXmlHelperFocus();
+        return entry != null && entry.available() && focus.siblingParent() != null && focus.reference() != null
+                && entry.kind() == org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Kind.ELEMENT;
+    }
+
+    /** Inserts an entry of the Siblings list next to the selected XML element (one undo step). */
+    public boolean insertActiveXmlSibling(org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Entry entry,
+            org.fxt.freexmltoolkit.controls.v2.xmleditor.view.TableEditOps.Placement placement) {
+        var schema = activeXmlSchemaProvider();
+        var focus = activeXmlHelperFocus();
+        return editActiveXmlNode(node -> org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel
+                .insertSibling(schema, focus, entry, placement));
+    }
+
+    /** Adds an entry of the Children list to the selected XML element, at its schema position. */
+    public boolean addActiveXmlChild(org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Entry entry) {
+        var schema = activeXmlSchemaProvider();
+        var focus = activeXmlHelperFocus();
+        return editActiveXmlNode(node -> org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel
+                .addChild(schema, focus, entry));
+    }
+
+    /** Sets an entry of the Values list as the selected XML element's text. */
+    public boolean setActiveXmlHelperValue(org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Entry entry) {
+        var focus = activeXmlHelperFocus();
+        return editActiveXmlNode(node -> org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel
+                .setValue(focus, entry));
+    }
+
     // ----- saving and external changes --------------------------------------
 
     /**
