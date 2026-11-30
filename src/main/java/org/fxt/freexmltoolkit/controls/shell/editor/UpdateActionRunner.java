@@ -67,6 +67,10 @@ public final class UpdateActionRunner {
         if (info.updateAvailable()) {
             return I18n.t("UpdateActionRunner.available", info.latestVersion(), info.currentVersion());
         }
+        if (info.checkFailed()) {
+            // a failed check is no "up to date": say why it failed
+            return info.failureMessage() != null ? info.failureMessage() : I18n.t("UpdateActionRunner.check-failed");
+        }
         return I18n.t("UpdateActionRunner.up-to-date", info.currentVersion());
     }
 }

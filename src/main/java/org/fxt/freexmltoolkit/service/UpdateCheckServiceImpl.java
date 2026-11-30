@@ -206,7 +206,8 @@ public class UpdateCheckServiceImpl implements UpdateCheckService {
                 if (connectionResult == null || connectionResult.httpStatus() != 200) {
                     logger.warn("Failed to fetch update info. HTTP Status: {}",
                             connectionResult != null ? connectionResult.httpStatus() : "null");
-                    cachedUpdateInfo = UpdateInfo.errorDuringCheck(currentVersion, failureReason(connectionResult));
+                    cachedUpdateInfo = UpdateInfo.errorDuringCheck(currentVersion, failureReason(connectionResult),
+                            failureMessage(connectionResult));
                     updateCheckPerformed = true;
                     return cachedUpdateInfo;
                 }
@@ -306,6 +307,17 @@ public class UpdateCheckServiceImpl implements UpdateCheckService {
      * no HTTP response arrived (DNS, proxy, TLS, timeout - the connection service reports
      * status 0), else {@code http_<status>} (e.g. {@code http_403} for GitHub's rate limit).
      */
+    static String failureMessage(org.fxt.freexmltoolkit.domain.ConnectionResult result) {
+        if (result == null || result.httpStatus() == null) {
+            return null;
+        }
+        if (result.httpStatus() <= 0) {
+            // the connection service reports a failed connection as status 0 with the readable cause as body
+            return result.resultBody();
+        }
+        return NetworkErrors.httpStatus("GitHub", result.httpStatus());
+    }
+
     static String failureReason(org.fxt.freexmltoolkit.domain.ConnectionResult result) {
         if (result == null || result.httpStatus() == null || result.httpStatus() <= 0) {
             return "network";

@@ -43,6 +43,11 @@ public class FundsXmlPanel extends VBox {
                 PanelStatus.success(status, result.schemaVersion() != null
                         ? I18n.t("FundsXmlPanel.download-complete-schema-version", result.schemaVersion())
                         : I18n.t("FundsXmlPanel.download-complete"));
+            } else if (result.cause() != null
+                    && org.fxt.freexmltoolkit.service.NetworkErrors.isNetworkFailure(result.cause())) {
+                // why (proxy, certificate, rate limit …) and what to do
+                PanelStatus.networkFailure(status, I18n.t("FundsXmlPanel.download-failed"),
+                        I18n.t("FundsXmlPanel.download-failed"), result.cause());
             } else if (result.cause() != null) {
                 PanelStatus.failure(status, I18n.t("FundsXmlPanel.download-failed"),
                         I18n.t("FundsXmlPanel.download-failed-2", (result.error() == null ? I18n.t("FundsXmlPanel.unknown-error") : result.error())),

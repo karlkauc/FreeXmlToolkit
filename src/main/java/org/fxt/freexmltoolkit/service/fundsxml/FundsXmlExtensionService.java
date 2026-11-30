@@ -256,7 +256,15 @@ public class FundsXmlExtensionService {
         DownloadResult.Builder result = DownloadResult.builder();
 
         cb.onProgress("Fetching release info", -1, -1, "Querying GitHub for the latest FundsXML schema release");
-        GitHubRelease latest = client.getLatestRelease(SCHEMA_REPO);
+        GitHubRelease latest;
+        try {
+            latest = client.fetchLatestRelease(SCHEMA_REPO);
+        } catch (IOException e) {
+            // keep the reason (proxy sign-in, certificate, rate limit …) instead of a bare "could not fetch"
+            logger.warn("Could not fetch the latest schema release: {}", e.getMessage());
+            result.error(org.fxt.freexmltoolkit.service.NetworkErrors.unreachable("GitHub", e)).cause(e);
+            return result.build();
+        }
         if (latest == null) {
             result.error("Could not fetch latest schema release from GitHub.");
             return result.build();
@@ -273,7 +281,8 @@ public class FundsXmlExtensionService {
                 result.schemaDownloaded(true);
             } catch (IOException e) {
                 logger.error("Schema download failed for {}", version, e);
-                result.error("Schema download failed: " + e.getMessage());
+                result.error("Schema download failed: " + org.fxt.freexmltoolkit.service.NetworkErrors.describe(e))
+                        .cause(e);
                 return result.build();
             }
         } else {
@@ -285,7 +294,8 @@ public class FundsXmlExtensionService {
             downloadExamplesRepo(cb, result);
         } catch (IOException e) {
             logger.error("Examples download failed", e);
-            result.error("Examples download failed: " + e.getMessage());
+            result.error("Examples download failed: " + org.fxt.freexmltoolkit.service.NetworkErrors.describe(e))
+                    .cause(e);
             return result.build();
         }
 

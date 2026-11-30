@@ -283,8 +283,10 @@ class SchemaResourceCacheTest {
             var ex = org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class,
                     () -> new SchemaResourceCache(dir).getOrDownload("https://schema.invalid/x.xsd"));
             assertTrue(ex.getMessage().contains("schema.invalid"), ex.getMessage());
-            assertTrue(ex.getMessage().contains("UnknownHostException") || ex.getMessage().contains("ConnectException"),
+            // the cause in words (unknown server or refused connection), with where to check
+            assertTrue(ex.getMessage().contains("could not be found") || ex.getMessage().contains("refused the connection"),
                     "cause must be visible in the message: " + ex.getMessage());
+            assertTrue(ex.getMessage().contains("Network & Security"), ex.getMessage());
         }
 
         @Test

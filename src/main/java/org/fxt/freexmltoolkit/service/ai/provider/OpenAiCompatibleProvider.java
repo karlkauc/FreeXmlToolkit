@@ -366,8 +366,8 @@ public final class OpenAiCompatibleProvider implements ChatProvider {
         ProviderException.Kind kind = ProviderException.kindOf(status);
         String detail = errorMessage(errorBody);
         logger.debug("Provider {} answered HTTP {}", config.host(), status);
-        return new ProviderException(kind, ProviderException.describe(kind) + " (HTTP " + status + ")"
-                + (detail.isEmpty() ? "" : ": " + detail), status, ProviderHttp.retryAfter(connection),
+        return new ProviderException(kind, ProviderException.httpMessage(kind, status, detail), status,
+                ProviderHttp.retryAfter(connection),
                 connection.getHeaderField("x-request-id"), null);
     }
 

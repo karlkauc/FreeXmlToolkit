@@ -290,8 +290,8 @@ public final class AnthropicProvider implements ChatProvider {
         String requestId = ids.isEmpty() ? null : ids.getFirst();
         logger.debug("Anthropic answered HTTP {} (request {})", status, requestId);
         String detail = errorMessage(e);
-        return new ProviderException(kind, ProviderException.describe(kind) + " (HTTP " + status + ")"
-                + (detail.isEmpty() ? "" : ": " + detail), status, retryAfter, requestId, null);
+        return new ProviderException(kind, ProviderException.httpMessage(kind, status, detail), status, retryAfter,
+                requestId, null);
     }
 
     /** {@code error.type} of the error body, or "". */
@@ -324,12 +324,8 @@ public final class AnthropicProvider implements ChatProvider {
     }
 
     private static ProviderException ioFailure(RuntimeException e) {
-        Throwable cause = e.getCause() != null ? e.getCause() : e;
-        ProviderException.Kind kind = cause instanceof java.net.SocketTimeoutException ? ProviderException.Kind.TIMEOUT
-                : cause instanceof java.net.ConnectException || cause instanceof java.net.UnknownHostException
-                ? ProviderException.Kind.UNREACHABLE : ProviderException.Kind.PROTOCOL;
-        return new ProviderException(kind, ProviderException.describe(kind) + " (" + cause.getClass().getSimpleName()
-                + ")", -1, -1, null, e);
+        // proxy sign-in, certificate, DNS, timeout: why and what to do (NetworkErrors)
+        return ProviderException.network(e);
     }
 
     private static ProviderException cancelled(Throwable e) {

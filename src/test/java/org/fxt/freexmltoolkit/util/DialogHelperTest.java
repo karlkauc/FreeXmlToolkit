@@ -123,14 +123,14 @@ public class DialogHelperTest {
     void testRemediesCatalog() {
         assertNotNull(DialogHelper.Remedies.FILE_UNREADABLE);
         assertNotNull(DialogHelper.Remedies.FILE_UNWRITABLE);
-        assertNotNull(DialogHelper.Remedies.NETWORK);
-        assertNotNull(DialogHelper.Remedies.URL_FETCH);
+        assertNotNull(DialogHelper.Remedies.network());
+        assertNotNull(DialogHelper.Remedies.urlFetch());
         assertNotNull(DialogHelper.Remedies.INVALID_SCHEMA);
         assertNotNull(DialogHelper.Remedies.TRANSFORM);
         assertNotNull(DialogHelper.Remedies.EXPORT);
         for (String remedy : List.of(
                 DialogHelper.Remedies.FILE_UNREADABLE, DialogHelper.Remedies.FILE_UNWRITABLE,
-                DialogHelper.Remedies.NETWORK, DialogHelper.Remedies.URL_FETCH,
+                DialogHelper.Remedies.network(), DialogHelper.Remedies.urlFetch(),
                 DialogHelper.Remedies.INVALID_SCHEMA, DialogHelper.Remedies.TRANSFORM,
                 DialogHelper.Remedies.EXPORT)) {
             assertFalse(remedy.isBlank(), "Remedy text must not be blank");

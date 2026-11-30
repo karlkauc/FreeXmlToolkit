@@ -232,7 +232,7 @@ public final class IsinLookup {
         try {
             return parseFirds(new String(r.body(), StandardCharsets.UTF_8), clock.instant());
         } catch (RuntimeException e) {
-            throw new LookupException("ESMA FIRDS's answer could not be read: " + e.getMessage(), e);
+            throw new LookupException(I18n.t("NetworkErrors.answer-unreadable", "ESMA FIRDS", e.getMessage()), e);
         }
     }
 
@@ -297,19 +297,19 @@ public final class IsinLookup {
             throw new LookupException(org.fxt.freexmltoolkit.service.NetworkErrors.unreachable("OpenFIGI", e), e);
         }
         if (r.status() == 429) {
-            throw new LookupException("OpenFIGI refused the request: too many requests - try again in a minute"
-                    + (apiKey == null ? " or set an API key." : "."), null);
+            throw new LookupException(apiKey == null ? I18n.t("IsinLookup.openfigi-429-no-key")
+                    : org.fxt.freexmltoolkit.service.NetworkErrors.httpStatus("OpenFIGI", 429), null);
         }
         if (r.status() == 401) {
-            throw new LookupException("OpenFIGI refused the API key.", null);
+            throw new LookupException(I18n.t("IsinLookup.openfigi-401"), null);
         }
         if (r.status() != 200) {
-            throw new LookupException("OpenFIGI answered with HTTP " + r.status() + ".", null);
+            throw new LookupException(org.fxt.freexmltoolkit.service.NetworkErrors.httpStatus("OpenFIGI", r.status()), null);
         }
         try {
             return parseOpenFigi(batch, new String(r.body(), StandardCharsets.UTF_8), clock.instant());
         } catch (RuntimeException e) {
-            throw new LookupException("OpenFIGI's answer could not be read: " + e.getMessage(), e);
+            throw new LookupException(I18n.t("NetworkErrors.answer-unreadable", "OpenFIGI", e.getMessage()), e);
         }
     }
 

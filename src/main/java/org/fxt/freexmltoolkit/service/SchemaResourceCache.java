@@ -233,7 +233,7 @@ public class SchemaResourceCache {
             if (response.status() != 200) {
                 downloadErrors.incrementAndGet();
                 cacheIndex.recordDownloadError();
-                throw new IOException("HTTP " + response.status() + " for URL: " + url);
+                throw NetworkException.httpStatus(response.status(), URI.create(url), null);
             }
 
             byte[] content = response.body();
@@ -263,6 +263,10 @@ public class SchemaResourceCache {
             cacheIndex.recordDownloadError();
             // Keep the root cause visible in the message: callers typically log only
             // getMessage(), and a bare "failed to download" hides proxy/TLS/DNS problems.
+            if (NetworkErrors.isNetworkFailure(e)) {
+                // proxy sign-in, certificate, DNS, HTTP status: what happened and what to do, in words
+                throw new IOException(NetworkErrors.unreachable(url, e), e);
+            }
             throw new IOException("Failed to download schema from URL: " + url
                     + " (" + describeCause(e) + ")", e);
         }
@@ -560,7 +564,16 @@ public class SchemaResourceCache {
      * @param url the remote URL to refresh
      * @return the refreshed local path, or empty on an unsafe URL or download failure
      */
+    /** Why the last {@link #refresh} failed, or null. */
+    private volatile Throwable lastRefreshFailure;
+
+    /** @return why the last {@link #refresh} failed (for the user: {@link NetworkErrors#describe}), or null */
+    public Throwable lastRefreshFailure() {
+        return lastRefreshFailure;
+    }
+
     public synchronized Optional<Path> refresh(String url) {
+        lastRefreshFailure = null;
         if (!PathValidator.isUrlSafeToAccess(url)) {
             return Optional.empty();
         }
@@ -571,7 +584,7 @@ public class SchemaResourceCache {
         try {
             ConnectionService.BinaryResponse response = fetch(url);
             if (response.status() != 200) {
-                throw new IOException("HTTP " + response.status() + " for URL: " + url);
+                throw NetworkException.httpStatus(response.status(), URI.create(url), null);
             }
             byte[] content = response.body();
             Files.createDirectories(cacheDir);
@@ -589,6 +602,7 @@ public class SchemaResourceCache {
             downloadErrors.incrementAndGet();
             cacheIndex.recordDownloadError();
             logger.warn("Refresh failed for {} (cached copy kept): {}", url, e.getMessage());
+            lastRefreshFailure = e;
             return Optional.empty();
         } finally {
             if (tmp != null) {

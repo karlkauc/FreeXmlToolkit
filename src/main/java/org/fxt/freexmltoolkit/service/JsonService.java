@@ -436,7 +436,8 @@ public class JsonService {
             ConnectionService connection = ServiceRegistry.get(ConnectionService.class);
             ConnectionService.BinaryResponse response = connection.fetchBinary(URI.create(iri.toString()));
             if (response.status() < 200 || response.status() >= 300) {
-                throw new java.io.IOException("HTTP " + response.status() + " for " + iri);
+                throw org.fxt.freexmltoolkit.service.NetworkException.httpStatus(response.status(),
+                        URI.create(iri.toString()), null);
             }
             return new java.io.ByteArrayInputStream(response.body());
         };

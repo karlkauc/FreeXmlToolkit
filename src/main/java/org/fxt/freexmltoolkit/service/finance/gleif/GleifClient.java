@@ -131,16 +131,13 @@ public final class GleifClient {
         } catch (IOException | RuntimeException e) {
             throw new GleifException(org.fxt.freexmltoolkit.service.NetworkErrors.unreachable("GLEIF", e), e);
         }
-        if (response.status() == 429) {
-            throw new GleifException("GLEIF refused the request: too many requests - try again in a minute.", null);
-        }
         if (response.status() != 200) {
             throw new GleifException(org.fxt.freexmltoolkit.service.NetworkErrors.httpStatus("GLEIF", response.status()), null);
         }
         try {
             return parse(new String(response.body(), StandardCharsets.UTF_8), clock.instant());
         } catch (RuntimeException e) {
-            throw new GleifException("GLEIF's answer could not be read: " + e.getMessage(), e);
+            throw new GleifException(I18n.t("NetworkErrors.answer-unreadable", "GLEIF", e.getMessage()), e);
         }
     }
 

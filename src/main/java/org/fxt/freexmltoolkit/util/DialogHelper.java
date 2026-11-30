@@ -30,6 +30,7 @@ import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
 import org.fxt.freexmltoolkit.controls.shell.DialogTheming;
 import org.fxt.freexmltoolkit.controls.shell.ThemeManager;
 import org.fxt.freexmltoolkit.i18n.I18n;
+import org.fxt.freexmltoolkit.service.NetworkErrors;
 import org.fxt.freexmltoolkit.service.telemetry.Telemetry;
 
 /**
@@ -522,6 +523,35 @@ public class DialogHelper {
         showActionErrorWithDetail(title, whatHappened, remedy, technicalDetail, null, reportError);
     }
 
+    /**
+     * Shows a failed network action: the header says what did not work ({@code whatHappened}), the text why (proxy
+     * sign-in, certificate, unknown server, HTTP status …) and what to do ({@link NetworkErrors#reason},
+     * {@link NetworkErrors#remedy}); the raw failure stays in the technical details. A recognised network failure is
+     * the user's environment, so it is not reported as an application error.
+     *
+     * @param title        the dialog's window title
+     * @param whatHappened what did not work, e.g. "The update could not be downloaded."
+     * @param cause        the failure (a {@link org.fxt.freexmltoolkit.service.NetworkException} or any exception)
+     */
+    public static void showNetworkError(String title, String whatHappened, Throwable cause) {
+        showActionErrorWithDetail(title, whatHappened, networkExplanation(cause),
+                cause == null ? null : getStackTraceAsString(cause), cause,
+                !NetworkErrors.isNetworkFailure(cause));
+    }
+
+    /** @return why a network action failed and what to do, as the text of an error dialog */
+    public static String networkExplanation(Throwable cause) {
+        String reason = NetworkErrors.reason(cause);
+        String remedy = NetworkErrors.remedy(cause);
+        if (remedy.isEmpty()) {
+            remedy = I18n.t("NetworkErrors.generic-remedy");
+        }
+        if (reason.isEmpty()) {
+            return remedy;
+        }
+        return Character.toUpperCase(reason.charAt(0)) + reason.substring(1) + "\n\n" + remedy;
+    }
+
     /** Fixed telemetry error code for action-failure dialogs that have no throwable. */
     private static final String ACTION_FAILED_CODE = "ui.action_failed";
 
@@ -611,12 +641,15 @@ public class DialogHelper {
         /** A file could not be written / saved. */
         public static final String FILE_UNWRITABLE =
                 "Check that the target folder exists and is writable (not read-only, and not open in another program), then try again.";
-        /** A network / remote resource could not be reached. */
-        public static final String NETWORK =
-                "Check your internet connection and proxy settings (Settings ▸ HTTP Proxy), then try again.";
-        /** A URL could not be fetched. */
-        public static final String URL_FETCH =
-                "Verify the URL is correct and reachable, check your proxy settings (Settings ▸ HTTP Proxy), then try again.";
+        /** @return the remedy when a network / remote resource could not be reached */
+        public static String network() {
+            return I18n.t("NetworkErrors.generic-remedy");
+        }
+
+        /** @return the remedy when a URL could not be fetched */
+        public static String urlFetch() {
+            return I18n.t("DialogHelper.remedy-url-fetch");
+        }
         /** A schema was invalid or could not be applied. */
         public static final String INVALID_SCHEMA =
                 "Open the schema and fix the reported problem, or bind a different schema, then retry.";
@@ -1143,8 +1176,10 @@ public class DialogHelper {
             sb.append("\tat ").append(element.toString()).append("\n");
         }
 
-        Throwable cause = exception.getCause();
-        if (cause != null) {
+        // every cause: the root (proxy, certificate, DNS) is usually the deepest one
+        java.util.Set<Throwable> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        seen.add(exception);
+        for (Throwable cause = exception.getCause(); cause != null && seen.add(cause); cause = cause.getCause()) {
             sb.append("\nCaused by: ").append(cause.getClass().getName())
               .append(": ").append(cause.getMessage()).append("\n");
             for (StackTraceElement element : cause.getStackTrace()) {

@@ -86,7 +86,7 @@ public final class SaxonInstaller {
             var connection = org.fxt.freexmltoolkit.di.ServiceRegistry.get(org.fxt.freexmltoolkit.service.ConnectionService.class);
             var response = connection.fetchBinary(uri);
             if (response.status() != 200) {
-                throw new IOException("HTTP " + response.status() + " for " + uri);
+                throw org.fxt.freexmltoolkit.service.NetworkException.httpStatus(response.status(), uri, null);
             }
             return response.body();
         });

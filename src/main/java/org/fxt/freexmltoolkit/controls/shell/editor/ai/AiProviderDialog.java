@@ -205,7 +205,8 @@ public class AiProviderDialog extends Dialog<AiProviderDialog.Result> {
                 });
             } catch (ProviderException | RuntimeException e) {
                 Platform.runLater(() -> {
-                    testStatus.setText(e.getMessage());
+                    testStatus.setText(e instanceof ProviderException ? e.getMessage()
+                            : org.fxt.freexmltoolkit.service.NetworkErrors.describe(e));
                     loadModelsButton.setDisable(false);
                 });
             }
@@ -235,7 +236,8 @@ public class AiProviderDialog extends Dialog<AiProviderDialog.Result> {
             } catch (ProviderException e) {
                 status = I18n.t("AiProviderDialog.testFailed", e.getMessage());
             } catch (RuntimeException e) {
-                status = I18n.t("AiProviderDialog.testFailed", e.getClass().getSimpleName());
+                status = I18n.t("AiProviderDialog.testFailed", org.fxt.freexmltoolkit.service.NetworkErrors.isNetworkFailure(e)
+                        ? org.fxt.freexmltoolkit.service.NetworkErrors.describe(e) : e.getClass().getSimpleName());
             }
             String text = status;
             Platform.runLater(() -> {

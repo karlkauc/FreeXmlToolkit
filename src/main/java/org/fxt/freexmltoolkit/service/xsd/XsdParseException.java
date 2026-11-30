@@ -189,7 +189,10 @@ public class XsdParseException extends Exception {
      */
     public static XsdParseException networkError(String url, Throwable cause) {
         return new XsdParseException(
-                "Failed to fetch remote schema: " + url,
+                // why (proxy sign-in, certificate, HTTP status …) and what to do, not only the URL
+                org.fxt.freexmltoolkit.service.NetworkErrors.isNetworkFailure(cause)
+                        ? org.fxt.freexmltoolkit.service.NetworkErrors.unreachable(url, cause)
+                        : "Failed to fetch remote schema: " + url,
                 cause,
                 null,
                 url,

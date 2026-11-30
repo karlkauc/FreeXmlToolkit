@@ -233,6 +233,13 @@ public final class AboutDialog {
                         }
                         if (updateInfo != null && updateInfo.updateAvailable()) {
                             showUpdateDialog(updateInfo);
+                        } else if (updateInfo != null && updateInfo.checkFailed()
+                                && !org.fxt.freexmltoolkit.service.UpdateCheckServiceImpl.FAILURE_DISABLED_BY_POLICY
+                                        .equals(updateInfo.failureReason())) {
+                            // a failed check is no "you are running the latest version"
+                            org.fxt.freexmltoolkit.util.DialogHelper.showWarning(I18n.t("AboutDialog.update-check-failed"),
+                                    I18n.t("AboutDialog.could-not-check-for-updates"),
+                                    UpdateActionRunner.describe(updateInfo));
                         } else {
                             Alert info = org.fxt.freexmltoolkit.util.DialogHelper.createStyledAlert(
                                     Alert.AlertType.INFORMATION, I18n.t("AboutDialog.up-to-date"),
@@ -251,7 +258,7 @@ public final class AboutDialog {
     private static void showUpdateCheckError(Throwable ex) {
         org.fxt.freexmltoolkit.util.DialogHelper.showWarning(I18n.t("AboutDialog.update-check-failed"),
                 I18n.t("AboutDialog.could-not-check-for-updates"),
-                ex.getMessage() != null ? ex.getMessage() : ex.toString());
+                org.fxt.freexmltoolkit.service.NetworkErrors.describe(ex));
     }
 
     // Ported from MainController.showUpdateDialog (helper of checkForUpdatesFromAbout).

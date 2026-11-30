@@ -144,11 +144,16 @@ public final class XProcRunner {
             }
             return new Result(serialize(outputs), detectFormat(outputs.getFirst()));
         } catch (XProcException e) {
-            String message = xprocMessage(e);
+            // p:http-request & co. behind a proxy: why the connection failed and what to do, not Java's bare message
+            String message = org.fxt.freexmltoolkit.service.NetworkErrors.isNetworkFailure(e)
+                    ? "[" + e.getError().getCode() + "] " + org.fxt.freexmltoolkit.service.NetworkErrors.describe(e)
+                    : xprocMessage(e);
             return error(XProcSecurity.unrestricted() ? message : XProcSecurity.explain(message),
                     org.fxt.freexmltoolkit.service.telemetry.QueryFailure.ofCode(e.getError().getCode().toString()));
         } catch (Throwable t) {
-            String message = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
+            String message = org.fxt.freexmltoolkit.service.NetworkErrors.isNetworkFailure(t)
+                    ? org.fxt.freexmltoolkit.service.NetworkErrors.describe(t)
+                    : t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
             return error(XProcSecurity.unrestricted() ? message : XProcSecurity.explain(message),
                     org.fxt.freexmltoolkit.service.telemetry.QueryFailure.of(t));
         }

@@ -211,6 +211,12 @@ public class XsltProcessorsSettings extends VBox {
     }
 
     private void showDownloadFailure(Exception e) {
+        if (org.fxt.freexmltoolkit.service.NetworkErrors.isNetworkFailure(e)) {
+            // why (proxy sign-in, certificate, HTTP status …) and what to do
+            DialogHelper.showNetworkError(I18n.t("XsltProcessorsSettings.saxon.failed.title"),
+                    I18n.t("XsltProcessorsSettings.saxon.failed", SaxonInstaller.VERSION), e);
+            return;
+        }
         DialogHelper.showError(I18n.t("XsltProcessorsSettings.saxon.failed.title"),
                 I18n.t("XsltProcessorsSettings.saxon.failed", SaxonInstaller.VERSION), String.valueOf(e.getMessage()));
     }

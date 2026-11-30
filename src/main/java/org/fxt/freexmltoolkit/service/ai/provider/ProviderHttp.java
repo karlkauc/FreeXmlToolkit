@@ -3,12 +3,8 @@ package org.fxt.freexmltoolkit.service.ai.provider;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.ConnectException;
 import java.net.HttpURLConnection;
-import java.net.NoRouteToHostException;
-import java.net.SocketTimeoutException;
 import java.net.URI;
-import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
@@ -103,21 +99,15 @@ final class ProviderHttp {
             return new ProviderException(ProviderException.Kind.CANCELLED,
                     ProviderException.describe(ProviderException.Kind.CANCELLED), -1, -1, null, e);
         }
-        if (e instanceof SocketTimeoutException) {
-            return new ProviderException(ProviderException.Kind.TIMEOUT,
-                    ProviderException.describe(ProviderException.Kind.TIMEOUT), -1, -1, null, e);
-        }
-        if (e instanceof ConnectException || e instanceof UnknownHostException || e instanceof NoRouteToHostException) {
-            return unreachable(e);
-        }
-        return new ProviderException(ProviderException.Kind.PROTOCOL, "The connection to the provider broke ("
-                + e.getClass().getSimpleName() + ").", -1, -1, null, e);
+        // proxy sign-in, certificate, DNS, timeout: why and what to do (NetworkErrors)
+        return ProviderException.network(e);
     }
 
     private static ProviderException unreachable(IOException e) {
-        return new ProviderException(ProviderException.Kind.UNREACHABLE,
-                ProviderException.describe(ProviderException.Kind.UNREACHABLE) + " (" + e.getClass().getSimpleName()
-                        + ")", -1, -1, null, e);
+        ProviderException failure = ProviderException.network(e);
+        return failure.kind() == ProviderException.Kind.PROTOCOL
+                ? new ProviderException(ProviderException.Kind.UNREACHABLE, failure.getMessage(), -1, -1, null, e)
+                : failure;
     }
 
     /** The base URL joined with a path ({@code /chat/completions}). */

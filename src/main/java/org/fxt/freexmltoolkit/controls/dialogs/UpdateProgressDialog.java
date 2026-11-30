@@ -164,7 +164,8 @@ public class UpdateProgressDialog extends Dialog<UpdateResult> {
         }).exceptionally(e -> {
             Platform.runLater(() -> {
                 logger.error("Update exception", e);
-                UpdateResult failResult = UpdateResult.failure(I18n.t("UpdateProgressDialog.update-error", e.getMessage()));
+                UpdateResult failResult = UpdateResult.failure(I18n.t("UpdateProgressDialog.update-error",
+                        org.fxt.freexmltoolkit.service.NetworkErrors.describe(e)));
                 handleUpdateFailure(failResult);
 
                 if (onComplete != null) {

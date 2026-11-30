@@ -80,6 +80,12 @@ public record QueryFailure(String errorCode, TelemetryEvent.Status status, Error
             // a file the OS refuses or a text in an unexpected encoding: the user's environment
             return new QueryFailure(last.getClass().getSimpleName(), TelemetryEvent.Status.INVALID_INPUT, null);
         }
+        org.fxt.freexmltoolkit.service.NetworkErrors.Kind network = org.fxt.freexmltoolkit.service.NetworkErrors.classify(t);
+        if (network != org.fxt.freexmltoolkit.service.NetworkErrors.Kind.OTHER) {
+            // proxy sign-in, certificates, DNS, timeouts, HTTP errors: the network, not the application
+            return new QueryFailure("network_" + network.name().toLowerCase(java.util.Locale.ROOT),
+                    TelemetryEvent.Status.INVALID_INPUT, null);
+        }
         ErrorSignature signature = ErrorSignature.of(t);
         return new QueryFailure(signature.errorCode(), TelemetryEvent.Status.ERROR, signature);
     }

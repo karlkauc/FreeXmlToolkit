@@ -149,7 +149,9 @@ final class AiConversation {
             try {
                 context = contextFactory.build(setup.builder(), schemaFile);
             } catch (RuntimeException e) {
-                Platform.runLater(() -> endWithoutAnswer(I18n.t("AiActions.failed", e.getClass().getSimpleName())));
+                Platform.runLater(() -> endWithoutAnswer(I18n.t("AiActions.failed",
+                    org.fxt.freexmltoolkit.service.NetworkErrors.isNetworkFailure(e)
+                            ? org.fxt.freexmltoolkit.service.NetworkErrors.describe(e) : e.getClass().getSimpleName())));
                 return;
             }
             Platform.runLater(() -> {
@@ -265,7 +267,9 @@ final class AiConversation {
             Platform.runLater(() -> endWithoutAnswer(cancelled ? I18n.t("AiActions.cancelled") : e.getMessage()));
         } catch (RuntimeException e) {
             UsageEvents.aiAction(actionId, kind(), "failed", 0, thisTurn, started);
-            Platform.runLater(() -> endWithoutAnswer(I18n.t("AiActions.failed", e.getClass().getSimpleName())));
+            Platform.runLater(() -> endWithoutAnswer(I18n.t("AiActions.failed",
+                    org.fxt.freexmltoolkit.service.NetworkErrors.isNetworkFailure(e)
+                            ? org.fxt.freexmltoolkit.service.NetworkErrors.describe(e) : e.getClass().getSimpleName())));
         }
     }
 

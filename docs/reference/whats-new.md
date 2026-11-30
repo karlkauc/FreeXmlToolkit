@@ -16,6 +16,11 @@ running is shown under **Help → About FreeXmlToolkit**.
 - **Large RELAX NG schemas bind instead of running out of memory.** Binding DocBook or TEI (RELAX NG) filled the
   memory for minutes and left the application broken. Such a schema now binds and validates within seconds, without
   auto-completion; schemas that fit keep it. [More](../guides/validate/dtd-relaxng.md#what-you-get)
+- **Network errors in words.** Every failed connection - update, Open from URL, FundsXML download, schema imports,
+  Schema Library and SchemaStore, Saxon download, GLEIF / ISIN lookups, AI providers, error reports, the command
+  line - says what happened (proxy sign-in, certificate, unknown server, timeout, HTTP status) and what to do,
+  instead of Java's bare message; the original stays in the technical details. A failed update check is no longer
+  reported as "up to date". [More](../administer/updates-and-network.md#error-messages)
 - **Settings open faster on slow computers.** The page shows its first section at once and adds the others one per
   frame, instead of styling and laying out all of them before anything appears.
 

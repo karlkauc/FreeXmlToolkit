@@ -105,6 +105,25 @@ public class GitHubReleaseClient {
     }
 
     /**
+     * The latest published release, {@code null} when the repository has none (HTTP 404).
+     *
+     * @throws IOException when GitHub cannot be asked (proxy, certificate, rate limit …) - with a readable message
+     */
+    public GitHubRelease fetchLatestRelease(String repo) throws IOException {
+        URI uri = URI.create(API_BASE + repo + "/releases/latest");
+        try {
+            String json = httpGetString(uri);
+            return parseRelease(JsonParser.parseString(json).getAsJsonObject());
+        } catch (org.fxt.freexmltoolkit.service.NetworkException e) {
+            if (e.status() == 404) {
+                logger.debug("No published releases for {} (HTTP 404 from {})", repo, uri);
+                return null;
+            }
+            throw e;
+        }
+    }
+
+    /**
      * Returns the latest published release for the given repo, or {@code null} on error /
      * if no releases exist.
      *
@@ -114,17 +133,10 @@ public class GitHubReleaseClient {
      * fallback for that case.
      */
     public GitHubRelease getLatestRelease(String repo) {
-        URI uri = URI.create(API_BASE + repo + "/releases/latest");
         try {
-            String json = httpGetString(uri);
-            return parseRelease(JsonParser.parseString(json).getAsJsonObject());
+            return fetchLatestRelease(repo);
         } catch (IOException e) {
-            String msg = e.getMessage();
-            if (msg != null && msg.startsWith("HTTP 404 ")) {
-                logger.debug("No published releases for {} (HTTP 404 from {})", repo, uri);
-            } else {
-                logger.warn("Failed to fetch latest release for {}: {}", repo, msg);
-            }
+            logger.warn("Failed to fetch latest release for {}: {}", repo, e.getMessage());
             return null;
         } catch (Exception e) {
             logger.warn("Failed to parse latest release JSON for {}: {}", repo, e.getMessage());
@@ -229,11 +241,13 @@ public class GitHubReleaseClient {
 
             int status = conn.getResponseCode();
             if (status / 100 != 2) {
-                throw new IOException("HTTP " + status + " for " + uri);
+                throw org.fxt.freexmltoolkit.service.NetworkException.httpStatus(status, uri, null);
             }
             try (InputStream in = conn.getInputStream()) {
                 return new String(in.readAllBytes(), StandardCharsets.UTF_8);
             }
+        } catch (IOException e) {
+            throw org.fxt.freexmltoolkit.service.NetworkException.wrap(e, uri);
         } finally {
             if (conn != null) {
                 conn.disconnect();
@@ -282,7 +296,7 @@ public class GitHubReleaseClient {
             }
 
             if (status / 100 != 2) {
-                throw new IOException("HTTP " + status + " for " + uri);
+                throw org.fxt.freexmltoolkit.service.NetworkException.httpStatus(status, uri, null);
             }
 
             long totalBytes = conn.getContentLengthLong();
@@ -308,6 +322,8 @@ public class GitHubReleaseClient {
                 callback.onProgress(stage, bytesDownloaded, totalBytes,
                         formatProgress(bytesDownloaded, totalBytes));
             }
+        } catch (IOException e) {
+            throw org.fxt.freexmltoolkit.service.NetworkException.wrap(e, uri);
         } finally {
             if (conn != null) {
                 conn.disconnect();

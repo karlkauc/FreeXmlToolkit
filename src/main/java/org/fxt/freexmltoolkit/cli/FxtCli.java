@@ -126,6 +126,10 @@ public final class FxtCli implements Runnable {
     }
 
     static String messageOf(Throwable t) {
+        // a network failure (proxy sign-in, certificate, DNS, HTTP status) says why and what to do
+        if (org.fxt.freexmltoolkit.service.NetworkErrors.isNetworkFailure(t)) {
+            return org.fxt.freexmltoolkit.service.NetworkErrors.describe(t);
+        }
         return t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
     }
 

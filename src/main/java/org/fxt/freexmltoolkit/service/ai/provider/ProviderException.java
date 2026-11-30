@@ -59,6 +59,7 @@ public final class ProviderException extends Exception {
         return switch (status) {
             case 400, 409, 422 -> Kind.BAD_REQUEST;
             case 401 -> Kind.AUTH;
+            case 407 -> Kind.UNREACHABLE; // the proxy, not the provider
             case 402, 403 -> Kind.PERMISSION;
             case 404 -> Kind.NOT_FOUND;
             case 408, 504 -> Kind.TIMEOUT;
@@ -71,19 +72,34 @@ public final class ProviderException extends Exception {
 
     /** A sentence for the user per kind. */
     public static String describe(Kind kind) {
-        return switch (kind) {
-            case AUTH -> "The provider did not accept the API key.";
-            case PERMISSION -> "The provider refused the request (no access, region or billing).";
-            case NOT_FOUND -> "The provider does not know the model or the address.";
-            case RATE_LIMIT -> "The provider's rate limit is reached.";
-            case OVERLOADED -> "The provider is overloaded.";
-            case BAD_REQUEST -> "The provider rejected the request.";
-            case TOO_LARGE -> "The request is too large for the provider.";
-            case SERVER -> "The provider had an internal error.";
-            case UNREACHABLE -> "The provider could not be reached.";
-            case TIMEOUT -> "The provider did not answer in time.";
-            case CANCELLED -> "Cancelled.";
-            case PROTOCOL -> "The provider's answer could not be read.";
+        return org.fxt.freexmltoolkit.i18n.I18n.t("ProviderException."
+                + kind.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'));
+    }
+
+    /**
+     * A failed connection to the provider: why (proxy sign-in, certificate, unknown server, timeout …) and what to do,
+     * from {@link org.fxt.freexmltoolkit.service.NetworkErrors}; anything not recognised as a network failure is a
+     * broken connection ({@link Kind#PROTOCOL}).
+     */
+    public static ProviderException network(Throwable e) {
+        var network = org.fxt.freexmltoolkit.service.NetworkErrors.classify(e);
+        Kind kind = switch (network) {
+            case TIMEOUT -> Kind.TIMEOUT;
+            case OTHER -> Kind.PROTOCOL;
+            default -> Kind.UNREACHABLE;
         };
+        String message = network == org.fxt.freexmltoolkit.service.NetworkErrors.Kind.OTHER
+                ? org.fxt.freexmltoolkit.i18n.I18n.t("ProviderException.connection-broke", e.getClass().getSimpleName())
+                : describe(kind) + " " + org.fxt.freexmltoolkit.service.NetworkErrors.describe(e);
+        return new ProviderException(kind, message, -1, -1, null, e);
+    }
+
+    /** @return the message for an HTTP error {@code status} of the provider with its own error {@code detail} */
+    public static String httpMessage(Kind kind, int status, String detail) {
+        if (status == 407) {
+            return describe(kind) + " " + org.fxt.freexmltoolkit.service.NetworkErrors.describe(
+                    org.fxt.freexmltoolkit.service.NetworkErrors.Kind.PROXY_NEEDS_SIGN_IN);
+        }
+        return describe(kind) + " (HTTP " + status + ")" + (detail == null || detail.isEmpty() ? "" : ": " + detail);
     }
 }

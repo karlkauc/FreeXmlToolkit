@@ -32,6 +32,8 @@ package org.fxt.freexmltoolkit.domain;
  *                        ({@code network}, {@code http_<status>}, {@code empty}, {@code parse});
  *                        null for a successful check, or {@code via_page} for one that read the
  *                        release page because the API refused (rate limit)
+ * @param failureMessage  why a failed check failed, in words for the user (proxy, certificate, HTTP status …);
+ *                        null when unknown or the check did not fail
  */
 public record UpdateInfo(
         String currentVersion,
@@ -41,8 +43,16 @@ public record UpdateInfo(
         String downloadUrl,
         String publishedDate,
         boolean updateAvailable,
-        String failureReason
+        String failureReason,
+        String failureMessage
 ) {
+    /** An update info with a failure reason but no message for the user. */
+    public UpdateInfo(String currentVersion, String latestVersion, String releaseName, String releaseNotes,
+                      String downloadUrl, String publishedDate, boolean updateAvailable, String failureReason) {
+        this(currentVersion, latestVersion, releaseName, releaseNotes, downloadUrl, publishedDate,
+                updateAvailable, failureReason, null);
+    }
+
     /** An update info without a failure reason. */
     public UpdateInfo(String currentVersion, String latestVersion, String releaseName, String releaseNotes,
                       String downloadUrl, String publishedDate, boolean updateAvailable) {
@@ -79,5 +89,18 @@ public record UpdateInfo(
      */
     public static UpdateInfo errorDuringCheck(String currentVersion, String failureReason) {
         return new UpdateInfo(currentVersion, null, null, null, null, null, false, failureReason);
+    }
+
+    /**
+     * @param failureMessage why the check failed, in words for the user; nullable
+     * @return UpdateInfo of a check that failed
+     */
+    public static UpdateInfo errorDuringCheck(String currentVersion, String failureReason, String failureMessage) {
+        return new UpdateInfo(currentVersion, null, null, null, null, null, false, failureReason, failureMessage);
+    }
+
+    /** @return whether the check itself failed (no release was read), as opposed to "no newer version" */
+    public boolean checkFailed() {
+        return latestVersion == null && failureReason != null;
     }
 }

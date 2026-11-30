@@ -300,8 +300,9 @@ public class AutoUpdateServiceImpl implements AutoUpdateService {
                 writeDebugLog(debugLog, "Stack trace: " + java.util.Arrays.toString(e.getStackTrace()));
                 // a refused proxy sign-in or an untrusted certificate is explained, not shown as Java's bare message
                 String why = NetworkErrors.describe(e);
-                reportProgress(progressCallback, UpdateStage.FAILED, 0, -1, "Update failed: " + why);
-                return UpdateResult.failure("Download failed: " + why);
+                reportProgress(progressCallback, UpdateStage.FAILED, 0, -1,
+                        org.fxt.freexmltoolkit.i18n.I18n.t("AutoUpdate.download-failed", why));
+                return UpdateResult.failure(org.fxt.freexmltoolkit.i18n.I18n.t("AutoUpdate.download-failed", why));
             } catch (Exception e) {
                 if (!downloadReported) {
                     UpdateFunnel.downloaded(fromVersion, toVersion, downloadStart, -1, e, cancelRequested.get());
@@ -311,9 +312,10 @@ public class AutoUpdateServiceImpl implements AutoUpdateService {
                 logger.error("Unexpected error during update", e);
                 writeDebugLog(debugLog, "ERROR (Exception): " + e.getMessage());
                 writeDebugLog(debugLog, "Stack trace: " + java.util.Arrays.toString(e.getStackTrace()));
+                String why = NetworkErrors.describe(e);
                 reportProgress(progressCallback, UpdateStage.FAILED, 0, -1,
-                        "Unexpected error: " + e.getMessage());
-                return UpdateResult.failure("Update error: " + e.getMessage());
+                        org.fxt.freexmltoolkit.i18n.I18n.t("AutoUpdate.update-failed", why));
+                return UpdateResult.failure(org.fxt.freexmltoolkit.i18n.I18n.t("AutoUpdate.update-failed", why));
             } finally {
                 updateInProgress.set(false);
                 currentConnection = null;
@@ -383,7 +385,7 @@ public class AutoUpdateServiceImpl implements AutoUpdateService {
             }
 
             if (responseCode != HttpURLConnection.HTTP_OK) {
-                throw new IOException("Server returned HTTP " + responseCode);
+                throw NetworkException.httpStatus(responseCode, uri, null);
             }
 
             long totalBytes = connection.getContentLengthLong();
@@ -421,6 +423,9 @@ public class AutoUpdateServiceImpl implements AutoUpdateService {
                         formatDownloadProgress(bytesDownloaded, totalBytes));
             }
 
+        } catch (IOException e) {
+            // a refused proxy sign-in, an untrusted certificate, … in words (the cause stays for the details)
+            throw NetworkException.wrap(e, URI.create(urlString));
         } finally {
             if (connection != null) {
                 connection.disconnect();

@@ -108,7 +108,7 @@ public final class SchemaStoreCatalog {
         var connection = org.fxt.freexmltoolkit.di.ServiceRegistry.get(org.fxt.freexmltoolkit.service.ConnectionService.class);
         var response = connection.fetchBinary(uri);
         if (response.status() != 200) {
-            throw new IOException("The catalog could not be downloaded (HTTP " + response.status() + ") from " + uri);
+            throw org.fxt.freexmltoolkit.service.NetworkException.httpStatus(response.status(), uri, null);
         }
         return response.body();
     }

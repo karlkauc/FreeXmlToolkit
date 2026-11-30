@@ -407,10 +407,12 @@ public class SchemaLibraryView extends VBox {
         setStatus(I18n.t("SchemaLibraryView.refreshing", remote));
         org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
             var result = cache.refresh(remote);
+            Throwable why = cache.lastRefreshFailure();
             // a remote that cannot be fetched is the environment, not the app
             org.fxt.freexmltoolkit.service.telemetry.UsageEvents.schemaLibraryAction("refresh", result.isPresent() ? null
                     : org.fxt.freexmltoolkit.service.telemetry.QueryFailure.invalidInput("unavailable"));
-            Platform.runLater(() -> { setStatus(result.isPresent() ? I18n.t("SchemaLibraryView.refreshed", remote) : I18n.t("SchemaLibraryView.refresh-failed", remote)); refreshCache(); });
+            Platform.runLater(() -> { setStatus(result.isPresent() ? I18n.t("SchemaLibraryView.refreshed", remote) : I18n.t("SchemaLibraryView.refresh-failed", remote)
+                    + (why == null ? "" : " " + org.fxt.freexmltoolkit.service.NetworkErrors.describe(why))); refreshCache(); });
         });
     }
 
@@ -555,7 +557,7 @@ public class SchemaLibraryView extends VBox {
             try {
                 catalog.refresh(url);
             } catch (Exception e) {
-                failure = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                failure = org.fxt.freexmltoolkit.service.NetworkErrors.describe(e);
             }
             String error = failure;
             javafx.application.Platform.runLater(() -> {

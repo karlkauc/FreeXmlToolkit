@@ -104,6 +104,20 @@ public final class PanelStatus {
     }
 
     /**
+     * A failed network action: the label says what did not work, the dialog why and what to do
+     * ({@link DialogHelper#showNetworkError}).
+     *
+     * @param whatHappened what did not work, e.g. "Download failed"
+     * @param cause        the failure
+     */
+    public static void networkFailure(Label status, String dialogTitle, String whatHappened, Throwable cause) {
+        String clean = strip(whatHappened);
+        String reason = org.fxt.freexmltoolkit.service.NetworkErrors.reason(cause);
+        apply(status, reason.isEmpty() ? clean : clean + ": " + reason, ERROR, "bi-x-circle");
+        DialogHelper.showNetworkError(dialogTitle, clean, cause);
+    }
+
+    /**
      * As {@link #failure(Label, String, String, String, Throwable)} but with a raw
      * technical <em>string</em> detail (e.g. a runner's {@code "ERROR: …"} output)
      * shown in the dialog's collapsible "Technical details" section.

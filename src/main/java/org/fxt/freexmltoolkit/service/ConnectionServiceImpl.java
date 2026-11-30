@@ -80,23 +80,30 @@ public class ConnectionServiceImpl implements ConnectionService {
      */
     @Override
     public String getTextContentFromURL(URI uri) {
-        ConnectionResult result = executeHttpRequest(uri);
-        if (result.httpStatus() >= 200 && result.httpStatus() < 400) {
-            return result.resultBody();
+        HttpURLConnection connection = null;
+        String host = uri.getHost() != null ? uri.getHost() : uri.toString();
+        try {
+            ConnectionAttempt attempt = openConnectionFollowingRedirects(uri, propertiesService.loadProperties());
+            connection = attempt.connection();
+            int status = attempt.responseCode();
+            if (status >= 200 && status < 400) {
+                return readResponse(connection);
+            }
+            // what the status means, not the start of the server's HTML error page
+            NetworkException failure = NetworkException.httpStatus(status, attempt.finalUri(), null);
+            throw new FetchFailedException(status, failure.getMessage(), failure);
+        } catch (FetchFailedException e) {
+            throw e;
+        } catch (Exception e) {
+            IOException io = e instanceof IOException x ? x : new IOException(e.getMessage(), e);
+            IOException failure = NetworkException.wrap(io, uri);
+            logger.warn("HTTP request failed for {}: {} ({})", uri, e.getClass().getSimpleName(), e.getMessage());
+            throw new FetchFailedException(0, NetworkErrors.unreachable(host, failure), failure);
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
         }
-        int status = result.httpStatus() == null ? 0 : result.httpStatus();
-        String body = result.resultBody() == null ? "" : result.resultBody().strip();
-        if (status <= 0) {
-            // The connection service reports a failed connection as status 0 with the cause as body
-            throw new FetchFailedException(0, "No connection: " + abbreviate(body));
-        }
-        // The body of an error page is HTML: only its start, as a hint
-        throw new FetchFailedException(status, "Failed to retrieve content: HTTP " + status
-                + (body.isEmpty() ? "" : " - " + abbreviate(body)));
-    }
-
-    private static String abbreviate(String text) {
-        return text.length() <= 200 ? text : text.substring(0, 200) + "…";
     }
 
     /**
@@ -188,11 +195,11 @@ public class ConnectionServiceImpl implements ConnectionService {
 
             return new BinaryResponse(attempt.finalUri(), attempt.responseCode(), getSingleValuedHeaders(connection), body);
         } catch (IOException e) {
-            throw e;
+            // a readable message (proxy sign-in, certificate, DNS …) with the original as cause
+            throw NetworkException.wrap(e, uri);
         } catch (Exception e) {
             // Transport-level failures must surface as IOException (never swallowed into a status)
-            // so SchemaResourceCache's describeCause() can report the root cause (proxy/TLS/DNS).
-            throw new IOException(e.getMessage(), e);
+            throw NetworkException.wrap(new IOException(e.getMessage(), e), uri);
         } finally {
             if (connection != null) {
                 connection.disconnect();
@@ -250,9 +257,9 @@ public class ConnectionServiceImpl implements ConnectionService {
             logger.debug("HTTP POST completed: {} - Status: {}", uri, status);
             return new HttpPostResult(status, body);
         } catch (IOException e) {
-            throw e;
+            throw NetworkException.wrap(e, uri);
         } catch (Exception e) {
-            throw new IOException(e.getMessage(), e);
+            throw NetworkException.wrap(new IOException(e.getMessage(), e), uri);
         } finally {
             if (connection != null) {
                 connection.disconnect();

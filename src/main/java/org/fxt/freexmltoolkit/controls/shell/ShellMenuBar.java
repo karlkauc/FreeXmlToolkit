@@ -576,10 +576,14 @@ public final class ShellMenuBar extends MenuBar {
             Platform.runLater(() -> {
                 if (error != null || info == null) {
                     DialogHelper.showWarning(I18n.t("ShellMenuBar.check-for-updates"), I18n.t("ShellMenuBar.could-not-check-for-updates"),
-                            error != null && error.getMessage() != null ? error.getMessage()
+                            error != null ? org.fxt.freexmltoolkit.service.NetworkErrors.describe(error)
                                     : I18n.t("ShellMenuBar.the-update-service-did-not-answer"));
                 } else if (info.updateAvailable()) {
                     AboutDialog.showUpdateDialog(info);
+                } else if (info.checkFailed() && !org.fxt.freexmltoolkit.service.UpdateCheckServiceImpl
+                        .FAILURE_DISABLED_BY_POLICY.equals(info.failureReason())) {
+                    DialogHelper.showWarning(I18n.t("ShellMenuBar.check-for-updates"),
+                            I18n.t("ShellMenuBar.could-not-check-for-updates"), UpdateActionRunner.describe(info));
                 } else {
                     DialogHelper.showInformation(I18n.t("ShellMenuBar.check-for-updates"), I18n.t("ShellMenuBar.freexmltoolkit-is-up-to-date"),
                             UpdateActionRunner.describe(info));

@@ -161,6 +161,13 @@ Pipelines are programs, so by default they run with restrictions:
 administrator can lock it, see [Administration & Policies](../../administer/policies.md)). It is
 off by default. See also the [Threat Model](../../administer/threat-model.md).
 
+!!! note "XProc behind a company proxy"
+    XML Calabash sends `p:http-request` and network documents with its own HTTP client. It uses the
+    proxy address from **Settings → Network & Security**, but not the proxy sign-in (user and
+    password, NTLM or Kerberos with the Windows account) and not the certificates of the operating
+    system. Behind a proxy that asks for a sign-in or inspects HTTPS, such requests fail; every
+    other connection of the application uses the full settings.
+
 ## On the command line
 
 `fxt-cli transform` runs a pipeline; the `.xpl` extension selects XProc (for other extensions add

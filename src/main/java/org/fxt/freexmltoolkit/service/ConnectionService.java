@@ -76,6 +76,12 @@ public interface ConnectionService {
             this.status = status;
         }
 
+        /** @param cause the failure behind it (a {@link NetworkException} for the remedy and details) */
+        public FetchFailedException(int status, String message, Throwable cause) {
+            super(message, cause);
+            this.status = status;
+        }
+
         /** @return the HTTP status, {@code 0} when no answer arrived */
         public int status() {
             return status;

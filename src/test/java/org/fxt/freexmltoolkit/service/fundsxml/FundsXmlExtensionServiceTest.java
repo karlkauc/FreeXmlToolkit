@@ -303,7 +303,7 @@ class FundsXmlExtensionServiceTest {
         java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
         FundsXmlExtensionService blockingService = new FundsXmlExtensionService(cache, new FakeGitHubClient() {
             @Override
-            public GitHubRelease getLatestRelease(String repo) {
+            public GitHubRelease fetchLatestRelease(String repo) {
                 entered.countDown();
                 try {
                     release.await(10, java.util.concurrent.TimeUnit.SECONDS);
@@ -494,7 +494,7 @@ class FundsXmlExtensionServiceTest {
         }
 
         @Override
-        public GitHubRelease getLatestRelease(String repo) {
+        public GitHubRelease fetchLatestRelease(String repo) {
             return latestForRepo.get(repo);
         }
 

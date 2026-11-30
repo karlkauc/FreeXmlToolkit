@@ -148,6 +148,28 @@ fails. Then try the other way of signing in: enter **User** (`DOMAIN\user`) and 
 leave them empty and switch the Windows sign-in on; restart the application after changing the
 Windows sign-in.
 
+### Error messages
+
+When a connection fails, the application says what happened and what to do; the original Java
+message is in the dialog's **Technical details**.
+
+| Message (start) | Cause | What to do |
+|---|---|---|
+| The proxy refused the sign-in (NTLM / Kerberos) | The proxy rejected the Windows account or the entered user | Check user, domain and password, or switch the Windows sign-in on or off (restart) |
+| The proxy requires a sign-in (HTTP 407) | No credentials reached the proxy | Enter user, domain and password, or switch on the Windows sign-in |
+| The proxy refused the connection to this address | The proxy blocks the address (403, 502 …) | Ask your IT department to allow the address |
+| The server name … could not be found | DNS: no internet, a typo or a missing proxy | Check the connection and the proxy (**Test Connection**) |
+| The server refused the connection / no route to the server | Server or proxy not reachable | Check the connection and the proxy |
+| The server did not answer in time | Slow line or server | Try again; raise the **Timeouts** |
+| The server's certificate is not trusted | A proxy inspects HTTPS with a company certificate | Keep **Trust the certificates of the operating system** on; the company root must be installed in the OS |
+| The certificate … does not belong to this address or has expired | Proxy or server certificate problem | Ask your IT department |
+| … answered with HTTP 401 / 403 / 404 / 429 / 5xx | The server answered with an error | The message says what the status means (sign-in, access refused, nothing at this address, too many requests, server error) |
+
+Every connection of the application goes through one HTTP service with these settings. Libraries
+(validation that loads remote schemas, HTML previews) use the same proxy, sign-in and certificates
+through the JVM-wide settings; only XML Calabash's own HTTP client (`p:http-request`) takes the proxy
+address without the sign-in (see [XProc](../guides/transform-query/xproc.md)).
+
 ### Certificates
 
 **Settings → Network & Security → SECURITY → Trust the certificates of the operating system** (on by

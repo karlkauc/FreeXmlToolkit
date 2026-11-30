@@ -29,6 +29,20 @@ class UpdateActionRunnerTest {
     }
 
     @Test
+    void aFailedCheckIsNotReportedAsUpToDate() {
+        UpdateInfo failed = UpdateInfo.errorDuringCheck("1.3.0", "network",
+                "the proxy refused the sign-in (NTLM / Kerberos).");
+        assertTrue(failed.checkFailed());
+        String msg = UpdateActionRunner.describe(failed);
+        assertTrue(msg.contains("refused the sign-in"), msg);
+        assertTrue(!msg.toLowerCase().contains("up to date"), msg);
+
+        String withoutReason = UpdateActionRunner.describe(UpdateInfo.errorDuringCheck("1.3.0", "parse"));
+        assertTrue(withoutReason.toLowerCase().contains("failed"), withoutReason);
+        assertTrue(!UpdateInfo.noUpdateAvailable("1.3.0").checkFailed());
+    }
+
+    @Test
     void classifiesUsageResult() {
         UpdateInfo available = new UpdateInfo("1.2.0", "1.3.0", "Release 1.3.0", "notes",
                 "https://example/dl", "2026-05-31", true);

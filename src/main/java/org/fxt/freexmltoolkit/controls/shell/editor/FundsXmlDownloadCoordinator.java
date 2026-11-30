@@ -126,7 +126,8 @@ public final class FundsXmlDownloadCoordinator {
             } catch (Throwable t) {
                 logger.warn("FundsXML background download failed: {}", t.getMessage());
                 result = FundsXmlExtensionService.DownloadResult.builder()
-                        .error(I18n.t("FundsXmlDownloadCoordinator.download-failed", t.getMessage()))
+                        .error(I18n.t("FundsXmlDownloadCoordinator.download-failed",
+                                org.fxt.freexmltoolkit.service.NetworkErrors.describe(t)))
                         .cause(t)
                         .build();
             } finally {
@@ -207,7 +208,12 @@ public final class FundsXmlDownloadCoordinator {
                 String version = result.schemaVersion() == null ? "" : " (schema " + result.schemaVersion() + ")";
                 ToastNotification.success(window, I18n.t("FundsXmlDownloadCoordinator.fundsxml-content-updated", version));
             } else {
-                ToastNotification.info(window, I18n.t("FundsXmlDownloadCoordinator.fundsxml-update-failed-see-log"));
+                // a network failure says why (proxy, certificate …); anything else points to the log
+                ToastNotification.info(window, result.cause() != null
+                        && org.fxt.freexmltoolkit.service.NetworkErrors.isNetworkFailure(result.cause())
+                        ? I18n.t("FundsXmlDownloadCoordinator.fundsxml-update-failed-reason",
+                                org.fxt.freexmltoolkit.service.NetworkErrors.describe(result.cause()))
+                        : I18n.t("FundsXmlDownloadCoordinator.fundsxml-update-failed-see-log"));
             }
         } catch (Exception e) {
             logger.debug("Could not show FundsXML toast: {}", e.getMessage());

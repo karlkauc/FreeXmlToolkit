@@ -595,18 +595,20 @@ public class TelemetryServiceImpl implements TelemetryService {
                 return new ErrorReportResult(true, status, id, "Thank you! Your report was sent.");
             }
             String msg = switch (status) {
-                case 400 -> "The server rejected the report as invalid.";
-                case 413 -> "The report is too large.";
-                case 429 -> "Too many reports were sent today. Please try again tomorrow.";
-                default -> "The server could not accept the report right now (HTTP " + status
-                        + "). Please try again later.";
+                case 400 -> org.fxt.freexmltoolkit.i18n.I18n.t("TelemetryService.report-invalid");
+                case 413 -> org.fxt.freexmltoolkit.i18n.I18n.t("TelemetryService.report-too-large");
+                case 429 -> org.fxt.freexmltoolkit.i18n.I18n.t("TelemetryService.report-limit");
+                default -> org.fxt.freexmltoolkit.service.NetworkErrors.httpStatus(
+                        org.fxt.freexmltoolkit.i18n.I18n.t("TelemetryService.report-server"), status);
             };
             return new ErrorReportResult(false, status, null, msg);
         } catch (IOException | RuntimeException e) {
             logger.debug("Error report failed: {}", e.toString());
-            return ErrorReportResult.failure(
-                    "The report server could not be reached. Check your internet connection and proxy "
-                            + "settings (Settings ▸ HTTP Proxy), then try again.");
+            // why (proxy sign-in, certificate, offline …) and what to do
+            return ErrorReportResult.failure(org.fxt.freexmltoolkit.service.NetworkErrors.unreachable(
+                    org.fxt.freexmltoolkit.i18n.I18n.t("TelemetryService.report-server"), e)
+                    + (org.fxt.freexmltoolkit.service.NetworkErrors.isNetworkFailure(e) ? ""
+                    : " " + org.fxt.freexmltoolkit.i18n.I18n.t("NetworkErrors.generic-remedy")));
         }
     }
 
