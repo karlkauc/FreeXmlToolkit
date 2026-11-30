@@ -3914,6 +3914,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#xsd-definition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Definition rows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#type-picker" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4726,6 +4737,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#xsd-definition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Definition rows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#type-picker" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4869,13 +4891,70 @@ out. The order depends on what is selected.</p>
 <td>Edit the element's namespace <strong>prefix</strong> and <strong>URI</strong> (collapsed by default)</td>
 </tr>
 <tr>
-<td><strong>TYPE &amp; FACETS</strong>, <strong>CARDINALITY &amp; USE</strong>, <strong>ADVANCED</strong>, <strong>CONSTRAINTS</strong></td>
-<td>The schema declaration: type, facets, occurrences, <strong>Order</strong> (e.g. <em>3 of 3 · sequence</em>), nillable, default, fixed, identity constraints - see <a href="#editing-the-bound-schema">Editing the bound schema from the XML document</a></td>
+<td><strong>TYPE &amp; FACETS</strong>, <strong>CARDINALITY &amp; USE</strong>, <strong>DEFAULT &amp; FIXED</strong>, <strong>CONSTRAINTS</strong></td>
+<td>The schema declaration: type, facets, occurrences, <strong>Order</strong> (e.g. <em>3 of 3 · sequence</em>), default, fixed, nillable, identity constraints - see <a href="#editing-the-bound-schema">Editing the bound schema from the XML document</a></td>
 </tr>
 </tbody>
 </table>
-<p><strong>XSD nodes</strong> - NODE &amp; XPATH, TYPE &amp; FACETS, CARDINALITY &amp; USE, DOCUMENTATION &amp; REFS (with
-<strong>USED IN</strong>), ADVANCED, SCHEMA and CONSTRAINTS, in this order.</p>
+<p><strong>XSD nodes</strong> - what defines the node first, its path and the view settings last:</p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>PROBLEMS</strong></td>
+<td>The validation problems reported on the node's start tag (only when there are any). Click one to show it</td>
+</tr>
+<tr>
+<td><strong>SCHEMA</strong></td>
+<td>For the <code>xs:schema</code> root: target namespace, version, form defaults, imports and includes</td>
+</tr>
+<tr>
+<td><strong>DEFINITION</strong></td>
+<td>What defines nodes that are no element, attribute or type - see <a href="#xsd-definition">Definition rows</a></td>
+</tr>
+<tr>
+<td><strong>TYPE &amp; FACETS</strong></td>
+<td><strong>Ref</strong> (shown for a local element / attribute that refers to a global one), <strong>Type</strong>, base type, derivation, <strong>facets</strong></td>
+</tr>
+<tr>
+<td><strong>CARDINALITY &amp; USE</strong></td>
+<td>minOccurs / maxOccurs, use, form, <strong>Order</strong></td>
+</tr>
+<tr>
+<td><strong>DEFAULT &amp; FIXED</strong></td>
+<td>default, fixed, nillable</td>
+</tr>
+<tr>
+<td><strong>DERIVATION</strong></td>
+<td>abstract, substitution group, block, final, mixed</td>
+</tr>
+<tr>
+<td><strong>CONSTRAINTS</strong></td>
+<td>identity constraints and assertions of the node (add, delete)</td>
+</tr>
+<tr>
+<td><strong>USED IN</strong></td>
+<td>every reference to a global type, element or group; click one to select it</td>
+</tr>
+<tr>
+<td><strong>DOCUMENTATION &amp; REFS</strong></td>
+<td>multi-language documentation and appinfo</td>
+</tr>
+<tr>
+<td><strong>WILDCARD</strong></td>
+<td>namespace and processContents of <code>xs:any</code> / <code>xs:anyAttribute</code></td>
+</tr>
+<tr>
+<td><strong>NODE &amp; XPATH</strong>, <strong>DISPLAY</strong></td>
+<td>kind, depth, namespace, schema XPath; the diagram settings</td>
+</tr>
+</tbody>
+</table>
 <p>The <strong>Namespace</strong> row in NODE &amp; XPATH shows the URI, marked <em>(default)</em> for an unprefixed
 namespace, otherwise <em>prefix → URI</em>. An undeclared prefix shows as <em>prefix → (unbound)</em>, an
 element without a namespace as <em>(no namespace)</em>. For an XSD declaration the row shows the target
@@ -4966,7 +5045,7 @@ a default or fixed value is filled in for you.</p>
 </ul>
 <p><strong>DOCUMENTATION &amp; REFS</strong> shows the element's <strong>documentation</strong> from the schema (or <em>"No
 documentation in the schema"</em>), <em>Since …</em> / <em>Deprecated: …</em> and the schema's <strong>appinfo</strong>.</p>
-<p>At the end, <strong>TYPE &amp; FACETS</strong>, <strong>CARDINALITY &amp; USE</strong>, <strong>ADVANCED</strong> and <strong>CONSTRAINTS</strong> show the
+<p>At the end, <strong>TYPE &amp; FACETS</strong>, <strong>CARDINALITY &amp; USE</strong>, <strong>DEFAULT &amp; FIXED</strong> and <strong>CONSTRAINTS</strong> show the
 declaration: Type, Base type, Derivation (including the <strong>list item type</strong> or the <strong>union member
 types</strong>), the facets (several <strong>enumeration</strong> values in one row, e.g. <em>4 values</em>, listed in its
 tooltip), minOccurs/maxOccurs/Use, Order, <strong>nillable</strong>, <strong>default</strong> and <strong>fixed</strong> values, and the
@@ -4981,7 +5060,7 @@ link opens the XSD in the <strong>Graphic</strong> view, expanded along the elem
 local elements with the same name or the element sits in a named type used in several places.</p>
 <p>When the declaration is editable, these inspector fields change <strong>the declaration in the XSD</strong>
 (not the XML): <strong>Type</strong>, <strong>minOccurs/maxOccurs</strong>, <strong>Nillable</strong>, <strong>Fixed</strong>, <strong>Default</strong> (in
-ADVANCED), the <strong>facets</strong> (add, edit, delete) and the <strong>documentation/appinfo</strong>. What happens:</p>
+DEFAULT &amp; FIXED), the <strong>facets</strong> (add, edit, delete) and the <strong>documentation/appinfo</strong>. What happens:</p>
 <ol>
 <li>The XSD opens as a background tab - your XML document stays in front.</li>
 <li>The change is one undo step in the XSD tab, and the XSD tab shows as unsaved.</li>
@@ -5008,10 +5087,9 @@ lets you edit it from whichever view you are in. XSD files have the same three v
 <li><strong>Tree</strong> and <strong>Graphic</strong> views - Select a schema node to edit its name, type,
   cardinality/occurrence, use, form, constraints, documentation, and facets.
   Compositors (<code>xs:sequence</code>, <code>xs:choice</code>, <code>xs:all</code>), group references and <code>xs:any</code> show
-  editable <strong>minOccurs/maxOccurs</strong> and their <strong>Order</strong> in <strong>CARDINALITY &amp; USE</strong>. A simple type
-  shows its <strong>final</strong> value (read-only) in <strong>ADVANCED</strong>. When all facets of an element or
-  attribute come from a named type, the add row is replaced by the hint <em>"Facets come from T –
-  click to edit them there."</em>; clicking it selects that type.</li>
+  editable <strong>minOccurs/maxOccurs</strong> and their <strong>Order</strong> in <strong>CARDINALITY &amp; USE</strong>. When all facets
+  of an element or attribute come from a named type, the add row is replaced by the hint
+  <em>"Facets come from T – click to edit them there."</em>; clicking it selects that type.</li>
 <li><strong>Text</strong> view - Move the text caret into an XSD construct (such as an <code>xs:element</code>,
   <code>xs:complexType</code>, <code>xs:simpleType</code>, <code>xs:attribute</code>, a compositor, or a facet) to select the
   matching schema node and edit the same properties you would in the Tree and Graphic views -
@@ -5020,6 +5098,76 @@ lets you edit it from whichever view you are in. XSD files have the same three v
   construct (for example inside an <code>xs:annotation</code>, a comment, or blank space), the pane falls
   back to a read-only caret/XPath view.</li>
 </ul>
+<p>The <strong>node header</strong> names the kind and the type that matters for it - <em>Element · xs:string</em>,
+<em>Element · ref other</em>, <em>Restriction · xs:string</em>, <em>List · Code</em> - and below it the node's
+<strong>ancestors</strong> (<em>schema › root › complexType › sequence ›</em>); click one to select it.</p>
+<p><strong>Choices instead of free text:</strong></p>
+<ul>
+<li><strong>Ref</strong> and <strong>Substitution group</strong> are drop-downs of the schema's global elements (for an
+  attribute's ref: its global attributes), named the way the type picker names the schema's own
+  types. You can still type a name.</li>
+<li><strong>Block</strong> and <strong>Final</strong> are checkboxes - <em>extension</em>, <em>restriction</em> and, for an element's
+  block, <em>substitution</em>. <code>#all</code> checks all of them. A simple type's final is the checkbox
+  <strong>#all</strong>.</li>
+<li>The wildcard's <strong>Namespace</strong> offers <code>##any</code>, <code>##other</code>, <code>##targetNamespace</code> and <code>##local</code>.</li>
+</ul>
+<h3 id="xsd-definition">Definition rows<a class="headerlink" href="#xsd-definition" title="Permanent link">¶</a></h3>
+<p><strong>DEFINITION</strong> edits what defines a node beyond name, type and occurrence - each change is one
+undo step, and a change the schema rules refuse is reported instead of applied:</p>
+<table>
+<thead>
+<tr>
+<th>Node</th>
+<th>Rows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>xs:restriction</code>, <code>xs:extension</code></td>
+<td><strong>Base</strong> (type picker)</td>
+</tr>
+<tr>
+<td><code>xs:list</code></td>
+<td><strong>Item type</strong> (type picker)</td>
+</tr>
+<tr>
+<td><code>xs:union</code></td>
+<td><strong>Member types</strong> (separated by spaces)</td>
+</tr>
+<tr>
+<td><code>xs:key</code>, <code>xs:unique</code>, <code>xs:keyref</code></td>
+<td><strong>Selector</strong>, <strong>Fields</strong> (one per line), for a keyref <strong>Refers to</strong> (the schema's keys and uniques)</td>
+</tr>
+<tr>
+<td><code>xs:assert</code></td>
+<td><strong>Test</strong> (Ctrl+Enter saves), XPath default namespace</td>
+</tr>
+<tr>
+<td><code>xs:alternative</code></td>
+<td><strong>Test</strong>, <strong>Type</strong></td>
+</tr>
+<tr>
+<td><code>xs:import</code></td>
+<td><strong>Namespace</strong>, <strong>Location</strong></td>
+</tr>
+<tr>
+<td><code>xs:include</code>, <code>xs:redefine</code>, <code>xs:override</code></td>
+<td><strong>Location</strong></td>
+</tr>
+<tr>
+<td><code>xs:notation</code></td>
+<td><strong>Public ID</strong>, <strong>System ID</strong></td>
+</tr>
+<tr>
+<td><code>xs:openContent</code>, <code>xs:defaultOpenContent</code></td>
+<td><strong>Mode</strong> (interleave / suffix)</td>
+</tr>
+<tr>
+<td>group / attribute group reference</td>
+<td><strong>Ref</strong> (the schema's global groups / attribute groups)</td>
+</tr>
+</tbody>
+</table>
 <h3 id="type-picker">Choosing a type with the type picker<a class="headerlink" href="#type-picker" title="Permanent link">¶</a></h3>
 <p>The <strong>Type</strong> row of an element or attribute is a text field with a chevron button that opens a
 list of every type you can reference - in the Text, Tree and Graphic view alike. The same field
@@ -5136,7 +5284,7 @@ node. In addition to name, type, cardinality, facets, and constraints, you can n
   use <strong>Add Comment…</strong> in a node's right-click context menu.</li>
 <li><strong>Delete a constraint</strong> - In the <strong>CONSTRAINTS</strong> section, select a <code>key</code>, <code>keyref</code>, <code>unique</code>,
   or <code>assert</code> constraint and click <strong>Delete constraint</strong> to remove it.</li>
-<li><strong>See where a component is used</strong> - <strong>USED IN</strong> (in <strong>DOCUMENTATION &amp; REFS</strong>) lists every
+<li><strong>See where a component is used</strong> - the <strong>USED IN</strong> section lists every
   reference to a global type, element or group; click one to select the referring node.</li>
 </ul>
 
