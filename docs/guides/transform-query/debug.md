@@ -167,6 +167,9 @@ every item, `$total > 1000`, or `position() = last()`.
   breakpoint) or **Breakpoint Properties…** (a line with one), **Remove Condition**, **Remove Hit
   Count Rule**, **Remove Breakpoint**. In the **Breakpoints** panel select an entry and press
   **Edit…**. Both open the *Breakpoint Properties* dialog with the condition and the hit count.
+- In the **Properties** pane, the **DEBUG** section of the selected instruction sets or removes
+  the breakpoint on its line and edits its condition (checked as you save it) - see
+  [XSLT Files](../../reference/inspector.md#xslt-files).
 - An empty condition makes the breakpoint unconditional again.
 - A breakpoint with a condition or a hit-count rule shows a **question-mark marker** in the
   gutter; its tooltip names the rules and the hits of the current run.

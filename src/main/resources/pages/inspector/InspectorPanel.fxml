@@ -652,6 +652,28 @@
                             </content>
                         </TitledPane>
 
+                        <!-- XSLT: what the instruction does and how it is connected (modes, priorities, calls, uses, modules); filled in code -->
+                        <TitledPane fx:id="xsltSection" id="inspector-xslt-section" text="%InspectorPanel.xsltSection.text" expanded="true" visible="false" managed="false" styleClass="fxt-inspector-section">
+                            <content>
+                                <VBox styleClass="fxt-inspector-section-body">
+                                    <children>
+                                        <VBox fx:id="xsltBox" id="inspector-xslt" spacing="6"/>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </TitledPane>
+
+                        <!-- XSLT / XQuery debugger: the breakpoint on the node's line and the last run's coverage; filled in code -->
+                        <TitledPane fx:id="debugSection" id="inspector-debug-section" text="%InspectorPanel.debugSection.text" expanded="true" visible="false" managed="false" styleClass="fxt-inspector-section">
+                            <content>
+                                <VBox styleClass="fxt-inspector-section-body">
+                                    <children>
+                                        <VBox fx:id="debugBox" id="inspector-debug" spacing="6"/>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </TitledPane>
+
                         <!-- JSON: what the bound JSON Schema says about the selected value -->
                         <TitledPane fx:id="jsonSchemaSection" id="inspector-json-schema-section" text="%InspectorPanel.jsonSchemaSection.text" expanded="true" styleClass="fxt-inspector-section">
                             <content>

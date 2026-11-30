@@ -3898,6 +3898,50 @@ public class EditorHost extends BorderPane {
     }
 
     /**
+     * @return breakpoint and last-run coverage of a line of the active stylesheet, or {@code null}
+     * when it has no breakpoint gutter (the Properties pane's DEBUG section)
+     */
+    public EditorDebugSupport.LineDebugInfo activeLineDebugInfo(int line) {
+        return debugSupport.lineDebugInfo(line);
+    }
+
+    /** Sets or removes the breakpoint on a line of the active stylesheet. */
+    public boolean toggleActiveBreakpoint(int line) {
+        return debugSupport.toggleBreakpoint(line);
+    }
+
+    /** Changes the breakpoint on a line of the active stylesheet (one breakpoint store update). */
+    public boolean updateActiveBreakpoint(int line,
+            java.util.function.UnaryOperator<org.fxt.freexmltoolkit.debugger.Breakpoint> change) {
+        return debugSupport.updateBreakpoint(line, change);
+    }
+
+    /**
+     * @return the first and last line (1-based) of the parent of the selected XML element - the
+     * scope of a local XSLT variable - or {@code null} when unknown
+     */
+    public int[] activeXmlElementScopeLines() {
+        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+                && et.currentXmlSelection instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement el
+                && el.getParent() instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement parent) {
+            return et.xmlElementLines(parent);
+        }
+        return null;
+    }
+
+    /**
+     * @return the first and last line (1-based) of the start tag of the selected XML element in the
+     * active text, or {@code null} when unknown
+     */
+    public int[] activeXmlElementStartTagLines() {
+        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+                && et.currentXmlSelection instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement el) {
+            return et.xmlElementStartTagLines(el);
+        }
+        return null;
+    }
+
+    /**
      * Run to Cursor (Ctrl+F10 / Tools → Run to Cursor) in the active XSLT document: while a
      * debug session runs or is paused in one of its modules, runs to the caret line.
      *

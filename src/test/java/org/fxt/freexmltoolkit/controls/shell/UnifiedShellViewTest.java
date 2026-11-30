@@ -111,7 +111,7 @@ class UnifiedShellViewTest {
                 "CHILDREN & SIBLINGS",
                 "CONTENT", "PROCESSING INSTRUCTION", "XML DECLARATION", "CARDINALITY & USE",
                 "WILDCARD", "SCHEMA", "CONSTRAINTS", "DOCUMENTATION & REFS", "DISPLAY", "JSON SCHEMA",
-                "DEFINITION", "DEFAULT & FIXED", "DERIVATION", "USED IN"), titles,
+                "DEFINITION", "DEFAULT & FIXED", "DERIVATION", "USED IN", "XSLT", "DEBUG"), titles,
                 "Inspector must show the flat top-level sections");
     }
 

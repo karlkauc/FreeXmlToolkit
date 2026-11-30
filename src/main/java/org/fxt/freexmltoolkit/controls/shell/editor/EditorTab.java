@@ -586,6 +586,47 @@ final class EditorTab extends Tab {
     }
 
     /**
+     * @return the first and last line (1-based) of the whole element (start tag to end tag) in the
+     * current text, or {@code null} when it is not found there
+     */
+    int[] xmlElementLines(org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement element) {
+        String text = view.getText();
+        if (element == null || text == null || text.length() > TEXT_RANGE_SCAN_LIMIT) {
+            return null;
+        }
+        var root = element;
+        while (root.getParent() instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement parent) {
+            root = parent;
+        }
+        java.util.List<Integer> path = indexPath(root, element);
+        var range = path == null ? java.util.Optional.<org.fxt.freexmltoolkit.controls.shared.utilities.XmlElementAtCaret.Range>empty()
+                : org.fxt.freexmltoolkit.controls.shared.utilities.XmlElementAtCaret.rangeOf(text, path, null);
+        return range.map(r -> new int[]{lineAt(text, r.start()), lineAt(text, Math.max(r.start(), r.end() - 1))}).orElse(null);
+    }
+
+    /**
+     * @return the first and last line (1-based) of the element's start tag in the current text, or
+     * {@code null} when it is not found there (the text too large, or behind the model)
+     */
+    int[] xmlElementStartTagLines(org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement element) {
+        String text = view.getText();
+        if (element == null || text == null || text.length() > TEXT_RANGE_SCAN_LIMIT) {
+            return null;
+        }
+        var root = element;
+        while (root.getParent() instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement parent) {
+            root = parent;
+        }
+        java.util.List<Integer> path = indexPath(root, element);
+        var range = path == null ? java.util.Optional.<org.fxt.freexmltoolkit.controls.shared.utilities.XmlElementAtCaret.Range>empty()
+                : org.fxt.freexmltoolkit.controls.shared.utilities.XmlElementAtCaret.rangeOf(text, path, null);
+        if (range.isEmpty()) {
+            return null;
+        }
+        return new int[]{lineAt(text, range.get().start()), lineAt(text, Math.max(range.get().start(), range.get().startTagEnd()))};
+    }
+
+    /**
      * @return the first and last line (1-based) of the node's start tag in the current text, or
      * {@code null} when the node is not in this schema's own text (included, or the text too large)
      */
@@ -1680,8 +1721,27 @@ final class EditorTab extends Tab {
         if (viewMode != ViewMode.TEXT) {
             return;
         }
-        currentXmlSelection = xmlElementAtLine(view.getCodeArea().getCurrentParagraph() + 1);
+        var atCaret = xmlElementAtCaret();
+        currentXmlSelection = atCaret != null ? atCaret : xmlElementAtLine(view.getCodeArea().getCurrentParagraph() + 1);
         selectionCallback.run();
+    }
+
+    /**
+     * The shared model's element the caret is in - by offset, so compact markup with several
+     * elements on a line selects the one under the caret; in a line's leading whitespace the
+     * element starting on that line. {@code null} when the model or the text do not allow it (the
+     * caller then maps the caret line).
+     */
+    private org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement xmlElementAtCaret() {
+        if (xmlEditorContext == null || xmlEditorContext.getDocument() == null
+                || xmlEditorContext.getDocument().getRootElement() == null
+                || view.getCodeArea().getLength() > TEXT_RANGE_SCAN_LIMIT) {
+            return null;
+        }
+        String text = view.getText();
+        int caret = view.getCodeArea().getCaretPosition();
+        java.util.List<Integer> path = org.fxt.freexmltoolkit.controls.shared.utilities.XmlElementAtCaret.pathAt(text, caret);
+        return path == null ? null : navigate(xmlEditorContext.getDocument().getRootElement(), path);
     }
 
     /**

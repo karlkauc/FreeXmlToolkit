@@ -546,6 +546,61 @@ final class EditorDebugSupport {
      *
      * @return {@code true} if a breakpoint was set or removed
      */
+    /** What the Properties pane shows of a line's breakpoint and the last run's coverage. */
+    public record LineDebugInfo(org.fxt.freexmltoolkit.debugger.Breakpoint breakpoint, int coverageCount,
+                                boolean neverRan, boolean notReachedInLastRun) {
+    }
+
+    /**
+     * @return the breakpoint and coverage of {@code line} in the active stylesheet, or {@code null}
+     * when the active tab has no breakpoint gutter (not a saved XSLT / XQuery / Schematron document)
+     */
+    LineDebugInfo lineDebugInfo(int line) {
+        if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)) {
+            return null;
+        }
+        var gutter = breakpointGutterOf(et);
+        if (gutter == null || gutter.getTarget() == null) {
+            return null;
+        }
+        var target = gutter.getTarget();
+        String path = gutter.getFilePath();
+        return new LineDebugInfo(target.breakpointAt(path, line), target.coverageCount(path, line),
+                target.coverageDead(path, line), target.notReachedInLastRun(path, line));
+    }
+
+    /** Sets or removes the breakpoint on {@code line} of the active stylesheet (the gutter's toggle). */
+    boolean toggleBreakpoint(int line) {
+        if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)) {
+            return false;
+        }
+        var gutter = breakpointGutterOf(et);
+        if (gutter == null) {
+            return false;
+        }
+        gutter.toggle(line);
+        return true;
+    }
+
+    /** Changes the breakpoint on {@code line} of the active stylesheet (condition, enabled, …). */
+    boolean updateBreakpoint(int line, java.util.function.UnaryOperator<org.fxt.freexmltoolkit.debugger.Breakpoint> change) {
+        if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)) {
+            return false;
+        }
+        var gutter = breakpointGutterOf(et);
+        if (gutter == null || gutter.getTarget() == null
+                || !gutter.getTarget().updateBreakpoint(gutter.getFilePath(), line, change)) {
+            return false;
+        }
+        et.view.refreshGutter();
+        XsltDebugSession debug = activeDebug;
+        if (debug != null && gutter.getTarget() == debug.controller.getSession()) {
+            debug.pane.getBreakpointsView().refresh();
+            persistDebugBreakpoints(debug);
+        }
+        return true;
+    }
+
     public boolean toggleBreakpointAtCaret() {
         if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)) {
             return false;

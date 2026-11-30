@@ -677,6 +677,13 @@
     -fx-font-size: 10.5px;
     -fx-text-fill: -fxt-text-muted;
 }
+/* XSLT section: another template rule with the same pattern in the same mode (a conflict) */
+.fxt-inspector-xslt-conflict .fxt-inspector-usage-name {
+    -fx-text-fill: -fxt-tool-warning-fg;
+}
+.fxt-inspector-xslt-conflict .iconify-icon {
+    -fx-icon-color: -fxt-warning;
+}
 /* Schema type badge after an attribute name ("xs:string *" = required) */
 .fxt-inspector-kv-badge {
     -fx-font-family: "JetBrains Mono", monospace;

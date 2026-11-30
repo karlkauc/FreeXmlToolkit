@@ -88,7 +88,9 @@ namespace for global and qualified declarations, and *(no namespace)* for unqual
 The **NODE & XPATH** section shows the selected node's XPath in a code box:
 
 - **Copy XPath** - click the **Copy XPath** button next to the code box, or **click the XPath
-  itself**, to copy the positional XPath (e.g. `/root/item[2]`) to the clipboard.
+  itself**, to copy the positional XPath (e.g. `/root/item[2]`) to the clipboard. Elements with a
+  namespace prefix keep it (`/xsl:stylesheet/xsl:template[2]`); the header shows the qualified
+  name too.
 - **Copy Node (XML)** - the second button next to the code box; copies the selected node's XML
   serialization.
 
@@ -121,7 +123,9 @@ lists that you edit directly:
 When an XML file is open, the Properties sidebar (Ctrl+Shift+P) shows the selected node and
 lets you edit it from whichever view you are in:
 
-- **Text view** - Move the text caret into an element to select it. The inspector shows the
+- **Text view** - Move the text caret into an element to select it - the element under the
+  caret, also when several elements share a line (in the line's leading whitespace, the element
+  that starts on it). The inspector shows the
   element's name, namespace, attributes, and text as editable fields. Edits round-trip into the
   source as a minimal change that preserves your caret and scroll position. If the caret is not
   inside a well-formed element, the inspector falls back to a read-only name/XPath view. When you
@@ -214,6 +218,39 @@ Things to know:
 - Some declarations are **read-only**, with a note:
   - *"Read-only: declared in an included or imported schema."*
   - *"Read-only: a cached copy from the Schema Library."* (also for read-only files)
+
+## XSLT Files {#xslt-files}
+
+For a stylesheet the pane knows XSLT 3.0. The order is PROBLEMS, ATTRIBUTES, **XSLT**, **DEBUG**,
+then VALUE (only where there is text: `xsl:text`, literal text) and DOCUMENTATION.
+
+- **What an instruction is** - DOCUMENTATION describes the selected `xsl:` instruction, and each
+  attribute's tooltip describes the attribute (`*` = required). An attribute XSLT 3.0 does not
+  define for the instruction is marked **undeclared**. **DECLARED, NOT SET** offers the
+  instruction's other attributes as chips (required ones first); attributes with fixed values
+  (`yes` / `no`, `method`, …) get a drop-down.
+- **XPath checks** - `select`, `test`, `group-by`, `use`, `value` and the other expression
+  attributes are compiled when shown; one that does not compile gets a warning icon with the
+  message. Attribute value templates (`{…}` in literal result elements and in `name`, `href`,
+  `format`, … of instructions) are checked the same way. The stylesheet's own functions,
+  variables and prefixes are not known to this check and are not reported.
+- **XSLT** - what the instruction is connected to, across the stylesheet and its included and
+  imported modules (every entry is a link that opens the place):
+  - a **template rule**: its mode, its priority (written, or the default per pattern alternative,
+    e.g. *0.5 (default)*), other rules with the **same pattern in the same mode** (a conflict,
+    shown in amber) and how many rules the mode has;
+  - a **named template**: where it is called (`xsl:call-template`); an `xsl:call-template`: the
+    template it calls;
+  - `xsl:apply-templates`: its mode and the template rules of that mode;
+  - `xsl:function`, `xsl:key`: where they are used; a global `xsl:variable` / `xsl:param`:
+    where `$name` is used (a local one: within its parent);
+  - `xsl:include` / `xsl:import`: the module, with a link to open it.
+- **DEBUG** (saved stylesheets) - **Breakpoint on line N** sets or removes the breakpoint on the
+  instruction's line, as the gutter does; with a breakpoint, **Enabled** and a **Condition**
+  (XPath, checked before it is saved). After a debug run the section says how often the line ran,
+  or that it never ran.
+- **PROBLEMS** - the findings of the stylesheet's check while typing (and of a validation) on
+  any line of the instruction's start tag.
 
 ## XSD Files
 

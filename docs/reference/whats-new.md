@@ -10,6 +10,13 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Properties pane for XSLT.** For a stylesheet the pane describes the selected instruction and its attributes
+  (XSLT 3.0), offers the missing attributes, checks XPath attributes and value templates, and a new **XSLT**
+  section shows what the instruction is connected to - modes, priorities, rules with the same pattern, callers,
+  uses of functions, keys and variables, included modules - across all modules, each a link. **DEBUG** sets the
+  breakpoint on the instruction with its condition and shows the last run's coverage. For every XML document the
+  header and the copied XPath keep namespace prefixes, the Text view selects the element under the caret when
+  several share a line, and PROBLEMS covers every line of a start tag. [More](inspector.md#xslt-files)
 - **Schema edits keep your formatting.** An edit from the Properties pane, the Tree or the Graphic view no longer
   rewrites the whole XSD in the serializer's layout (4-space indentation, its attribute order, an added XML
   declaration): only what changed is written into the text, new elements get the file's indentation, and in the

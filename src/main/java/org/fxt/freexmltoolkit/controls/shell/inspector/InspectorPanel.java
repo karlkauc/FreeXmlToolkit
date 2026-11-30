@@ -2,6 +2,7 @@ package org.fxt.freexmltoolkit.controls.shell.inspector;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
@@ -311,6 +312,14 @@ public class InspectorPanel extends VBox {
     @FXML private TitledPane xsdValueSection;
     @FXML private TitledPane derivationSection;
     @FXML private TitledPane usedInSection;
+    @FXML private TitledPane xsltSection;
+    @FXML private VBox xsltBox;
+    @FXML private TitledPane debugSection;
+    @FXML private VBox debugBox;
+    /** Order for the elements of an XSLT document: its attributes and connections first. */
+    private List<Node> xsltOrder = List.of();
+    /** Guards the background stylesheet scan against a newer selection. */
+    private int xsltRequest;
     /** DEFAULT &amp; FIXED, DERIVATION, WILDCARD and DEFINITION may show (an XSD node or an editable declaration). */
     private boolean xsdRowSectionsAllowed;
     /** Key of the value an editable combo showed when it was filled (a commit compares against it). */
@@ -1074,6 +1083,12 @@ public class InspectorPanel extends VBox {
                 editorHost.renameActiveNode(name);
             }
         } else if (currentXmlNode != null) {
+            // the field shows the qualified name; the prefix is changed in NAMESPACE
+            String prefix = currentXmlNode instanceof XmlElement el ? el.getNamespacePrefix() : null;
+            int colon = name.indexOf(':');
+            if (colon > 0 && (prefix == null || name.substring(0, colon).equals(prefix))) {
+                name = name.substring(colon + 1);
+            }
             editorHost.renameActiveXmlNode(name);
         } else if (currentJsonNode != null && nameField.isEditable()) {
             editorHost.renameActiveJsonKey(name);
@@ -1317,6 +1332,11 @@ public class InspectorPanel extends VBox {
         order.add(afterCardinality, xsdValueSection);
         schemaOrder.stream().filter(n -> !order.contains(n)).forEach(order::add);
         instanceOrder = List.copyOf(order);
+        // XSLT: an instruction is edited in its attributes; what it is connected to and the debugger follow
+        List<Node> xslt = new ArrayList<>(List.of(displaySettingsSection, problemsSection, attributesSection,
+                xsltSection, debugSection, valueSection, docSection));
+        instanceOrder.stream().filter(n -> !xslt.contains(n)).forEach(xslt::add);
+        xsltOrder = List.copyOf(xslt);
         for (Node n : fxmlOrder) {
             if (n instanceof TitledPane pane && pane.getId() != null) {
                 SectionState.restore(pane);
@@ -1326,7 +1346,8 @@ public class InspectorPanel extends VBox {
 
     /** Puts the sections in the order for instance (XML/JSON) nodes or schema nodes; no-op when unchanged. */
     private void orderSections(boolean instance) {
-        List<Node> wanted = instance ? instanceOrder : schemaOrder;
+        boolean xslt = instance && currentXmlNode != null && xsltDocument();
+        List<Node> wanted = xslt ? xsltOrder : instance ? instanceOrder : schemaOrder;
         if (!wanted.isEmpty() && !sectionsBox.getChildren().equals(wanted)) {
             sectionsBox.getChildren().setAll(wanted);
         }
@@ -1358,6 +1379,11 @@ public class InspectorPanel extends VBox {
     /** Hides all XML-node-specific sections; each populate path re-shows what it needs. */
     private void resetXmlNodeSections() {
         xsdRowSectionsAllowed = false;
+        xsltRequest++;
+        xsltBox.getChildren().clear();
+        debugBox.getChildren().clear();
+        show(xsltSection, false);
+        show(debugSection, false);
         definitionBox.getChildren().clear();
         showValueSections(false);
         show(childContentHint, false);
@@ -2201,12 +2227,16 @@ public class InspectorPanel extends VBox {
      */
     private void populateXmlNode(XmlElement el) {
         String xpath = xmlXPath(el);
-        var info = editorHost.resolveActiveXmlElementInfo(xpath);
-        setHeader(el.getName(), I18n.t("InspectorPanel.element"), info.map(i -> i.typeName()).orElse(null), XmlNodeIcons.icon(el));
+        boolean xsltDoc = xsltDocument();
+        boolean xsl = isXsl(el);
+        // An XSLT instruction is described by the XSLT 3.0 catalog, not by a (2.0) schema bound to the stylesheet
+        var info = xsl ? java.util.Optional.<org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider.ElementTypeInfo>empty()
+                : editorHost.resolveActiveXmlElementInfo(xpath);
+        setHeader(el.getQualifiedName(), I18n.t("InspectorPanel.element"), info.map(i -> i.typeName()).orElse(null), XmlNodeIcons.icon(el));
         kindValue.setText(I18n.t("InspectorPanel.element"));
         nameField.setEditable(true);
-        nameField.setText(el.getName());
-        xpathValue.setText(xpath);
+        nameField.setText(el.getQualifiedName());
+        xpathValue.setText(qualifiedXPath(el));
         showDepth(xmlDepth(el));
 
         // Namespace: a summary row, plus the editable NAMESPACE section (prefix + URI).
@@ -2230,12 +2260,20 @@ public class InspectorPanel extends VBox {
             childContentHint.setText(I18n.t("InspectorPanel.has-child-elements", children));
         }
         show(childContentHint, !leaf);
+        if (xsltDoc) {
+            // in a stylesheet the content is markup: a text field only where there is text (xsl:text, literal text)
+            show(xmlTextBox, leaf && (!text.isBlank() || (xsl && "text".equals(el.getName()))));
+            show(childContentHint, false);
+        }
 
         List<InspectorKeyValueList.Entry<String>> entries = new ArrayList<>();
-        el.getAttributes().forEach((k, v) -> entries.add(attributeEntry(xpath, k, v, info.isPresent())));
+        el.getAttributes().forEach((k, v) -> entries.add(xsl ? xsltAttributeEntry(el, k, v)
+                : xsltDoc ? literalAttributeEntry(k, v) : attributeEntry(xpath, k, v, info.isPresent())));
         xmlAttrList.setItems(entries);
         show(xmlAttrBox, true);
-        if (info.isPresent()) {
+        if (xsl) {
+            fillXsltMissingAttributes(el);
+        } else if (info.isPresent()) {
             fillMissingAttributes(el, xpath);
         }
 
@@ -2246,6 +2284,446 @@ public class InspectorPanel extends VBox {
         if (info.isPresent()) {
             populateXmlSchemaFacts(el, xpath, info.get(), leaf, text);
         }
+        if (xsl) {
+            showXsltDescription(el);
+        }
+        if (xsltDoc) {
+            loadXsltConnections(el);
+            populateDebug();
+        }
+    }
+
+    // ----- XSLT ------------------------------------------------------------------------------
+
+    private boolean xsltDocument() {
+        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.XSLT).orElse(false);
+    }
+
+    private static boolean isXsl(XmlElement el) {
+        return org.fxt.freexmltoolkit.service.xslt.StylesheetIndex.XSLT_NAMESPACE.equals(el.getNamespaceURI());
+    }
+
+    /** Attributes whose value is an XPath expression. */
+    private static final java.util.Set<String> XPATH_ATTRIBUTES = java.util.Set.of("select", "test", "group-by",
+            "group-adjacent", "use", "value", "xpath", "context-item", "initial-value", "with-params");
+
+    /** Attributes of XSLT instructions that are attribute value templates. */
+    private static final Map<String, java.util.Set<String>> AVT_ATTRIBUTES = Map.of(
+            "element", java.util.Set.of("name", "namespace"),
+            "attribute", java.util.Set.of("name", "namespace", "separator"),
+            "processing-instruction", java.util.Set.of("name"),
+            "namespace", java.util.Set.of("name"),
+            "result-document", java.util.Set.of("href", "format", "method"),
+            "sort", java.util.Set.of("order", "lang", "data-type", "case-order", "collation", "stable"),
+            "number", java.util.Set.of("format", "lang", "letter-value", "ordinal", "grouping-separator", "grouping-size"),
+            "message", java.util.Set.of("terminate", "error-code"),
+            "assert", java.util.Set.of("error-code"));
+
+    /**
+     * An attribute of an XSLT instruction: its description from the XSLT 3.0 catalog as tooltip,
+     * {@code *} for a required one, fixed values as a drop-down, and a warning when an XPath
+     * expression or value template does not compile.
+     */
+    private InspectorKeyValueList.Entry<String> xsltAttributeEntry(XmlElement el, String name, String value) {
+        if (name.contains(":") || name.equals("xmlns")) {
+            return new InspectorKeyValueList.Entry<>(name, name, value);
+        }
+        var attr = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XsltElementCatalog
+                .attribute(el.getName(), name).orElse(null);
+        String warning = expressionProblem(el.getName(), name, value);
+        if (attr == null) {
+            return new InspectorKeyValueList.Entry<>(name, name, value, false,
+                    I18n.t("InspectorPanel.xslt-unknown-attribute", el.getQualifiedName()), I18n.t("InspectorPanel.undeclared"),
+                    List.of(), warning);
+        }
+        return new InspectorKeyValueList.Entry<>(name, name, value, false, attr.description()
+                + (attr.required() ? " · " + I18n.t("InspectorPanel.note-required") : ""),
+                attr.required() ? "*" : null, attr.values(), warning);
+    }
+
+    /** An attribute of a literal result element: a value template whose {@code {…}} parts must compile. */
+    private InspectorKeyValueList.Entry<String> literalAttributeEntry(String name, String value) {
+        if (name.equals("xmlns") || name.startsWith("xmlns:")) {
+            return new InspectorKeyValueList.Entry<>(name, name, value);
+        }
+        String warning = value != null && value.indexOf('{') >= 0
+                ? org.fxt.freexmltoolkit.debugger.ExpressionCheck.checkLogMessage(value) : null;
+        return new InspectorKeyValueList.Entry<>(name, name, value, false, null, null, List.of(), warning);
+    }
+
+    /** @return why an XPath attribute or value template of an XSLT instruction does not compile, or {@code null} */
+    static String expressionProblem(String instruction, String attribute, String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        if (XPATH_ATTRIBUTES.contains(attribute)) {
+            return org.fxt.freexmltoolkit.debugger.ExpressionCheck.checkXPath(value);
+        }
+        if (AVT_ATTRIBUTES.getOrDefault(instruction, java.util.Set.of()).contains(attribute) && value.indexOf('{') >= 0) {
+            return org.fxt.freexmltoolkit.debugger.ExpressionCheck.checkLogMessage(value);
+        }
+        return null;
+    }
+
+    /** DECLARED, NOT SET for an XSLT instruction: its own attributes from the catalog, required ones first. */
+    private void fillXsltMissingAttributes(XmlElement el) {
+        missingAttrPane.getChildren().clear();
+        var element = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XsltElementCatalog.element(el.getName());
+        if (element.isPresent()) {
+            java.util.Set<String> present = el.getAttributes().keySet();
+            List<org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XsltElementCatalog.XsltAttribute> missing =
+                    new ArrayList<>(element.get().attributes().stream().filter(a -> !present.contains(a.name())).toList());
+            missing.sort(java.util.Comparator.comparing(a -> !a.required()));
+            for (var attr : missing) {
+                Button chip = new Button("+ " + attr.name() + (attr.required() ? " *" : ""));
+                chip.getStyleClass().add("fxt-inspector-chip");
+                if (attr.required()) {
+                    chip.getStyleClass().add("fxt-inspector-chip-required");
+                }
+                chip.setTooltip(new javafx.scene.control.Tooltip(attr.description()));
+                String initial = attr.values().isEmpty() ? "" : attr.values().get(0);
+                chip.setOnAction(e -> editorHost.setActiveXmlAttribute(attr.name(), initial));
+                missingAttrPane.getChildren().add(chip);
+            }
+        }
+        show(missingAttrBox, !missingAttrPane.getChildren().isEmpty());
+    }
+
+    /** DOCUMENTATION of an XSLT instruction: what it does, from the XSLT 3.0 catalog. */
+    private void showXsltDescription(XmlElement el) {
+        var element = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XsltElementCatalog.element(el.getName());
+        xmlSchemaDocValue.getStyleClass().remove("fxt-inspector-doc-empty");
+        xmlSchemaDocValue.setText(element.map(e -> e.description()).orElse(I18n.t("InspectorPanel.xslt-unknown-instruction")));
+        show(xmlSchemaDocValue, true);
+        show(docBox, false);
+        updateDocSectionVisibility();
+    }
+
+    /**
+     * XSLT section: scans the stylesheet and its modules off the FX thread and shows what the
+     * selected instruction is connected to.
+     */
+    private void loadXsltConnections(XmlElement el) {
+        var doc = editorHost.getActiveDocument().orElse(null);
+        String text = editorHost.getActiveViewText().orElse(null);
+        if (doc == null || text == null || text.length() > 4 * 1024 * 1024) {
+            return;
+        }
+        java.nio.file.Path file = doc.getPath();
+        String mainPath = file == null ? "(unsaved)" : org.fxt.freexmltoolkit.debugger.SourceLocations.normalize(file.toString());
+        int request = ++xsltRequest;
+        int[] lines = editorHost.activeXmlElementStartTagLines();
+        org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
+            Map<String, String> modules = new java.util.LinkedHashMap<>();
+            modules.put(mainPath, text);
+            if (file != null) {
+                for (String module : org.fxt.freexmltoolkit.debugger.StylesheetModules.resolve(file)) {
+                    try {
+                        modules.put(module, java.nio.file.Files.readString(java.nio.file.Path.of(module)));
+                    } catch (Exception e) {
+                        // an unreadable module contributes nothing
+                    }
+                }
+            }
+            var index = org.fxt.freexmltoolkit.service.xslt.StylesheetIndex.of(modules);
+            javafx.application.Platform.runLater(() -> {
+                if (request == xsltRequest && el == currentXmlNode) {
+                    showXsltConnections(el, index, mainPath, file, lines);
+                }
+            });
+        });
+    }
+
+    private void showXsltConnections(XmlElement el, org.fxt.freexmltoolkit.service.xslt.StylesheetIndex index,
+            String mainPath, java.nio.file.Path file, int[] lines) {
+        xsltBox.getChildren().clear();
+        var attrs = el.getAttributes();
+        String name = attrs.get("name");
+        if (isXsl(el)) {
+            switch (el.getName()) {
+                case "template" -> {
+                    String match = attrs.get("match");
+                    String mode = attrs.get("mode");
+                    if (match != null) {
+                        xsltRow("InspectorPanel.xslt-mode", mode == null || mode.isBlank() ? "#default" : mode);
+                        String priority = attrs.get("priority");
+                        xsltRow("InspectorPanel.xslt-priority", priority != null && !priority.isBlank() ? priority
+                                : I18n.t("InspectorPanel.xslt-default-priority", defaultPriorities(match)));
+                        List<String> modes = mode == null || mode.isBlank() ? List.of("#default") : List.of(mode.trim().split("\\s+"));
+                        var same = index.templates().stream().filter(t -> match.equals(t.match())
+                                        && t.modes().stream().anyMatch(modes::contains) && !isAt(t.at(), mainPath, lines))
+                                .toList();
+                        if (!same.isEmpty()) {
+                            xsltLinks("InspectorPanel.xslt-same-match", same.stream()
+                                    .map(t -> link(t.at(), "match=\"" + t.match() + "\"", file, mainPath)).toList(), true);
+                        }
+                        int inMode = modes.stream().mapToInt(m -> index.rulesInMode(m).size()).sum();
+                        xsltRow("InspectorPanel.xslt-rules-in-mode", Integer.toString(inMode));
+                    }
+                    if (name != null) {
+                        xsltLinks("InspectorPanel.xslt-called-by", index.references("call-template", name).stream()
+                                .map(r -> link(r.at(), "call-template", file, mainPath)).toList(), false);
+                    }
+                }
+                case "call-template" -> {
+                    if (name != null) {
+                        xsltLinks("InspectorPanel.xslt-target", index.namedTemplates(name).stream()
+                                .map(t -> link(t.at(), "template name=\"" + name + "\"", file, mainPath)).toList(), false);
+                    }
+                }
+                case "apply-templates" -> {
+                    String mode = attrs.get("mode");
+                    String m = mode == null || mode.isBlank() ? "#default" : mode.trim();
+                    xsltRow("InspectorPanel.xslt-mode", m);
+                    var rules = index.rulesInMode(m);
+                    xsltLinks("InspectorPanel.xslt-rules", rules.stream().limit(12)
+                            .map(t -> link(t.at(), "match=\"" + t.match() + "\"", file, mainPath)).toList(), false);
+                }
+                case "function" -> {
+                    if (name != null) {
+                        xsltLinks("InspectorPanel.xslt-called-by", index.references("function", name).stream()
+                                .map(r -> link(r.at(), name + "(…)", file, mainPath)).toList(), false);
+                    }
+                }
+                case "key" -> {
+                    if (name != null) {
+                        xsltLinks("InspectorPanel.xslt-used-by", index.references("key", name).stream()
+                                .map(r -> link(r.at(), "key('" + name + "', …)", file, mainPath)).toList(), false);
+                    }
+                }
+                case "mode" -> {
+                    if (name != null) {
+                        xsltRow("InspectorPanel.xslt-rules-in-mode", Integer.toString(index.rulesInMode(name).size()));
+                    }
+                }
+                case "variable", "param" -> {
+                    if (name != null) {
+                        boolean global = el.getParent() instanceof XmlElement parent && isXsl(parent)
+                                && java.util.Set.of("stylesheet", "transform", "package").contains(parent.getName());
+                        int[] scope = global ? null : editorHost.activeXmlElementScopeLines();
+                        var uses = index.references("variable", name).stream()
+                                .filter(r -> global || (mainPath.equals(r.at().path()) && scope != null
+                                        && r.at().line() >= (lines == null ? scope[0] : lines[0]) && r.at().line() <= scope[1]))
+                                .toList();
+                        xsltLinks("InspectorPanel.xslt-used-by", uses.stream()
+                                .map(r -> link(r.at(), "$" + name, file, mainPath)).toList(), false);
+                    }
+                }
+                case "include", "import" -> {
+                    String href = attrs.get("href");
+                    if (href != null && file != null) {
+                        java.nio.file.Path target = file.resolveSibling(href).normalize();
+                        boolean exists = java.nio.file.Files.isRegularFile(target);
+                        xsltBox.getChildren().add(linkRow(I18n.t(exists ? "InspectorPanel.xslt-open-module"
+                                : "InspectorPanel.xslt-missing-module", target.getFileName()), exists
+                                ? () -> editorHost.openFileAtLine(target, 1) : null));
+                    }
+                }
+                default -> {
+                    // no connections to show
+                }
+            }
+        }
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+    }
+
+    /** "0.5" or, for a union, the priority of each alternative ("0 | 0.5"). */
+    private static String defaultPriorities(String match) {
+        return String.join(" | ", org.fxt.freexmltoolkit.debugger.TemplateRules.alternatives(match).stream()
+                .map(a -> {
+                    double p = org.fxt.freexmltoolkit.debugger.TemplateRules.defaultPriority(a);
+                    return p == Math.rint(p) ? Long.toString((long) p) : Double.toString(p);
+                }).toList());
+    }
+
+    private static boolean isAt(org.fxt.freexmltoolkit.service.xslt.StylesheetIndex.Location at, String mainPath, int[] lines) {
+        return lines != null && mainPath.equals(at.path()) && at.line() >= lines[0] && at.line() <= lines[1];
+    }
+
+    private record Link(String text, Runnable open) {
+    }
+
+    /** A link to a place: "line 12" in this file, "other.xsl:12" in a module. */
+    private Link link(org.fxt.freexmltoolkit.service.xslt.StylesheetIndex.Location at, String what,
+            java.nio.file.Path file, String mainPath) {
+        boolean here = mainPath.equals(at.path());
+        String where = here ? I18n.t("InspectorPanel.xslt-line", at.line())
+                : java.nio.file.Path.of(at.path()).getFileName() + ":" + at.line();
+        Runnable open = here ? () -> editorHost.goToLine(at.line(), 0)
+                : () -> editorHost.openFileAtLine(java.nio.file.Path.of(at.path()), at.line());
+        return new Link(what + " · " + where, open);
+    }
+
+    private void xsltRow(String labelKey, String value) {
+        Label key = new Label(I18n.t(labelKey));
+        key.getStyleClass().add("fxt-inspector-key");
+        key.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        Label val = new Label(value);
+        val.getStyleClass().addAll("fxt-inspector-value", "fxt-inspector-mono");
+        val.setMaxWidth(Double.MAX_VALUE);
+        val.setWrapText(true);
+        val.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+        HBox.setHgrow(val, javafx.scene.layout.Priority.ALWAYS);
+        HBox row = new HBox(key, val);
+        row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        row.getStyleClass().add("fxt-inspector-row");
+        xsltBox.getChildren().add(row);
+    }
+
+    /** A sublabel with a count and the links below it; {@code warn} marks a list that signals a conflict. */
+    private void xsltLinks(String labelKey, List<Link> links, boolean warn) {
+        Label title = new Label(I18n.t(labelKey) + " (" + links.size() + ")");
+        title.getStyleClass().add("fxt-inspector-sublabel");
+        xsltBox.getChildren().add(title);
+        if (links.isEmpty()) {
+            Label none = new Label(I18n.t("InspectorPanel.none"));
+            none.getStyleClass().add("fxt-inspector-chip-none");
+            xsltBox.getChildren().add(none);
+            return;
+        }
+        for (Link link : links) {
+            HBox row = linkRow(link.text(), link.open());
+            if (warn) {
+                row.getStyleClass().add("fxt-inspector-xslt-conflict");
+            }
+            xsltBox.getChildren().add(row);
+        }
+    }
+
+    private HBox linkRow(String text, Runnable open) {
+        IconifyIcon icon = new IconifyIcon(open == null ? "bi-exclamation-triangle" : "bi-box-arrow-up-right");
+        icon.setIconSize(12);
+        icon.getStyleClass().add("fxt-inspector-usage-icon");
+        Label label = new Label(text);
+        label.getStyleClass().add("fxt-inspector-usage-name");
+        label.setMinWidth(0);
+        HBox row = new HBox(8, icon, label);
+        row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        row.getStyleClass().add("fxt-inspector-usage-row");
+        if (open != null) {
+            row.getStyleClass().add("fxt-inspector-usage-link");
+            row.setOnMouseClicked(e -> open.run());
+        }
+        return row;
+    }
+
+    /** @return the texts of the XSLT section's labels (tests) */
+    public List<String> getXsltTexts() {
+        List<String> texts = new ArrayList<>();
+        java.util.ArrayDeque<Node> todo = new java.util.ArrayDeque<>(xsltBox.getChildren());
+        while (!todo.isEmpty()) {
+            Node n = todo.pop();
+            if (n instanceof Label l) {
+                texts.add(l.getText());
+            } else if (n instanceof javafx.scene.Parent p) {
+                List<Node> kids = new ArrayList<>(p.getChildrenUnmodifiable());
+                java.util.Collections.reverse(kids);
+                kids.forEach(todo::push); // depth first, in order
+            }
+        }
+        return texts;
+    }
+
+    // ----- DEBUG: the breakpoint on the node's line and the last run's coverage -----------------
+
+    private void populateDebug() {
+        debugBox.getChildren().clear();
+        int[] lines = editorHost.activeXmlElementStartTagLines();
+        if (lines == null) {
+            show(debugSection, false);
+            return;
+        }
+        int line = lines[0];
+        var info = editorHost.activeLineDebugInfo(line);
+        if (info == null) {
+            show(debugSection, false);
+            return;
+        }
+        var breakpoint = info.breakpoint();
+        CheckBox toggle = new CheckBox(I18n.t("InspectorPanel.debug-breakpoint", line));
+        toggle.setId("inspector-debug-breakpoint");
+        toggle.getStyleClass().add("fxt-inspector-check-box");
+        toggle.setSelected(breakpoint != null);
+        toggle.selectedProperty().addListener((o, was, isNow) -> {
+            if (!updating && currentXmlNode != null) {
+                editorHost.toggleActiveBreakpoint(line);
+                debounce.playFromStart();
+            }
+        });
+        debugBox.getChildren().add(toggle);
+        if (breakpoint != null) {
+            CheckBox enabled = new CheckBox(I18n.t("InspectorPanel.debug-enabled"));
+            enabled.getStyleClass().add("fxt-inspector-check-box");
+            enabled.setSelected(breakpoint.enabled());
+            enabled.selectedProperty().addListener((o, was, isNow) -> {
+                if (!updating) {
+                    editorHost.updateActiveBreakpoint(line, bp -> bp.withEnabled(isNow));
+                }
+            });
+            TextField condition = new TextField(breakpoint.condition() == null ? "" : breakpoint.condition());
+            condition.setId("inspector-debug-condition");
+            condition.setPromptText(I18n.t("InspectorPanel.debug-condition-prompt"));
+            String original = condition.getText();
+            Label conditionProblem = new Label();
+            conditionProblem.getStyleClass().add("fxt-inspector-hint");
+            conditionProblem.setWrapText(true);
+            show(conditionProblem, false);
+            commitOnEnterAndBlur(condition, () -> {
+                String text = condition.getText().trim();
+                String problem = org.fxt.freexmltoolkit.debugger.ExpressionCheck.checkXPath(text);
+                conditionProblem.setText(problem == null ? "" : problem);
+                show(conditionProblem, problem != null);
+                if (problem == null && !text.equals(original.trim())) {
+                    editorHost.updateActiveBreakpoint(line, bp -> bp.withCondition(text.isEmpty() ? null : text));
+                }
+            });
+            debugBox.getChildren().addAll(enabled, row("InspectorPanel.debug-condition", condition), conditionProblem);
+        }
+        int coverageLine = lines[1];
+        var coverage = editorHost.activeLineDebugInfo(coverageLine);
+        String ran = coverage == null ? null
+                : coverage.coverageCount() > 0 ? I18n.t("InspectorPanel.debug-ran", coverage.coverageCount())
+                : coverage.neverRan() ? I18n.t("InspectorPanel.debug-never-ran")
+                : info.notReachedInLastRun() ? I18n.t("InspectorPanel.debug-not-reached") : null;
+        if (ran != null) {
+            Label coverageLabel = new Label(ran);
+            coverageLabel.setId("inspector-debug-coverage");
+            coverageLabel.getStyleClass().add("fxt-inspector-hint");
+            debugBox.getChildren().add(coverageLabel);
+        }
+        show(debugSection, true);
+    }
+
+    /** @return whether the DEBUG section's breakpoint box is ticked, or {@code null} without it (tests) */
+    public Boolean getDebugBreakpointState() {
+        return debugBox.getChildren().stream().filter(n -> "inspector-debug-breakpoint".equals(n.getId()))
+                .map(n -> ((CheckBox) n).isSelected()).findFirst().orElse(null);
+    }
+
+    /** Ticks the DEBUG section's breakpoint box as the user would (tests). */
+    void toggleDebugBreakpointForTest() {
+        debugBox.getChildren().stream().filter(n -> "inspector-debug-breakpoint".equals(n.getId()))
+                .map(n -> (CheckBox) n).findFirst().ifPresent(c -> c.setSelected(!c.isSelected()));
+    }
+
+    /**
+     * The positional XPath with each element's qualified name ({@code /xsl:stylesheet/xsl:template[2]}):
+     * what the document says, unlike the prefix-free lookup path the schema uses.
+     */
+    static String qualifiedXPath(XmlNode node) {
+        StringBuilder xpath = new StringBuilder();
+        for (XmlNode current = node; current instanceof XmlElement el; current = current.getParent()) {
+            String name = el.getQualifiedName();
+            String step = "/" + name;
+            if (el.getParent() instanceof XmlElement parent) {
+                List<XmlElement> same = parent.getChildElements().stream().filter(c -> name.equals(c.getQualifiedName())).toList();
+                if (same.size() > 1) {
+                    step += "[" + (same.indexOf(el) + 1) + "]";
+                }
+            }
+            xpath.insert(0, step);
+        }
+        return xpath.length() == 0 ? "/" : xpath.toString();
     }
 
     /**
@@ -2611,7 +3089,7 @@ public class InspectorPanel extends VBox {
     private void showAncestors(XmlElement el) {
         java.util.LinkedList<Ancestor> chain = new java.util.LinkedList<>();
         for (var p = el.getParent(); p instanceof XmlElement pe; p = pe.getParent()) {
-            chain.addFirst(new Ancestor(pe.getName(), () -> editorHost.selectActiveXmlElement(pe)));
+            chain.addFirst(new Ancestor(pe.getQualifiedName(), () -> editorHost.selectActiveXmlElement(pe)));
         }
         fillAncestors(chain);
     }
@@ -2724,9 +3202,12 @@ public class InspectorPanel extends VBox {
      * match as the grid's row markers). A click shows the problem in the current view.
      */
     private void showElementProblems(XmlElement el) {
-        int line = el.getSourceLineNumber();
-        showProblems(line <= 0 ? List.of()
-                : editorHost.getActiveProblems().stream().filter(p -> p.line() == line).toList());
+        // every line of the start tag: a parser reports a multi-line start tag at its end
+        int[] lines = editorHost.activeXmlElementStartTagLines();
+        int first = lines != null ? lines[0] : el.getSourceLineNumber();
+        int last = lines != null ? lines[1] : first;
+        showProblems(first <= 0 ? List.of()
+                : editorHost.getActiveProblems().stream().filter(p -> p.line() >= first && p.line() <= last).toList());
     }
 
     /** Fills PROBLEMS with {@code mine} (hidden when empty). */
@@ -3392,6 +3873,10 @@ public class InspectorPanel extends VBox {
         show(derivationSection, visible);
         show(definitionSection, visible);
         show(usedInSection, visible);
+        if (!visible) {
+            show(xsltSection, false);
+            show(debugSection, false);
+        }
         show(schemaSection, visible);
         show(constraintsSection, visible);
         show(docSection, visible);
@@ -3584,7 +4069,7 @@ public class InspectorPanel extends VBox {
     @FXML
     public void copyXPathToClipboard() {
         String xpath = currentXmlNode != null
-                ? XmlNodeXPath.positional(currentXmlNode)
+                ? (currentXmlNode instanceof XmlElement ? qualifiedXPath(currentXmlNode) : XmlNodeXPath.positional(currentXmlNode))
                 : currentXsdNode != null || currentJsonNode != null
                 ? xpathValue.getText()
                 : caretElement().map(XmlElementAtCaret.Result::xpath).orElse(xpathValue.getText());
