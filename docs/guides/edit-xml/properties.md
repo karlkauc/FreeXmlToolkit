@@ -31,12 +31,19 @@ Depending on the node type, the inspector lets you edit:
 
 - **Element name** - click the name in the node header at the top of the inspector to rename it
 - **Namespace** (prefix and URI) - in the **NAMESPACE** section, right below NODE & XPATH
-- **Attributes** - in the framed list of the **VALUE & ATTRIBUTES** section: click a name to
+  (collapsed by default)
+- **Attributes** - in the framed list of the **ATTRIBUTES** section: click a name to
   rename it, click a value to edit it (**Enter** saves, **Esc** cancels), point at a row and
   click the trash icon to delete it, and use the row below the list to add one. You can also
   reach the rows with **Tab**: **Enter** edits the value, **Delete** removes the row
-- **Text content** of leaf elements
+- **Text content** of leaf elements - in the **VALUE** section; **Ctrl+Enter** saves, **Esc**
+  restores the value you started with
 - **Text** of comments, CDATA sections, and processing instructions
+
+For an XML element the inspector puts what you edit first: **PROBLEMS** (when the element has
+any), **VALUE**, **ATTRIBUTES**, **CHILDREN & SIBLINGS**, the documentation, then **NODE & XPATH**
+and the schema declaration. The header shows the element's ancestors; click one to select it.
+Collapsed sections stay collapsed, also after a restart.
 
 Editable values look like plain text; the field frame appears when you point at or click them.
 Long values wrap instead of being cut off. **NODE & XPATH** shows the element's **Depth** (the
@@ -74,12 +81,17 @@ errors, or *Well-formed · no schema bound* when no schema is bound.
   [Properties Inspector - Editing the bound schema](../../reference/inspector.md#editing-the-bound-schema).
 - **Documentation** - the element's documentation from the schema (*"No documentation in the
   schema"* when there is none).
+- **Value drop-down** - for enumerations and `xs:boolean` the value is picked from a
+  drop-down instead of typed.
 - **Value check** - *"Value matches the schema facets"* in green, or an amber warning such as
-  *"Value should be one of: …"* when the current text breaks a facet.
-- **EXAMPLE VALUES** - shown as chips; click one to use it as the element's text. Without
-  `xs:example` values these are the enumeration values; the current one is greyed out.
+  *"Value should be one of: …"* when the text breaks a facet. It follows your typing.
+- **EXAMPLE VALUES** - `xs:example` values as chips; click one to use it as the element's text.
+- **nil and defaults** - **nil (no value)** sets `xsi:nil="true"` on a nillable element (one
+  undo step); **Use default: …** / **Use fixed value: …** set the schema's value.
+- **PROBLEMS** - the problems of the last validation on the element's line; click one to show it.
 - **VALID CHILDREN** - shown as chips; click one to add that child element at the place the
-  schema declares it (*None* when the element allows no children).
+  schema declares it (*None* when the element allows no children). A missing required child is
+  shown in red.
 - **SIBLINGS** - the elements the schema allows next to the selected one; click one to insert
   it after the selection, right-click for *Insert Before the Selection* or *Append to the
   Parent*.
@@ -87,9 +99,9 @@ errors, or *Well-formed · no schema bound* when no schema is bound.
   In VALID CHILDREN and SIBLINGS (the [entry helpers](grid.md#entry-helpers)) required
   elements carry a `*`, elements that cannot occur again there are greyed out. Every insertion
   is one undo step.
-- **USED IN** - the containing element and its type.
 - **Attributes** - each row shows its declared type as a badge (`*` = required); attributes the
-  schema does not declare are marked **undeclared**; enumerated attributes get a drop-down.
+  schema does not declare are marked **undeclared**; a value that does not fit the type gets a
+  warning icon; enumerated and boolean attributes get a drop-down.
   **DECLARED, NOT SET** chips (e.g. **+ id \***) add a missing declared attribute, with a
   default or fixed value filled in.
 

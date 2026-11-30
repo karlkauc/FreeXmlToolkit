@@ -238,7 +238,32 @@ public class InspectorPanel extends VBox {
     @FXML private TitledPane typeFacetsSection;
     @FXML private TitledPane cardUseSection;
     @FXML private TitledPane docSection;
-    @FXML private TitledPane valueAttrSection;
+    @FXML private TitledPane valueSection;
+    @FXML private TitledPane attributesSection;
+    @FXML private TitledPane structureSection;
+    @FXML private TitledPane nodeSection;
+    @FXML private VBox sectionsBox;
+    @FXML private Label childContentHint;
+    @FXML private TitledPane problemsSection;
+    @FXML private VBox problemsList;
+    @FXML private ComboBox<String> valueChoiceCombo;
+    @FXML private HBox valueExtrasRow;
+    @FXML private CheckBox nilCheck;
+    @FXML private Button schemaValueButton;
+    @FXML private HBox ancestorPath;
+    /** The value {@link #schemaValueButton} sets (the schema's default or fixed value). */
+    private String schemaValue;
+    /** XPath of the leaf element whose value is checked while typing, or {@code null} for none. */
+    private String valueCheckXPath;
+    private final PauseTransition liveCheck = new PauseTransition(Duration.millis(300));
+    /** The value / attribute / entry-helper sections may be shown (an XML element or JSON value is selected). */
+    private boolean valueSectionsAllowed;
+    /** The value text when the Value field got the focus: Esc restores it. */
+    private String valueBeforeEdit;
+    /** The sections in FXML order: the order for XSD nodes and the caret view. */
+    private List<Node> schemaOrder = List.of();
+    /** Order for XML / JSON nodes: what the user edits first, the schema declaration last. */
+    private List<Node> instanceOrder = List.of();
     @FXML private TitledPane constraintsSection;
     // Read-only identity constraints / assertions of the selected node.
     @FXML private TableView<SchemaConstraints.ConstraintInfo> constraintsTable;
@@ -299,6 +324,7 @@ public class InspectorPanel extends VBox {
         initDoc();
         initDisplaySettings();
         wireEditing();
+        initSectionOrder();
 
         debounce.setOnFinished(e -> refresh());
         editorHost.activeCaretProperty().addListener((obs, oldV, newV) -> debounce.playFromStart());
@@ -318,6 +344,10 @@ public class InspectorPanel extends VBox {
         editorHost.xmlSchemaProviderRevisionProperty().addListener((obs, oldV, newV) -> debounce.playFromStart());
         editorHost.activeXmlNodeProperty().addListener((obs, oldV, newV) -> debounce.playFromStart());
         editorHost.activeJsonNodeProperty().addListener((obs, oldV, newV) -> debounce.playFromStart());
+        // A new validation result changes the PROBLEMS section of the selected element.
+        editorHost.getActiveProblems().addListener(
+                (javafx.collections.ListChangeListener<org.fxt.freexmltoolkit.controls.shell.editor.ValidationProblem>)
+                        c -> debounce.playFromStart());
         refresh();
     }
 
@@ -493,8 +523,42 @@ public class InspectorPanel extends VBox {
 
     private void initValueAttr() {
         xmlTextArea.focusedProperty().addListener((o, was, isNow) -> {
-            if (!isNow) {
+            if (isNow) {
+                valueBeforeEdit = xmlTextArea.getText();
+            } else {
                 commit(this::commitValueText);
+            }
+        });
+        // Ctrl+Enter commits (Enter is a line break in the value), Esc restores the value shown before.
+        xmlTextArea.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == javafx.scene.input.KeyCode.ENTER && e.isShortcutDown()) {
+                commit(this::commitValueText);
+                valueBeforeEdit = xmlTextArea.getText();
+                e.consume();
+            } else if (e.getCode() == javafx.scene.input.KeyCode.ESCAPE && valueBeforeEdit != null) {
+                xmlTextArea.setText(valueBeforeEdit);
+                xmlTextArea.positionCaret(valueBeforeEdit.length());
+                e.consume();
+            }
+        });
+
+        // A pick from the fixed values (enumeration, boolean) is set at once.
+        valueChoiceCombo.valueProperty().addListener((o, was, isNow) -> {
+            if (!updating && isNow != null && valueChoiceCombo.isVisible() && !isNow.equals(xmlTextArea.getText())) {
+                xmlTextArea.setText(isNow);
+                commit(this::commitValueText);
+            }
+        });
+        nilCheck.selectedProperty().addListener((o, was, isNow) -> {
+            if (!updating && currentXmlNode instanceof XmlElement) {
+                editorHost.setActiveXmlNil(isNow);
+            }
+        });
+        // The schema check of the value follows the typing (not only the committed value).
+        liveCheck.setOnFinished(e -> checkValueNow());
+        xmlTextArea.textProperty().addListener((o, was, isNow) -> {
+            if (!updating && valueCheckXPath != null) {
+                liveCheck.playFromStart();
             }
         });
 
@@ -953,6 +1017,8 @@ public class InspectorPanel extends VBox {
             applyTypeLock(selected != null ? editorHost.activeSelectionTypeFrame().orElse(null) : null);
             updateNameDisplay();
             updatePosition();
+            orderSections(currentXmlNode != null || currentJsonNode != null);
+            updateValueSections();
             if (xmlDeclEdit == null || previousDecl == null
                     || !xmlDeclEdit.xpath().equals(previousDecl.xpath())) {
                 confirmedShared.clear(); // agreement to change a shared component is per element
@@ -1078,10 +1144,71 @@ public class InspectorPanel extends VBox {
         showRow(row, shown);
     }
 
+    /**
+     * Remembers the FXML order (used for XSD nodes) and builds the order for XML / JSON nodes:
+     * value, attributes and entry helpers first, then documentation, the node's path, and the
+     * schema declaration last. Also restores and saves each section's expanded state.
+     */
+    private void initSectionOrder() {
+        schemaOrder = List.copyOf(sectionsBox.getChildren());
+        List<Node> first = List.of(displaySettingsSection, problemsSection, valueSection, attributesSection, structureSection,
+                jsonSchemaSection, contentSection, piSection, declarationSection, docSection, nodeSection,
+                namespaceSection, typeFacetsSection, cardUseSection, advancedSection, constraintsSection);
+        List<Node> order = new ArrayList<>(first);
+        schemaOrder.stream().filter(n -> !order.contains(n)).forEach(order::add);
+        instanceOrder = List.copyOf(order);
+        for (Node n : schemaOrder) {
+            if (n instanceof TitledPane pane && pane.getId() != null) {
+                SectionState.restore(pane);
+            }
+        }
+    }
+
+    /** Puts the sections in the order for instance (XML/JSON) nodes or schema nodes; no-op when unchanged. */
+    private void orderSections(boolean instance) {
+        List<Node> wanted = instance ? instanceOrder : schemaOrder;
+        if (!wanted.isEmpty() && !sectionsBox.getChildren().equals(wanted)) {
+            sectionsBox.getChildren().setAll(wanted);
+        }
+    }
+
+    /** Allows or hides VALUE, ATTRIBUTES and CHILDREN &amp; SIBLINGS (see {@link #updateValueSections}). */
+    private void showValueSections(boolean allowed) {
+        valueSectionsAllowed = allowed;
+        updateValueSections();
+    }
+
+    /** Each of VALUE, ATTRIBUTES and CHILDREN &amp; SIBLINGS shows only while one of its parts does. */
+    private void updateValueSections() {
+        show(valueSection, valueSectionsAllowed
+                && anyVisible(xmlTextBox, childContentHint, valueExtrasRow, valueCheckBox, examplesBox));
+        show(attributesSection, valueSectionsAllowed && xmlAttrBox.isVisible());
+        show(structureSection, valueSectionsAllowed && anyVisible(validChildrenBox, siblingsBox));
+    }
+
+    private static boolean anyVisible(Node... parts) {
+        for (Node part : parts) {
+            if (part.isVisible()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Hides all XML-node-specific sections; each populate path re-shows what it needs. */
     private void resetXmlNodeSections() {
+        showValueSections(false);
+        show(childContentHint, false);
+        show(problemsSection, false);
+        problemsList.getChildren().clear();
+        show(valueChoiceCombo, false);
+        show(xmlTextArea, true);
+        valueCheckXPath = null;
+        show(valueExtrasRow, false);
+        ancestorPath.getChildren().clear();
+        show(ancestorPath, false);
         show(namespaceSection, false);
-        show(valueAttrSection, false);
+        showValueSections(false);
         show(contentSection, false);
         show(piSection, false);
         show(declarationSection, false);
@@ -1147,7 +1274,7 @@ public class InspectorPanel extends VBox {
         show(docSection, false);
         show(constraintsSection, false);
         show(namespaceSection, false);
-        show(valueAttrSection, false);
+        showValueSections(false);
     }
 
     private void populateXsdNode(XsdNode node) {
@@ -1275,7 +1402,7 @@ public class InspectorPanel extends VBox {
         show(constraintsSection, isElement || !constraints.isEmpty());
         show(docSection, true);
         show(namespaceSection, false);
-        show(valueAttrSection, false);
+        showValueSections(false);
     }
 
     /** Compositors, group references and element wildcards inside a content model carry occurrences. */
@@ -1503,6 +1630,11 @@ public class InspectorPanel extends VBox {
         String text = leaf && el.getTextContent() != null ? el.getTextContent() : "";
         xmlTextArea.setText(text);
         show(xmlTextBox, leaf);
+        if (!leaf) {
+            long children = el.getChildren().stream().filter(XmlElement.class::isInstance).count();
+            childContentHint.setText(I18n.t("InspectorPanel.has-child-elements", children));
+        }
+        show(childContentHint, !leaf);
 
         List<InspectorKeyValueList.Entry<String>> entries = new ArrayList<>();
         el.getAttributes().forEach((k, v) -> entries.add(attributeEntry(xpath, k, v, info.isPresent())));
@@ -1513,7 +1645,9 @@ public class InspectorPanel extends VBox {
         }
 
         showXsdSections(false);
-        show(valueAttrSection, true);
+        showValueSections(true);
+        showElementProblems(el);
+        showAncestors(el);
         if (info.isPresent()) {
             populateXmlSchemaFacts(el, xpath, info.get(), leaf, text);
         }
@@ -1550,8 +1684,16 @@ public class InspectorPanel extends VBox {
         if (attr.documentation() != null && !attr.documentation().isBlank()) {
             notes.add(htmlToPlainText(attr.documentation()).trim());
         }
+        List<String> choices = attr.hasEnumeration() ? attr.enumerationValues()
+                : attr.xsdType() == org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider.XsdType.BOOLEAN
+                        ? List.of("true", "false") : List.of();
+        // Does the value fit the declared type? A misfit gets a warning icon with the message.
+        String warning = editorHost.validateActiveXmlAttributeValue(xpath, localName(name), value == null ? "" : value)
+                .filter(r -> r.errorMessage() != null && !r.errorMessage().isBlank())
+                .map(org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider.ValidationResult::errorMessage)
+                .orElse(null);
         return new InspectorKeyValueList.Entry<>(name, name, value, false, String.join(" · ", notes), badge,
-                attr.enumerationValues() == null ? List.of() : attr.enumerationValues());
+                choices, warning);
     }
 
     /** Chips for attributes the schema declares but the element does not set (required ones marked). */
@@ -1629,10 +1771,15 @@ public class InspectorPanel extends VBox {
             info.facets().forEach((name, value) ->
                     facets.add(new InspectorKeyValueList.Entry<>(null, name, value, true, I18n.t("InspectorPanel.defined-by-the-schema"))));
         }
-        if (info.enumerationValues() != null) {
-            for (String value : info.enumerationValues()) {
-                facets.add(new InspectorKeyValueList.Entry<>(null, "enumeration", value, true, I18n.t("InspectorPanel.defined-by-the-schema")));
-            }
+        List<String> enumeration = info.enumerationValues() == null ? List.of() : info.enumerationValues();
+        if (enumeration.size() == 1) {
+            facets.add(new InspectorKeyValueList.Entry<>(null, "enumeration", enumeration.get(0), true,
+                    I18n.t("InspectorPanel.defined-by-the-schema")));
+        } else if (!enumeration.isEmpty()) {
+            // One row instead of one per value: the values are offered in VALUE, the tooltip lists them.
+            facets.add(new InspectorKeyValueList.Entry<>(null, "enumeration",
+                    I18n.t("InspectorPanel.enumeration-values", enumeration.size()), true,
+                    String.join(", ", enumeration)));
         }
         facetList.setItems(facets);
         show(facetAddRow, false);
@@ -1680,15 +1827,12 @@ public class InspectorPanel extends VBox {
         show(docBox, false);
         boolean constrained = !facets.isEmpty() || (info.enumerationValues() != null && !info.enumerationValues().isEmpty());
         if (leaf && constrained) {
-            editorHost.validateActiveXmlElementValue(xpath, text).ifPresent(result -> showValueCheck(
-                    result.errorMessage() == null, result.errorMessage()));
+            valueCheckXPath = xpath;
+            checkValueNow();
         }
-        fillEntryHelpers(xpath, leaf);
-        if (el.getParent() instanceof XmlElement parent) {
-            String parentType = editorHost.resolveActiveXmlElementInfo(xmlXPath(parent))
-                    .map(i -> i.typeName()).filter(t -> t != null && !t.isBlank()).orElse(I18n.t("InspectorPanel.element-fallback"));
-            showUsedIn(List.of(new UsedInEntry(parent.getName(), parentType, XmlNodeIcons.icon(parent), null)));
-        }
+        boolean picked = leaf && showValueChoice(info, text);
+        fillEntryHelpers(xpath, leaf, picked);
+        showValueExtras(el, info, details != null && details.nillable(), leaf, text);
         if (declaration != null && declaration.editable()) {
             populateEditableDeclaration(el, xpath, declaration, info.typeName());
         }
@@ -1826,11 +1970,218 @@ public class InspectorPanel extends VBox {
     /** DOCUMENTATION &amp; REFS is shown only while at least one of its parts is (no empty bar). */
     private void updateDocSectionVisibility() {
         boolean any = false;
-        for (Node part : new Node[]{xmlSchemaDocValue, xmlDocTagsValue, xmlAppInfoBox, valueCheckBox, examplesBox,
-                validChildrenBox, siblingsBox, usedInBox, docBox}) {
+        for (Node part : new Node[]{xmlSchemaDocValue, xmlDocTagsValue, xmlAppInfoBox, usedInBox, docBox}) {
             any |= part.isVisible();
         }
         show(docSection, any);
+    }
+
+    /**
+     * The nil switch of a nillable element ({@code xsi:nil}) and a button that sets the schema's
+     * fixed value (when the text differs) or default value (when the text is empty).
+     */
+    private void showValueExtras(XmlElement el,
+            org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider.ElementTypeInfo info,
+            boolean nillable, boolean leaf, String text) {
+        boolean nil = el.getAttributes().entrySet().stream().anyMatch(a -> localName(a.getKey()).equals("nil")
+                && a.getKey().contains(":") && "true".equals(a.getValue().trim()));
+        nilCheck.setSelected(nil);
+        show(nilCheck, (nillable && leaf) || nil);
+        schemaValue = null;
+        if (leaf && !nil) {
+            if (info.isFixed() && !info.fixedValue().equals(text)) {
+                schemaValue = info.fixedValue();
+                schemaValueButton.setText(I18n.t("InspectorPanel.use-fixed-value", schemaValue));
+            } else if ((text == null || text.isEmpty()) && info.defaultValue() != null && !info.defaultValue().isEmpty()) {
+                schemaValue = info.defaultValue();
+                schemaValueButton.setText(I18n.t("InspectorPanel.use-default-value", schemaValue));
+            }
+        }
+        show(schemaValueButton, schemaValue != null);
+        show(valueExtrasRow, nilCheck.isVisible() || schemaValueButton.isVisible());
+    }
+
+    /** Sets the schema's fixed or default value offered by {@link #schemaValueButton}. */
+    @FXML
+    public void onUseSchemaValue() {
+        if (schemaValue != null && currentXmlNode instanceof XmlElement) {
+            editorHost.setActiveXmlElementText(schemaValue);
+        }
+    }
+
+    /**
+     * Header path of an XML element: its ancestors from the root, each a link that selects it.
+     * Deep paths keep the root and the three nearest ancestors.
+     */
+    private void showAncestors(XmlElement el) {
+        java.util.LinkedList<XmlElement> chain = new java.util.LinkedList<>();
+        for (var p = el.getParent(); p instanceof XmlElement pe; p = pe.getParent()) {
+            chain.addFirst(pe);
+        }
+        ancestorPath.getChildren().clear();
+        for (int i = 0; i < chain.size(); i++) {
+            if (chain.size() > 4 && i > 0 && i < chain.size() - 3) {
+                if (i == 1) {
+                    ancestorPath.getChildren().add(ancestorSeparator("…"));
+                }
+                continue;
+            }
+            XmlElement ancestor = chain.get(i);
+            Label link = new Label(ancestor.getName());
+            link.getStyleClass().add("fxt-inspector-ancestor");
+            link.setMinWidth(0);
+            link.setTooltip(new javafx.scene.control.Tooltip(I18n.t("InspectorPanel.select-ancestor", ancestor.getName())));
+            link.setOnMouseClicked(e -> editorHost.selectActiveXmlElement(ancestor));
+            ancestorPath.getChildren().add(link);
+            ancestorPath.getChildren().add(ancestorSeparator("›"));
+        }
+        show(ancestorPath, !chain.isEmpty());
+    }
+
+    private static Label ancestorSeparator(String text) {
+        Label separator = new Label(text);
+        separator.getStyleClass().add("fxt-inspector-ancestor-separator");
+        separator.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        return separator;
+    }
+
+    /** @return the ancestor names in the header path (tests) */
+    public List<String> getAncestorTexts() {
+        return ancestorPath.getChildren().stream()
+                .filter(n -> n.getStyleClass().contains("fxt-inspector-ancestor"))
+                .map(n -> ((Label) n).getText()).toList();
+    }
+
+    /** Clicks the ancestor link with the given name (tests). */
+    void clickAncestorForTest(String name) {
+        ancestorPath.getChildren().stream().filter(n -> n instanceof Label l && name.equals(l.getText())
+                && n.getStyleClass().contains("fxt-inspector-ancestor")).findFirst()
+                .ifPresent(n -> n.getOnMouseClicked().handle(null));
+    }
+
+    /** @return whether the nil switch is shown and on (tests): null when hidden */
+    public Boolean getNilState() {
+        return nilCheck.isVisible() && valueExtrasRow.isVisible() ? nilCheck.isSelected() : null;
+    }
+
+    /** @return the "Use default / fixed value" button text, or "" (tests) */
+    public String getSchemaValueButtonText() {
+        return schemaValueButton.isVisible() && valueExtrasRow.isVisible() ? schemaValueButton.getText() : "";
+    }
+
+    /** Toggles the nil switch as the user would (tests). */
+    void setNilForTest(boolean nil) {
+        nilCheck.setSelected(nil);
+    }
+
+    /** @return the number of attribute rows with a warning (tests) */
+    public int getAttributeWarningCount() {
+        return xmlAttrList.warningCount();
+    }
+
+    /** Checks the Value field's current text against the schema of {@link #valueCheckXPath}. */
+    private void checkValueNow() {
+        if (valueCheckXPath == null) {
+            return;
+        }
+        editorHost.validateActiveXmlElementValue(valueCheckXPath, xmlTextArea.getText()).ifPresent(result ->
+                showValueCheck(result.errorMessage() == null, result.errorMessage()));
+        updateValueSections();
+    }
+
+    /**
+     * A value from a fixed set (enumeration, xs:boolean) is picked from a drop-down instead of
+     * typed; a current value outside the set stays shown (the check says why it is wrong).
+     *
+     * @return whether the drop-down replaces the text field
+     */
+    private boolean showValueChoice(org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider.ElementTypeInfo info,
+            String text) {
+        List<String> choices = info.hasEnumeration() ? info.enumerationValues()
+                : info.xsdType() == org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider.XsdType.BOOLEAN
+                        ? List.of("true", "false") : List.of();
+        if (choices.isEmpty() || info.isFixed()) {
+            return false;
+        }
+        valueChoiceCombo.getItems().setAll(choices);
+        valueChoiceCombo.setValue(text == null || text.isEmpty() ? null : text);
+        valueChoiceCombo.setPromptText(I18n.t("InspectorPanel.choose-a-value"));
+        show(valueChoiceCombo, true);
+        show(xmlTextArea, false);
+        return true;
+    }
+
+    /**
+     * PROBLEMS: the validation problems reported on the line where the element starts (the same
+     * match as the grid's row markers). A click shows the problem in the current view.
+     */
+    private void showElementProblems(XmlElement el) {
+        problemsList.getChildren().clear();
+        int line = el.getSourceLineNumber();
+        List<org.fxt.freexmltoolkit.controls.shell.editor.ValidationProblem> mine = line <= 0 ? List.of()
+                : editorHost.getActiveProblems().stream().filter(p -> p.line() == line).toList();
+        for (var problem : mine) {
+            var level = problem.level();
+            IconifyIcon icon = new IconifyIcon(switch (level) {
+                case ERROR -> "bi-x-circle-fill";
+                case WARNING -> "bi-exclamation-triangle-fill";
+                case INFO -> "bi-info-circle-fill";
+            });
+            icon.setIconSize(13);
+            Label message = new Label(problem.message());
+            message.setWrapText(true);
+            message.setMaxWidth(Double.MAX_VALUE);
+            message.setMinWidth(0);
+            message.getStyleClass().add("fxt-inspector-problem-text");
+            HBox.setHgrow(message, javafx.scene.layout.Priority.ALWAYS);
+            HBox row = new HBox(8, icon, message);
+            row.setAlignment(javafx.geometry.Pos.TOP_LEFT);
+            row.getStyleClass().addAll("fxt-inspector-problem",
+                    "fxt-inspector-problem-" + level.name().toLowerCase(java.util.Locale.ROOT));
+            String source = problem.ruleId() != null && !problem.ruleId().isBlank() ? problem.ruleId() : problem.source();
+            javafx.scene.control.Tooltip.install(row, new javafx.scene.control.Tooltip(
+                    (source == null || source.isBlank() ? "" : source + " · ") + I18n.t("InspectorPanel.click-to-show-the-problem")));
+            row.setOnMouseClicked(e -> editorHost.revealProblem(problem.line(), problem.column(), problem.message()));
+            problemsList.getChildren().add(row);
+        }
+        problemsSection.setText(I18n.t("InspectorPanel.problems-count", mine.size()));
+        show(problemsSection, !mine.isEmpty());
+    }
+
+    /** @return whether the section with the given id is expanded (tests; works before the pane is shown) */
+    boolean isSectionExpanded(String id) {
+        return sectionsBox.getChildren().stream().filter(n -> id.equals(n.getId()))
+                .map(n -> ((TitledPane) n).isExpanded()).findFirst().orElseThrow();
+    }
+
+    /** @return the ids of the visible sections, top to bottom (tests) */
+    public List<String> getVisibleSectionIds() {
+        return sectionsBox.getChildren().stream().filter(Node::isVisible).map(Node::getId).toList();
+    }
+
+    /** @return the hint shown instead of the Value field of an element with child elements, or "" (tests) */
+    public String getChildContentHintText() {
+        return childContentHint.isVisible() ? childContentHint.getText() : "";
+    }
+
+    /** @return the messages in the PROBLEMS section (tests) */
+    public List<String> getProblemTexts() {
+        return problemsList.getChildren().stream().map(n -> ((Label) ((HBox) n).getChildren().get(1)).getText()).toList();
+    }
+
+    /** @return whether the value is picked from a drop-down (tests) */
+    public boolean isValueChoiceShown() {
+        return valueChoiceCombo.isVisible();
+    }
+
+    /** @return the drop-down's choices (tests) */
+    public List<String> getValueChoices() {
+        return List.copyOf(valueChoiceCombo.getItems());
+    }
+
+    /** Picks a value in the drop-down, as the user would (tests). */
+    void pickValueForTest(String value) {
+        valueChoiceCombo.setValue(value);
     }
 
     /** The value-check box: green "matches" or an amber warning with the validator's message. */
@@ -1847,10 +2198,13 @@ public class InspectorPanel extends VBox {
      * entry helpers ({@code EntryHelperModel}: required ones marked, ones that cannot be added any
      * more disabled); without one (schema still loading) the documentation model's names.
      */
-    private void fillEntryHelpers(String xpath, boolean leaf) {
+    private void fillEntryHelpers(String xpath, boolean leaf, boolean valuePicked) {
         validChildrenTitle.setText(I18n.t("InspectorPanel.valid-children.text"));
+        // Values the drop-down offers already are no chips of their own.
+        List<String> examples = editorHost.resolveExampleValues(xpath).stream()
+                .filter(v -> !valuePicked || !valueChoiceCombo.getItems().contains(v)).toList();
         if (!editorHost.hasActiveXmlEntryHelpers()) {
-            fillChips(exampleValuesPane, examplesBox, editorHost.resolveExampleValues(xpath),
+            fillChips(exampleValuesPane, examplesBox, examples,
                     I18n.t("InspectorPanel.set-as-the-element-text"), editorHost::setActiveXmlElementText, null);
             fillChips(validChildrenPane, validChildrenBox, editorHost.resolveValidChildren(xpath),
                     I18n.t("InspectorPanel.add-as-a-child-element"), editorHost::addActiveXmlChildElement,
@@ -1861,8 +2215,8 @@ public class InspectorPanel extends VBox {
         }
         // xs:example values first; else the enumeration (the current value disabled)
         var values = editorHost.activeXmlEntryHelpers(EditorHost.EntryHelperList.VALUES);
-        List<String> examples = editorHost.resolveExampleValues(xpath);
-        if (values.isEmpty() || examples.stream().anyMatch(v -> values.stream().noneMatch(e -> e.name().equals(v)))) {
+        if (valuePicked || values.isEmpty()
+                || examples.stream().anyMatch(v -> values.stream().noneMatch(e -> e.name().equals(v)))) {
             fillChips(exampleValuesPane, examplesBox, examples,
                     I18n.t("InspectorPanel.set-as-the-element-text"), editorHost::setActiveXmlElementText, null);
         } else {
@@ -1874,6 +2228,7 @@ public class InspectorPanel extends VBox {
                 .filter(e -> e.kind() == EntryHelperModel.Kind.ELEMENT).toList();
         fillEntryChips(validChildrenPane, validChildrenBox, children, I18n.t("InspectorPanel.add-as-a-child-element"),
                 editorHost::addActiveXmlChild, leaf ? null : I18n.t("InspectorPanel.none"), null);
+        markMissingChildren(validChildrenPane, children);
         var siblings = editorHost.activeXmlEntryHelpers(EditorHost.EntryHelperList.SIBLINGS).stream()
                 .filter(e -> e.kind() == EntryHelperModel.Kind.ELEMENT).toList();
         fillEntryChips(siblingsPane, siblingsBox, siblings, I18n.t("InspectorPanel.insert-after-the-selection"),
@@ -1944,6 +2299,33 @@ public class InspectorPanel extends VBox {
             pane.getChildren().add(chip);
         }
         show(box, !entries.isEmpty());
+    }
+
+    /**
+     * VALID CHILDREN: a required child the selected element does not have yet gets the "missing"
+     * look and says so; a click adds it as for every chip.
+     */
+    private void markMissingChildren(javafx.scene.layout.FlowPane pane, List<EntryHelperModel.Entry> children) {
+        if (!(currentXmlNode instanceof XmlElement el)) {
+            return;
+        }
+        java.util.Set<String> present = new java.util.HashSet<>();
+        el.getChildElements().forEach(c -> present.add(localName(c.getName())));
+        for (int i = 0; i < children.size() && i < pane.getChildren().size(); i++) {
+            EntryHelperModel.Entry entry = children.get(i);
+            if (entry.mandatory() && entry.available() && !present.contains(localName(entry.name()))
+                    && pane.getChildren().get(i) instanceof Button chip) {
+                chip.getStyleClass().add("fxt-inspector-chip-missing");
+                chip.setTooltip(new javafx.scene.control.Tooltip(I18n.t("InspectorPanel.required-child-missing")));
+            }
+        }
+    }
+
+    /** @return the chips of required children that are missing (tests) */
+    public List<String> getMissingChildChipTexts() {
+        return validChildrenPane.getChildren().stream()
+                .filter(n -> n.getStyleClass().contains("fxt-inspector-chip-missing"))
+                .map(n -> ((Button) n).getText()).toList();
     }
 
     /** Insert before / after the selection or at the end of the parent. */
@@ -2076,7 +2458,7 @@ public class InspectorPanel extends VBox {
 
         showXsdSections(false);
         show(namespaceSection, false);
-        show(valueAttrSection, true);
+        showValueSections(true);
         showJsonSchema(node);
         fillJsonEntryHelpers();
         updateDocSectionVisibility();
@@ -2269,7 +2651,7 @@ public class InspectorPanel extends VBox {
         show(docBox, false);
         showXsdSections(false);
         show(namespaceSection, false);
-        show(valueAttrSection, false);
+        showValueSections(false);
     }
 
     private void setHeader(String name, String kind) {

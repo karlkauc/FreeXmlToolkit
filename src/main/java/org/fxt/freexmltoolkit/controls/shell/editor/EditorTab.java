@@ -540,6 +540,28 @@ final class EditorTab extends Tab {
         selectionCallback.run();
     }
 
+    /**
+     * Selects an element of this XML document in the current view: Tree and Graphic select the
+     * node, the Text view puts the caret on its start tag (the caret then selects it).
+     */
+    void selectXmlElement(org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement element) {
+        if (element == null) {
+            return;
+        }
+        if (viewMode == ViewMode.TREE || viewMode == ViewMode.GRAPHIC) {
+            revealXmlElement(element, null);
+            return;
+        }
+        var root = element;
+        while (root.getParent() instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement parent) {
+            root = parent;
+        }
+        java.util.List<Integer> path = indexPath(root, element);
+        if (path != null) {
+            revealPathInText(path);
+        }
+    }
+
     /** Selects the JSON node at a text offset in the Tree or grid (JSON counterpart of {@link #revealLine}). */
     private void revealJsonOffset(int offset) {
         ensureJsonModelParsedAsync(() -> {

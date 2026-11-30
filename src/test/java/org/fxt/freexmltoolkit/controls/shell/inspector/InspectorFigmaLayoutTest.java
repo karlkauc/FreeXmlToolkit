@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import javafx.scene.Scene;
@@ -65,7 +66,7 @@ class InspectorFigmaLayoutTest {
         WaitForAsyncUtils.asyncFx(() -> host.goToLine(13, 30));
         WaitForAsyncUtils.waitFor(40, TimeUnit.SECONDS,
                 () -> "TypeOfDataSupplier".equals(inspector.getNodeNameText()) && !inspector.getOrderText().isEmpty()
-                        && inspector.getUsedInCount() == 1 && inspector.getExampleValueCount() == 4);
+                        && !inspector.getAncestorTexts().isEmpty() && inspector.getValueChoices().size() == 4);
         WaitForAsyncUtils.waitForFxEvents();
 
         assertEquals("Element · xs:string", inspector.getHeaderSubtitleText());
@@ -80,15 +81,18 @@ class InspectorFigmaLayoutTest {
         assertTrue(inspector.getDeclarationText().startsWith("Declared in ")
                 && inspector.getDeclarationText().contains("· local element"), inspector.getDeclarationText());
         assertEquals(4, inspector.getFacetCount(), "the four enumeration facets of the declaration");
-        assertEquals(1, inspector.getUsedInCount(), "the containing DataSupplier element");
+        assertEquals(List.of("FundsXML", "DataSupplier"), inspector.getAncestorTexts(),
+                "the header path replaces the \"Used in\" parent row");
+        assertEquals(0, inspector.getUsedInCount());
 
-        // "Vendor" is not one of the enumerated values: the check warns, the chips offer them.
+        // "Vendor" is not one of the enumerated values: the check warns, the drop-down offers them
+        // (no chips repeat them).
         assertFalse(inspector.isValueCheckOk());
         assertTrue(inspector.getValueCheckText().contains("VENDOR"), inspector.getValueCheckText());
-        assertEquals(4, inspector.getExampleValueCount());
-        Button vendor = WaitForAsyncUtils.waitForAsyncFx(2000, () -> inspector.lookupAll(".fxt-inspector-chip").stream()
-                .map(n -> (Button) n).filter(b -> "VENDOR".equals(b.getText())).findFirst().orElseThrow());
-        WaitForAsyncUtils.waitForAsyncFx(2000, vendor::fire);
+        assertTrue(inspector.isValueChoiceShown());
+        assertEquals(List.of("KAG", "AKAG", "OeKB", "VENDOR"), inspector.getValueChoices());
+        assertEquals(0, inspector.getExampleValueCount());
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> inspector.pickValueForTest("VENDOR"));
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> host.getActiveText()
                 .map(t -> t.contains("<TypeOfDataSupplier>VENDOR</TypeOfDataSupplier>")).orElse(false));
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, inspector::isValueCheckOk);

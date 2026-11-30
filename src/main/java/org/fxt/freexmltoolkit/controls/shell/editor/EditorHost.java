@@ -2740,6 +2740,59 @@ public class EditorHost extends BorderPane {
                 new org.fxt.freexmltoolkit.controls.v2.xmleditor.commands.SetAttributeCommand(el, name, value));
     }
 
+    /**
+     * Sets or removes {@code xsi:nil="true"} on the selected XML element as one undo step: setting
+     * it also empties the element and declares the {@code xsi} prefix on the element when no
+     * ancestor declares it.
+     */
+    public boolean setActiveXmlNil(boolean nil) {
+        return editActiveXml(el -> {
+            var parts = new java.util.ArrayList<org.fxt.freexmltoolkit.controls.v2.xmleditor.commands.XmlCommand>();
+            if (nil) {
+                if (el.getTextContent() != null && !el.getTextContent().isEmpty()) {
+                    parts.add(new org.fxt.freexmltoolkit.controls.v2.xmleditor.commands.SetElementTextCommand(el, ""));
+                }
+                if (!declaresXsiPrefix(el)) {
+                    parts.add(new org.fxt.freexmltoolkit.controls.v2.xmleditor.commands.SetAttributeCommand(
+                            el, "xmlns:xsi", javax.xml.XMLConstants.W3C_XML_SCHEMA_INSTANCE_NS_URI));
+                }
+                parts.add(new org.fxt.freexmltoolkit.controls.v2.xmleditor.commands.SetAttributeCommand(el, "xsi:nil", "true"));
+            } else {
+                parts.add(new org.fxt.freexmltoolkit.controls.v2.xmleditor.commands.RemoveAttributeCommand(el, "xsi:nil"));
+            }
+            return new org.fxt.freexmltoolkit.controls.v2.xmleditor.commands.CompositeXmlCommand(
+                    nil ? "Set xsi:nil" : "Remove xsi:nil", parts);
+        });
+    }
+
+    /** @return whether {@code el} or an ancestor binds the prefix {@code xsi} to the XSI namespace */
+    static boolean declaresXsiPrefix(org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement el) {
+        for (var node = el; node != null;
+                node = node.getParent() instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement p ? p : null) {
+            if (javax.xml.XMLConstants.W3C_XML_SCHEMA_INSTANCE_NS_URI.equals(node.getAttributes().get("xmlns:xsi"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Selects an element of the active XML document in the current view (the Inspector's ancestor path). */
+    public void selectActiveXmlElement(org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement element) {
+        withActive(et -> et.selectXmlElement(element));
+    }
+
+    /**
+     * Checks an attribute value against the bound schema.
+     *
+     * @return the validator's result; empty when no schema is bound to the active document
+     */
+    public java.util.Optional<org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider.ValidationResult>
+            validateActiveXmlAttributeValue(String elementXPath, String attributeName, String value) {
+        var schema = activeXmlSchemaProvider();
+        return schema == null || elementXPath == null ? java.util.Optional.empty()
+                : java.util.Optional.of(schema.validateAttributeValue(elementXPath, attributeName, value));
+    }
+
     /** Removes an attribute from the selected XML element. */
     public boolean removeActiveXmlAttribute(String name) {
         return editActiveXml(el ->

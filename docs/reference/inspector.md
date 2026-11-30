@@ -13,7 +13,7 @@ values, or documentation). The width is remembered across restarts - see
 ![Properties inspector](../img/unified-shell-inspector.png#only-light)
 ![Properties inspector](../img/unified-shell-inspector-dark.png#only-dark)
 *The Properties inspector for an XML element with a bound schema: node header with validation
-pill, NODE & XPATH, schema facts, and documentation with example values and valid children.*
+pill and ancestor path, then the value, the attributes and the schema facts.*
 
 While nothing is selected, the inspector shows a short hint instead of empty sections:
 *"Open a document to see the properties of its nodes here."* when no document is open, and
@@ -32,27 +32,37 @@ From top to bottom:
 - **Node header** - an icon for the kind of node, the node's **name**, a subtitle such as
   *Element · xs:string* (kind · type), and the **validation pill**: **Valid**, the number of
   errors, or *Well-formed · no schema bound*. **Click the name to rename the node** in place
-  (only for nodes that have a name).
+  (only for nodes that have a name). For an XML element, a line below shows its **ancestors**
+  (*root › order ›*); click one to select it. Deep paths keep the root and the three nearest
+  ancestors.
 - **Sections** - collapsible sections with a full-width title bar. Each row shows the property
-  name on the left and its value on the right.
+  name on the left and its value on the right. The inspector **remembers which sections you
+  collapsed**, also after a restart.
 
 **Editing in place:** editable values (type, minOccurs/maxOccurs, use, form, fixed, default, …)
 look like plain text until you point at them or click them - then the field frame, the
 drop-down arrow or the spinner buttons appear. Values without that hover effect are read-only.
 
-The sections appear in this order. A section is shown only when it has content for the
-selected node - empty sections are left out:
+A section is shown only when it has content for the selected node - empty sections are left
+out. The order depends on what is selected.
+
+**XML and JSON nodes** - what you edit comes first, the schema declaration last:
 
 | Section | Content |
 |---------|---------|
-| **NODE & XPATH** | **Kind**, **Namespace**, **Depth** (the nesting level; the root element is 0), **Position** *Ln x · Col y* (Text view only), and the **XPath** in a code box with the **Copy XPath** and **Copy Node (XML)** buttons |
-| **NAMESPACE** | Edit the element's namespace **prefix** and **URI** (expanded by default) |
-| **TYPE & FACETS** | **Type**, **Base type**, **Derivation** (restriction / extension / list / union) and the list of **facets**; for an XML element with a bound schema it starts with the declaration box (see [Editing the bound schema from the XML document](#editing-the-bound-schema)) |
-| **CARDINALITY & USE** | minOccurs / maxOccurs, Use, and **Order** - the node's position in its parent compositor, e.g. *3 of 3 · sequence* |
-| **VALUE & ATTRIBUTES** | The element text and the list of **attributes** |
+| **PROBLEMS** | The validation problems reported on the element's line (only when there are any; the title shows the count). Click one to show it in the current view |
+| **VALUE** | The element text, or the JSON value (see [XML Files](#xml-files)) |
+| **ATTRIBUTES** | The list of **attributes**, **DECLARED, NOT SET** and the row to add one |
+| **CHILDREN & SIBLINGS** | **VALID CHILDREN** (for JSON: **VALID PROPERTIES**) and **SIBLINGS** as chips |
+| **JSON SCHEMA** | What the bound JSON Schema says about the value |
 | **CONTENT** / **PROCESSING INSTRUCTION** / **XML DECLARATION** | The text of comments, CDATA sections, processing instructions and the XML declaration |
-| **DOCUMENTATION & REFS** | Documentation, value check, example values, valid children and **USED IN** (see below) |
-| **ADVANCED**, **SCHEMA**, **CONSTRAINTS** | Further schema-node properties (fixed/default, nillable, form, final, appinfo, identity constraints, assertions, …) |
+| **DOCUMENTATION & REFS** | The schema documentation, *Since* / *Deprecated*, appinfo |
+| **NODE & XPATH** | **Kind**, **Namespace**, **Depth** (the nesting level; the root element is 0), **Position** *Ln x · Col y* (Text view only), and the **XPath** in a code box with the **Copy XPath** and **Copy Node (XML)** buttons |
+| **NAMESPACE** | Edit the element's namespace **prefix** and **URI** (collapsed by default) |
+| **TYPE & FACETS**, **CARDINALITY & USE**, **ADVANCED**, **CONSTRAINTS** | The schema declaration: type, facets, occurrences, **Order** (e.g. *3 of 3 · sequence*), nillable, default, fixed, identity constraints - see [Editing the bound schema from the XML document](#editing-the-bound-schema) |
+
+**XSD nodes** - NODE & XPATH, TYPE & FACETS, CARDINALITY & USE, DOCUMENTATION & REFS (with
+**USED IN**), ADVANCED, SCHEMA and CONSTRAINTS, in this order.
 
 The **Namespace** row in NODE & XPATH shows the URI, marked *(default)* for an unprefixed
 namespace, otherwise *prefix → URI*. An undeclared prefix shows as *prefix → (unbound)*, an
@@ -75,7 +85,7 @@ XSD source of that node; for **JSON** they copy the JSONPath and the JSON source
 
 ## Facets and attributes lists
 
-Facets (in **TYPE & FACETS**) and attributes (in **VALUE & ATTRIBUTES**) are shown as framed
+Facets (in **TYPE & FACETS**) and attributes (in **ATTRIBUTES**) are shown as framed
 lists that you edit directly:
 
 - **Click a value** to edit it. **Enter** saves the change, **Esc** cancels it.
@@ -110,34 +120,57 @@ lets you edit it from whichever view you are in:
 All three views share one in-memory model per open document, so your edits and Undo/Redo
 history are preserved when you switch between Text, Tree, and Graphic.
 
-**With a bound XSD schema**, the inspector also shows what the schema says about the selected
-element: Type, Base type, Derivation (including the **list item type** or the **union member
-types**), the facets (including the **enumeration** values), minOccurs/maxOccurs/Use, Order,
-**nillable**, **default** and **fixed** values, *Since …* / *Deprecated: …* from the schema's
-documentation tags, the schema's **appinfo**, and in **CONSTRAINTS** the identity constraints,
-assertions and type alternatives. Where the declaration is editable you can change many of these
-right here - see [Editing the bound schema from the XML document](#editing-the-bound-schema).
-The **DOCUMENTATION & REFS** section adds:
+**The value of an element** is edited in **VALUE**. The text field takes several lines:
+**Ctrl+Enter** (or leaving the field) saves the text, **Esc** brings back the value it had when
+you started. An element with child elements has no text field; a note says how many child
+elements it has and that its text is edited in the Text view.
 
-- the element's **documentation** from the schema, or *"No documentation in the schema"* when
-  the schema has none;
+**PROBLEMS** lists the problems of the last validation that are reported on the line where
+the element starts - the same match as the red markers in the grid. Click one to show it in the
+view you are in.
+
+**With a bound XSD schema**, the inspector also shows what the schema says about the selected
+element. **VALUE** adds:
+
+- a **drop-down** instead of the text field when the schema allows a fixed set of values (an
+  enumeration, or `xs:boolean`). Picking a value sets it at once. A current value outside the
+  set stays shown, and the check below says what is wrong;
 - a **value check** - *"Value matches the schema facets"* in green, or an amber warning such
-  as *"Value should be one of: …"* when the current text breaks a facet;
-- **EXAMPLE VALUES** as chips - click one to set it as the element's text;
+  as *"Value should be one of: …"* - that follows your typing, before the value is saved;
+- **EXAMPLE VALUES** as chips (`xs:example` values from the schema) - click one to set it as
+  the element's text. Without examples, the enumeration values are offered by the drop-down;
+- **nil (no value)** for a nillable element: it sets `xsi:nil="true"`, empties the element and
+  declares the `xsi` prefix when needed - one undo step. Clear it to remove `xsi:nil` again;
+- **Use default: …** when the element is empty and the schema declares a default, or
+  **Use fixed value: …** when the text differs from a fixed value.
+
+**ATTRIBUTES with a bound schema:** each attribute row shows its declared type as a small badge
+(`*` marks a required attribute). Attributes the schema does not declare are marked
+**undeclared**. A value that does not fit the declared type gets a **warning icon**; its tooltip
+says why. For an attribute with enumerated values or of type `xs:boolean`, the value editor is a
+drop-down. Below the list, **DECLARED, NOT SET** shows chips such as **+ id \*** for declared
+attributes that are missing - click one to add the attribute. Required ones are highlighted, and
+a default or fixed value is filled in for you.
+
+**CHILDREN & SIBLINGS** (the [entry helpers](../guides/edit-xml/grid.md#entry-helpers)):
+
 - **VALID CHILDREN** as chips - click one to add that child element at its schema position
-  (*None* for a container element that allows no children);
+  (*None* for a container element that allows no children). A **required child that is
+  missing** is shown in red;
 - **SIBLINGS** as chips - the elements allowed next to the selected one; click inserts after
   it, right-click offers *Insert Before the Selection* / *Append to the Parent*. In both lists
-  (the [entry helpers](../guides/edit-xml/grid.md#entry-helpers)) required elements carry a `*`
-  and elements that cannot occur again are greyed out;
-- **USED IN** - the containing element and its type.
+  required elements carry a `*` and elements that cannot occur again are greyed out.
 
-**Attributes with a bound schema:** each attribute row shows its declared type as a small badge
-(`*` marks a required attribute). Attributes the schema does not declare are marked
-**undeclared**. For an attribute with enumerated values, the value editor is a drop-down. Below
-the list, **DECLARED, NOT SET** shows chips such as **+ id \*** for declared attributes that are
-missing - click one to add the attribute. Required ones are highlighted, and a default or fixed
-value is filled in for you.
+**DOCUMENTATION & REFS** shows the element's **documentation** from the schema (or *"No
+documentation in the schema"*), *Since …* / *Deprecated: …* and the schema's **appinfo**.
+
+At the end, **TYPE & FACETS**, **CARDINALITY & USE**, **ADVANCED** and **CONSTRAINTS** show the
+declaration: Type, Base type, Derivation (including the **list item type** or the **union member
+types**), the facets (several **enumeration** values in one row, e.g. *4 values*, listed in its
+tooltip), minOccurs/maxOccurs/Use, Order, **nillable**, **default** and **fixed** values, and the
+identity constraints, assertions and type alternatives. Where the declaration is editable you
+can change many of these right here - see
+[Editing the bound schema from the XML document](#editing-the-bound-schema).
 
 ### Editing the bound schema from the XML document {#editing-the-bound-schema}
 

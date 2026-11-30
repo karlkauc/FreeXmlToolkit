@@ -38,16 +38,22 @@ public class InspectorKeyValueList<T> extends VBox {
     /**
      * One row: the model item, its name and value, whether it is read-only, a tooltip note, an
      * optional small badge after the name (e.g. the schema type of an attribute) and optional value
-     * choices (e.g. a schema enumeration — the editor becomes a drop-down).
+     * choices (e.g. a schema enumeration — the editor becomes a drop-down) and an optional warning
+     * (e.g. the value does not fit the schema: a warning icon in the row, the message in the tooltip).
      */
     public record Entry<T>(T item, String name, String value, boolean readOnly, String tooltip,
-                           String badge, List<String> choices) {
+                           String badge, List<String> choices, String warning) {
         public Entry(T item, String name, String value) {
             this(item, name, value, false, null, null, List.of());
         }
 
         public Entry(T item, String name, String value, boolean readOnly, String tooltip) {
             this(item, name, value, readOnly, tooltip, null, List.of());
+        }
+
+        public Entry(T item, String name, String value, boolean readOnly, String tooltip,
+                     String badge, List<String> choices) {
+            this(item, name, value, readOnly, tooltip, badge, choices, null);
         }
 
         public Entry {
@@ -113,6 +119,11 @@ public class InspectorKeyValueList<T> extends VBox {
         return entries.size();
     }
 
+    /** @return the number of rows with a warning */
+    public int warningCount() {
+        return (int) entries.stream().filter(e -> e.warning() != null && !e.warning().isBlank()).count();
+    }
+
     /** @return the number of read-only rows */
     public int readOnlyCount() {
         return (int) entries.stream().filter(Entry::readOnly).count();
@@ -138,6 +149,13 @@ public class InspectorKeyValueList<T> extends VBox {
             row.getChildren().add(badge);
         }
         row.getChildren().add(value);
+        if (entry.warning() != null && !entry.warning().isBlank()) {
+            IconifyIcon warn = new IconifyIcon("bi-exclamation-triangle-fill");
+            warn.setIconSize(12);
+            warn.getStyleClass().add("fxt-inspector-kv-warn-icon");
+            row.getChildren().add(warn);
+            row.getStyleClass().add("fxt-inspector-kv-row-warn");
+        }
         row.getStyleClass().add("fxt-inspector-kv-row");
         if (first) {
             row.getStyleClass().add("fxt-inspector-kv-row-first");
@@ -187,14 +205,15 @@ public class InspectorKeyValueList<T> extends VBox {
         return row;
     }
 
-    /** "value" or "value — note" (e.g. where an inherited facet comes from). */
+    /** "value" or "value — note" (e.g. where an inherited facet comes from), a warning first. */
     static String tooltipText(Entry<?> entry) {
         String value = entry.value() == null ? "" : entry.value();
         String note = entry.tooltip() == null ? "" : entry.tooltip();
-        if (value.isBlank()) {
-            return note;
+        String text = value.isBlank() ? note : note.isBlank() ? value : value + " — " + note;
+        if (entry.warning() == null || entry.warning().isBlank()) {
+            return text;
         }
-        return note.isBlank() ? value : value + " — " + note;
+        return text.isBlank() ? entry.warning() : entry.warning() + "\n" + text;
     }
 
     /**

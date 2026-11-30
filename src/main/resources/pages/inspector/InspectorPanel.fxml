@@ -109,6 +109,9 @@
                                 <Label fx:id="nodeHeaderType" id="inspector-subtitle-type" styleClass="fxt-inspector-node-subtitle-type" minWidth="0"/>
                             </children>
                         </HBox>
+                        <!-- XML element: its ancestors, each one click away (filled by InspectorPanel) -->
+                        <HBox fx:id="ancestorPath" id="inspector-ancestors" spacing="2" alignment="CENTER_LEFT" minWidth="0"
+                              visible="false" managed="false" styleClass="fxt-inspector-ancestors"/>
                     </children>
                 </VBox>
                 <!-- Shrinks (with "…") before the node name does: InspectorPanel sizes the title box. -->
@@ -148,7 +151,7 @@
         <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" minHeight="0"
                     styleClass="fxt-inspector-scroll" VBox.vgrow="ALWAYS">
             <content>
-                <VBox styleClass="fxt-inspector-sections">
+                <VBox fx:id="sectionsBox" styleClass="fxt-inspector-sections">
                     <children>
                         <!-- View settings of the active document (XSD only for now); they change the
                              display on the fly and are shared by all open diagrams. -->
@@ -182,7 +185,18 @@
                             </content>
                         </TitledPane>
 
-                        <TitledPane text="%InspectorPanel.node-xpath.text" expanded="true" styleClass="fxt-inspector-section">
+                        <!-- Validation problems reported at the selected XML element (shown only when it has some) -->
+                        <TitledPane fx:id="problemsSection" id="inspector-problems-section" text="%InspectorPanel.problemsSection.text" expanded="true" visible="false" managed="false" styleClass="fxt-inspector-section">
+                            <content>
+                                <VBox styleClass="fxt-inspector-section-body">
+                                    <children>
+                                        <VBox fx:id="problemsList" id="inspector-problems" spacing="6"/>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </TitledPane>
+
+                        <TitledPane fx:id="nodeSection" id="inspector-node-section" text="%InspectorPanel.node-xpath.text" expanded="true" styleClass="fxt-inspector-section">
                             <content>
                                 <VBox styleClass="fxt-inspector-section-body">
                                     <children>
@@ -244,7 +258,7 @@
                         </TitledPane>
 
                         <!-- XML element namespace (prefix + URI), editable; right after NODE &amp; XPATH -->
-                        <TitledPane fx:id="namespaceSection" text="%InspectorPanel.namespaceSection.text" expanded="true" styleClass="fxt-inspector-section">
+                        <TitledPane fx:id="namespaceSection" id="inspector-namespace-section" text="%InspectorPanel.namespaceSection.text" expanded="false" styleClass="fxt-inspector-section">
                             <content>
                                 <VBox styleClass="fxt-inspector-section-body">
                                     <children>
@@ -265,7 +279,7 @@
                             </content>
                         </TitledPane>
 
-                        <TitledPane fx:id="typeFacetsSection" text="%InspectorPanel.typeFacetsSection.text" expanded="true" styleClass="fxt-inspector-section">
+                        <TitledPane fx:id="typeFacetsSection" id="inspector-type-facets-section" text="%InspectorPanel.typeFacetsSection.text" expanded="true" styleClass="fxt-inspector-section">
                             <content>
                                 <VBox styleClass="fxt-inspector-section-body">
                                     <children>
@@ -330,7 +344,7 @@
                         </TitledPane>
 
                         <!-- Rows are toggled per node type; the "Value" rows are the read-only XML-instance view -->
-                        <TitledPane fx:id="cardUseSection" text="%InspectorPanel.cardUseSection.text" expanded="true" styleClass="fxt-inspector-section">
+                        <TitledPane fx:id="cardUseSection" id="inspector-card-use-section" text="%InspectorPanel.cardUseSection.text" expanded="true" styleClass="fxt-inspector-section">
                             <content>
                                 <VBox styleClass="fxt-inspector-section-body">
                                     <children>
@@ -445,8 +459,8 @@
                             </content>
                         </TitledPane>
 
-                        <!-- XML-instance / JSON value and attributes -->
-                        <TitledPane fx:id="valueAttrSection" text="%InspectorPanel.valueAttrSection.text" expanded="true" styleClass="fxt-inspector-section">
+                        <!-- XML-instance / JSON value: editor, check against the schema, allowed and example values -->
+                        <TitledPane fx:id="valueSection" id="inspector-value-section" text="%InspectorPanel.valueSection.text" expanded="true" styleClass="fxt-inspector-section">
                             <content>
                                 <VBox styleClass="fxt-inspector-section-body">
                                     <children>
@@ -454,11 +468,47 @@
                                             <children>
                                                 <Label fx:id="xmlTextLabel" text="%InspectorPanel.xmlTextLabel.text" styleClass="fxt-inspector-sublabel"/>
                                                 <TextArea fx:id="xmlTextArea" id="inspector-xml-text" wrapText="true" prefRowCount="2" styleClass="fxt-inspector-edit, fxt-inspector-edit-boxed"/>
+                                                <!-- Schema-bound value with a fixed set of values (enumeration, boolean): picked, not typed -->
+                                                <ComboBox fx:id="valueChoiceCombo" id="inspector-value-choice" maxWidth="Infinity" visible="false" managed="false" styleClass="fxt-inspector-edit, fxt-inspector-edit-boxed"/>
                                             </children>
                                         </VBox>
+                                        <!-- An element with child elements: its text is edited in the Text view -->
+                                        <Label fx:id="childContentHint" id="inspector-child-content-hint" wrapText="true" visible="false" managed="false" styleClass="fxt-inspector-hint"/>
+                                        <!-- xsi:nil of a nillable element; the schema's default / fixed value one click away -->
+                                        <HBox fx:id="valueExtrasRow" spacing="10" alignment="CENTER_LEFT" visible="false" managed="false">
+                                            <children>
+                                                <CheckBox fx:id="nilCheck" id="inspector-nil" text="%InspectorPanel.nilCheck.text" styleClass="fxt-inspector-check-box">
+                                                    <tooltip>
+                                                        <Tooltip text="%InspectorPanel.nilCheck.tooltip"/>
+                                                    </tooltip>
+                                                </CheckBox>
+                                                <Button fx:id="schemaValueButton" id="inspector-schema-value" onAction="#onUseSchemaValue" styleClass="fxt-inspector-chip"/>
+                                            </children>
+                                        </HBox>
+                                        <HBox fx:id="valueCheckBox" id="inspector-value-check" spacing="8" alignment="CENTER_LEFT" styleClass="fxt-inspector-check">
+                                            <children>
+                                                <IconifyIcon fx:id="valueCheckIcon" iconLiteral="bi-check-circle-fill" iconSize="14"/>
+                                                <Label fx:id="valueCheckText" wrapText="true" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-check-text"/>
+                                            </children>
+                                        </HBox>
+                                        <VBox fx:id="examplesBox" spacing="8">
+                                            <children>
+                                                <Label text="%InspectorPanel.example-values.text" styleClass="fxt-inspector-sublabel"/>
+                                                <FlowPane fx:id="exampleValuesPane" id="inspector-example-values" hgap="8" vgap="8"/>
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </TitledPane>
+
+                        <!-- XML element attributes: set ones, declared but not set, add row -->
+                        <TitledPane fx:id="attributesSection" id="inspector-attributes-section" text="%InspectorPanel.attributesSection.text" expanded="true" styleClass="fxt-inspector-section">
+                            <content>
+                                <VBox styleClass="fxt-inspector-section-body">
+                                    <children>
                                         <VBox fx:id="xmlAttrBox" spacing="6">
                                             <children>
-                                                <Label text="%InspectorPanel.attributes.text" styleClass="fxt-inspector-sublabel"/>
                                                 <InspectorKeyValueList fx:id="xmlAttrList" id="inspector-xml-attrs"/>
                                                 <!-- Attributes the schema declares that are not set yet; a click adds one -->
                                                 <VBox fx:id="missingAttrBox" spacing="6">
@@ -482,8 +532,30 @@
                             </content>
                         </TitledPane>
 
+                        <!-- Entry helpers: children that may be added, siblings that may be inserted -->
+                        <TitledPane fx:id="structureSection" id="inspector-structure-section" text="%InspectorPanel.structureSection.text" expanded="true" styleClass="fxt-inspector-section">
+                            <content>
+                                <VBox styleClass="fxt-inspector-section-body">
+                                    <children>
+                                        <VBox fx:id="validChildrenBox" spacing="8">
+                                            <children>
+                                                <Label fx:id="validChildrenTitle" text="%InspectorPanel.valid-children.text" styleClass="fxt-inspector-sublabel"/>
+                                                <FlowPane fx:id="validChildrenPane" id="inspector-valid-children" hgap="8" vgap="8"/>
+                                            </children>
+                                        </VBox>
+                                        <VBox fx:id="siblingsBox" spacing="8">
+                                            <children>
+                                                <Label text="%InspectorPanel.siblings.text" styleClass="fxt-inspector-sublabel"/>
+                                                <FlowPane fx:id="siblingsPane" id="inspector-siblings" hgap="8" vgap="8"/>
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </TitledPane>
+
                         <!-- JSON: what the bound JSON Schema says about the selected value -->
-                        <TitledPane fx:id="jsonSchemaSection" text="%InspectorPanel.jsonSchemaSection.text" expanded="true" styleClass="fxt-inspector-section">
+                        <TitledPane fx:id="jsonSchemaSection" id="inspector-json-schema-section" text="%InspectorPanel.jsonSchemaSection.text" expanded="true" styleClass="fxt-inspector-section">
                             <content>
                                 <VBox styleClass="fxt-inspector-section-body">
                                     <children>
@@ -494,7 +566,7 @@
                         </TitledPane>
 
                         <!-- Comment / CDATA / text node content -->
-                        <TitledPane fx:id="contentSection" text="%InspectorPanel.contentSection.text" expanded="true" styleClass="fxt-inspector-section">
+                        <TitledPane fx:id="contentSection" id="inspector-content-section" text="%InspectorPanel.contentSection.text" expanded="true" styleClass="fxt-inspector-section">
                             <content>
                                 <VBox styleClass="fxt-inspector-section-body">
                                     <children>
@@ -505,7 +577,7 @@
                             </content>
                         </TitledPane>
 
-                        <TitledPane fx:id="piSection" text="%InspectorPanel.piSection.text" expanded="true" styleClass="fxt-inspector-section">
+                        <TitledPane fx:id="piSection" id="inspector-pi-section" text="%InspectorPanel.piSection.text" expanded="true" styleClass="fxt-inspector-section">
                             <content>
                                 <VBox styleClass="fxt-inspector-section-body">
                                     <children>
@@ -526,7 +598,7 @@
                             </content>
                         </TitledPane>
 
-                        <TitledPane fx:id="declarationSection" text="%InspectorPanel.declarationSection.text" expanded="true" styleClass="fxt-inspector-section">
+                        <TitledPane fx:id="declarationSection" id="inspector-declaration-section" text="%InspectorPanel.declarationSection.text" expanded="true" styleClass="fxt-inspector-section">
                             <content>
                                 <VBox styleClass="fxt-inspector-section-body">
                                     <children>
@@ -553,7 +625,7 @@
                             </content>
                         </TitledPane>
 
-                        <TitledPane fx:id="docSection" text="%InspectorPanel.docSection.text" expanded="true" styleClass="fxt-inspector-section">
+                        <TitledPane fx:id="docSection" id="inspector-doc-section" text="%InspectorPanel.docSection.text" expanded="true" styleClass="fxt-inspector-section">
                             <content>
                                 <VBox styleClass="fxt-inspector-section-body">
                                     <children>
@@ -565,31 +637,6 @@
                                             <children>
                                                 <Label text="%InspectorPanel.app-info.text" styleClass="fxt-inspector-sublabel"/>
                                                 <Label fx:id="xmlAppInfoValue" id="inspector-xml-appinfo" wrapText="true" styleClass="fxt-inspector-codebox, fxt-inspector-xpath-text, fxt-inspector-xml-appinfo"/>
-                                            </children>
-                                        </VBox>
-                                        <!-- Does the element's text fit the schema facets? -->
-                                        <HBox fx:id="valueCheckBox" id="inspector-value-check" spacing="8" alignment="CENTER_LEFT" styleClass="fxt-inspector-check">
-                                            <children>
-                                                <IconifyIcon fx:id="valueCheckIcon" iconLiteral="bi-check-circle-fill" iconSize="14"/>
-                                                <Label fx:id="valueCheckText" wrapText="true" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-check-text"/>
-                                            </children>
-                                        </HBox>
-                                        <VBox fx:id="examplesBox" spacing="8">
-                                            <children>
-                                                <Label text="%InspectorPanel.example-values.text" styleClass="fxt-inspector-sublabel"/>
-                                                <FlowPane fx:id="exampleValuesPane" id="inspector-example-values" hgap="8" vgap="8"/>
-                                            </children>
-                                        </VBox>
-                                        <VBox fx:id="validChildrenBox" spacing="8">
-                                            <children>
-                                                <Label fx:id="validChildrenTitle" text="%InspectorPanel.valid-children.text" styleClass="fxt-inspector-sublabel"/>
-                                                <FlowPane fx:id="validChildrenPane" id="inspector-valid-children" hgap="8" vgap="8"/>
-                                            </children>
-                                        </VBox>
-                                        <VBox fx:id="siblingsBox" spacing="8">
-                                            <children>
-                                                <Label text="%InspectorPanel.siblings.text" styleClass="fxt-inspector-sublabel"/>
-                                                <FlowPane fx:id="siblingsPane" id="inspector-siblings" hgap="8" vgap="8"/>
                                             </children>
                                         </VBox>
                                         <VBox fx:id="usedInBox" spacing="8">
@@ -619,7 +666,7 @@
 
 
                         <!-- default/ref/block/final/mixed + xs:any wildcard; each row is toggled per node type -->
-                        <TitledPane fx:id="advancedSection" text="%InspectorPanel.advancedSection.text" expanded="true" styleClass="fxt-inspector-section">
+                        <TitledPane fx:id="advancedSection" id="inspector-advanced-section" text="%InspectorPanel.advancedSection.text" expanded="true" styleClass="fxt-inspector-section">
                             <content>
                                 <VBox styleClass="fxt-inspector-section-body">
                                     <children>
@@ -672,7 +719,7 @@
                         </TitledPane>
 
                         <!-- Schema-level attributes, shown only for the xs:schema root -->
-                        <TitledPane fx:id="schemaSection" text="%InspectorPanel.schemaSection.text" expanded="true" styleClass="fxt-inspector-section">
+                        <TitledPane fx:id="schemaSection" id="inspector-schema-section" text="%InspectorPanel.schemaSection.text" expanded="true" styleClass="fxt-inspector-section">
                             <content>
                                 <VBox styleClass="fxt-inspector-section-body">
                                     <children>
@@ -726,7 +773,7 @@
                         </TitledPane>
 
                         <!-- Identity constraints / assertions of the selected node -->
-                        <TitledPane fx:id="constraintsSection" text="%InspectorPanel.constraintsSection.text" expanded="true" styleClass="fxt-inspector-section">
+                        <TitledPane fx:id="constraintsSection" id="inspector-constraints-section" text="%InspectorPanel.constraintsSection.text" expanded="true" styleClass="fxt-inspector-section">
                             <content>
                                 <VBox styleClass="fxt-inspector-section-body">
                                     <children>

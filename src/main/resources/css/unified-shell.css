@@ -594,6 +594,49 @@
 .fxt-inspector-check-warn .iconify-icon {
     -fx-icon-color: -fxt-warning;
 }
+/* PROBLEMS section: one row per validation problem of the selected element */
+.fxt-inspector-problem {
+    -fx-padding: 6 8 6 8;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-cursor: hand;
+}
+.fxt-inspector-problem-text {
+    -fx-font-family: "Inter", sans-serif;
+    -fx-font-size: 11.5px;
+}
+.fxt-inspector-problem-error {
+    -fx-background-color: -fxt-tool-danger-bg;
+    -fx-border-color: -fxt-tool-danger-border;
+}
+.fxt-inspector-problem-error .fxt-inspector-problem-text {
+    -fx-text-fill: -fxt-tool-danger-fg;
+}
+.fxt-inspector-problem-error .iconify-icon {
+    -fx-icon-color: -fxt-danger;
+}
+.fxt-inspector-problem-warning {
+    -fx-background-color: -fxt-tool-warning-bg;
+    -fx-border-color: -fxt-tool-warning-border;
+}
+.fxt-inspector-problem-warning .fxt-inspector-problem-text {
+    -fx-text-fill: -fxt-tool-warning-fg;
+}
+.fxt-inspector-problem-warning .iconify-icon {
+    -fx-icon-color: -fxt-warning;
+}
+.fxt-inspector-problem-info {
+    -fx-background-color: -fxt-bg-subtle;
+}
+.fxt-inspector-problem-info .fxt-inspector-problem-text {
+    -fx-text-fill: -fxt-text-secondary;
+}
+.fxt-inspector-problem-info .iconify-icon {
+    -fx-icon-color: -fxt-primary;
+}
+.fxt-inspector-problem:hover .fxt-inspector-problem-text {
+    -fx-underline: true;
+}
 .fxt-inspector-chip {
     -fx-background-color: -fxt-bg-subtle;
     -fx-background-radius: 6;
@@ -608,6 +651,31 @@
 .fxt-inspector-chip.fxt-inspector-chip-required {
     -fx-text-fill: -fxt-tool-warning-fg;
     -fx-background-color: -fxt-tool-warning-bg;
+}
+/* Required child element the selected element does not have yet */
+.fxt-inspector-chip.fxt-inspector-chip-missing {
+    -fx-text-fill: -fxt-tool-danger-fg;
+    -fx-background-color: -fxt-tool-danger-bg;
+    -fx-border-color: -fxt-tool-danger-border;
+    -fx-border-radius: 6;
+}
+/* Attribute row whose value does not fit the schema */
+.fxt-inspector-kv-warn-icon {
+    -fx-icon-color: -fxt-warning;
+}
+/* Header path of an XML element: ancestors as links */
+.fxt-inspector-ancestor {
+    -fx-font-family: "JetBrains Mono", monospace;
+    -fx-font-size: 10.5px;
+    -fx-text-fill: -fxt-primary-text;
+    -fx-cursor: hand;
+}
+.fxt-inspector-ancestor:hover {
+    -fx-underline: true;
+}
+.fxt-inspector-ancestor-separator {
+    -fx-font-size: 10.5px;
+    -fx-text-fill: -fxt-text-muted;
 }
 /* Schema type badge after an attribute name ("xs:string *" = required) */
 .fxt-inspector-kv-badge {

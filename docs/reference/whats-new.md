@@ -10,6 +10,12 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Properties pane laid out for editing XML.** For an XML element the pane now starts with what you edit:
+  **PROBLEMS** of the element (click = show it), **VALUE**, **ATTRIBUTES** and **CHILDREN & SIBLINGS**; the node
+  path and the schema declaration follow at the end. Enumerations and booleans are picked from a drop-down, the
+  value check follows the typing, attribute values that do not fit the schema get a warning, missing required
+  children are shown in red, a nillable element gets a **nil** switch, an empty element offers its default, and
+  the header shows the ancestors as links. Collapsed sections stay collapsed. [More](inspector.md#xml-files)
 - **Entry helpers in the Properties pane.** The grid's Siblings / Children / Values lists are now in the
   Properties pane, in the Text and Tree views too: a new **SIBLINGS** section (click = insert after the selection,
   right-click = before / at the end), and **VALID CHILDREN** marks required elements and greys out the ones that
