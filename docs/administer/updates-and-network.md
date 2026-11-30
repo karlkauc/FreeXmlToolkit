@@ -82,8 +82,13 @@ home folder help with a bug report: `fxt-update-debug.log` (all platforms) and
 | No updates through the application at all | `update.allowed=false` (`policy.properties` only) |
 | Refuse an update that has no published checksum | `update.requireChecksum=true` |
 
-The update needs `api.github.com` and `github.com` (including the addresses GitHub redirects
-release downloads to) to be reachable through the proxy.
+The update needs `api.github.com`, `github.com` and `release-assets.githubusercontent.com` to be
+reachable through the proxy: GitHub answers a download from `github.com` with a redirect to
+`release-assets.githubusercontent.com`, where the file is. A proxy can let `github.com` through
+and still refuse that host or ask it for a sign-in - then the update check works and only the
+download fails. Test with a download address, for example
+`https://github.com/karlkauc/FreeXmlToolkit/releases/latest/download/SHA256SUMS.txt`
+(**Test Connection** follows the redirect).
 
 ## Network access {#network}
 
