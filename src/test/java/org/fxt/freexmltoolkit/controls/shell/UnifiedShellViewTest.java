@@ -101,12 +101,14 @@ class UnifiedShellViewTest {
                 () -> shell.lookupAll(".fxt-inspector-section").stream()
                         .map(n -> ((TitledPane) n).getText())
                         .collect(java.util.stream.Collectors.toSet()));
-        // The editable inspector's flat top-level sections. XML nodes use NAMESPACE / VALUE &
-        // ATTRIBUTES / XML DECLARATION / PROCESSING INSTRUCTION; XSD nodes additionally use
+        // The editable inspector's flat top-level sections. XML nodes use PROBLEMS / VALUE /
+        // ATTRIBUTES / CHILDREN & SIBLINGS / NAMESPACE / XML DECLARATION / PROCESSING INSTRUCTION
+        // (the problems section titles itself "PROBLEMS (n)" once filled); XSD nodes additionally use
         // ADVANCED and SCHEMA; CONSTRAINTS is for read-only identity constraints / assertions.
         // (The nested "Raw appinfo" pane under DOCUMENTATION & REFS is a sub-section, not one of
         // these, so it carries fxt-inspector-subsection and is intentionally excluded.)
-        assertEquals(Set.of("NODE & XPATH", "TYPE & FACETS", "NAMESPACE", "VALUE & ATTRIBUTES",
+        assertEquals(Set.of("NODE & XPATH", "TYPE & FACETS", "NAMESPACE", "PROBLEMS", "VALUE", "ATTRIBUTES",
+                "CHILDREN & SIBLINGS",
                 "CONTENT", "PROCESSING INSTRUCTION", "XML DECLARATION", "CARDINALITY & USE",
                 "ADVANCED", "SCHEMA", "CONSTRAINTS", "DOCUMENTATION & REFS", "DISPLAY", "JSON SCHEMA"), titles,
                 "Inspector must show the flat top-level sections");

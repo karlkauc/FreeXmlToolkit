@@ -251,6 +251,15 @@ public class InspectorPanel extends VBox {
     @FXML private CheckBox nilCheck;
     @FXML private Button schemaValueButton;
     @FXML private HBox ancestorPath;
+    @FXML private HBox jsonTypeRow;
+    @FXML private ComboBox<org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNodeType> jsonTypeCombo;
+    @FXML private Label jsonSchemaDoc;
+    /** What the bound JSON Schema says about the selected JSON value, or {@code null} (no schema / no scalar). */
+    private org.fxt.freexmltoolkit.service.jsonschema.SchemaView jsonValueView;
+    /** The selected JSON scalar's value is checked while typing. */
+    private boolean jsonValueCheck;
+    /** The JSON drop-down's allowed values by their text ({@code null} for true/false of a boolean). */
+    private final java.util.Map<String, EntryHelperModel.Entry> jsonChoices = new java.util.HashMap<>();
     /** The value {@link #schemaValueButton} sets (the schema's default or fixed value). */
     private String schemaValue;
     /** XPath of the leaf element whose value is checked while typing, or {@code null} for none. */
@@ -544,6 +553,17 @@ public class InspectorPanel extends VBox {
 
         // A pick from the fixed values (enumeration, boolean) is set at once.
         valueChoiceCombo.valueProperty().addListener((o, was, isNow) -> {
+            if (!updating && isNow != null && valueChoiceCombo.isVisible() && currentJsonNode != null) {
+                EntryHelperModel.Entry entry = jsonChoices.get(isNow);
+                commit(() -> {
+                    if (entry != null) {
+                        editorHost.setActiveJsonHelperValue(entry);
+                    } else {
+                        editorHost.setActiveJsonValue(isNow);
+                    }
+                });
+                return;
+            }
             if (!updating && isNow != null && valueChoiceCombo.isVisible() && !isNow.equals(xmlTextArea.getText())) {
                 xmlTextArea.setText(isNow);
                 commit(this::commitValueText);
@@ -554,10 +574,29 @@ public class InspectorPanel extends VBox {
                 editorHost.setActiveXmlNil(isNow);
             }
         });
+        jsonTypeCombo.getItems().setAll(java.util.Arrays.stream(
+                org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNodeType.values())
+                .filter(t -> t != org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNodeType.DOCUMENT).toList());
+        jsonTypeCombo.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNodeType type) {
+                return type == null ? "" : jsonKindLabel(type);
+            }
+
+            @Override
+            public org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNodeType fromString(String text) {
+                return null;
+            }
+        });
+        jsonTypeCombo.valueProperty().addListener((o, was, isNow) -> {
+            if (!updating && isNow != null && currentJsonNode != null && isNow != currentJsonNode.getNodeType()) {
+                commit(() -> editorHost.changeActiveJsonType(isNow));
+            }
+        });
         // The schema check of the value follows the typing (not only the committed value).
         liveCheck.setOnFinished(e -> checkValueNow());
         xmlTextArea.textProperty().addListener((o, was, isNow) -> {
-            if (!updating && valueCheckXPath != null) {
+            if (!updating && (valueCheckXPath != null || jsonValueCheck)) {
                 liveCheck.playFromStart();
             }
         });
@@ -943,6 +982,13 @@ public class InspectorPanel extends VBox {
     private void commitValueText() {
         if (currentJsonNode != null) {
             if (xmlTextArea.isEditable()) {
+                String refused = jsonParseProblem(xmlTextArea.getText());
+                if (refused != null) {
+                    // Not taken over: say why instead of leaving the typed text looking saved.
+                    showValueCheck(false, refused);
+                    updateValueSections();
+                    return;
+                }
                 editorHost.setActiveJsonValue(xmlTextArea.getText());
             }
         } else {
@@ -1151,8 +1197,8 @@ public class InspectorPanel extends VBox {
      */
     private void initSectionOrder() {
         schemaOrder = List.copyOf(sectionsBox.getChildren());
-        List<Node> first = List.of(displaySettingsSection, problemsSection, valueSection, attributesSection, structureSection,
-                jsonSchemaSection, contentSection, piSection, declarationSection, docSection, nodeSection,
+        List<Node> first = List.of(displaySettingsSection, problemsSection, valueSection, jsonSchemaSection,
+                attributesSection, structureSection, contentSection, piSection, declarationSection, docSection, nodeSection,
                 namespaceSection, typeFacetsSection, cardUseSection, advancedSection, constraintsSection);
         List<Node> order = new ArrayList<>(first);
         schemaOrder.stream().filter(n -> !order.contains(n)).forEach(order::add);
@@ -1181,7 +1227,7 @@ public class InspectorPanel extends VBox {
     /** Each of VALUE, ATTRIBUTES and CHILDREN &amp; SIBLINGS shows only while one of its parts does. */
     private void updateValueSections() {
         show(valueSection, valueSectionsAllowed
-                && anyVisible(xmlTextBox, childContentHint, valueExtrasRow, valueCheckBox, examplesBox));
+                && anyVisible(xmlTextBox, childContentHint, jsonTypeRow, valueExtrasRow, valueCheckBox, examplesBox));
         show(attributesSection, valueSectionsAllowed && xmlAttrBox.isVisible());
         show(structureSection, valueSectionsAllowed && anyVisible(validChildrenBox, siblingsBox));
     }
@@ -1207,6 +1253,11 @@ public class InspectorPanel extends VBox {
         show(valueExtrasRow, false);
         ancestorPath.getChildren().clear();
         show(ancestorPath, false);
+        show(jsonTypeRow, false);
+        show(jsonSchemaDoc, false);
+        jsonValueView = null;
+        jsonValueCheck = false;
+        jsonChoices.clear();
         show(namespaceSection, false);
         showValueSections(false);
         show(contentSection, false);
@@ -1626,6 +1677,7 @@ public class InspectorPanel extends VBox {
         // Text content is only editable for leaf elements (no child elements → no mixed content).
         boolean leaf = !el.hasElementChildren();
         xmlTextLabel.setText(I18n.t("InspectorPanel.text"));
+        show(xmlTextLabel, true);
         xmlTextArea.setEditable(true);
         String text = leaf && el.getTextContent() != null ? el.getTextContent() : "";
         xmlTextArea.setText(text);
@@ -2014,10 +2066,19 @@ public class InspectorPanel extends VBox {
      * Deep paths keep the root and the three nearest ancestors.
      */
     private void showAncestors(XmlElement el) {
-        java.util.LinkedList<XmlElement> chain = new java.util.LinkedList<>();
+        java.util.LinkedList<Ancestor> chain = new java.util.LinkedList<>();
         for (var p = el.getParent(); p instanceof XmlElement pe; p = pe.getParent()) {
-            chain.addFirst(pe);
+            chain.addFirst(new Ancestor(pe.getName(), () -> editorHost.selectActiveXmlElement(pe)));
         }
+        fillAncestors(chain);
+    }
+
+    /** One link of the header path: the shown name and what a click selects. */
+    private record Ancestor(String name, Runnable select) {
+    }
+
+    /** Fills the header path; deep paths keep the first one and the three nearest. */
+    private void fillAncestors(List<Ancestor> chain) {
         ancestorPath.getChildren().clear();
         for (int i = 0; i < chain.size(); i++) {
             if (chain.size() > 4 && i > 0 && i < chain.size() - 3) {
@@ -2026,12 +2087,12 @@ public class InspectorPanel extends VBox {
                 }
                 continue;
             }
-            XmlElement ancestor = chain.get(i);
-            Label link = new Label(ancestor.getName());
+            Ancestor ancestor = chain.get(i);
+            Label link = new Label(ancestor.name());
             link.getStyleClass().add("fxt-inspector-ancestor");
             link.setMinWidth(0);
-            link.setTooltip(new javafx.scene.control.Tooltip(I18n.t("InspectorPanel.select-ancestor", ancestor.getName())));
-            link.setOnMouseClicked(e -> editorHost.selectActiveXmlElement(ancestor));
+            link.setTooltip(new javafx.scene.control.Tooltip(I18n.t("InspectorPanel.select-ancestor", ancestor.name())));
+            link.setOnMouseClicked(e -> ancestor.select().run());
             ancestorPath.getChildren().add(link);
             ancestorPath.getChildren().add(ancestorSeparator("›"));
         }
@@ -2081,6 +2142,10 @@ public class InspectorPanel extends VBox {
 
     /** Checks the Value field's current text against the schema of {@link #valueCheckXPath}. */
     private void checkValueNow() {
+        if (jsonValueCheck) {
+            checkJsonValueNow();
+            return;
+        }
         if (valueCheckXPath == null) {
             return;
         }
@@ -2116,10 +2181,14 @@ public class InspectorPanel extends VBox {
      * match as the grid's row markers). A click shows the problem in the current view.
      */
     private void showElementProblems(XmlElement el) {
-        problemsList.getChildren().clear();
         int line = el.getSourceLineNumber();
-        List<org.fxt.freexmltoolkit.controls.shell.editor.ValidationProblem> mine = line <= 0 ? List.of()
-                : editorHost.getActiveProblems().stream().filter(p -> p.line() == line).toList();
+        showProblems(line <= 0 ? List.of()
+                : editorHost.getActiveProblems().stream().filter(p -> p.line() == line).toList());
+    }
+
+    /** Fills PROBLEMS with {@code mine} (hidden when empty). */
+    private void showProblems(List<org.fxt.freexmltoolkit.controls.shell.editor.ValidationProblem> mine) {
+        problemsList.getChildren().clear();
         for (var problem : mine) {
             var level = problem.level();
             IconifyIcon icon = new IconifyIcon(switch (level) {
@@ -2152,6 +2221,21 @@ public class InspectorPanel extends VBox {
     boolean isSectionExpanded(String id) {
         return sectionsBox.getChildren().stream().filter(n -> id.equals(n.getId()))
                 .map(n -> ((TitledPane) n).isExpanded()).findFirst().orElseThrow();
+    }
+
+    /** @return the JSON Schema title / description shown as text, or "" (tests) */
+    public String getJsonSchemaDocText() {
+        return jsonSchemaDoc.isVisible() ? jsonSchemaDoc.getText() : "";
+    }
+
+    /** @return the Value check's text when shown, or "" (tests) */
+    public String getShownValueCheckText() {
+        return valueCheckBox.isVisible() ? valueCheckText.getText() : "";
+    }
+
+    /** Picks a type in the JSON Type row (tests). */
+    void pickJsonTypeForTest(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNodeType type) {
+        jsonTypeCombo.setValue(type);
     }
 
     /** @return the ids of the visible sections, top to bottom (tests) */
@@ -2241,7 +2325,7 @@ public class InspectorPanel extends VBox {
      * its object, VALID PROPERTIES = the members of the selected object, EXAMPLE VALUES = the
      * allowed values of a scalar. Hidden without a schema.
      */
-    private void fillJsonEntryHelpers() {
+    private void fillJsonEntryHelpers(boolean valuePicked) {
         validChildrenTitle.setText(I18n.t("InspectorPanel.valid-properties"));
         if (!editorHost.hasActiveJsonEntryHelpers()) {
             for (VBox box : new VBox[]{examplesBox, validChildrenBox, siblingsBox}) {
@@ -2249,11 +2333,22 @@ public class InspectorPanel extends VBox {
             }
             return;
         }
-        fillEntryChips(exampleValuesPane, examplesBox, editorHost.activeJsonEntryHelpers(EditorHost.EntryHelperList.VALUES),
-                I18n.t("InspectorPanel.set-as-the-value"), editorHost::setActiveJsonHelperValue, null, null);
-        fillEntryChips(validChildrenPane, validChildrenBox,
-                editorHost.activeJsonEntryHelpers(EditorHost.EntryHelperList.CHILDREN),
+        if (valuePicked) {
+            // the drop-down offers the allowed values already
+            exampleValuesPane.getChildren().clear();
+            show(examplesBox, false);
+        } else {
+            fillEntryChips(exampleValuesPane, examplesBox, editorHost.activeJsonEntryHelpers(EditorHost.EntryHelperList.VALUES),
+                    I18n.t("InspectorPanel.set-as-the-value"), editorHost::setActiveJsonHelperValue, null, null);
+        }
+        var children = editorHost.activeJsonEntryHelpers(EditorHost.EntryHelperList.CHILDREN);
+        fillEntryChips(validChildrenPane, validChildrenBox, children,
                 I18n.t("InspectorPanel.add-as-a-property"), editorHost::addActiveJsonChild, null, null);
+        if (currentJsonNode instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonObject object) {
+            java.util.Set<String> present = new java.util.HashSet<>();
+            object.getChildren().forEach(c -> present.add(c.getKey()));
+            markMissing(validChildrenPane, children, present, "InspectorPanel.required-property-missing");
+        }
         fillEntryChips(siblingsPane, siblingsBox, editorHost.activeJsonEntryHelpers(EditorHost.EntryHelperList.SIBLINGS),
                 I18n.t("InspectorPanel.insert-after-the-selection"),
                 e -> editorHost.insertActiveJsonSibling(e, TableEditOps.Placement.AFTER), null,
@@ -2311,12 +2406,18 @@ public class InspectorPanel extends VBox {
         }
         java.util.Set<String> present = new java.util.HashSet<>();
         el.getChildElements().forEach(c -> present.add(localName(c.getName())));
-        for (int i = 0; i < children.size() && i < pane.getChildren().size(); i++) {
-            EntryHelperModel.Entry entry = children.get(i);
+        markMissing(pane, children, present, "InspectorPanel.required-child-missing");
+    }
+
+    /** Gives the chip of every required entry whose name is not {@code present} the "missing" look. */
+    private static void markMissing(javafx.scene.layout.FlowPane pane, List<EntryHelperModel.Entry> entries,
+            java.util.Set<String> present, String tooltipKey) {
+        for (int i = 0; i < entries.size() && i < pane.getChildren().size(); i++) {
+            EntryHelperModel.Entry entry = entries.get(i);
             if (entry.mandatory() && entry.available() && !present.contains(localName(entry.name()))
                     && pane.getChildren().get(i) instanceof Button chip) {
                 chip.getStyleClass().add("fxt-inspector-chip-missing");
-                chip.setTooltip(new javafx.scene.control.Tooltip(I18n.t("InspectorPanel.required-child-missing")));
+                chip.setTooltip(new javafx.scene.control.Tooltip(I18n.t(tooltipKey)));
             }
         }
     }
@@ -2440,46 +2541,195 @@ public class InspectorPanel extends VBox {
      */
     private void populateJsonNode(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
         String key = node.getKey();
-        String kind = node.getNodeType() == null ? "JSON" : node.getNodeType().name();
+        var type = node.getNodeType();
+        String kind = type == null ? "JSON" : jsonKindLabel(type);
         boolean keyEditable = node.getParent() instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonObject;
-        boolean valueEditable = node instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive;
-        setHeader(blankToPlaceholder(key != null ? key : jsonLabel(node)), kind, null, "bi-braces");
+        boolean scalar = node instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive;
+        var resolver = editorHost.getActiveJsonSchema().orElse(null);
+        var view = resolver == null ? null : resolver.at(jsonPath(node), null);
+        setHeader(blankToPlaceholder(key != null ? key : jsonLabel(node)), kind,
+                view != null && view.known() ? view.typeText() : null, "bi-braces");
         kindValue.setText(kind);
         nameField.setEditable(keyEditable);
         nameField.setText(key == null ? "" : key);
         xpathValue.setText(node.getPath());
         showDepth(jsonDepth(node));
+        showJsonAncestors(node);
+        showJsonProblems();
 
+        // VALUE: a scalar is edited (text, or a drop-down for a fixed set); an object / array says what it holds
         xmlTextLabel.setText(I18n.t("InspectorPanel.value"));
-        xmlTextArea.setEditable(valueEditable);
-        xmlTextArea.setText(jsonValue(node));
-        show(xmlTextBox, true);
+        show(xmlTextLabel, false); // the section is called VALUE already
+        // null holds no text: typing would silently turn it into a string - the Type row converts it
+        xmlTextArea.setEditable(scalar && type != org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNodeType.NULL);
+        xmlTextArea.setText(scalar ? jsonValue(node) : "");
+        show(xmlTextBox, scalar);
+        if (!scalar) {
+            childContentHint.setText(I18n.t(node instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonArray
+                    ? "InspectorPanel.json-array-summary" : "InspectorPanel.json-object-summary", node.getChildCount()));
+        }
+        show(childContentHint, !scalar);
+        jsonTypeCombo.setValue(type);
+        show(jsonTypeRow, type != null && !(node.getParent() instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonDocument)
+                && node.getParent() != null);
         show(xmlAttrBox, false);
+        boolean picked = scalar && showJsonValueChoice(node, view);
+        if (scalar) {
+            jsonValueView = view;
+            jsonValueCheck = true;
+            checkValueNow();
+        }
 
         showXsdSections(false);
         show(namespaceSection, false);
         showValueSections(true);
-        showJsonSchema(node);
-        fillJsonEntryHelpers();
+        showJsonSchema(view, node, resolver);
+        fillJsonEntryHelpers(picked);
         updateDocSectionVisibility();
     }
 
-    /** Fills the JSON Schema section from the active document's bound schema (hidden without one). */
-    private void showJsonSchema(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
-        var resolver = editorHost.getActiveJsonSchema().orElse(null);
-        if (resolver == null) {
+    /** "String", "Object", … for a JSON node type. */
+    private static String jsonKindLabel(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNodeType type) {
+        return I18n.t("InspectorPanel.json-kind-" + type.name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /**
+     * A JSON scalar from a fixed set - the schema's {@code enum} / {@code const}, or a boolean - is
+     * picked from the drop-down.
+     *
+     * @return whether the drop-down replaces the text field
+     */
+    private boolean showJsonValueChoice(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node,
+            org.fxt.freexmltoolkit.service.jsonschema.SchemaView view) {
+        jsonChoices.clear();
+        List<String> items = new ArrayList<>();
+        String current = jsonText(node);
+        if (view != null && view.known() && !view.allowedValues().isEmpty()) {
+            for (EntryHelperModel.Entry entry : editorHost.activeJsonEntryHelpers(EditorHost.EntryHelperList.VALUES)) {
+                jsonChoices.put(entry.name(), entry);
+                items.add(entry.name());
+            }
+        } else if (node.getNodeType() == org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNodeType.BOOLEAN) {
+            items.addAll(List.of("true", "false"));
+        }
+        if (items.isEmpty()) {
+            return false;
+        }
+        valueChoiceCombo.getItems().setAll(items);
+        valueChoiceCombo.setValue(current);
+        valueChoiceCombo.setPromptText(I18n.t("InspectorPanel.choose-a-value"));
+        show(valueChoiceCombo, true);
+        show(xmlTextArea, false);
+        return true;
+    }
+
+    /** @return the scalar as JSON text ({@code "a"}, {@code 1}, {@code true}, {@code null}) */
+    private static String jsonText(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
+        if (node instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive p) {
+            return jsonElement(p.getValue()).toString();
+        }
+        return "";
+    }
+
+    private static com.google.gson.JsonElement jsonElement(Object value) {
+        if (value == null) {
+            return com.google.gson.JsonNull.INSTANCE;
+        }
+        if (value instanceof Boolean b) {
+            return new com.google.gson.JsonPrimitive(b);
+        }
+        if (value instanceof Number n) {
+            return new com.google.gson.JsonPrimitive(n);
+        }
+        return new com.google.gson.JsonPrimitive(value.toString());
+    }
+
+    /**
+     * @return why the Value field's text cannot be taken over for the selected scalar's type ("not a
+     * number"), or {@code null} when it can
+     */
+    private String jsonParseProblem(String text) {
+        if (!(currentJsonNode instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive p)) {
+            return null;
+        }
+        try {
+            org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonValueParser.parse(text, p.getNodeType());
+            return null;
+        } catch (IllegalArgumentException e) {
+            return I18n.t("InspectorPanel.json-not-a-" + p.getNodeType().name().toLowerCase(java.util.Locale.ROOT));
+        }
+    }
+
+    /** The JSON counterpart of {@link #checkValueNow}: the typed text against its type and the schema. */
+    private void checkJsonValueNow() {
+        if (!(currentJsonNode instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive p)) {
+            return;
+        }
+        String text = valueChoiceCombo.isVisible() ? null : xmlTextArea.getText();
+        String problem = text == null ? null : jsonParseProblem(text);
+        if (problem == null) {
+            com.google.gson.JsonElement value = text == null ? jsonElement(p.getValue())
+                    : jsonElement(org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonValueParser.parse(text, p.getNodeType()));
+            problem = org.fxt.freexmltoolkit.service.jsonschema.JsonValueCheck.problem(jsonValueView, value);
+        }
+        if (problem != null) {
+            showValueCheck(false, problem);
+        } else if (jsonValueView != null && jsonValueView.known()) {
+            showValueCheck(true, null);
+            valueCheckText.setText(I18n.t("InspectorPanel.json-value-fits"));
+        } else {
+            show(valueCheckBox, false);
+        }
+        updateValueSections();
+    }
+
+    /** PROBLEMS of the selected JSON value: the validation problems whose instance pointer names it. */
+    private void showJsonProblems() {
+        showProblems(editorHost.activeJsonNodeProblems());
+    }
+
+    /** Header path of a JSON value: its ancestors from the root value, each a link that selects it. */
+    private void showJsonAncestors(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
+        java.util.LinkedList<Ancestor> chain = new java.util.LinkedList<>();
+        for (var p = node.getParent(); p != null && !(p instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonDocument);
+                p = p.getParent()) {
+            var target = p;
+            chain.addFirst(new Ancestor(jsonLabel(p), () -> editorHost.selectActiveJsonNode(target)));
+        }
+        fillAncestors(chain);
+    }
+
+    /**
+     * Fills the JSON Schema section from the active document's bound schema (hidden without one):
+     * title and description as text, the other facts as rows.
+     */
+    private void showJsonSchema(org.fxt.freexmltoolkit.service.jsonschema.SchemaView view,
+            org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node,
+            org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaResolver resolver) {
+        if (resolver == null || view == null) {
             show(jsonSchemaSection, false);
             return;
         }
         List<Object> path = jsonPath(node);
-        var view = resolver.at(path, null);
         boolean required = false;
         if (!path.isEmpty() && path.get(path.size() - 1) instanceof String key) {
             required = resolver.at(path.subList(0, path.size() - 1), null).required().contains(key);
         }
-        jsonSchemaList.setItems(jsonSchemaEntries(view, required));
+        String doc = view.known() ? jsonDescription(view) : null;
+        jsonSchemaDoc.setText(doc == null ? "" : doc);
+        show(jsonSchemaDoc, doc != null);
+        jsonSchemaList.setItems(jsonSchemaEntries(view, required).stream()
+                .filter(e -> !"InspectorPanel.json-description".equals(e.item())).toList());
         jsonSchemaList.setPlaceholderText(I18n.t("InspectorPanel.json-not-described"));
         show(jsonSchemaSection, true);
+    }
+
+    /** "Title - description", either one alone, or {@code null}. */
+    private static String jsonDescription(org.fxt.freexmltoolkit.service.jsonschema.SchemaView view) {
+        if (view.title() != null && view.description() != null) {
+            return view.title() + " - " + view.description();
+        }
+        return view.description() != null ? view.description() : view.title();
     }
 
     /** The rows of the JSON Schema section (read-only). */
@@ -2540,9 +2790,11 @@ public class InspectorPanel extends VBox {
         return org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonGridAdapter.labelOf(node);
     }
 
+    /** Nesting level below the root value (the root value is 0, like the root element of XML). */
     private int jsonDepth(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
         int depth = 0;
-        for (var n = node.getParent(); n != null; n = n.getParent()) {
+        for (var n = node.getParent(); n != null && !(n instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonDocument);
+                n = n.getParent()) {
             depth++;
         }
         return depth;
@@ -2610,7 +2862,8 @@ public class InspectorPanel extends VBox {
             nameField.setText("");
             xpathValue.setText(PLACEHOLDER);
         } else if (docOpt.get().getFileType() == EditorFileType.JSON) {
-            showEmptyHint(org.fxt.freexmltoolkit.i18n.I18n.t("InspectorPanel.hint.selectNode"));
+            boolean text = editorHost.activeViewModeProperty().get() == org.fxt.freexmltoolkit.controls.shell.editor.ViewMode.TEXT;
+            showEmptyHint(org.fxt.freexmltoolkit.i18n.I18n.t(text ? "InspectorPanel.hint.caretOnKey" : "InspectorPanel.hint.selectNode"));
             setHeader(PLACEHOLDER, I18n.t("InspectorPanel.json"), null, "bi-braces");
             kindValue.setText(I18n.t("InspectorPanel.json"));
             nameField.setText("");

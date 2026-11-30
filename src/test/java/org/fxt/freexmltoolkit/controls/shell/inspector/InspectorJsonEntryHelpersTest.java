@@ -67,7 +67,10 @@ class InspectorJsonEntryHelpersTest {
         assertEquals(List.of("$schema", "name *", "size *", "note"), inspector.getSiblingChipTexts());
         assertEquals(List.of("$schema", "name *", "size *"), inspector.getDisabledSiblingChipTexts(),
                 "present members are greyed out");
-        assertEquals(List.of("\"S\"", "\"M\""), inspector.getExampleValueChipTexts());
+        // the allowed values are a drop-down (no chips repeat them)
+        assertTrue(inspector.isValueChoiceShown());
+        assertEquals(List.of("\"S\"", "\"M\""), inspector.getValueChoices());
+        assertEquals(List.of(), inspector.getExampleValueChipTexts());
 
         var values = WaitForAsyncUtils.waitForAsyncFx(2000,
                 () -> host.activeJsonEntryHelpers(EditorHost.EntryHelperList.VALUES));

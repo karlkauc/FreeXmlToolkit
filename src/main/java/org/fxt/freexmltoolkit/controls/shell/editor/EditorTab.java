@@ -247,7 +247,9 @@ final class EditorTab extends Tab {
         roundTripDebounce.setOnFinished(e -> roundTripModelToText());
         largeXmlCaretParse.setOnFinished(e -> parseLargeXmlForCaret());
         xmlCaretDebounce.setOnFinished(e -> {
-            if (document.getFileType() == EditorFileType.XSD) {
+            if (document.getFileType().usesJsonSchema()) {
+                resolveCaretJsonNode();
+            } else if (document.getFileType() == EditorFileType.XSD) {
                 resolveCaretXsdNode();
             } else {
                 resolveCaretXmlNode();
@@ -335,9 +337,7 @@ final class EditorTab extends Tab {
             showOnly(view.getNode());
             // The Tree/Graphic selection was just dropped: map the caret again, so the inspector
             // shows the node at the caret instead of nothing until the caret moves.
-            if (!document.getFileType().usesJsonSchema()) {
-                xmlCaretDebounce.playFromStart();
-            }
+            xmlCaretDebounce.playFromStart();
             return;
         }
         // HTML renders read-only in a WebView; editing happens in Text mode.
@@ -568,17 +568,79 @@ final class EditorTab extends Tab {
             if (jsonEditorContext == null || !viewMode.isStructured() || currentJsonSelection != null) {
                 return; // no model, another view, or the user chose a node meanwhile
             }
-            java.util.List<Integer> path;
-            if (document.getFileType() == EditorFileType.YAML) {
-                var yaml = org.fxt.freexmltoolkit.service.yaml.YamlDocument.parse(view.getText());
-                path = yaml.indexesOf(yaml.pathAt(offset));
-            } else {
-                var span = org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonTextLocator.scan(view.getText());
-                path = org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonTextLocator.pathAt(span, offset);
-            }
-            revealJsonNode(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonTextLocator.nodeAt(
-                    jsonEditorContext.getDocument(), path));
+            revealJsonNode(jsonNodeAtOffset(offset));
         });
+    }
+
+    /** @return the model node of the JSON / YAML value at a text offset (the shared model must be current) */
+    private org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode jsonNodeAtOffset(int offset) {
+        if (jsonEditorContext == null || jsonEditorContext.getDocument() == null) {
+            return null;
+        }
+        java.util.List<Integer> path;
+        if (document.getFileType() == EditorFileType.YAML) {
+            var yaml = org.fxt.freexmltoolkit.service.yaml.YamlDocument.parse(view.getText());
+            var segments = yaml.pathAt(offset);
+            path = segments == null ? null : yaml.indexesOf(segments);
+        } else {
+            var span = org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonTextLocator.scan(view.getText());
+            path = org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonTextLocator.pathAt(span, offset);
+        }
+        return path == null ? null
+                : org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonTextLocator.nodeAt(jsonEditorContext.getDocument(), path);
+    }
+
+    /**
+     * Text view of a JSON / YAML document: the value at the caret becomes the selection, so the
+     * Inspector shows and edits it (the shared model is parsed in the background once per text).
+     * Large documents ({@link #TEXT_RANGE_SCAN_LIMIT}) and malformed text select nothing.
+     */
+    void resolveCaretJsonNode() {
+        if (viewMode != ViewMode.TEXT || !document.getFileType().usesJsonSchema()) {
+            return;
+        }
+        if (view.getCodeArea().getLength() > TEXT_RANGE_SCAN_LIMIT) {
+            if (currentJsonSelection != null) {
+                currentJsonSelection = null;
+                selectionCallback.run();
+            }
+            return;
+        }
+        ensureJsonModelParsedAsync(() -> {
+            if (viewMode != ViewMode.TEXT) {
+                return;
+            }
+            currentJsonSelection = failedJsonParseRevision == textRevision ? null
+                    : jsonNodeAtOffset(view.getCodeArea().getCaretPosition());
+            selectionCallback.run();
+        });
+    }
+
+    /**
+     * Selects a JSON / YAML value in the current view (the Inspector's ancestor path): Tree and
+     * Graphic select the node, the Text view puts the caret on it.
+     */
+    void selectJsonNode(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
+        if (node == null) {
+            return;
+        }
+        if (viewMode == ViewMode.TREE || viewMode == ViewMode.GRAPHIC) {
+            revealJsonNode(node);
+            return;
+        }
+        java.util.List<Integer> path = org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonTextLocator.pathOf(node);
+        if (path != null) {
+            revealPathInText(path);
+        }
+    }
+
+    /** @return the RFC 6901 pointer of a JSON value ({@code ""} = the root), as validation problems carry it */
+    static String jsonPointer(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
+        StringBuilder pointer = new StringBuilder();
+        for (Object segment : org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonEntryHelperModel.instancePath(node)) {
+            pointer.append('/').append(String.valueOf(segment).replace("~", "~0").replace("/", "~1"));
+        }
+        return pointer.toString();
     }
 
     /** Selects a JSON model node in the Tree or grid, opening the way to it. */

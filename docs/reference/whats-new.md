@@ -10,6 +10,12 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Properties pane for JSON and YAML.** The pane now follows the caret in the Text view too. A value that does
+  not fit its type is not saved silently any more - the pane says why - and a check against the JSON Schema
+  follows the typing (type, allowed values, limits, lengths, pattern). A **Type** row converts a value, booleans
+  and `enum` values are picked from a drop-down, PROBLEMS lists the value's validation problems, missing
+  required properties are shown in red, the header shows the ancestors, and VALUE and JSON SCHEMA (with the
+  description as text) come first. [More](inspector.md#json-files)
 - **Properties pane laid out for editing XML.** For an XML element the pane now starts with what you edit:
   **PROBLEMS** of the element (click = show it), **VALUE**, **ATTRIBUTES** and **CHILDREN & SIBLINGS**; the node
   path and the schema declaration follow at the end. Enumerations and booleans are picked from a drop-down, the

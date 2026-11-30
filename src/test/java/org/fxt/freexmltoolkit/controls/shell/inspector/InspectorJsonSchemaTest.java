@@ -70,7 +70,7 @@ class InspectorJsonSchemaTest {
         assertTrue(list.isVisible() || list.getParent() != null);
         String shown = WaitForAsyncUtils.waitForAsyncFx(2000, () -> String.join("|",
                 list.lookupAll(".label").stream().map(n -> ((javafx.scene.control.Labeled) n).getText()).toList()));
-        assertTrue(shown.contains("State"), shown);
+        assertEquals("State", inspector.getJsonSchemaDocText(), "the description is text above the rows");
         assertTrue(shown.contains("\"open\", \"closed\""), shown);
         assertTrue(shown.contains("Required"), shown);
     }

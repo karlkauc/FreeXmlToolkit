@@ -50,11 +50,11 @@ out. The order depends on what is selected.
 
 | Section | Content |
 |---------|---------|
-| **PROBLEMS** | The validation problems reported on the element's line (only when there are any; the title shows the count). Click one to show it in the current view |
-| **VALUE** | The element text, or the JSON value (see [XML Files](#xml-files)) |
+| **PROBLEMS** | The validation problems of the node - for XML those reported on the element's line, for JSON those naming the value (only when there are any; the title shows the count). Click one to show it in the current view |
+| **VALUE** | The element text, or the JSON value with its type (see [XML Files](#xml-files) and [JSON Files](#json-files)) |
+| **JSON SCHEMA** | What the bound JSON Schema says about the value |
 | **ATTRIBUTES** | The list of **attributes**, **DECLARED, NOT SET** and the row to add one |
 | **CHILDREN & SIBLINGS** | **VALID CHILDREN** (for JSON: **VALID PROPERTIES**) and **SIBLINGS** as chips |
-| **JSON SCHEMA** | What the bound JSON Schema says about the value |
 | **CONTENT** / **PROCESSING INSTRUCTION** / **XML DECLARATION** | The text of comments, CDATA sections, processing instructions and the XML declaration |
 | **DOCUMENTATION & REFS** | The schema documentation, *Since* / *Deprecated*, appinfo |
 | **NODE & XPATH** | **Kind**, **Namespace**, **Depth** (the nesting level; the root element is 0), **Position** *Ln x · Col y* (Text view only), and the **XPath** in a code box with the **Copy XPath** and **Copy Node (XML)** buttons |
@@ -284,31 +284,47 @@ and moving nodes) remains a Tree/Graphic capability through the right-click cont
 
 ## JSON Files
 
-When a JSON file is open, select a node in the **Tree** or **Graphic** (grid) view and the
-Properties sidebar shows it:
+When a JSON or YAML file is open, the Properties sidebar shows the selected value - in every
+view: in the **Text** view the value at the caret (key or value; documents up to 8 MB), in the
+**Tree** and **Graphic** (grid) views the selected node. The order is the one for
+[XML and JSON nodes](#layout-of-the-inspector): PROBLEMS, VALUE, JSON SCHEMA, CHILDREN &
+SIBLINGS, then NODE & XPATH.
 
-- **NODE & XPATH** shows the node's **JSONPath** (e.g. `$.items[1]`) instead of an XPath;
-  click the value to copy it.
-- The **key** is editable for object properties - click the name in the node header to rename
-  the key (duplicate keys are refused). Array items (`[0]`, `[1]`, …) and the root `$` have no key.
-- The **Value** field is editable for scalars (strings, numbers, booleans, `null`); the type
-  is kept, so a number must stay a number.
-- With a JSON Schema bound, the **JSON SCHEMA** section shows what the schema says about the
-  value: type, whether it is required, description, allowed values, default, format, limits
-  (`minimum`, `maxLength`, `pattern`, …) and an object's declared properties (`*` = required). Objects and arrays show a summary instead.
-- With a JSON Schema bound, **SIBLINGS** lists the properties the selected value's object may
-  have, **VALID PROPERTIES** those of a selected object and **EXAMPLE VALUES** the allowed
-  values (`enum` / `const`) of a selected scalar. Required properties carry a `*`, present ones
-  are greyed out. A click adds the property with a starting value from the schema (its `const`,
-  `default`, or an empty value of its type) - SIBLINGS after the selection, right-click for
-  before / at the end - or sets the value.
-- The node **kind** (object, array, string, …) is shown for information.
+- **Header** - the **key** (editable for object properties - click it to rename; duplicate keys
+  are refused; array items `[0]`, `[1]`, … and the root `$` have none), the kind (*Object*,
+  *Array*, *String*, *Number*, *Boolean*, *Null*) and the type the schema expects
+  (e.g. *Number · integer*). Below it the **ancestors** (*$ › items ›*); click one to select it.
+- **PROBLEMS** - the problems of the last validation that concern this value (the JSON Schema
+  validator names the value's place); click one to show it.
+- **VALUE** - the scalar's value. Its type is kept, so a number must stay a number: text that
+  does not fit is **not saved, and the pane says why** (*Not saved: this value is a number …*).
+  A `null` has no text to edit. For an object or array the pane says how many properties or
+  items it has.
+  - **Type** - converts the value to another JSON type (string, number, boolean, null, object,
+    array) - one undo step. The root value keeps its type.
+  - A **drop-down** replaces the text field for booleans and for values the schema restricts
+    (`enum` / `const`); picking one sets it at once.
+  - With a JSON Schema bound, a **value check** follows your typing: *Value fits the JSON
+    Schema*, or what is wrong - the wrong type, a value outside the allowed ones, `minimum` /
+    `maximum` / `exclusiveMinimum` / `exclusiveMaximum`, `multipleOf`, `minLength` /
+    `maxLength`, `pattern`. It is help while typing; validation of the whole document stays the
+    authority.
+- **JSON SCHEMA** - what the schema says about the value: its title and description as text,
+  then type, whether it is required, allowed values, default, format, limits (`minimum`,
+  `maxLength`, `pattern`, …) and an object's declared properties (`*` = required).
+- **CHILDREN & SIBLINGS** (with a JSON Schema) - **SIBLINGS** lists the properties the selected
+  value's object may have, **VALID PROPERTIES** those of a selected object; required ones carry
+  a `*`, present ones are greyed out, and a **required property that is missing** is shown in
+  red. A click adds the property with a starting value from the schema (its `const`, `default`,
+  or an empty value of its type) - SIBLINGS after the selection, right-click for before / at the
+  end. Without a drop-down, **EXAMPLE VALUES** offers the allowed values as chips.
+- **NODE & XPATH** shows the **JSONPath** (e.g. `$.items[1]`) instead of an XPath; click the
+  value to copy it.
 
 The inspector shares the document model with the grid, the tree and the text, so an edit here
-is one undo step (Ctrl+Z) and is written back into the text immediately. Other structural editing
-(deleting, moving or duplicating nodes, changing a value's type) is done in the grid's
-right-click context menu - see [The Grid for JSON](../guides/json-grid.md). In the Text view the inspector
-shows only the document type for JSON files.
+is one undo step (Ctrl+Z) and is written back into the text immediately. Deleting, moving or
+duplicating nodes is done in the grid's right-click context menu - see
+[The Grid for JSON](../guides/json-grid.md).
 
 ## More XSD editing in the inspector {#inspector-xsd-properties}
 

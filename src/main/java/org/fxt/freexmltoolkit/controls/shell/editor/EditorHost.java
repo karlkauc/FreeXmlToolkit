@@ -1133,11 +1133,9 @@ public class EditorHost extends BorderPane {
         org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlNode xmlSelected = null;
         org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode jsonSelected = null;
         if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
-            if (et.viewMode.isStructured()) {
-                jsonSelected = et.currentJsonSelection;
-            }
-            // XSD and XML nodes may be selected from any view, including the Text view (caret-driven),
-            // so the inspector can edit their properties without leaving the text editor.
+            // XSD, XML and JSON nodes may be selected from any view, including the Text view
+            // (caret-driven), so the inspector can edit their properties without leaving the text editor.
+            jsonSelected = et.currentJsonSelection;
             selected = et.currentSelection;
             xmlSelected = et.currentXmlSelection;
         }
@@ -2776,6 +2774,23 @@ public class EditorHost extends BorderPane {
         return false;
     }
 
+    /** Selects a value of the active JSON / YAML document in the current view (the Inspector's ancestor path). */
+    public void selectActiveJsonNode(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
+        withActive(et -> et.selectJsonNode(node));
+    }
+
+    /**
+     * @return the validation problems of the active document that concern the selected JSON value
+     * (their instance pointer names it); empty without a selection
+     */
+    public java.util.List<ValidationProblem> activeJsonNodeProblems() {
+        if (!(tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) || et.currentJsonSelection == null) {
+            return java.util.List.of();
+        }
+        String pointer = EditorTab.jsonPointer(et.currentJsonSelection);
+        return activeProblems.stream().filter(p -> pointer.equals(p.context())).toList();
+    }
+
     /** Selects an element of the active XML document in the current view (the Inspector's ancestor path). */
     public void selectActiveXmlElement(org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement element) {
         withActive(et -> et.selectXmlElement(element));
@@ -4008,8 +4023,8 @@ public class EditorHost extends BorderPane {
                 activeCaret.set(newV.intValue());
                 // In the Text view, map the caret line to a model node so the inspector can show +
                 // edit that node's properties (debounced). XSD resolves an XsdNode, other XML-family
-                // files an XmlNode; JSON has no model-node caret mapping.
-                if (tab.viewMode == ViewMode.TEXT && !tab.document.getFileType().usesJsonSchema()) {
+                // files an XmlNode, JSON and YAML a JsonNode.
+                if (tab.viewMode == ViewMode.TEXT) {
                     tab.xmlCaretDebounce.playFromStart();
                 }
             }

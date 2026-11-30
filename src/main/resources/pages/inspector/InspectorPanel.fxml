@@ -475,6 +475,13 @@
                                         <!-- An element with child elements: its text is edited in the Text view -->
                                         <Label fx:id="childContentHint" id="inspector-child-content-hint" wrapText="true" visible="false" managed="false" styleClass="fxt-inspector-hint"/>
                                         <!-- xsi:nil of a nillable element; the schema's default / fixed value one click away -->
+                                        <!-- JSON: the value's type; a change converts it (one undo step) -->
+                                        <HBox fx:id="jsonTypeRow" alignment="CENTER_LEFT" visible="false" managed="false" styleClass="fxt-inspector-row">
+                                            <children>
+                                                <Label text="%InspectorPanel.jsonTypeRow.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
+                                                <ComboBox fx:id="jsonTypeCombo" id="inspector-json-type" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
+                                            </children>
+                                        </HBox>
                                         <HBox fx:id="valueExtrasRow" spacing="10" alignment="CENTER_LEFT" visible="false" managed="false">
                                             <children>
                                                 <CheckBox fx:id="nilCheck" id="inspector-nil" text="%InspectorPanel.nilCheck.text" styleClass="fxt-inspector-check-box">
@@ -559,6 +566,8 @@
                             <content>
                                 <VBox styleClass="fxt-inspector-section-body">
                                     <children>
+                                        <!-- Title and description of the place, as text (long descriptions read better than in a row) -->
+                                        <Label fx:id="jsonSchemaDoc" id="inspector-json-schema-doc" wrapText="true" visible="false" managed="false" styleClass="fxt-inspector-doc-text"/>
                                         <InspectorKeyValueList fx:id="jsonSchemaList" id="inspector-json-schema"/>
                                     </children>
                                 </VBox>
