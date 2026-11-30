@@ -3924,6 +3924,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#xproc-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XProc Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xsd-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4769,6 +4780,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#xproc-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XProc Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xsd-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5193,6 +5215,40 @@ PROBLEMS, ATTRIBUTES, <strong>SCHEMATRON</strong>, VALUE, <strong>DEBUG</strong>
     <code>sqf:fix</code>: where they are referenced; <code>sch:include</code> / <code>sch:extends href</code>: the file, to open.</li>
 <li><strong>DEBUG</strong> (saved schemas) - the breakpoint on the element's line, its condition and the last
   debug run's coverage, as for <a href="#xslt-files">XSLT</a>.</li>
+</ul>
+<h2 id="xproc-files">XProc Files<a class="headerlink" href="#xproc-files" title="Permanent link">¶</a></h2>
+<p>For an XProc pipeline the pane knows XProc 3.0 - the core elements and the standard steps. The
+order is PROBLEMS, ATTRIBUTES, <strong>XPROC</strong>, VALUE (only where there is text, e.g. in <code>p:inline</code>),
+then DOCUMENTATION.</p>
+<ul>
+<li><strong>What a step is</strong> - DOCUMENTATION describes the selected element; for a step also its ports
+  (<em>Inputs: source (primary, sequence), stylesheet · Outputs: result (primary, sequence),
+  secondary</em>). A step the bundled engine cannot run (<code>p:validate-with-xml-schema</code>,
+  <code>p:xsl-formatter</code>, <code>p:validate-with-json-schema</code>) or the default restrictions refuse
+  (<code>p:os-exec</code>, <code>p:run</code>, <code>p:http-request</code>) says so. Each option has its description as tooltip
+  (<code>*</code> = required, an unknown one is marked <strong>undeclared</strong>); <strong>DECLARED, NOT SET</strong> offers the
+  missing options as chips, options with fixed values get a drop-down.</li>
+<li><strong>Expression checks</strong> - <code>select</code>, <code>test</code> and <code>use-when</code> are compiled when shown, value templates
+  (<code>{…}</code> in other attributes, e.g. <code>href="{$dir}/out.xml"</code>) too; one that does not compile gets a
+  warning icon. <code>match</code> patterns are not judged.</li>
+<li><strong>Checked while typing</strong> - after a pause in typing the pipeline is <strong>compiled with XML Calabash,
+  not run</strong> (nothing is read from the network, no step runs): static errors - an unknown step,
+  port or option, a wrong connection - appear in PROBLEMS with their line (source <em>XProc</em>; Calabash
+  reports the first one), together with refused and unavailable steps. Errors that only show when
+  the pipeline runs (e.g. in an expression) are still reported by <strong>Run Pipeline</strong>. The setting
+  <code>xproc.liveCheck=false</code> switches the check off.</li>
+<li><strong>XPROC</strong> - how the step is connected, each entry a link to its line:</li>
+<li><strong>Input <em>port</em></strong> - where it reads from: the step and port of a <code>p:pipe</code> (also <code>pipe="port@step"</code>),
+    a file (<code>href</code>, <code>p:document</code>), an inline document, <code>p:empty</code> - or, for a primary input without a
+    binding, the <strong>default readable port</strong> marked <em>(implicit)</em>: the previous step's primary output,
+    the pipeline's primary input for the first step, the current document of <code>p:for-each</code> or the
+    current part of <code>p:viewport</code>. A secondary input without a binding is shown as <em>not connected</em>.</li>
+<li><strong>Output <em>port</em></strong> - who reads it: the steps that <code>p:pipe</code> to it, the next step through its
+    primary input <em>(implicit)</em>, or for the last step the pipeline's primary output.</li>
+<li>For <code>p:declare-step</code> its declared inputs and outputs (<code>*</code> = primary) and <strong>Steps</strong> - the steps
+    of the pipeline in order; the same list for a compound step (<code>p:for-each</code>, <code>p:group</code>, …).</li>
+<li><code>p:option</code> / <code>p:variable</code>: where <code>$name</code> is used; <code>p:pipe</code>: the step it reads; an <code>href</code>
+    (<code>p:import</code>, <code>p:with-input</code>, <code>p:document</code>, <code>p:load</code>, …): the file, to open.</li>
 </ul>
 <h2 id="xsd-files">XSD Files<a class="headerlink" href="#xsd-files" title="Permanent link">¶</a></h2>
 <p>When an XSD (schema) file is open, the Properties sidebar shows the selected schema node and

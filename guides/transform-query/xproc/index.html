@@ -2323,6 +2323,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#check-and-read-a-pipeline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check and read a pipeline
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-the-pipeline" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4680,6 +4691,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#check-and-read-a-pipeline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check and read a pipeline
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-the-pipeline" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4837,6 +4859,12 @@ last step's result goes to the <code>result</code> port.</p>
 <code>expand-text="false"</code> leaves the braces to XSLT. Without it, <code>count(order)</code> above would be
 computed by the pipeline and the result would say <code>count="0"</code>.</p>
 </div>
+<h2 id="check-and-read-a-pipeline">Check and read a pipeline<a class="headerlink" href="#check-and-read-a-pipeline" title="Permanent link">¶</a></h2>
+<p>While you type, the pipeline is compiled (not run): static errors - an unknown step, port or
+option, a wrong connection - appear in the PROBLEMS panel with their line. The <strong>Properties</strong> pane
+describes the selected step, its ports and options, and shows where each input comes from and who
+reads each output, including the implicit connections through the default readable port - see
+<a href="../../../reference/inspector/#xproc-files">XProc Files</a>.</p>
 <h2 id="run-the-pipeline">Run the pipeline<a class="headerlink" href="#run-the-pipeline" title="Permanent link">¶</a></h2>
 <ol>
 <li>Open <code>orders.xml</code> and <code>open-orders.xpl</code>, and make the pipeline the active tab.</li>
