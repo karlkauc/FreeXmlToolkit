@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://freexmltoolkit.org/sitemap.xml
-Sitemap: https://freexmltoolkit.org/docs/sitemap.xml
+Sitemap: https://www.freexmltoolkit.org/sitemap.xml
+Sitemap: https://www.freexmltoolkit.org/docs/sitemap.xml

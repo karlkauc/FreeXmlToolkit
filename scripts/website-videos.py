@@ -27,7 +27,7 @@ The release "media-videos" is a pre-release, never "latest" (the update check an
 releases/latest); the package workflow skips media-* releases. Create it once as a draft, upload, then publish:
 
     gh release create media-videos --draft --prerelease --latest=false --title "Tutorial videos (website media)" \
-        --notes "Films played on https://freexmltoolkit.org/videos/. Not a FreeXmlToolkit release."
+        --notes "Films played on https://www.freexmltoolkit.org/videos/. Not a FreeXmlToolkit release."
     gh release upload media-videos build/website-videos-mp4/*.mp4
     gh release edit media-videos --draft=false --prerelease --latest=false
 """
@@ -49,7 +49,7 @@ RELEASE = ROOT / "build" / "website-videos-mp4"  # the films -> assets of the Gi
 RELEASE_TAG = "media-videos"
 MP4_URL = f"https://github.com/karlkauc/FreeXmlToolkit/releases/download/{RELEASE_TAG}/"
 SRC = ROOT / "website-src"
-BASE_URL = "https://freexmltoolkit.org/"
+BASE_URL = "https://www.freexmltoolkit.org/"
 
 # series file, folder of its storyboards
 # Only the FreeXmlToolkit tutorials are published; the FundsXML series (videos/fundsxml/) stays off the website.

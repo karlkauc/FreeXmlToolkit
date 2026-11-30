@@ -98,7 +98,7 @@ running is shown under **Help → About FreeXmlToolkit**.
   example values, the HTML documentation's search and language switch work when it is opened from disk, and very long
   texts no longer stop the Excel data dictionary. [More](../guides/design-schemas/documentation.md)
 - **More German texts** in the editor, panels, dialogs, diagram, grid, debugger, XSD quality checks and comparison.
-- **Website and contact** - [freexmltoolkit.org](https://freexmltoolkit.org) and office@freexmltoolkit.org - in the
+- **Website and contact** - [freexmltoolkit.org](https://www.freexmltoolkit.org) and office@freexmltoolkit.org - in the
   About dialog and the installation packages.
 - **Generate XSD from XML gives a usable schema.** All occurrences of an element are put together, so repeated
   elements keep their children, attributes and type. What is missing somewhere becomes optional, what repeats becomes
@@ -118,7 +118,7 @@ running is shown under **Help → About FreeXmlToolkit**.
 - **"Open With" works on macOS.** Opening an XML or JSON file from Finder (double-click, **Open With**, dropping it
   on the Dock icon) now opens it in the editor, and **Make Default** no longer fails. The log is written to
   `.freeXmlToolkit/logs` in your home folder on every system, whatever folder the application was started from.
-- **The documentation moved** to [freexmltoolkit.org/docs](https://freexmltoolkit.org/docs/); old links are
+- **The documentation moved** to [freexmltoolkit.org/docs](https://www.freexmltoolkit.org/docs/); old links are
   forwarded. Pages that had no pictures got screenshots.
 
 ## 3.5.0 (2026-11-22)

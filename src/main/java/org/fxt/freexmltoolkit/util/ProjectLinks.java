@@ -21,13 +21,13 @@ public final class ProjectLinks {
     private static final Logger logger = LogManager.getLogger(ProjectLinks.class);
 
     /** The product website. */
-    public static final String WEBSITE_URL = "https://freexmltoolkit.org";
+    public static final String WEBSITE_URL = "https://www.freexmltoolkit.org";
     /** The project's public contact address (also in the website's imprint). */
     public static final String CONTACT_EMAIL = "office@freexmltoolkit.org";
     /** The GitHub repository. */
     public static final String GITHUB_URL = "https://github.com/karlkauc/FreeXmlToolkit";
     /** The user documentation (MkDocs site). */
-    public static final String DOCS_URL = "https://freexmltoolkit.org/docs";
+    public static final String DOCS_URL = "https://www.freexmltoolkit.org/docs";
     /** New GitHub issue form. */
     public static final String ISSUES_URL = GITHUB_URL + "/issues/new";
     /** The maintainer's GitHub Sponsors page. */

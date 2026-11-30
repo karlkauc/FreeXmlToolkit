@@ -608,7 +608,11 @@ controls; controls outside the tab order need an entry in `KEYBOARD_ALTERNATIVES
   FXML uses `%Layout.key` (run `scripts/i18n-extract-fxml.py` after adding texts), Java `I18n.t(key, args…)`;
   `I18nBundlesTest` requires every key in both bundles. Many Java-built texts are still plain English.
 
-## Website (freexmltoolkit.org)
+## Website (www.freexmltoolkit.org)
+
+The main address is `https://www.freexmltoolkit.org` (links, canonical, sitemap); the name without www
+redirects there (`website/.htaccess`, `scripts/hosting/apache-freexmltoolkit.org.conf`). XML namespace URIs
+`http://freexmltoolkit.org/…` are identifiers and stay as they are.
 
 `website/` is generated: `python3 scripts/build-website.py` builds it from `website-src/<en|de>/<path>/index.html`
 (title/description/nav header + `<main>`; `{{root}}` = site root, `{{home}}` = language root), with header, footer,

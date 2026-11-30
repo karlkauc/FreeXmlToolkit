@@ -1248,7 +1248,7 @@ fun createJPackageTask(taskName: String, platform: String, arch: String, package
 --win-menu
 --win-shortcut
 --about-url
-https://freexmltoolkit.org
+https://www.freexmltoolkit.org
 --win-upgrade-uuid
 $WINDOWS_UPGRADE_UUID
 --resource-dir
@@ -1279,7 +1279,7 @@ Development
 --linux-deb-maintainer
 office@freexmltoolkit.org
 --about-url
-https://freexmltoolkit.org
+https://www.freexmltoolkit.org
 --linux-shortcut
 --resource-dir
 """ + project.projectDir.resolve("release/linux")
