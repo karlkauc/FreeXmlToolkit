@@ -3902,6 +3902,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#xslt-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XSLT Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xsd-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4725,6 +4736,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#xslt-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XSLT Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xsd-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4963,7 +4985,9 @@ namespace for global and qualified declarations, and <em>(no namespace)</em> for
 <p>The <strong>NODE &amp; XPATH</strong> section shows the selected node's XPath in a code box:</p>
 <ul>
 <li><strong>Copy XPath</strong> - click the <strong>Copy XPath</strong> button next to the code box, or <strong>click the XPath
-  itself</strong>, to copy the positional XPath (e.g. <code>/root/item[2]</code>) to the clipboard.</li>
+  itself</strong>, to copy the positional XPath (e.g. <code>/root/item[2]</code>) to the clipboard. Elements with a
+  namespace prefix keep it (<code>/xsl:stylesheet/xsl:template[2]</code>); the header shows the qualified
+  name too.</li>
 <li><strong>Copy Node (XML)</strong> - the second button next to the code box; copies the selected node's XML
   serialization.</li>
 </ul>
@@ -4993,7 +5017,9 @@ lists that you edit directly:</p>
 <p>When an XML file is open, the Properties sidebar (Ctrl+Shift+P) shows the selected node and
 lets you edit it from whichever view you are in:</p>
 <ul>
-<li><strong>Text view</strong> - Move the text caret into an element to select it. The inspector shows the
+<li><strong>Text view</strong> - Move the text caret into an element to select it - the element under the
+  caret, also when several elements share a line (in the line's leading whitespace, the element
+  that starts on it). The inspector shows the
   element's name, namespace, attributes, and text as editable fields. Edits round-trip into the
   source as a minimal change that preserves your caret and scroll position. If the caret is not
   inside a well-formed element, the inspector falls back to a read-only name/XPath view. When you
@@ -5078,6 +5104,38 @@ DEFAULT &amp; FIXED), the <strong>facets</strong> (add, edit, delete) and the <s
 <li>Some declarations are <strong>read-only</strong>, with a note:</li>
 <li><em>"Read-only: declared in an included or imported schema."</em></li>
 <li><em>"Read-only: a cached copy from the Schema Library."</em> (also for read-only files)</li>
+</ul>
+<h2 id="xslt-files">XSLT Files<a class="headerlink" href="#xslt-files" title="Permanent link">¶</a></h2>
+<p>For a stylesheet the pane knows XSLT 3.0. The order is PROBLEMS, ATTRIBUTES, <strong>XSLT</strong>, <strong>DEBUG</strong>,
+then VALUE (only where there is text: <code>xsl:text</code>, literal text) and DOCUMENTATION.</p>
+<ul>
+<li><strong>What an instruction is</strong> - DOCUMENTATION describes the selected <code>xsl:</code> instruction, and each
+  attribute's tooltip describes the attribute (<code>*</code> = required). An attribute XSLT 3.0 does not
+  define for the instruction is marked <strong>undeclared</strong>. <strong>DECLARED, NOT SET</strong> offers the
+  instruction's other attributes as chips (required ones first); attributes with fixed values
+  (<code>yes</code> / <code>no</code>, <code>method</code>, …) get a drop-down.</li>
+<li><strong>XPath checks</strong> - <code>select</code>, <code>test</code>, <code>group-by</code>, <code>use</code>, <code>value</code> and the other expression
+  attributes are compiled when shown; one that does not compile gets a warning icon with the
+  message. Attribute value templates (<code>{…}</code> in literal result elements and in <code>name</code>, <code>href</code>,
+  <code>format</code>, … of instructions) are checked the same way. The stylesheet's own functions,
+  variables and prefixes are not known to this check and are not reported.</li>
+<li><strong>XSLT</strong> - what the instruction is connected to, across the stylesheet and its included and
+  imported modules (every entry is a link that opens the place):</li>
+<li>a <strong>template rule</strong>: its mode, its priority (written, or the default per pattern alternative,
+    e.g. <em>0.5 (default)</em>), other rules with the <strong>same pattern in the same mode</strong> (a conflict,
+    shown in amber) and how many rules the mode has;</li>
+<li>a <strong>named template</strong>: where it is called (<code>xsl:call-template</code>); an <code>xsl:call-template</code>: the
+    template it calls;</li>
+<li><code>xsl:apply-templates</code>: its mode and the template rules of that mode;</li>
+<li><code>xsl:function</code>, <code>xsl:key</code>: where they are used; a global <code>xsl:variable</code> / <code>xsl:param</code>:
+    where <code>$name</code> is used (a local one: within its parent);</li>
+<li><code>xsl:include</code> / <code>xsl:import</code>: the module, with a link to open it.</li>
+<li><strong>DEBUG</strong> (saved stylesheets) - <strong>Breakpoint on line N</strong> sets or removes the breakpoint on the
+  instruction's line, as the gutter does; with a breakpoint, <strong>Enabled</strong> and a <strong>Condition</strong>
+  (XPath, checked before it is saved). After a debug run the section says how often the line ran,
+  or that it never ran.</li>
+<li><strong>PROBLEMS</strong> - the findings of the stylesheet's check while typing (and of a validation) on
+  any line of the instruction's start tag.</li>
 </ul>
 <h2 id="xsd-files">XSD Files<a class="headerlink" href="#xsd-files" title="Permanent link">¶</a></h2>
 <p>When an XSD (schema) file is open, the Properties sidebar shows the selected schema node and

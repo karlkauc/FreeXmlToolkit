@@ -4731,6 +4731,13 @@
 running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
+<li><strong>Properties pane for XSLT.</strong> For a stylesheet the pane describes the selected instruction and its attributes
+  (XSLT 3.0), offers the missing attributes, checks XPath attributes and value templates, and a new <strong>XSLT</strong>
+  section shows what the instruction is connected to - modes, priorities, rules with the same pattern, callers,
+  uses of functions, keys and variables, included modules - across all modules, each a link. <strong>DEBUG</strong> sets the
+  breakpoint on the instruction with its condition and shows the last run's coverage. For every XML document the
+  header and the copied XPath keep namespace prefixes, the Text view selects the element under the caret when
+  several share a line, and PROBLEMS covers every line of a start tag. <a href="../inspector/#xslt-files">More</a></li>
 <li><strong>Schema edits keep your formatting.</strong> An edit from the Properties pane, the Tree or the Graphic view no longer
   rewrites the whole XSD in the serializer's layout (4-space indentation, its attribute order, an added XML
   declaration): only what changed is written into the text, new elements get the file's indentation, and in the
