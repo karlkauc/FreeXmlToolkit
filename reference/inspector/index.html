@@ -3913,6 +3913,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#schematron-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Schematron Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xsd-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4747,6 +4758,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#schematron-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Schematron Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xsd-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5136,6 +5158,41 @@ then VALUE (only where there is text: <code>xsl:text</code>, literal text) and D
   or that it never ran.</li>
 <li><strong>PROBLEMS</strong> - the findings of the stylesheet's check while typing (and of a validation) on
   any line of the instruction's start tag.</li>
+</ul>
+<h2 id="schematron-files">Schematron Files<a class="headerlink" href="#schematron-files" title="Permanent link">¶</a></h2>
+<p>For a Schematron schema the pane knows ISO Schematron and Schematron Quick Fixes (SQF). The order is
+PROBLEMS, ATTRIBUTES, <strong>SCHEMATRON</strong>, VALUE, <strong>DEBUG</strong>, then DOCUMENTATION.</p>
+<ul>
+<li><strong>What an element is</strong> - DOCUMENTATION describes the selected <code>sch:</code> or <code>sqf:</code> element, each
+  attribute's tooltip describes the attribute (<code>*</code> = required; an attribute ISO Schematron does not
+  define is marked <strong>undeclared</strong>). <strong>DECLARED, NOT SET</strong> offers the missing attributes as chips;
+  <code>queryBinding</code>, <code>role</code>, <code>abstract</code> and the SQF choices get a drop-down.</li>
+<li><strong>Expression checks</strong> - <code>test</code>, <code>context</code>, <code>select</code>, <code>value</code>, <code>path</code>, <code>subject</code> and the SQF
+  <code>match</code> / <code>use-when</code> are compiled when shown; one that does not compile gets a warning icon. A
+  rule's context is an XSLT pattern: type patterns and <code>document-node(…)</code> are not judged.</li>
+<li><strong>Checked while typing</strong> - after a pause in typing the schema is checked (XML syntax, structure,
+  XPath, semantics, best practice) and the findings appear in the PROBLEMS panel (source
+  <em>Schematron</em>) and, for the selected element, in the pane's PROBLEMS section. The setting
+  <code>schematron.liveCheck=false</code> switches it off.</li>
+<li><strong>The message</strong> of an <code>sch:assert</code>, <code>sch:report</code> or <code>sch:diagnostic</code> is shown and edited in
+  VALUE as one line of text: <code>&lt;sch:value-of select="E"/&gt;</code> is written <code>{E}</code>, <code>&lt;sch:name/&gt;</code>
+  <code>{name()}</code>, <code>&lt;sch:name path="P"/&gt;</code> <code>{name(P)}</code>; literal braces are doubled (<code>{{</code>, <code>}}</code>).
+  <strong>Ctrl+Enter</strong> or leaving the field saves it (one undo step); the <code>{…}</code> parts are checked while
+  you type. A message with other markup (<code>sch:emph</code>, a comment, …) is shown read-only - edit it in
+  the Text view.</li>
+<li><strong>SCHEMATRON</strong> - what the element is connected to, each entry a link to its line:</li>
+<li>a <strong>rule</strong>: its pattern, the phases the pattern is active in, and other rules with the <strong>same
+    context in the same pattern</strong> (shown in amber - only the first rule whose context matches a
+    node checks it, the later ones never fire for those nodes);</li>
+<li>an <strong>assertion, report or rule</strong>: its Quick Fixes (<code>sqf:fix</code>) and diagnostics, a name that is
+    not defined marked <em>not defined</em>;</li>
+<li>a <strong>pattern</strong>: its number of rules, the abstract pattern of <code>is-a</code>, the patterns that
+    instantiate an abstract one, its phases; a <strong>phase</strong>: its active patterns, whether it is the
+    default phase;</li>
+<li><code>sch:let</code>: where <code>$name</code> is used; <code>sch:ns</code>: where the prefix is used; <code>sch:diagnostic</code>,
+    <code>sqf:fix</code>: where they are referenced; <code>sch:include</code> / <code>sch:extends href</code>: the file, to open.</li>
+<li><strong>DEBUG</strong> (saved schemas) - the breakpoint on the element's line, its condition and the last
+  debug run's coverage, as for <a href="#xslt-files">XSLT</a>.</li>
 </ul>
 <h2 id="xsd-files">XSD Files<a class="headerlink" href="#xsd-files" title="Permanent link">¶</a></h2>
 <p>When an XSD (schema) file is open, the Properties sidebar shows the selected schema node and

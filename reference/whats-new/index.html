@@ -4731,6 +4731,12 @@
 running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
+<li><strong>Properties pane for Schematron.</strong> For a Schematron schema the pane describes the selected element and its
+  attributes (ISO Schematron and SQF), offers the missing attributes, checks expressions, and edits the message of
+  an assertion or report as text with <code>{xpath}</code> for <code>sch:value-of</code>. A <strong>SCHEMATRON</strong> section shows what the
+  element is connected to - rules with the same context in a pattern (which never fire), Quick Fixes,
+  diagnostics, phases, abstract patterns, uses of variables and prefixes - and <strong>DEBUG</strong> sets breakpoints.
+  Schematron files are now checked while typing; the findings appear in PROBLEMS. <a href="../inspector/#schematron-files">More</a></li>
 <li><strong>Properties pane for XSLT.</strong> For a stylesheet the pane describes the selected instruction and its attributes
   (XSLT 3.0), offers the missing attributes, checks XPath attributes and value templates, and a new <strong>XSLT</strong>
   section shows what the instruction is connected to - modes, priorities, rules with the same pattern, callers,
