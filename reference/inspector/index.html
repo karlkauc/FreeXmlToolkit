@@ -4834,11 +4834,15 @@ out. The order depends on what is selected.</p>
 <tbody>
 <tr>
 <td><strong>PROBLEMS</strong></td>
-<td>The validation problems reported on the element's line (only when there are any; the title shows the count). Click one to show it in the current view</td>
+<td>The validation problems of the node - for XML those reported on the element's line, for JSON those naming the value (only when there are any; the title shows the count). Click one to show it in the current view</td>
 </tr>
 <tr>
 <td><strong>VALUE</strong></td>
-<td>The element text, or the JSON value (see <a href="#xml-files">XML Files</a>)</td>
+<td>The element text, or the JSON value with its type (see <a href="#xml-files">XML Files</a> and <a href="#json-files">JSON Files</a>)</td>
+</tr>
+<tr>
+<td><strong>JSON SCHEMA</strong></td>
+<td>What the bound JSON Schema says about the value</td>
 </tr>
 <tr>
 <td><strong>ATTRIBUTES</strong></td>
@@ -4847,10 +4851,6 @@ out. The order depends on what is selected.</p>
 <tr>
 <td><strong>CHILDREN &amp; SIBLINGS</strong></td>
 <td><strong>VALID CHILDREN</strong> (for JSON: <strong>VALID PROPERTIES</strong>) and <strong>SIBLINGS</strong> as chips</td>
-</tr>
-<tr>
-<td><strong>JSON SCHEMA</strong></td>
-<td>What the bound JSON Schema says about the value</td>
 </tr>
 <tr>
 <td><strong>CONTENT</strong> / <strong>PROCESSING INSTRUCTION</strong> / <strong>XML DECLARATION</strong></td>
@@ -5076,31 +5076,47 @@ again. For an element or attribute reference the field is locked. See
 preserved when you switch between Text, Tree, and Graphic. Structural editing (adding, deleting,
 and moving nodes) remains a Tree/Graphic capability through the right-click context menu.</p>
 <h2 id="json-files">JSON Files<a class="headerlink" href="#json-files" title="Permanent link">¶</a></h2>
-<p>When a JSON file is open, select a node in the <strong>Tree</strong> or <strong>Graphic</strong> (grid) view and the
-Properties sidebar shows it:</p>
+<p>When a JSON or YAML file is open, the Properties sidebar shows the selected value - in every
+view: in the <strong>Text</strong> view the value at the caret (key or value; documents up to 8 MB), in the
+<strong>Tree</strong> and <strong>Graphic</strong> (grid) views the selected node. The order is the one for
+<a href="#layout-of-the-inspector">XML and JSON nodes</a>: PROBLEMS, VALUE, JSON SCHEMA, CHILDREN &amp;
+SIBLINGS, then NODE &amp; XPATH.</p>
 <ul>
-<li><strong>NODE &amp; XPATH</strong> shows the node's <strong>JSONPath</strong> (e.g. <code>$.items[1]</code>) instead of an XPath;
-  click the value to copy it.</li>
-<li>The <strong>key</strong> is editable for object properties - click the name in the node header to rename
-  the key (duplicate keys are refused). Array items (<code>[0]</code>, <code>[1]</code>, …) and the root <code>$</code> have no key.</li>
-<li>The <strong>Value</strong> field is editable for scalars (strings, numbers, booleans, <code>null</code>); the type
-  is kept, so a number must stay a number.</li>
-<li>With a JSON Schema bound, the <strong>JSON SCHEMA</strong> section shows what the schema says about the
-  value: type, whether it is required, description, allowed values, default, format, limits
-  (<code>minimum</code>, <code>maxLength</code>, <code>pattern</code>, …) and an object's declared properties (<code>*</code> = required). Objects and arrays show a summary instead.</li>
-<li>With a JSON Schema bound, <strong>SIBLINGS</strong> lists the properties the selected value's object may
-  have, <strong>VALID PROPERTIES</strong> those of a selected object and <strong>EXAMPLE VALUES</strong> the allowed
-  values (<code>enum</code> / <code>const</code>) of a selected scalar. Required properties carry a <code>*</code>, present ones
-  are greyed out. A click adds the property with a starting value from the schema (its <code>const</code>,
-  <code>default</code>, or an empty value of its type) - SIBLINGS after the selection, right-click for
-  before / at the end - or sets the value.</li>
-<li>The node <strong>kind</strong> (object, array, string, …) is shown for information.</li>
+<li><strong>Header</strong> - the <strong>key</strong> (editable for object properties - click it to rename; duplicate keys
+  are refused; array items <code>[0]</code>, <code>[1]</code>, … and the root <code>$</code> have none), the kind (<em>Object</em>,
+  <em>Array</em>, <em>String</em>, <em>Number</em>, <em>Boolean</em>, <em>Null</em>) and the type the schema expects
+  (e.g. <em>Number · integer</em>). Below it the <strong>ancestors</strong> (<em>$ › items ›</em>); click one to select it.</li>
+<li><strong>PROBLEMS</strong> - the problems of the last validation that concern this value (the JSON Schema
+  validator names the value's place); click one to show it.</li>
+<li><strong>VALUE</strong> - the scalar's value. Its type is kept, so a number must stay a number: text that
+  does not fit is <strong>not saved, and the pane says why</strong> (<em>Not saved: this value is a number …</em>).
+  A <code>null</code> has no text to edit. For an object or array the pane says how many properties or
+  items it has.</li>
+<li><strong>Type</strong> - converts the value to another JSON type (string, number, boolean, null, object,
+    array) - one undo step. The root value keeps its type.</li>
+<li>A <strong>drop-down</strong> replaces the text field for booleans and for values the schema restricts
+    (<code>enum</code> / <code>const</code>); picking one sets it at once.</li>
+<li>With a JSON Schema bound, a <strong>value check</strong> follows your typing: <em>Value fits the JSON
+    Schema</em>, or what is wrong - the wrong type, a value outside the allowed ones, <code>minimum</code> /
+    <code>maximum</code> / <code>exclusiveMinimum</code> / <code>exclusiveMaximum</code>, <code>multipleOf</code>, <code>minLength</code> /
+    <code>maxLength</code>, <code>pattern</code>. It is help while typing; validation of the whole document stays the
+    authority.</li>
+<li><strong>JSON SCHEMA</strong> - what the schema says about the value: its title and description as text,
+  then type, whether it is required, allowed values, default, format, limits (<code>minimum</code>,
+  <code>maxLength</code>, <code>pattern</code>, …) and an object's declared properties (<code>*</code> = required).</li>
+<li><strong>CHILDREN &amp; SIBLINGS</strong> (with a JSON Schema) - <strong>SIBLINGS</strong> lists the properties the selected
+  value's object may have, <strong>VALID PROPERTIES</strong> those of a selected object; required ones carry
+  a <code>*</code>, present ones are greyed out, and a <strong>required property that is missing</strong> is shown in
+  red. A click adds the property with a starting value from the schema (its <code>const</code>, <code>default</code>,
+  or an empty value of its type) - SIBLINGS after the selection, right-click for before / at the
+  end. Without a drop-down, <strong>EXAMPLE VALUES</strong> offers the allowed values as chips.</li>
+<li><strong>NODE &amp; XPATH</strong> shows the <strong>JSONPath</strong> (e.g. <code>$.items[1]</code>) instead of an XPath; click the
+  value to copy it.</li>
 </ul>
 <p>The inspector shares the document model with the grid, the tree and the text, so an edit here
-is one undo step (Ctrl+Z) and is written back into the text immediately. Other structural editing
-(deleting, moving or duplicating nodes, changing a value's type) is done in the grid's
-right-click context menu - see <a href="../../guides/json-grid/">The Grid for JSON</a>. In the Text view the inspector
-shows only the document type for JSON files.</p>
+is one undo step (Ctrl+Z) and is written back into the text immediately. Deleting, moving or
+duplicating nodes is done in the grid's right-click context menu - see
+<a href="../../guides/json-grid/">The Grid for JSON</a>.</p>
 <h2 id="inspector-xsd-properties">More XSD editing in the inspector<a class="headerlink" href="#inspector-xsd-properties" title="Permanent link">¶</a></h2>
 <p>When an XSD file is open, the <strong>Properties</strong> inspector (Ctrl+Shift+P) shows the selected schema
 node. In addition to name, type, cardinality, facets, and constraints, you can now:</p>
