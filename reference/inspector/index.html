@@ -4929,9 +4929,9 @@ The <strong>DOCUMENTATION &amp; REFS</strong> section adds:</p>
 <li><strong>VALID CHILDREN</strong> as chips - click one to add that child element at its schema position
   (<em>None</em> for a container element that allows no children);</li>
 <li><strong>SIBLINGS</strong> as chips - the elements allowed next to the selected one; click inserts after
-  it, right-click offers <em>Insert Before the Selection</em> / <em>Append to the Parent</em>. Like the grid's
-  <a href="../../guides/edit-xml/grid/#entry-helpers">entry helpers</a>, required elements carry a <code>*</code> and
-  elements that cannot occur again are greyed out;</li>
+  it, right-click offers <em>Insert Before the Selection</em> / <em>Append to the Parent</em>. In both lists
+  (the <a href="../../guides/edit-xml/grid/#entry-helpers">entry helpers</a>) required elements carry a <code>*</code>
+  and elements that cannot occur again are greyed out;</li>
 <li><strong>USED IN</strong> - the containing element and its type.</li>
 </ul>
 <p><strong>Attributes with a bound schema:</strong> each attribute row shows its declared type as a small badge
@@ -5055,11 +5055,17 @@ Properties sidebar shows it:</p>
 <li>With a JSON Schema bound, the <strong>JSON SCHEMA</strong> section shows what the schema says about the
   value: type, whether it is required, description, allowed values, default, format, limits
   (<code>minimum</code>, <code>maxLength</code>, <code>pattern</code>, …) and an object's declared properties (<code>*</code> = required). Objects and arrays show a summary instead.</li>
+<li>With a JSON Schema bound, <strong>SIBLINGS</strong> lists the properties the selected value's object may
+  have, <strong>VALID PROPERTIES</strong> those of a selected object and <strong>EXAMPLE VALUES</strong> the allowed
+  values (<code>enum</code> / <code>const</code>) of a selected scalar. Required properties carry a <code>*</code>, present ones
+  are greyed out. A click adds the property with a starting value from the schema (its <code>const</code>,
+  <code>default</code>, or an empty value of its type) - SIBLINGS after the selection, right-click for
+  before / at the end - or sets the value.</li>
 <li>The node <strong>kind</strong> (object, array, string, …) is shown for information.</li>
 </ul>
 <p>The inspector shares the document model with the grid, the tree and the text, so an edit here
-is one undo step (Ctrl+Z) and is written back into the text immediately. Structural editing
-(adding, deleting, moving or duplicating nodes, changing a value's type) is done in the grid's
+is one undo step (Ctrl+Z) and is written back into the text immediately. Other structural editing
+(deleting, moving or duplicating nodes, changing a value's type) is done in the grid's
 right-click context menu - see <a href="../../guides/json-grid/">The Grid for JSON</a>. In the Text view the inspector
 shows only the document type for JSON files.</p>
 <h2 id="inspector-xsd-properties">More XSD editing in the inspector<a class="headerlink" href="#inspector-xsd-properties" title="Permanent link">¶</a></h2>

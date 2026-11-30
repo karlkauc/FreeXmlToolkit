@@ -5683,7 +5683,7 @@ get the same grid; what differs is on the <a href="../../json-grid/">JSON grid</
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">¶</a></h2>
 <ul>
 <li>An XML, XSLT or Schematron document open in the editor; switch to the <strong>Graphic</strong> view.</li>
-<li>Typed editors and the entry helpers need a bound XSD.</li>
+<li>Typed editors and the entry helpers (in the Properties pane) need a bound XSD.</li>
 </ul>
 <h2 id="how-the-grid-is-laid-out">How the grid is laid out<a class="headerlink" href="#how-the-grid-is-laid-out" title="Permanent link">¶</a></h2>
 <h3 id="header-strip">Header strip<a class="headerlink" href="#header-strip" title="Permanent link">¶</a></h3>
@@ -5692,7 +5692,7 @@ grids"</em> and offers the <strong>zoom pill</strong> (<code>− 100% +</code>),
 <strong>Expand all</strong> / <strong>Collapse all</strong>, and a <strong>⋯</strong> menu with the cell-height limit. In a narrow
 editor column the strip first drops its subtitle and shows the tool buttons as icons only
 (hover for their names); narrower still, only the title icon, the zoom pill and <strong>⋯</strong> remain,
-and <strong>Optimal widths</strong>, <strong>Wrap</strong>, <strong>Expand all</strong> / <strong>Collapse all</strong> and the entry helpers toggle
+and <strong>Optimal widths</strong>, <strong>Wrap</strong> and <strong>Expand all</strong> / <strong>Collapse all</strong>
 become entries of the <strong>⋯</strong> menu, so every action stays reachable.</p>
 <h3 id="nested-containers">Nested containers<a class="headerlink" href="#nested-containers" title="Permanent link">¶</a></h3>
 <p>Every element is a row with a <strong>name cell</strong> (expand arrow, type icon,
@@ -5797,7 +5797,7 @@ it in every member. Each of these is one undo step. Typing or pasting into an em
 whose member lacks that child element creates the element where the schema declares it
 (FundsXML: <code>TotalPercentage</code> right after <code>TotalValue</code>), not at the end of the member; without
 a schema the order of the columns decides. <strong>Add Child Element</strong>, <strong>Paste as Child</strong> and the
-entry helpers' Children list place new elements the same way. <strong>Drag a column header</strong> onto another
+Properties pane's <strong>VALID CHILDREN</strong> place new elements the same way. <strong>Drag a column header</strong> onto another
 header to move that column - a blue line shows where it lands; the child element (or
 attribute) moves in every member, one undo step. Attributes move only among attributes.</p>
 <h3 id="sticky-table-headers">Sticky table headers<a class="headerlink" href="#sticky-table-headers" title="Permanent link">¶</a></h3>
@@ -5878,20 +5878,17 @@ to copy instead of move. Text dragged in from other applications replaces a valu
 on a value cell; dropped on a name cell, an XML fragment becomes new nodes and plain text a
 text node. A node is never dropped into its own subtree; every drop is one undo step.</p>
 <h3 id="entry-helpers">Entry helpers<a class="headerlink" href="#entry-helpers" title="Permanent link">¶</a></h3>
-<p>The header's panel button (right of <em>Collapse all</em>) opens the entry
-helpers beside the grid. They need an XSD bound to the document and follow the
-selected row. <strong>Siblings</strong> lists the attributes and elements the schema allows next to the
-selected node, <strong>Children</strong> lists those allowed inside the selected element, and <strong>Values</strong>
-lists the enumeration values of the selected element or attribute. Entries that are already
-there and cannot occur again are greyed out. Required ones (<code>use="required"</code>, <code>minOccurs</code> ≥ 1
-outside an optional or choice group) carry a red <strong>!</strong>. A double-click inserts:
-- Siblings: after the selected node; the buttons insert before it or append at the end.
-- Children: as the last child of the selected element. An attribute starts with its schema
-  default.
-- Values: sets the value.</p>
-<p>Every insertion is one undo step. The panel stays open or closed across sessions.</p>
-<p>The same lists are also in the Properties pane - in every view, not only the grid: <strong>SIBLINGS</strong>,
-<strong>VALID CHILDREN</strong> and <strong>EXAMPLE VALUES</strong> (see <a href="../properties/">Properties</a>).</p>
+<p>With an XSD bound, the <strong>Properties</strong> pane beside the editor lists for the selected grid row what
+the schema allows there - in the grid as in the Text and Tree views:</p>
+<ul>
+<li><strong>SIBLINGS</strong> - the elements allowed next to the selected one. A click inserts after it,
+  right-click for <em>Insert Before the Selection</em> or <em>Append to the Parent</em>.</li>
+<li><strong>VALID CHILDREN</strong> - the elements allowed inside it; a click adds one at its schema position.</li>
+<li><strong>EXAMPLE VALUES</strong> - <code>xs:example</code> values or the enumeration; a click sets the value.</li>
+<li><strong>DECLARED, NOT SET</strong> - the attributes it may still get.</li>
+</ul>
+<p>Required entries carry a <code>*</code>, entries that cannot occur again there are greyed out. Every
+insertion is one undo step. See <a href="../properties/">Properties</a>.</p>
 <h3 id="typed-values">Typed values<a class="headerlink" href="#typed-values" title="Permanent link">¶</a></h3>
 <p>With a bound XSD the inline editor follows the type behind an element or attribute, however it is declared: a
 named type derived in several steps (FundsXML's <code>PercentageType</code> → <code>xs:decimal</code>), simple content of a complex type

@@ -4673,12 +4673,12 @@ looks and feels exactly like an XML file in the grid:</p>
   in the document.</li>
 <li><strong>Validation markers:</strong> after <strong>Validate</strong> (or while typing with live validation), the rows
   of values with a problem get a red marker with the messages as tooltip, as in the XML grid.</li>
-<li><strong>Entry helpers:</strong> the header's entry-helpers toggle opens the side panel. With a JSON Schema
-  bound, <strong>Siblings</strong> lists the properties the selected value's object may have, <strong>Children</strong>
-  those of the selected object (required ones marked <code>!</code>, present ones greyed) and <strong>Values</strong>
-  the allowed values of the selected scalar. Insert / Append / Add and a double-click add the
-  property with a starting value from the schema (its <code>const</code>, <code>default</code>, or an empty value of
-  its type) or set the value - each one undo step.</li>
+<li><strong>Entry helpers:</strong> with a JSON Schema bound, the Properties pane lists for the selected value
+  the properties its object may have (<strong>SIBLINGS</strong>), those of a selected object (<strong>VALID
+  PROPERTIES</strong>) and the allowed values of a scalar (<strong>EXAMPLE VALUES</strong>) - required ones marked
+  <code>*</code>, present ones greyed. A click adds the property with a starting value from the schema
+  (its <code>const</code>, <code>default</code>, or an empty value of its type) or sets the value - each one undo
+  step. See <a href="../../reference/inspector/#json-files">Properties Inspector</a>.</li>
 <li><strong>XML only:</strong> <strong>Wrap in Element</strong>, <strong>Edit as Raw Text</strong>, formulas and saving filters in the
   document.</li>
 </ul>

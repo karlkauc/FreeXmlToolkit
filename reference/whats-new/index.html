@@ -4731,10 +4731,11 @@
 running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>Entry helpers in the Properties pane.</strong> The grid's Siblings / Children / Values lists are now also in the
+<li><strong>Entry helpers in the Properties pane.</strong> The grid's Siblings / Children / Values lists are now in the
   Properties pane, in the Text and Tree views too: a new <strong>SIBLINGS</strong> section (click = insert after the selection,
   right-click = before / at the end), and <strong>VALID CHILDREN</strong> marks required elements and greys out the ones that
-  cannot occur again. <a href="../../guides/edit-xml/properties/">More</a></li>
+  cannot occur again. For JSON with a bound JSON Schema the pane lists the properties and allowed values the same
+  way. The grid's Entry Helpers side panel is gone - the Properties pane replaces it. <a href="../../guides/edit-xml/properties/">More</a></li>
 <li><strong>Minified JSON stays responsive.</strong> A JSON or YAML document with a very long line (minified, several MB) no
   longer freezes the window: lines over 20,000 characters are shown without colours, and the hover tooltip is off
   while a line is longer than 10,000 characters.</li>
