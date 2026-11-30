@@ -3555,6 +3555,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#error-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error messages
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#certificates" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4833,6 +4844,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#error-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error messages
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#certificates" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5082,6 +5104,69 @@ and did not accept it. Proxies often let some sites through without a sign-in, s
 fails. Then try the other way of signing in: enter <strong>User</strong> (<code>DOMAIN\user</code>) and <strong>Password</strong>, or
 leave them empty and switch the Windows sign-in on; restart the application after changing the
 Windows sign-in.</p>
+<h3 id="error-messages">Error messages<a class="headerlink" href="#error-messages" title="Permanent link">¶</a></h3>
+<p>When a connection fails, the application says what happened and what to do; the original Java
+message is in the dialog's <strong>Technical details</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Message (start)</th>
+<th>Cause</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The proxy refused the sign-in (NTLM / Kerberos)</td>
+<td>The proxy rejected the Windows account or the entered user</td>
+<td>Check user, domain and password, or switch the Windows sign-in on or off (restart)</td>
+</tr>
+<tr>
+<td>The proxy requires a sign-in (HTTP 407)</td>
+<td>No credentials reached the proxy</td>
+<td>Enter user, domain and password, or switch on the Windows sign-in</td>
+</tr>
+<tr>
+<td>The proxy refused the connection to this address</td>
+<td>The proxy blocks the address (403, 502 …)</td>
+<td>Ask your IT department to allow the address</td>
+</tr>
+<tr>
+<td>The server name … could not be found</td>
+<td>DNS: no internet, a typo or a missing proxy</td>
+<td>Check the connection and the proxy (<strong>Test Connection</strong>)</td>
+</tr>
+<tr>
+<td>The server refused the connection / no route to the server</td>
+<td>Server or proxy not reachable</td>
+<td>Check the connection and the proxy</td>
+</tr>
+<tr>
+<td>The server did not answer in time</td>
+<td>Slow line or server</td>
+<td>Try again; raise the <strong>Timeouts</strong></td>
+</tr>
+<tr>
+<td>The server's certificate is not trusted</td>
+<td>A proxy inspects HTTPS with a company certificate</td>
+<td>Keep <strong>Trust the certificates of the operating system</strong> on; the company root must be installed in the OS</td>
+</tr>
+<tr>
+<td>The certificate … does not belong to this address or has expired</td>
+<td>Proxy or server certificate problem</td>
+<td>Ask your IT department</td>
+</tr>
+<tr>
+<td>… answered with HTTP 401 / 403 / 404 / 429 / 5xx</td>
+<td>The server answered with an error</td>
+<td>The message says what the status means (sign-in, access refused, nothing at this address, too many requests, server error)</td>
+</tr>
+</tbody>
+</table>
+<p>Every connection of the application goes through one HTTP service with these settings. Libraries
+(validation that loads remote schemas, HTML previews) use the same proxy, sign-in and certificates
+through the JVM-wide settings; only XML Calabash's own HTTP client (<code>p:http-request</code>) takes the proxy
+address without the sign-in (see <a href="../../guides/transform-query/xproc/">XProc</a>).</p>
 <h3 id="certificates">Certificates<a class="headerlink" href="#certificates" title="Permanent link">¶</a></h3>
 <p><strong>Settings → Network &amp; Security → SECURITY → Trust the certificates of the operating system</strong> (on by
 default) accepts, next to the Java runtime's own list, the root certificates of the Windows certificate

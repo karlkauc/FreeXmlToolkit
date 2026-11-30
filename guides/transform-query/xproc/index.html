@@ -4957,6 +4957,14 @@ in this bundle.</p>
 <p><strong>Settings → Network &amp; Security → Run XProc pipelines without restrictions</strong> lifts all of it (an
 administrator can lock it, see <a href="../../../administer/policies/">Administration &amp; Policies</a>). It is
 off by default. See also the <a href="../../../administer/threat-model/">Threat Model</a>.</p>
+<div class="admonition note">
+<p class="admonition-title">XProc behind a company proxy</p>
+<p>XML Calabash sends <code>p:http-request</code> and network documents with its own HTTP client. It uses the
+proxy address from <strong>Settings → Network &amp; Security</strong>, but not the proxy sign-in (user and
+password, NTLM or Kerberos with the Windows account) and not the certificates of the operating
+system. Behind a proxy that asks for a sign-in or inspects HTTPS, such requests fail; every
+other connection of the application uses the full settings.</p>
+</div>
 <h2 id="on-the-command-line">On the command line<a class="headerlink" href="#on-the-command-line" title="Permanent link">¶</a></h2>
 <p><code>fxt-cli transform</code> runs a pipeline; the <code>.xpl</code> extension selects XProc (for other extensions add
 <code>-l xproc</code>):</p>
