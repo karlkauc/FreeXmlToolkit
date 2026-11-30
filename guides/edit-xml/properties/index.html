@@ -4738,14 +4738,20 @@ document type.</p>
 <p>Depending on the node type, the inspector lets you edit:</p>
 <ul>
 <li><strong>Element name</strong> - click the name in the node header at the top of the inspector to rename it</li>
-<li><strong>Namespace</strong> (prefix and URI) - in the <strong>NAMESPACE</strong> section, right below NODE &amp; XPATH</li>
-<li><strong>Attributes</strong> - in the framed list of the <strong>VALUE &amp; ATTRIBUTES</strong> section: click a name to
+<li><strong>Namespace</strong> (prefix and URI) - in the <strong>NAMESPACE</strong> section, right below NODE &amp; XPATH
+  (collapsed by default)</li>
+<li><strong>Attributes</strong> - in the framed list of the <strong>ATTRIBUTES</strong> section: click a name to
   rename it, click a value to edit it (<strong>Enter</strong> saves, <strong>Esc</strong> cancels), point at a row and
   click the trash icon to delete it, and use the row below the list to add one. You can also
   reach the rows with <strong>Tab</strong>: <strong>Enter</strong> edits the value, <strong>Delete</strong> removes the row</li>
-<li><strong>Text content</strong> of leaf elements</li>
+<li><strong>Text content</strong> of leaf elements - in the <strong>VALUE</strong> section; <strong>Ctrl+Enter</strong> saves, <strong>Esc</strong>
+  restores the value you started with</li>
 <li><strong>Text</strong> of comments, CDATA sections, and processing instructions</li>
 </ul>
+<p>For an XML element the inspector puts what you edit first: <strong>PROBLEMS</strong> (when the element has
+any), <strong>VALUE</strong>, <strong>ATTRIBUTES</strong>, <strong>CHILDREN &amp; SIBLINGS</strong>, the documentation, then <strong>NODE &amp; XPATH</strong>
+and the schema declaration. The header shows the element's ancestors; click one to select it.
+Collapsed sections stay collapsed, also after a restart.</p>
 <p>Editable values look like plain text; the field frame appears when you point at or click them.
 Long values wrap instead of being cut off. <strong>NODE &amp; XPATH</strong> shows the element's <strong>Depth</strong> (the
 root element is 0) and has <strong>Copy XPath</strong> and <strong>Copy Node (XML)</strong> buttons next to the XPath.
@@ -4779,12 +4785,17 @@ errors, or <em>Well-formed · no schema bound</em> when no schema is bound.</p>
   <a href="../../../reference/inspector/#editing-the-bound-schema">Properties Inspector - Editing the bound schema</a>.</li>
 <li><strong>Documentation</strong> - the element's documentation from the schema (<em>"No documentation in the
   schema"</em> when there is none).</li>
+<li><strong>Value drop-down</strong> - for enumerations and <code>xs:boolean</code> the value is picked from a
+  drop-down instead of typed.</li>
 <li><strong>Value check</strong> - <em>"Value matches the schema facets"</em> in green, or an amber warning such as
-  <em>"Value should be one of: …"</em> when the current text breaks a facet.</li>
-<li><strong>EXAMPLE VALUES</strong> - shown as chips; click one to use it as the element's text. Without
-  <code>xs:example</code> values these are the enumeration values; the current one is greyed out.</li>
+  <em>"Value should be one of: …"</em> when the text breaks a facet. It follows your typing.</li>
+<li><strong>EXAMPLE VALUES</strong> - <code>xs:example</code> values as chips; click one to use it as the element's text.</li>
+<li><strong>nil and defaults</strong> - <strong>nil (no value)</strong> sets <code>xsi:nil="true"</code> on a nillable element (one
+  undo step); <strong>Use default: …</strong> / <strong>Use fixed value: …</strong> set the schema's value.</li>
+<li><strong>PROBLEMS</strong> - the problems of the last validation on the element's line; click one to show it.</li>
 <li><strong>VALID CHILDREN</strong> - shown as chips; click one to add that child element at the place the
-  schema declares it (<em>None</em> when the element allows no children).</li>
+  schema declares it (<em>None</em> when the element allows no children). A missing required child is
+  shown in red.</li>
 <li><strong>SIBLINGS</strong> - the elements the schema allows next to the selected one; click one to insert
   it after the selection, right-click for <em>Insert Before the Selection</em> or <em>Append to the
   Parent</em>.</li>
@@ -4792,9 +4803,9 @@ errors, or <em>Well-formed · no schema bound</em> when no schema is bound.</p>
 <p>In VALID CHILDREN and SIBLINGS (the <a href="../grid/#entry-helpers">entry helpers</a>) required
   elements carry a <code>*</code>, elements that cannot occur again there are greyed out. Every insertion
   is one undo step.
-- <strong>USED IN</strong> - the containing element and its type.
 - <strong>Attributes</strong> - each row shows its declared type as a badge (<code>*</code> = required); attributes the
-  schema does not declare are marked <strong>undeclared</strong>; enumerated attributes get a drop-down.
+  schema does not declare are marked <strong>undeclared</strong>; a value that does not fit the type gets a
+  warning icon; enumerated and boolean attributes get a drop-down.
   <strong>DECLARED, NOT SET</strong> chips (e.g. <strong>+ id *</strong>) add a missing declared attribute, with a
   default or fixed value filled in.</p>
 <h2 id="shared-across-views">Shared Across Views<a class="headerlink" href="#shared-across-views" title="Permanent link">¶</a></h2>
