@@ -297,6 +297,13 @@
                                                 </Button>
                                             </children>
                                         </VBox>
+                                        <!-- A reference takes name and type from the referenced global declaration -->
+                                        <HBox fx:id="refRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
+                                            <children>
+                                                <Label text="%InspectorPanel.ref.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
+                                                <ComboBox fx:id="refCombo" id="inspector-ref" editable="true" promptText="—" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit, fxt-inspector-mono"/>
+                                            </children>
+                                        </HBox>
                                         <HBox fx:id="typeRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
                                             <children>
                                                 <Label text="%InspectorPanel.type.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
@@ -385,32 +392,6 @@
                                                 <ComboBox fx:id="formCombo" id="inspector-form" editable="true" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
                                             </children>
                                         </HBox>
-                                        <HBox fx:id="nillableRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
-                                            <children>
-                                                <Label text="%InspectorPanel.nillable.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
-                                                <Region HBox.hgrow="ALWAYS"/>
-                                                <CheckBox fx:id="nillableCheck" styleClass="fxt-inspector-check-box"/>
-                                            </children>
-                                        </HBox>
-                                        <HBox fx:id="abstractRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
-                                            <children>
-                                                <Label text="%InspectorPanel.abstract.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
-                                                <Region HBox.hgrow="ALWAYS"/>
-                                                <CheckBox fx:id="abstractCheck" styleClass="fxt-inspector-check-box"/>
-                                            </children>
-                                        </HBox>
-                                        <HBox fx:id="fixedRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
-                                            <children>
-                                                <Label text="%InspectorPanel.fixed.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
-                                                <TextField fx:id="fixedField" id="inspector-fixed" promptText="—" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
-                                            </children>
-                                        </HBox>
-                                        <HBox fx:id="substRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
-                                            <children>
-                                                <Label text="%InspectorPanel.subst-group.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
-                                                <TextField fx:id="substField" id="inspector-subst" promptText="—" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
-                                            </children>
-                                        </HBox>
                                         <!-- Read-only cardinality of a schema-bound XML instance element -->
                                         <HBox fx:id="xmlMinRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
                                             <children>
@@ -454,6 +435,116 @@
                                                 <Label fx:id="orderValue" id="inspector-order" text="—" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-value"/>
                                             </children>
                                         </HBox>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </TitledPane>
+
+                        <!-- What defines the selected node that is no element/attribute property (restriction base, list, key, assert, import, …) -->
+                        <TitledPane fx:id="definitionSection" id="inspector-definition-section" text="%InspectorPanel.definitionSection.text" expanded="true" visible="false" managed="false" styleClass="fxt-inspector-section">
+                            <content>
+                                <VBox styleClass="fxt-inspector-section-body">
+                                    <children>
+                                        <!-- Filled by InspectorPanel per node kind (base, item/member types, selector/fields, test, …) -->
+                                        <VBox fx:id="definitionBox" id="inspector-definition" spacing="6"/>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </TitledPane>
+
+                        <!-- default / fixed / nillable of an element or attribute declaration -->
+                        <TitledPane fx:id="xsdValueSection" id="inspector-xsd-value-section" text="%InspectorPanel.xsdValueSection.text" expanded="true" visible="false" managed="false" styleClass="fxt-inspector-section">
+                            <content>
+                                <VBox styleClass="fxt-inspector-section-body">
+                                    <children>
+                                        <HBox fx:id="defaultRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
+                                            <children>
+                                                <Label text="%InspectorPanel.default.text-2" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
+                                                <TextField fx:id="defaultField" id="inspector-default" promptText="—" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
+                                            </children>
+                                        </HBox>
+                                        <HBox fx:id="fixedRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
+                                            <children>
+                                                <Label text="%InspectorPanel.fixed.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
+                                                <TextField fx:id="fixedField" id="inspector-fixed" promptText="—" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
+                                            </children>
+                                        </HBox>
+                                        <HBox fx:id="nillableRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
+                                            <children>
+                                                <Label text="%InspectorPanel.nillable.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
+                                                <Region HBox.hgrow="ALWAYS"/>
+                                                <CheckBox fx:id="nillableCheck" styleClass="fxt-inspector-check-box"/>
+                                            </children>
+                                        </HBox>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </TitledPane>
+
+                        <!-- abstract, substitution group, block, final, mixed -->
+                        <TitledPane fx:id="derivationSection" id="inspector-derivation-section" text="%InspectorPanel.derivationSection.text" expanded="true" visible="false" managed="false" styleClass="fxt-inspector-section">
+                            <content>
+                                <VBox styleClass="fxt-inspector-section-body">
+                                    <children>
+                                        <HBox fx:id="abstractRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
+                                            <children>
+                                                <Label text="%InspectorPanel.abstract.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
+                                                <Region HBox.hgrow="ALWAYS"/>
+                                                <CheckBox fx:id="abstractCheck" styleClass="fxt-inspector-check-box"/>
+                                            </children>
+                                        </HBox>
+                                        <HBox fx:id="substRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
+                                            <children>
+                                                <Label text="%InspectorPanel.subst-group.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
+                                                <ComboBox fx:id="substCombo" id="inspector-subst" editable="true" promptText="—" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit, fxt-inspector-mono"/>
+                                            </children>
+                                        </HBox>
+                                        <HBox fx:id="blockRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
+                                            <children>
+                                                <Label text="%InspectorPanel.block.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
+                                                <FlowPane hgap="10" vgap="4" alignment="CENTER_RIGHT" minWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS">
+                                                    <children>
+                                                        <CheckBox fx:id="blockExtensionCheck" id="inspector-block-extension" text="%InspectorPanel.derivation-extension" styleClass="fxt-inspector-check-box"/>
+                                                        <CheckBox fx:id="blockRestrictionCheck" id="inspector-block-restriction" text="%InspectorPanel.derivation-restriction" styleClass="fxt-inspector-check-box"/>
+                                                        <CheckBox fx:id="blockSubstitutionCheck" id="inspector-block-substitution" text="%InspectorPanel.derivation-substitution" styleClass="fxt-inspector-check-box"/>
+                                                    </children>
+                                                </FlowPane>
+                                            </children>
+                                        </HBox>
+                                        <HBox fx:id="finalRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
+                                            <children>
+                                                <Label text="%InspectorPanel.final.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
+                                                <FlowPane hgap="10" vgap="4" alignment="CENTER_RIGHT" minWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS">
+                                                    <children>
+                                                        <CheckBox fx:id="finalExtensionCheck" id="inspector-final-extension" text="%InspectorPanel.derivation-extension" styleClass="fxt-inspector-check-box"/>
+                                                        <CheckBox fx:id="finalRestrictionCheck" id="inspector-final-restriction" text="%InspectorPanel.derivation-restriction" styleClass="fxt-inspector-check-box"/>
+                                                        <CheckBox fx:id="finalAllCheck" id="inspector-final-all" text="%InspectorPanel.derivation-all" styleClass="fxt-inspector-check-box"/>
+                                                    </children>
+                                                </FlowPane>
+                                            </children>
+                                        </HBox>
+                                        <HBox fx:id="mixedRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
+                                            <children>
+                                                <Label text="%InspectorPanel.mixed.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
+                                                <Region HBox.hgrow="ALWAYS"/>
+                                                <CheckBox fx:id="mixedCheck" styleClass="fxt-inspector-check-box"/>
+                                            </children>
+                                        </HBox>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </TitledPane>
+
+                        <!-- Where a global component is used (links select the user) -->
+                        <TitledPane fx:id="usedInSection" id="inspector-used-in-section" text="%InspectorPanel.usedInSection.text" expanded="true" visible="false" managed="false" styleClass="fxt-inspector-section">
+                            <content>
+                                <VBox styleClass="fxt-inspector-section-body">
+                                    <children>
+                                        <VBox fx:id="usedInBox" spacing="8">
+                                            <children>
+                                                <VBox fx:id="usedInList" id="inspector-used-in" spacing="6"/>
+                                            </children>
+                                        </VBox>
                                     </children>
                                 </VBox>
                             </content>
@@ -648,12 +739,6 @@
                                                 <Label fx:id="xmlAppInfoValue" id="inspector-xml-appinfo" wrapText="true" styleClass="fxt-inspector-codebox, fxt-inspector-xpath-text, fxt-inspector-xml-appinfo"/>
                                             </children>
                                         </VBox>
-                                        <VBox fx:id="usedInBox" spacing="8">
-                                            <children>
-                                                <Label text="%InspectorPanel.used-in.text" styleClass="fxt-inspector-sublabel"/>
-                                                <VBox fx:id="usedInList" id="inspector-used-in" spacing="6"/>
-                                            </children>
-                                        </VBox>
                                         <VBox fx:id="docBox" spacing="6">
                                             <children>
                                                 <DocLanguagesEditor fx:id="docEditor" id="inspector-doc"/>
@@ -674,46 +759,15 @@
                         </TitledPane>
 
 
-                        <!-- default/ref/block/final/mixed + xs:any wildcard; each row is toggled per node type -->
-                        <TitledPane fx:id="advancedSection" id="inspector-advanced-section" text="%InspectorPanel.advancedSection.text" expanded="true" styleClass="fxt-inspector-section">
+                        <!-- xs:any / xs:anyAttribute: namespace and processContents -->
+                        <TitledPane fx:id="advancedSection" id="inspector-advanced-section" text="%InspectorPanel.wildcardSection.text" expanded="true" styleClass="fxt-inspector-section">
                             <content>
                                 <VBox styleClass="fxt-inspector-section-body">
                                     <children>
-                                        <HBox fx:id="defaultRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
-                                            <children>
-                                                <Label text="%InspectorPanel.default.text-2" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
-                                                <TextField fx:id="defaultField" id="inspector-default" promptText="—" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
-                                            </children>
-                                        </HBox>
-                                        <HBox fx:id="refRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
-                                            <children>
-                                                <Label text="%InspectorPanel.ref.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
-                                                <TextField fx:id="refField" id="inspector-ref" promptText="—" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit, fxt-inspector-mono"/>
-                                            </children>
-                                        </HBox>
-                                        <HBox fx:id="blockRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
-                                            <children>
-                                                <Label text="%InspectorPanel.block.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
-                                                <TextField fx:id="blockField" id="inspector-block" promptText="—" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
-                                            </children>
-                                        </HBox>
-                                        <HBox fx:id="finalRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
-                                            <children>
-                                                <Label text="%InspectorPanel.final.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
-                                                <TextField fx:id="finalField" id="inspector-final" promptText="—" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
-                                            </children>
-                                        </HBox>
-                                        <HBox fx:id="mixedRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
-                                            <children>
-                                                <Label text="%InspectorPanel.mixed.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
-                                                <Region HBox.hgrow="ALWAYS"/>
-                                                <CheckBox fx:id="mixedCheck" styleClass="fxt-inspector-check-box"/>
-                                            </children>
-                                        </HBox>
                                         <HBox fx:id="wildcardNsRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
                                             <children>
                                                 <Label text="%InspectorPanel.namespace.text-2" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
-                                                <TextField fx:id="wildcardNsField" id="inspector-wildcard-ns" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
+                                                <ComboBox fx:id="wildcardNsCombo" id="inspector-wildcard-ns" editable="true" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit, fxt-inspector-mono"/>
                                             </children>
                                         </HBox>
                                         <HBox fx:id="wildcardProcessRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">

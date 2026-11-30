@@ -1086,6 +1086,15 @@ public class EditorHost extends BorderPane {
         return Optional.empty();
     }
 
+    /**
+     * @return the active XSD's schema model in every view (the Text view's shared model included);
+     * empty for other documents or before the first parse
+     */
+    public Optional<org.fxt.freexmltoolkit.controls.v2.model.XsdSchema> getActiveSchemaModel() {
+        return resolveActiveSchemaForLibrary() instanceof org.fxt.freexmltoolkit.controls.v2.model.XsdSchema schema
+                ? Optional.of(schema) : Optional.empty();
+    }
+
     /** @return the top-level named types of the active XSD (from the model or a parse of the text). */
     public java.util.List<XsdNode> getActiveNamedTypes() {
         return org.fxt.freexmltoolkit.controls.shell.schema.TypeLibrary
@@ -2772,6 +2781,45 @@ public class EditorHost extends BorderPane {
             }
         }
         return false;
+    }
+
+    /**
+     * Runs a command built for the selected XSD node of the active tab (one undo step); the
+     * selection is kept. A command the structural rules refuse is not run.
+     *
+     * @param factory builds the command from the editor context and the selected node; {@code null} = nothing to do
+     * @return whether the command ran
+     */
+    public boolean executeActiveXsd(java.util.function.BiFunction<org.fxt.freexmltoolkit.controls.v2.editor.XsdEditorContext,
+            XsdNode, org.fxt.freexmltoolkit.controls.v2.editor.commands.XsdCommand> factory) {
+        return editActivePreservingSelection(et -> {
+            if (et.editorContext == null || et.currentSelection == null) {
+                return false;
+            }
+            var command = factory.apply(et.editorContext, et.currentSelection);
+            return command != null && et.executeAndApply(command);
+        });
+    }
+
+    /** Selects an XSD node of the active schema in the current view (the Inspector's ancestor path). */
+    public void selectActiveXsdNode(XsdNode node) {
+        withActive(et -> et.selectXsdNode(node));
+    }
+
+    /**
+     * @return the validation problems of the active schema reported on the start tag of the
+     * selected XSD node; empty without a selection or when its place in the text is unknown
+     */
+    public java.util.List<ValidationProblem> activeXsdNodeProblems() {
+        if (!(tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) || et.currentSelection == null
+                || activeProblems.isEmpty()) {
+            return java.util.List.of();
+        }
+        int[] lines = et.xsdNodeStartTagLines(et.currentSelection);
+        if (lines == null) {
+            return java.util.List.of();
+        }
+        return activeProblems.stream().filter(p -> p.line() >= lines[0] && p.line() <= lines[1]).toList();
     }
 
     /** Selects a value of the active JSON / YAML document in the current view (the Inspector's ancestor path). */

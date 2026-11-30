@@ -59,10 +59,24 @@ out. The order depends on what is selected.
 | **DOCUMENTATION & REFS** | The schema documentation, *Since* / *Deprecated*, appinfo |
 | **NODE & XPATH** | **Kind**, **Namespace**, **Depth** (the nesting level; the root element is 0), **Position** *Ln x · Col y* (Text view only), and the **XPath** in a code box with the **Copy XPath** and **Copy Node (XML)** buttons |
 | **NAMESPACE** | Edit the element's namespace **prefix** and **URI** (collapsed by default) |
-| **TYPE & FACETS**, **CARDINALITY & USE**, **ADVANCED**, **CONSTRAINTS** | The schema declaration: type, facets, occurrences, **Order** (e.g. *3 of 3 · sequence*), nillable, default, fixed, identity constraints - see [Editing the bound schema from the XML document](#editing-the-bound-schema) |
+| **TYPE & FACETS**, **CARDINALITY & USE**, **DEFAULT & FIXED**, **CONSTRAINTS** | The schema declaration: type, facets, occurrences, **Order** (e.g. *3 of 3 · sequence*), default, fixed, nillable, identity constraints - see [Editing the bound schema from the XML document](#editing-the-bound-schema) |
 
-**XSD nodes** - NODE & XPATH, TYPE & FACETS, CARDINALITY & USE, DOCUMENTATION & REFS (with
-**USED IN**), ADVANCED, SCHEMA and CONSTRAINTS, in this order.
+**XSD nodes** - what defines the node first, its path and the view settings last:
+
+| Section | Content |
+|---------|---------|
+| **PROBLEMS** | The validation problems reported on the node's start tag (only when there are any). Click one to show it |
+| **SCHEMA** | For the `xs:schema` root: target namespace, version, form defaults, imports and includes |
+| **DEFINITION** | What defines nodes that are no element, attribute or type - see [Definition rows](#xsd-definition) |
+| **TYPE & FACETS** | **Ref** (shown for a local element / attribute that refers to a global one), **Type**, base type, derivation, **facets** |
+| **CARDINALITY & USE** | minOccurs / maxOccurs, use, form, **Order** |
+| **DEFAULT & FIXED** | default, fixed, nillable |
+| **DERIVATION** | abstract, substitution group, block, final, mixed |
+| **CONSTRAINTS** | identity constraints and assertions of the node (add, delete) |
+| **USED IN** | every reference to a global type, element or group; click one to select it |
+| **DOCUMENTATION & REFS** | multi-language documentation and appinfo |
+| **WILDCARD** | namespace and processContents of `xs:any` / `xs:anyAttribute` |
+| **NODE & XPATH**, **DISPLAY** | kind, depth, namespace, schema XPath; the diagram settings |
 
 The **Namespace** row in NODE & XPATH shows the URI, marked *(default)* for an unprefixed
 namespace, otherwise *prefix → URI*. An undeclared prefix shows as *prefix → (unbound)*, an
@@ -164,7 +178,7 @@ a default or fixed value is filled in for you.
 **DOCUMENTATION & REFS** shows the element's **documentation** from the schema (or *"No
 documentation in the schema"*), *Since …* / *Deprecated: …* and the schema's **appinfo**.
 
-At the end, **TYPE & FACETS**, **CARDINALITY & USE**, **ADVANCED** and **CONSTRAINTS** show the
+At the end, **TYPE & FACETS**, **CARDINALITY & USE**, **DEFAULT & FIXED** and **CONSTRAINTS** show the
 declaration: Type, Base type, Derivation (including the **list item type** or the **union member
 types**), the facets (several **enumeration** values in one row, e.g. *4 values*, listed in its
 tooltip), minOccurs/maxOccurs/Use, Order, **nillable**, **default** and **fixed** values, and the
@@ -182,7 +196,7 @@ local elements with the same name or the element sits in a named type used in se
 
 When the declaration is editable, these inspector fields change **the declaration in the XSD**
 (not the XML): **Type**, **minOccurs/maxOccurs**, **Nillable**, **Fixed**, **Default** (in
-ADVANCED), the **facets** (add, edit, delete) and the **documentation/appinfo**. What happens:
+DEFAULT & FIXED), the **facets** (add, edit, delete) and the **documentation/appinfo**. What happens:
 
 1. The XSD opens as a background tab - your XML document stays in front.
 2. The change is one undo step in the XSD tab, and the XSD tab shows as unsaved.
@@ -210,10 +224,9 @@ lets you edit it from whichever view you are in. XSD files have the same three v
 - **Tree** and **Graphic** views - Select a schema node to edit its name, type,
   cardinality/occurrence, use, form, constraints, documentation, and facets.
   Compositors (`xs:sequence`, `xs:choice`, `xs:all`), group references and `xs:any` show
-  editable **minOccurs/maxOccurs** and their **Order** in **CARDINALITY & USE**. A simple type
-  shows its **final** value (read-only) in **ADVANCED**. When all facets of an element or
-  attribute come from a named type, the add row is replaced by the hint *"Facets come from T –
-  click to edit them there."*; clicking it selects that type.
+  editable **minOccurs/maxOccurs** and their **Order** in **CARDINALITY & USE**. When all facets
+  of an element or attribute come from a named type, the add row is replaced by the hint
+  *"Facets come from T – click to edit them there."*; clicking it selects that type.
 - **Text** view - Move the text caret into an XSD construct (such as an `xs:element`,
   `xs:complexType`, `xs:simpleType`, `xs:attribute`, a compositor, or a facet) to select the
   matching schema node and edit the same properties you would in the Tree and Graphic views -
@@ -221,6 +234,39 @@ lets you edit it from whichever view you are in. XSD files have the same three v
   that preserves your caret and scroll position. If the caret is not inside a recognizable
   construct (for example inside an `xs:annotation`, a comment, or blank space), the pane falls
   back to a read-only caret/XPath view.
+
+The **node header** names the kind and the type that matters for it - *Element · xs:string*,
+*Element · ref other*, *Restriction · xs:string*, *List · Code* - and below it the node's
+**ancestors** (*schema › root › complexType › sequence ›*); click one to select it.
+
+**Choices instead of free text:**
+
+- **Ref** and **Substitution group** are drop-downs of the schema's global elements (for an
+  attribute's ref: its global attributes), named the way the type picker names the schema's own
+  types. You can still type a name.
+- **Block** and **Final** are checkboxes - *extension*, *restriction* and, for an element's
+  block, *substitution*. `#all` checks all of them. A simple type's final is the checkbox
+  **#all**.
+- The wildcard's **Namespace** offers `##any`, `##other`, `##targetNamespace` and `##local`.
+
+### Definition rows {#xsd-definition}
+
+**DEFINITION** edits what defines a node beyond name, type and occurrence - each change is one
+undo step, and a change the schema rules refuse is reported instead of applied:
+
+| Node | Rows |
+|------|------|
+| `xs:restriction`, `xs:extension` | **Base** (type picker) |
+| `xs:list` | **Item type** (type picker) |
+| `xs:union` | **Member types** (separated by spaces) |
+| `xs:key`, `xs:unique`, `xs:keyref` | **Selector**, **Fields** (one per line), for a keyref **Refers to** (the schema's keys and uniques) |
+| `xs:assert` | **Test** (Ctrl+Enter saves), XPath default namespace |
+| `xs:alternative` | **Test**, **Type** |
+| `xs:import` | **Namespace**, **Location** |
+| `xs:include`, `xs:redefine`, `xs:override` | **Location** |
+| `xs:notation` | **Public ID**, **System ID** |
+| `xs:openContent`, `xs:defaultOpenContent` | **Mode** (interleave / suffix) |
+| group / attribute group reference | **Ref** (the schema's global groups / attribute groups) |
 
 ### Choosing a type with the type picker {#type-picker}
 
@@ -346,5 +392,5 @@ node. In addition to name, type, cardinality, facets, and constraints, you can n
   use **Add Comment…** in a node's right-click context menu.
 - **Delete a constraint** - In the **CONSTRAINTS** section, select a `key`, `keyref`, `unique`,
   or `assert` constraint and click **Delete constraint** to remove it.
-- **See where a component is used** - **USED IN** (in **DOCUMENTATION & REFS**) lists every
+- **See where a component is used** - the **USED IN** section lists every
   reference to a global type, element or group; click one to select the referring node.

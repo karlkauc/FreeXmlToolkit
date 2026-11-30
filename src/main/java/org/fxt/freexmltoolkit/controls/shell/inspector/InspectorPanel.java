@@ -156,14 +156,18 @@ public class InspectorPanel extends VBox {
     @FXML private CheckBox nillableCheck;
     @FXML private CheckBox abstractCheck;
     @FXML private TextField fixedField;
-    @FXML private TextField substField;
+    @FXML private ComboBox<String> substCombo;
     // Advanced XSD properties (default/ref/block/final/mixed + wildcard) — section toggled by node type.
     @FXML private TextField defaultField;
-    @FXML private TextField refField;
-    @FXML private TextField blockField;
-    @FXML private TextField finalField;
+    @FXML private ComboBox<String> refCombo;
+    @FXML private CheckBox blockExtensionCheck;
+    @FXML private CheckBox blockRestrictionCheck;
+    @FXML private CheckBox blockSubstitutionCheck;
+    @FXML private CheckBox finalExtensionCheck;
+    @FXML private CheckBox finalRestrictionCheck;
+    @FXML private CheckBox finalAllCheck;
     @FXML private CheckBox mixedCheck;
-    @FXML private TextField wildcardNsField;
+    @FXML private ComboBox<String> wildcardNsCombo;
     @FXML private ComboBox<String> wildcardProcessCombo;
     // Schema-level (xs:schema root) attributes.
     @FXML private TextField schemaTargetNsField;
@@ -302,6 +306,17 @@ public class InspectorPanel extends VBox {
     @FXML private HBox wildcardNsRow;
     @FXML private HBox wildcardProcessRow;
     @FXML private TitledPane advancedSection;
+    @FXML private TitledPane definitionSection;
+    @FXML private VBox definitionBox;
+    @FXML private TitledPane xsdValueSection;
+    @FXML private TitledPane derivationSection;
+    @FXML private TitledPane usedInSection;
+    /** DEFAULT &amp; FIXED, DERIVATION, WILDCARD and DEFINITION may show (an XSD node or an editable declaration). */
+    private boolean xsdRowSectionsAllowed;
+    /** Key of the value an editable combo showed when it was filled (a commit compares against it). */
+    private static final String COMBO_ORIGINAL = "fxt.inspector.original";
+    /** Key of a DEFINITION type picker's commit handler (test hook). */
+    private static final String TYPE_COMMIT = "fxt.inspector.typeCommit";
     @FXML private TitledPane schemaSection;
     @FXML private VBox docBox;
     // Nodes that only need wiring: copy button, table columns, the bound Delete button.
@@ -819,22 +834,22 @@ public class InspectorPanel extends VBox {
         nillableCheck.selectedProperty().addListener((o, ov, nv) -> commit(this::commitConstraints));
         abstractCheck.selectedProperty().addListener((o, ov, nv) -> commit(this::commitConstraints));
         commitOnEnterAndBlur(fixedField, this::commitConstraints);
-        commitOnEnterAndBlur(substField, () -> {
-            String group = substField.getText().trim();
-            routeEdit(() -> editorHost.changeActiveSubstitutionGroup(group), t -> t.changeSubstitutionGroup(group), false);
-        });
+        commitComboOnEnterAndBlur(substCombo, group ->
+                routeEdit(() -> editorHost.changeActiveSubstitutionGroup(group), t -> t.changeSubstitutionGroup(group), false));
         commitOnEnterAndBlur(defaultField, () -> {
             String value = defaultField.getText();
             routeEdit(() -> editorHost.changeActiveDefaultValue(value), t -> t.changeDefaultValue(value), false);
         });
-        commitOnEnterAndBlur(refField, () -> editorHost.changeActiveRef(refField.getText()));
-        commitOnEnterAndBlur(blockField, () -> {
-            String block = blockField.getText();
-            routeEdit(() -> editorHost.changeActiveBlock(block), t -> t.changeBlock(block), false);
-        });
-        commitOnEnterAndBlur(finalField, () -> editorHost.changeActiveFinal(finalField.getText()));
+        commitComboOnEnterAndBlur(refCombo, editorHost::changeActiveRef);
+        for (CheckBox check : new CheckBox[]{blockExtensionCheck, blockRestrictionCheck, blockSubstitutionCheck}) {
+            check.selectedProperty().addListener((o, ov, nv) -> commit(this::commitBlock));
+        }
+        for (CheckBox check : new CheckBox[]{finalExtensionCheck, finalRestrictionCheck, finalAllCheck}) {
+            check.selectedProperty().addListener((o, ov, nv) -> commit(this::commitFinal));
+        }
         mixedCheck.selectedProperty().addListener((o, ov, nv) -> commit(() -> editorHost.changeActiveMixed(nv)));
-        commitOnEnterAndBlur(wildcardNsField, this::commitWildcard);
+        wildcardNsCombo.getItems().setAll("##any", "##other", "##targetNamespace", "##local");
+        commitComboOnEnterAndBlur(wildcardNsCombo, ns -> commitWildcard());
         wildcardProcessCombo.valueProperty().addListener((o, ov, nv) -> commit(this::commitWildcard));
         commitOnEnterAndBlur(schemaTargetNsField, () -> editorHost.changeActiveSchemaProperty(
                 ChangeSchemaPropertyCommand.Property.TARGET_NAMESPACE, schemaTargetNsField.getText()));
@@ -953,8 +968,95 @@ public class InspectorPanel extends VBox {
         }
     }
 
+    /** block: the checked derivations ({@code extension restriction substitution}), empty = none. */
+    private void commitBlock() {
+        List<String> parts = new ArrayList<>();
+        if (blockExtensionCheck.isSelected()) {
+            parts.add("extension");
+        }
+        if (blockRestrictionCheck.isSelected()) {
+            parts.add("restriction");
+        }
+        if (blockSubstitutionCheck.isSelected() && blockSubstitutionCheck.isVisible()) {
+            parts.add("substitution");
+        }
+        String block = String.join(" ", parts);
+        routeEdit(() -> editorHost.changeActiveBlock(block), t -> t.changeBlock(block), false);
+    }
+
+    /** final: a complex type's checked derivations, or a simple type's {@code #all}. */
+    private void commitFinal() {
+        if (currentXsdNode instanceof org.fxt.freexmltoolkit.controls.v2.model.XsdSimpleType) {
+            boolean all = finalAllCheck.isSelected();
+            editorHost.executeActiveXsd((ctx, node) -> node instanceof org.fxt.freexmltoolkit.controls.v2.model.XsdSimpleType st
+                    ? new org.fxt.freexmltoolkit.controls.v2.editor.commands.SetNodePropertyCommand<>(ctx, st, "final",
+                            st::isFinal, st::setFinal, all) : null);
+            return;
+        }
+        List<String> parts = new ArrayList<>();
+        if (finalExtensionCheck.isSelected()) {
+            parts.add("extension");
+        }
+        if (finalRestrictionCheck.isSelected()) {
+            parts.add("restriction");
+        }
+        editorHost.changeActiveFinal(String.join(" ", parts));
+    }
+
+    /**
+     * An editable drop-down commits its text on Enter, on a pick and when it loses the focus - only
+     * when the text differs from what it was filled with.
+     */
+    private void commitComboOnEnterAndBlur(ComboBox<String> combo, java.util.function.Consumer<String> edit) {
+        Runnable run = () -> {
+            if (updating) {
+                return;
+            }
+            String text = comboText(combo);
+            Object original = combo.getProperties().get(COMBO_ORIGINAL);
+            if (text.equals(original == null ? "" : original)) {
+                return;
+            }
+            combo.getProperties().put(COMBO_ORIGINAL, text);
+            commit(() -> edit.accept(text));
+        };
+        combo.setOnAction(e -> run.run());
+        combo.focusedProperty().addListener((o, was, isNow) -> {
+            if (!isNow) {
+                run.run();
+            }
+        });
+    }
+
+    private static String comboText(ComboBox<String> combo) {
+        String text = combo.isEditable() && combo.getEditor() != null ? combo.getEditor().getText() : combo.getValue();
+        return text == null ? "" : text.trim();
+    }
+
+    /** Fills an editable drop-down without committing (call while {@code updating}). */
+    private static void setComboValue(ComboBox<String> combo, String value) {
+        String v = value == null ? "" : value;
+        combo.setValue(v);
+        if (combo.getEditor() != null) {
+            combo.getEditor().setText(v);
+        }
+        combo.getProperties().put(COMBO_ORIGINAL, v);
+    }
+
+    /** Checks the boxes of a {@code block} / {@code final} value ({@code #all} checks every one). */
+    private static void setDerivationChecks(String value, CheckBox extension, CheckBox restriction, CheckBox substitution) {
+        java.util.Set<String> parts = value == null ? java.util.Set.of()
+                : java.util.Set.of(value.trim().split("\\s+"));
+        boolean all = parts.contains("#all");
+        extension.setSelected(all || parts.contains("extension"));
+        restriction.setSelected(all || parts.contains("restriction"));
+        if (substitution != null) {
+            substitution.setSelected(all || parts.contains("substitution"));
+        }
+    }
+
     private void commitWildcard() {
-        editorHost.changeActiveWildcard(wildcardNsField.getText(),
+        editorHost.changeActiveWildcard(comboText(wildcardNsCombo),
                 XsdAny.ProcessContents.fromString(wildcardProcessCombo.getValue()));
     }
 
@@ -1065,6 +1167,7 @@ public class InspectorPanel extends VBox {
             updatePosition();
             orderSections(currentXmlNode != null || currentJsonNode != null);
             updateValueSections();
+            updateRowSections();
             if (xmlDeclEdit == null || previousDecl == null
                     || !xmlDeclEdit.xpath().equals(previousDecl.xpath())) {
                 confirmedShared.clear(); // agreement to change a shared component is per element
@@ -1091,7 +1194,8 @@ public class InspectorPanel extends VBox {
         show(typeLockBox, locked);
         editLockedTypeButton.setDisable(!locked || frame.type() == null || frame.type().getName() == null);
         for (TitledPane section : new TitledPane[]{namespaceSection, typeFacetsSection, cardUseSection,
-                contentSection, constraintsSection, advancedSection, schemaSection}) {
+                contentSection, constraintsSection, advancedSection, schemaSection, definitionSection,
+                xsdValueSection, derivationSection}) {
             if (section.getContent() != null) {
                 section.getContent().setDisable(locked);
             }
@@ -1196,14 +1300,24 @@ public class InspectorPanel extends VBox {
      * schema declaration last. Also restores and saves each section's expanded state.
      */
     private void initSectionOrder() {
-        schemaOrder = List.copyOf(sectionsBox.getChildren());
+        List<Node> fxmlOrder = List.copyOf(sectionsBox.getChildren());
+        // XSD: what defines the node first, its path and the view settings last
+        List<Node> xsdFirst = List.of(problemsSection, schemaSection, definitionSection, typeFacetsSection, cardUseSection,
+                xsdValueSection, derivationSection, constraintsSection, usedInSection, docSection, advancedSection);
+        List<Node> xsdLast = List.of(nodeSection, namespaceSection, displaySettingsSection);
+        List<Node> xsd = new ArrayList<>(xsdFirst);
+        fxmlOrder.stream().filter(n -> !xsd.contains(n) && !xsdLast.contains(n)).forEach(xsd::add);
+        xsd.addAll(xsdLast);
+        schemaOrder = List.copyOf(xsd);
         List<Node> first = List.of(displaySettingsSection, problemsSection, valueSection, jsonSchemaSection,
                 attributesSection, structureSection, contentSection, piSection, declarationSection, docSection, nodeSection,
                 namespaceSection, typeFacetsSection, cardUseSection, advancedSection, constraintsSection);
         List<Node> order = new ArrayList<>(first);
+        int afterCardinality = order.indexOf(cardUseSection) + 1;
+        order.add(afterCardinality, xsdValueSection);
         schemaOrder.stream().filter(n -> !order.contains(n)).forEach(order::add);
         instanceOrder = List.copyOf(order);
-        for (Node n : schemaOrder) {
+        for (Node n : fxmlOrder) {
             if (n instanceof TitledPane pane && pane.getId() != null) {
                 SectionState.restore(pane);
             }
@@ -1243,6 +1357,8 @@ public class InspectorPanel extends VBox {
 
     /** Hides all XML-node-specific sections; each populate path re-shows what it needs. */
     private void resetXmlNodeSections() {
+        xsdRowSectionsAllowed = false;
+        definitionBox.getChildren().clear();
         showValueSections(false);
         show(childContentHint, false);
         show(problemsSection, false);
@@ -1334,8 +1450,12 @@ public class InspectorPanel extends VBox {
             return;
         }
         SelectedNodeInfo info = SelectedNodeInfo.of(node);
-        setHeader(blankToPlaceholder(info.name()), info.kind(), info.type(),
+        setHeader(blankToPlaceholder(info.name()), info.kind(), headerType(node),
                 XsdNodeLabels.icon(node.getNodeType()));
+        xsdRowSectionsAllowed = true;
+        showProblems(editorHost.activeXsdNodeProblems());
+        showXsdAncestors(node);
+        populateDefinition(node);
         kindValue.setText(info.kind());
         xpathValue.setText(info.xpath());
         showDepth(info.depth());
@@ -1399,7 +1519,9 @@ public class InspectorPanel extends VBox {
             nillableCheck.setSelected(el.isNillable());
             abstractCheck.setSelected(el.isAbstract());
             fixedField.setText(el.getFixed() == null ? "" : el.getFixed());
-            substField.setText(el.getSubstitutionGroup() == null ? "" : el.getSubstitutionGroup());
+            substCombo.getItems().setAll(globalNames(org.fxt.freexmltoolkit.controls.v2.model.XsdNodeType.ELEMENT).stream()
+                    .filter(n -> !localName(n).equals(el.getName())).toList());
+            setComboValue(substCombo, el.getSubstitutionGroup());
         } else if (isAttribute) {
             fixedField.setText(((XsdAttribute) node).getFixed() == null ? "" : ((XsdAttribute) node).getFixed());
         }
@@ -1454,6 +1576,396 @@ public class InspectorPanel extends VBox {
         show(docSection, true);
         show(namespaceSection, false);
         showValueSections(false);
+        updateRowSections();
+    }
+
+    // ----- DEFINITION: what defines a node that is no element / attribute / type ------------
+
+    /**
+     * DEFINITION: the properties of the node kinds the other sections do not cover - the base of a
+     * restriction / extension, a list's item type, a union's member types, an identity
+     * constraint's selector / fields / refer, an assertion's test, an alternative's test / type,
+     * an import / include, a notation, an open content's mode, the ref of a group reference. Each
+     * change is one command (one undo step); a change the schema rules refuse is reported.
+     */
+    private void populateDefinition(XsdNode node) {
+        definitionBox.getChildren().clear();
+        XsdSchema schema = editorHost.getActiveSchemaModel().orElse(null);
+        switch (node) {
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdRestriction r -> definitionBox.getChildren().add(
+                    typeRow("InspectorPanel.def-base", r.getBase(), schema, base -> runXsd((ctx, n) -> property(ctx, n, "base",
+                            r::getBase, r::setBase, blankToNull(base)))));
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdExtension x -> definitionBox.getChildren().add(
+                    typeRow("InspectorPanel.def-base", x.getBase(), schema, base -> runXsd((ctx, n) -> property(ctx, n, "base",
+                            x::getBase, x::setBase, blankToNull(base)))));
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdList l -> definitionBox.getChildren().add(
+                    typeRow("InspectorPanel.def-item-type", l.getItemType(), schema, type -> runXsd((ctx, n) -> property(ctx, n,
+                            "itemType", l::getItemType, l::setItemType, blankToNull(type)))));
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdUnion u -> definitionBox.getChildren().add(
+                    textRow("InspectorPanel.def-member-types", u.getMemberTypes() == null ? "" : String.join(" ", u.getMemberTypes()),
+                            text -> runXsd((ctx, n) -> property(ctx, n, "memberTypes", () -> List.copyOf(u.getMemberTypes()),
+                                    u::setMemberTypes, splitList(text)))));
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdIdentityConstraint ic -> populateIdentityConstraint(ic, schema);
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdAssert a -> {
+                TextArea test = new TextArea(a.getTest() == null ? "" : a.getTest());
+                TextField ns = new TextField(a.getXpathDefaultNamespace() == null ? "" : a.getXpathDefaultNamespace());
+                Runnable save = () -> {
+                    if (java.util.Objects.equals(nz(a.getTest()), test.getText())
+                            && java.util.Objects.equals(a.getXpathDefaultNamespace(), blankToNull(ns.getText()))) {
+                        return;
+                    }
+                    runChecked(org.fxt.freexmltoolkit.controls.v2.editor.commands.AssertCommands.checkTest(test.getText()),
+                            () -> runXsd((ctx, n) -> new org.fxt.freexmltoolkit.controls.v2.editor.commands.AssertCommands.Edit(a,
+                                    test.getText(), blankToNull(ns.getText()))));
+                };
+                definitionBox.getChildren().addAll(areaBlock("InspectorPanel.def-test", test, save),
+                        fieldRow("InspectorPanel.def-xpath-default-namespace", ns, save));
+            }
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdAlternative alt -> definitionBox.getChildren().addAll(
+                    textRow("InspectorPanel.def-test", alt.getTest(), text -> runXsd((ctx, n) -> property(ctx, n, "test",
+                            alt::getTest, alt::setTest, blankToNull(text)))),
+                    typeRow("InspectorPanel.def-type", alt.getType(), schema, type -> runXsd((ctx, n) -> property(ctx, n, "type",
+                            alt::getType, alt::setType, blankToNull(type)))));
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdSchemaReference ref -> {
+                boolean isImport = ref instanceof XsdImport;
+                TextField ns = new TextField(isImport ? nz(((XsdImport) ref).getNamespace()) : "");
+                TextField location = new TextField(nz(ref.getSchemaLocation()));
+                Runnable save = () -> {
+                    var command = new org.fxt.freexmltoolkit.controls.v2.editor.commands.EditSchemaReferenceCommand(ref,
+                            isImport ? blankToNull(ns.getText()) : null, blankToNull(location.getText()));
+                    if (command.changesSomething()) {
+                        runChecked(command.check(), () -> runXsd((ctx, n) -> command));
+                    }
+                };
+                if (isImport) {
+                    definitionBox.getChildren().add(fieldRow("InspectorPanel.def-namespace", ns, save));
+                }
+                definitionBox.getChildren().add(fieldRow("InspectorPanel.def-schema-location", location, save));
+            }
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdNotation notation -> {
+                TextField pub = new TextField(nz(notation.getPublicId()));
+                TextField sys = new TextField(nz(notation.getSystemId()));
+                Runnable save = () -> {
+                    if (java.util.Objects.equals(notation.getPublicId(), blankToNull(pub.getText()))
+                            && java.util.Objects.equals(notation.getSystemId(), blankToNull(sys.getText()))) {
+                        return;
+                    }
+                    var command = new org.fxt.freexmltoolkit.controls.v2.editor.commands.ChangeNotationCommand(notation,
+                            blankToNull(pub.getText()), blankToNull(sys.getText()));
+                    runChecked(command.check(), () -> runXsd((ctx, n) -> command));
+                };
+                definitionBox.getChildren().addAll(fieldRow("InspectorPanel.def-public", pub, save),
+                        fieldRow("InspectorPanel.def-system", sys, save));
+            }
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdOpenContent oc -> {
+                ComboBox<org.fxt.freexmltoolkit.controls.v2.model.XsdOpenContent.Mode> mode = new ComboBox<>();
+                mode.getItems().setAll(org.fxt.freexmltoolkit.controls.v2.model.XsdOpenContent.Mode.values());
+                mode.setValue(oc.getMode());
+                mode.valueProperty().addListener((o, was, isNow) -> {
+                    if (isNow != null && isNow != oc.getMode()) {
+                        runXsd((ctx, n) -> property(ctx, n, "mode", oc::getMode, oc::setMode, isNow));
+                    }
+                });
+                definitionBox.getChildren().add(row("InspectorPanel.def-mode", mode));
+            }
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdGroup g when g.getRef() != null && !g.getRef().isBlank() ->
+                    definitionBox.getChildren().add(refRow(g.getRef(), org.fxt.freexmltoolkit.controls.v2.model.XsdNodeType.GROUP,
+                            text -> runXsd((ctx, n) -> property(ctx, n, "ref", g::getRef, g::setRef, blankToNull(text)))));
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdAttributeGroup ag when ag.getRef() != null && !ag.getRef().isBlank() ->
+                    definitionBox.getChildren().add(refRow(ag.getRef(), org.fxt.freexmltoolkit.controls.v2.model.XsdNodeType.ATTRIBUTE_GROUP,
+                            text -> runXsd((ctx, n) -> property(ctx, n, "ref", ag::getRef, ag::setRef, blankToNull(text)))));
+            default -> {
+                // the other sections cover this node
+            }
+        }
+    }
+
+    /** key / unique / keyref: selector, fields (one per line) and - for a keyref - the key it refers to. */
+    private void populateIdentityConstraint(org.fxt.freexmltoolkit.controls.v2.model.XsdIdentityConstraint ic, XsdSchema schema) {
+        boolean keyref = ic instanceof org.fxt.freexmltoolkit.controls.v2.model.XsdKeyRef;
+        TextField selector = new TextField(ic.getSelector() == null ? "" : nz(ic.getSelector().getXpath()));
+        TextArea fields = new TextArea(String.join("\n", ic.getFields().stream().map(f -> nz(f.getXpath())).toList()));
+        ComboBox<String> refer = new ComboBox<>();
+        refer.setEditable(true);
+        if (keyref) {
+            refer.getItems().setAll(identityConstraintNames(schema, ic));
+            setComboValue(refer, ((org.fxt.freexmltoolkit.controls.v2.model.XsdKeyRef) ic).getRefer());
+        }
+        Runnable save = () -> {
+            List<String> fieldList = java.util.Arrays.stream(fields.getText().split("\\R")).map(String::trim)
+                    .filter(f -> !f.isEmpty()).toList();
+            String oldSelector = ic.getSelector() == null ? "" : nz(ic.getSelector().getXpath());
+            List<String> oldFields = ic.getFields().stream().map(f -> nz(f.getXpath())).toList();
+            String oldRefer = keyref ? nz(((org.fxt.freexmltoolkit.controls.v2.model.XsdKeyRef) ic).getRefer()) : "";
+            if (oldSelector.equals(selector.getText().trim()) && oldFields.equals(fieldList)
+                    && (!keyref || oldRefer.equals(comboText(refer)))) {
+                return;
+            }
+            var command = new org.fxt.freexmltoolkit.controls.v2.editor.commands.EditIdentityConstraintCommand(ic,
+                    ic.getName(), selector.getText(), fieldList, keyref ? comboText(refer) : null);
+            runChecked(command.check(), () -> runXsd((ctx, n) -> command));
+        };
+        definitionBox.getChildren().addAll(fieldRow("InspectorPanel.def-selector", selector, save),
+                areaBlock("InspectorPanel.def-fields", fields, save));
+        if (keyref) {
+            commitComboOnEnterAndBlur(refer, text -> save.run());
+            definitionBox.getChildren().add(row("InspectorPanel.def-refer", refer));
+        }
+    }
+
+    /** @return the names of the schema's key / unique constraints (what a keyref may refer to) */
+    private static List<String> identityConstraintNames(XsdSchema schema, XsdNode except) {
+        java.util.TreeSet<String> names = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        java.util.ArrayDeque<XsdNode> todo = new java.util.ArrayDeque<>();
+        if (schema != null) {
+            todo.add(schema);
+        }
+        java.util.Set<XsdNode> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        while (!todo.isEmpty()) {
+            XsdNode n = todo.pop();
+            if (!seen.add(n)) {
+                continue; // the model is a tree; this only guards against a cycle
+            }
+            if (n != except && (n.getNodeType() == org.fxt.freexmltoolkit.controls.v2.model.XsdNodeType.KEY
+                    || n.getNodeType() == org.fxt.freexmltoolkit.controls.v2.model.XsdNodeType.UNIQUE)
+                    && n.getName() != null && !n.getName().isBlank()) {
+                names.add(n.getName());
+            }
+            todo.addAll(n.getChildren());
+        }
+        return List.copyOf(names);
+    }
+
+    private <T> org.fxt.freexmltoolkit.controls.v2.editor.commands.XsdCommand property(
+            org.fxt.freexmltoolkit.controls.v2.editor.XsdEditorContext ctx, XsdNode node, String name,
+            java.util.function.Supplier<T> getter, java.util.function.Consumer<T> setter, T value) {
+        var command = new org.fxt.freexmltoolkit.controls.v2.editor.commands.SetNodePropertyCommand<>(ctx, node, name,
+                getter, setter, value);
+        return command.changesSomething() ? command : null;
+    }
+
+    /** A DEFINITION edit as one command on the selected node (only a genuine user change). */
+    private void runXsd(java.util.function.BiFunction<org.fxt.freexmltoolkit.controls.v2.editor.XsdEditorContext, XsdNode,
+            org.fxt.freexmltoolkit.controls.v2.editor.commands.XsdCommand> factory) {
+        commit(() -> editorHost.executeActiveXsd(factory));
+    }
+
+    /** Runs {@code edit} unless {@code check} refuses it - then says why. */
+    private void runChecked(org.fxt.freexmltoolkit.controls.v2.editor.commands.EditCheck check, Runnable edit) {
+        if (updating) {
+            return;
+        }
+        if (check != null && check.isBlocked()) {
+            org.fxt.freexmltoolkit.controls.shell.schema.EditRuleDialogs.showBlocked(
+                    getScene() == null ? null : getScene().getWindow(), I18n.t("InspectorPanel.definitionSection.text"), check);
+            debounce.playFromStart(); // show the unchanged values again
+            return;
+        }
+        edit.run();
+    }
+
+    private HBox row(String labelKey, Node editor) {
+        Label label = new Label(I18n.t(labelKey));
+        label.getStyleClass().add("fxt-inspector-key");
+        label.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        if (editor instanceof javafx.scene.layout.Region region) {
+            region.setMaxWidth(Double.MAX_VALUE);
+        }
+        editor.getStyleClass().add("fxt-inspector-edit");
+        HBox.setHgrow(editor, javafx.scene.layout.Priority.ALWAYS);
+        HBox row = new HBox(label, editor);
+        row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        row.getStyleClass().add("fxt-inspector-row");
+        return row;
+    }
+
+    private HBox fieldRow(String labelKey, TextField field, Runnable save) {
+        field.getStyleClass().add("fxt-inspector-mono");
+        commitOnEnterAndBlur(field, save);
+        return row(labelKey, field);
+    }
+
+    private HBox textRow(String labelKey, String value, java.util.function.Consumer<String> save) {
+        TextField field = new TextField(value == null ? "" : value);
+        String original = field.getText();
+        return fieldRow(labelKey, field, () -> {
+            if (!field.getText().equals(original)) {
+                save.accept(field.getText());
+            }
+        });
+    }
+
+    /** A multi-line value under its label; saved when the field loses the focus or on Ctrl+Enter. */
+    private VBox areaBlock(String labelKey, TextArea area, Runnable save) {
+        Label label = new Label(I18n.t(labelKey));
+        label.getStyleClass().add("fxt-inspector-sublabel");
+        area.setWrapText(true);
+        area.setPrefRowCount(2);
+        area.getStyleClass().addAll("fxt-inspector-edit", "fxt-inspector-edit-boxed", "fxt-inspector-mono");
+        String[] original = {area.getText()};
+        Runnable saveIfChanged = () -> {
+            if (!area.getText().equals(original[0])) {
+                original[0] = area.getText();
+                save.run();
+            }
+        };
+        area.focusedProperty().addListener((o, was, isNow) -> {
+            if (!isNow) {
+                saveIfChanged.run();
+            }
+        });
+        area.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == javafx.scene.input.KeyCode.ENTER && e.isShortcutDown()) {
+                saveIfChanged.run();
+                e.consume();
+            }
+        });
+        return new VBox(6, label, area);
+    }
+
+    /** A type reference row: the same type picker as the element's Type. */
+    private HBox typeRow(String labelKey, String value, XsdSchema schema, java.util.function.Consumer<String> save) {
+        TypePickerField picker = new TypePickerField();
+        picker.setChoices(() -> TypeChoices.of(schema));
+        picker.setValue(value == null ? "" : value);
+        picker.getEditor().getStyleClass().add("fxt-inspector-mono");
+        String original = value == null ? "" : value;
+        java.util.function.Consumer<String> commitType = type -> {
+            if (!nz(type).trim().equals(original)) {
+                save.accept(nz(type).trim());
+            }
+        };
+        picker.setOnCommit(commitType);
+        picker.getProperties().put(TYPE_COMMIT, commitType); // test hook: the popup is not driven in tests
+        return row(labelKey, picker);
+    }
+
+    /** A ref row of a group / attribute group reference: the schema's global ones to pick from. */
+    private HBox refRow(String value, org.fxt.freexmltoolkit.controls.v2.model.XsdNodeType kind,
+            java.util.function.Consumer<String> save) {
+        ComboBox<String> combo = new ComboBox<>();
+        combo.setEditable(true);
+        combo.getItems().setAll(globalNames(kind));
+        setComboValue(combo, value);
+        commitComboOnEnterAndBlur(combo, save);
+        combo.getStyleClass().add("fxt-inspector-mono");
+        return row("InspectorPanel.def-ref", combo);
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+
+    private static List<String> splitList(String text) {
+        return text == null || text.isBlank() ? List.of() : List.of(text.trim().split("\\s+"));
+    }
+
+    /**
+     * @return the control with the given CSS id inside the sections, also while a section is
+     * collapsed or not yet skinned (tests)
+     */
+    Node sectionNodeForTest(String id) {
+        java.util.ArrayDeque<Node> todo = new java.util.ArrayDeque<>(sectionsBox.getChildren());
+        while (!todo.isEmpty()) {
+            Node n = todo.pop();
+            if (id.equals(n.getId())) {
+                return n;
+            }
+            if (n instanceof TitledPane pane && pane.getContent() != null) {
+                todo.add(pane.getContent());
+            } else if (n instanceof javafx.scene.Parent parent) {
+                todo.addAll(parent.getChildrenUnmodifiable());
+            }
+        }
+        return null;
+    }
+
+    /** @return the labels of the DEFINITION rows (tests) */
+    public List<String> getDefinitionLabels() {
+        List<String> labels = new ArrayList<>();
+        for (Node n : definitionBox.getChildren()) {
+            Node first = n instanceof HBox h ? h.getChildren().get(0) : n instanceof VBox v ? v.getChildren().get(0) : null;
+            if (first instanceof Label l) {
+                labels.add(l.getText());
+            }
+        }
+        return labels;
+    }
+
+    /** Sets the text of a DEFINITION field and commits it as the user would (tests). */
+    void editDefinitionForTest(String label, String text) {
+        for (Node n : definitionBox.getChildren()) {
+            Node first = n instanceof HBox h ? h.getChildren().get(0) : n instanceof VBox v ? v.getChildren().get(0) : null;
+            if (!(first instanceof Label l) || !label.equals(l.getText())) {
+                continue;
+            }
+            Node editor = n instanceof HBox h ? h.getChildren().get(1) : ((VBox) n).getChildren().get(1);
+            switch (editor) {
+                case TypePickerField picker -> {
+                    @SuppressWarnings("unchecked")
+                    var commitType = (java.util.function.Consumer<String>) picker.getProperties().get(TYPE_COMMIT);
+                    commitType.accept(text);
+                }
+                case ComboBox<?> combo -> {
+                    combo.getEditor().setText(text);
+                    combo.fireEvent(new javafx.event.ActionEvent());
+                }
+                case TextField field -> {
+                    field.setText(text);
+                    field.fireEvent(new javafx.event.ActionEvent());
+                }
+                case TextArea area -> {
+                    area.setText(text);
+                    area.fireEvent(new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "",
+                            javafx.scene.input.KeyCode.ENTER, false, true, false, true));
+                }
+                default -> {
+                }
+            }
+            return;
+        }
+        throw new IllegalArgumentException("No DEFINITION row " + label);
+    }
+
+    /**
+     * The type the header names after the kind: an element's / attribute's type (or the
+     * declaration it refers to), a restriction's / extension's base, a list's item type, …
+     */
+    private String headerType(XsdNode node) {
+        String ref = node instanceof XsdElement el ? el.getRef() : node instanceof XsdAttribute at ? at.getRef()
+                : node instanceof org.fxt.freexmltoolkit.controls.v2.model.XsdGroup g ? g.getRef()
+                : node instanceof org.fxt.freexmltoolkit.controls.v2.model.XsdAttributeGroup ag ? ag.getRef() : null;
+        if (ref != null && !ref.isBlank()) {
+            return I18n.t("InspectorPanel.header-ref", ref);
+        }
+        String type = switch (node) {
+            case XsdElement el -> el.getType();
+            case XsdAttribute at -> at.getType();
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdRestriction r -> r.getBase();
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdExtension x -> x.getBase();
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdList l -> l.getItemType();
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdUnion u -> u.getMemberTypes() == null ? null
+                    : String.join(" ", u.getMemberTypes());
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdKeyRef kr -> kr.getRefer();
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdAlternative a -> a.getType();
+            case XsdImport imp -> imp.getNamespace();
+            case org.fxt.freexmltoolkit.controls.v2.model.XsdSchemaReference sr -> sr.getSchemaLocation();
+            default -> SchemaDerivation.of(node, editorHost.getActiveSchemaRoot().orElse(null))
+                    .map(SchemaDerivation.Derivation::base).orElse(null);
+        };
+        return type == null || type.isBlank() ? null : type;
+    }
+
+    /** Header path of an XSD node: its ancestors from the schema, each a link that selects it. */
+    private void showXsdAncestors(XsdNode node) {
+        java.util.LinkedList<Ancestor> chain = new java.util.LinkedList<>();
+        for (XsdNode p = node.getParent(); p != null; p = p.getParent()) {
+            XsdNode target = p;
+            String name = p.getName() != null && !p.getName().isBlank() && !(p instanceof XsdSchema)
+                    ? p.getName() : XsdNodeLabels.kindLabel(p.getNodeType());
+            chain.addFirst(new Ancestor(name, () -> editorHost.selectActiveXsdNode(target)));
+        }
+        fillAncestors(chain);
     }
 
     /** Compositors, group references and element wildcards inside a content model carry occurrences. */
@@ -1586,6 +2098,7 @@ public class InspectorPanel extends VBox {
         }
         show(usedInBox, !entries.isEmpty());
         updateDocSectionVisibility();
+        updateRowSections();
     }
 
     /**
@@ -1596,37 +2109,47 @@ public class InspectorPanel extends VBox {
         boolean isComplexType = node instanceof XsdComplexType;
         boolean isWildcard = node instanceof XsdAny || node instanceof XsdAnyAttribute;
 
-        // default + ref (element / attribute)
+        // default + ref (element / attribute); ref only on a local declaration (a global one cannot refer)
         if (isElement) {
             XsdElement el = (XsdElement) node;
             defaultField.setText(el.getDefaultValue() == null ? "" : el.getDefaultValue());
-            refField.setText(el.getRef() == null ? "" : el.getRef());
+            setComboValue(refCombo, el.getRef());
         } else if (isAttribute) {
             XsdAttribute at = (XsdAttribute) node;
             defaultField.setText(at.getDefaultValue() == null ? "" : at.getDefaultValue());
-            refField.setText(at.getRef() == null ? "" : at.getRef());
+            setComboValue(refCombo, at.getRef());
+        }
+        boolean local = !(node.getParent() instanceof XsdSchema);
+        if (isElement || isAttribute) {
+            refCombo.getItems().setAll(globalNames(isElement ? org.fxt.freexmltoolkit.controls.v2.model.XsdNodeType.ELEMENT
+                    : org.fxt.freexmltoolkit.controls.v2.model.XsdNodeType.ATTRIBUTE));
         }
         showRow(defaultRow, isElement || isAttribute);
-        showRow(refRow, isElement || isAttribute);
+        // ref and name/type exclude each other: the row is for a declaration that refers
+        String ref = isElement ? ((XsdElement) node).getRef() : isAttribute ? ((XsdAttribute) node).getRef() : null;
+        showRow(refRow, (isElement || isAttribute) && local && ref != null && !ref.isBlank());
 
-        // block (element / complex type)
+        // block (element: extension restriction substitution; complex type: extension restriction)
         if (isElement) {
-            blockField.setText(((XsdElement) node).getBlock() == null ? "" : ((XsdElement) node).getBlock());
+            setDerivationChecks(((XsdElement) node).getBlock(), blockExtensionCheck, blockRestrictionCheck, blockSubstitutionCheck);
         } else if (isComplexType) {
-            blockField.setText(((XsdComplexType) node).getBlock() == null ? "" : ((XsdComplexType) node).getBlock());
+            setDerivationChecks(((XsdComplexType) node).getBlock(), blockExtensionCheck, blockRestrictionCheck, null);
         }
+        show(blockSubstitutionCheck, isElement);
         showRow(blockRow, isElement || isComplexType);
 
-        // final + mixed (complex type); a simple type's final is shown read-only (no edit command)
+        // final (complex type: extension restriction; simple type: #all) + mixed (complex type)
         boolean isSimpleType = node instanceof org.fxt.freexmltoolkit.controls.v2.model.XsdSimpleType;
         if (isComplexType) {
             XsdComplexType ct = (XsdComplexType) node;
-            finalField.setText(ct.getFinal() == null ? "" : ct.getFinal());
+            setDerivationChecks(ct.getFinal(), finalExtensionCheck, finalRestrictionCheck, null);
             mixedCheck.setSelected(ct.isMixed());
         } else if (isSimpleType) {
-            finalField.setText(((org.fxt.freexmltoolkit.controls.v2.model.XsdSimpleType) node).isFinal() ? I18n.t("InspectorPanel.final-set") : "");
+            finalAllCheck.setSelected(((org.fxt.freexmltoolkit.controls.v2.model.XsdSimpleType) node).isFinal());
         }
-        finalField.setEditable(isComplexType);
+        show(finalExtensionCheck, isComplexType);
+        show(finalRestrictionCheck, isComplexType);
+        show(finalAllCheck, isSimpleType);
         showRow(finalRow, isComplexType || isSimpleType);
         showRow(mixedRow, isComplexType);
 
@@ -1642,13 +2165,33 @@ public class InspectorPanel extends VBox {
                 ns = anyAttr.getNamespace();
                 pc = anyAttr.getProcessContents();
             }
-            wildcardNsField.setText(ns == null ? "" : ns);
+            setComboValue(wildcardNsCombo, ns);
             wildcardProcessCombo.setValue(pc == null ? "strict" : pc.getValue());
         }
         showRow(wildcardNsRow, isWildcard);
         showRow(wildcardProcessRow, isWildcard);
+    }
 
-        show(advancedSection, isElement || isAttribute || isComplexType || isSimpleType || isWildcard);
+    /** @return the names the active schema can refer to its global components of a kind by */
+    private List<String> globalNames(org.fxt.freexmltoolkit.controls.v2.model.XsdNodeType kind) {
+        XsdSchema schema = editorHost.getActiveSchemaModel().orElse(null);
+        if (schema == null) {
+            return List.of();
+        }
+        return TypeChoices.qualifiedNames(schema,
+                org.fxt.freexmltoolkit.controls.shell.schema.TypeLibrary.collectGlobal(schema, kind));
+    }
+
+    /**
+     * DEFAULT &amp; FIXED, DERIVATION and WILDCARD show while one of their rows does, DEFINITION while
+     * it has rows, USED IN while it has entries.
+     */
+    private void updateRowSections() {
+        show(xsdValueSection, xsdRowSectionsAllowed && anyVisible(defaultRow, fixedRow, nillableRow));
+        show(derivationSection, xsdRowSectionsAllowed && anyVisible(abstractRow, substRow, blockRow, finalRow, mixedRow));
+        show(advancedSection, xsdRowSectionsAllowed && anyVisible(wildcardNsRow, wildcardProcessRow));
+        show(definitionSection, xsdRowSectionsAllowed && !definitionBox.getChildren().isEmpty());
+        show(usedInSection, usedInBox.isVisible());
     }
 
     /**
@@ -1986,7 +2529,7 @@ public class InspectorPanel extends VBox {
                 showRow(r, false);
             }
             showRow(defaultRow, true);
-            show(advancedSection, true);
+            xsdRowSectionsAllowed = true;
         }
 
         // Documentation + appinfo of the declaration, editable
@@ -2022,7 +2565,7 @@ public class InspectorPanel extends VBox {
     /** DOCUMENTATION &amp; REFS is shown only while at least one of its parts is (no empty bar). */
     private void updateDocSectionVisibility() {
         boolean any = false;
-        for (Node part : new Node[]{xmlSchemaDocValue, xmlDocTagsValue, xmlAppInfoBox, usedInBox, docBox}) {
+        for (Node part : new Node[]{xmlSchemaDocValue, xmlDocTagsValue, xmlAppInfoBox, docBox}) {
             any |= part.isVisible();
         }
         show(docSection, any);
@@ -2238,9 +2781,20 @@ public class InspectorPanel extends VBox {
         jsonTypeCombo.setValue(type);
     }
 
-    /** @return the ids of the visible sections, top to bottom (tests) */
+    /** @return the ids of the visible sections, top to bottom (tests; read on the FX thread) */
     public List<String> getVisibleSectionIds() {
-        return sectionsBox.getChildren().stream().filter(Node::isVisible).map(Node::getId).toList();
+        java.util.concurrent.Callable<List<String>> read = () ->
+                sectionsBox.getChildren().stream().filter(Node::isVisible).map(Node::getId).toList();
+        try {
+            if (javafx.application.Platform.isFxApplicationThread()) {
+                return read.call();
+            }
+            var task = new java.util.concurrent.FutureTask<>(read);
+            javafx.application.Platform.runLater(task);
+            return task.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** @return the hint shown instead of the Value field of an element with child elements, or "" (tests) */
@@ -2834,6 +3388,10 @@ public class InspectorPanel extends VBox {
         show(typeFacetsSection, visible);
         show(cardUseSection, visible);
         show(advancedSection, visible);
+        show(xsdValueSection, visible);
+        show(derivationSection, visible);
+        show(definitionSection, visible);
+        show(usedInSection, visible);
         show(schemaSection, visible);
         show(constraintsSection, visible);
         show(docSection, visible);

@@ -10,6 +10,14 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Properties pane for XSD.** The pane shows what defines a node first and its path and the view settings last;
+  default / fixed / nillable and abstract / block / final / substitution group / mixed have sections of their own,
+  and USED IN is one too. A new **DEFINITION** section edits restriction and extension bases, list item types,
+  union member types, key / unique / keyref selectors, fields and refer, assertions, alternatives, imports and
+  includes, notations, open content and group references. Ref and substitution group are picked from the global
+  elements, block and final are checkboxes, the wildcard namespace offers `##any` / `##other` / …, and a simple
+  type can be made final. PROBLEMS lists the problems on the node's start tag, and the header shows the relevant
+  type and the ancestors. [More](inspector.md#xsd-files)
 - **Properties pane for JSON and YAML.** The pane now follows the caret in the Text view too. A value that does
   not fit its type is not saved silently any more - the pane says why - and a check against the JSON Schema
   follows the typing (type, allowed values, limits, lengths, pattern). A **Type** row converts a value, booleans

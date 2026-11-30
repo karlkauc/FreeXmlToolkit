@@ -562,6 +562,60 @@ final class EditorTab extends Tab {
         }
     }
 
+    /** Local names the XSD model does not count as structural children (see {@link #xsdModelIndexPath}). */
+    private static final java.util.function.Predicate<String> XSD_TEXT_SKIP =
+            n -> "annotation".equals(n) || "documentation".equals(n) || "appinfo".equals(n);
+
+    /**
+     * Selects an XSD model node in the current view (the Inspector's ancestor path): Tree, Graphic
+     * and Overview select it, the Text view puts the caret on its start tag.
+     */
+    void selectXsdNode(XsdNode node) {
+        if (node == null) {
+            return;
+        }
+        if (viewMode == ViewMode.TREE || viewMode == ViewMode.GRAPHIC || viewMode == ViewMode.OVERVIEW) {
+            revealXsdNode(node);
+            return;
+        }
+        java.util.List<Integer> path = node instanceof org.fxt.freexmltoolkit.controls.v2.model.XsdSchema
+                ? java.util.List.of() : xsdModelIndexPath(node);
+        if (path != null) {
+            revealPathInText(path);
+        }
+    }
+
+    /**
+     * @return the first and last line (1-based) of the node's start tag in the current text, or
+     * {@code null} when the node is not in this schema's own text (included, or the text too large)
+     */
+    int[] xsdNodeStartTagLines(XsdNode node) {
+        String text = view.getText();
+        if (node == null || text == null || text.length() > TEXT_RANGE_SCAN_LIMIT) {
+            return null;
+        }
+        java.util.List<Integer> path = node instanceof org.fxt.freexmltoolkit.controls.v2.model.XsdSchema
+                ? java.util.List.of() : xsdModelIndexPath(node);
+        if (path == null) {
+            return null;
+        }
+        var range = org.fxt.freexmltoolkit.controls.shared.utilities.XmlElementAtCaret.rangeOf(text, path, XSD_TEXT_SKIP);
+        if (range.isEmpty()) {
+            return null;
+        }
+        return new int[]{lineAt(text, range.get().start()), lineAt(text, Math.max(range.get().start(), range.get().startTagEnd() - 1))};
+    }
+
+    private static int lineAt(String text, int offset) {
+        int line = 1;
+        for (int i = 0; i < offset && i < text.length(); i++) {
+            if (text.charAt(i) == '\n') {
+                line++;
+            }
+        }
+        return line;
+    }
+
     /** Selects the JSON node at a text offset in the Tree or grid (JSON counterpart of {@link #revealLine}). */
     private void revealJsonOffset(int offset) {
         ensureJsonModelParsedAsync(() -> {

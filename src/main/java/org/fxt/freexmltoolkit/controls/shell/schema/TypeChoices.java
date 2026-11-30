@@ -130,6 +130,29 @@ public final class TypeChoices {
     }
 
     /**
+     * The names to reference global components by from {@code root} (for {@code ref},
+     * {@code substitutionGroup}, {@code refer}, …): qualified the same way as the schema's own types
+     * in the type picker, unique and sorted A–Z; components of an undeclared namespace are left out.
+     *
+     * @param root  the edited schema
+     * @param nodes global components (e.g. from {@link TypeLibrary#collectGlobal})
+     */
+    public static List<String> qualifiedNames(XsdSchema root, List<XsdNode> nodes) {
+        java.util.TreeSet<String> names = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (XsdNode node : nodes) {
+            if (node == null || node.getName() == null || node.getName().isBlank()) {
+                continue;
+            }
+            XsdSchema owner = owningSchema(node);
+            String prefix = owner == null ? "" : prefixFor(root, owner);
+            if (prefix != null) {
+                names.add(prefix.isEmpty() ? node.getName() : prefix + ":" + node.getName());
+            }
+        }
+        return List.copyOf(names);
+    }
+
+    /**
      * @return the prefix {@code root} declares for the target namespace of {@code owner}; {@code ""}
      * when both share a namespace (or {@code owner} has none); {@code null} when the namespace is not
      * declared in {@code root}

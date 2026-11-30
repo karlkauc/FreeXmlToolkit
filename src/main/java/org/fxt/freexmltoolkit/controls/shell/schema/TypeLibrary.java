@@ -31,6 +31,14 @@ public final class TypeLibrary {
         return collect(schema, XsdNodeType.ELEMENT);
     }
 
+    /**
+     * @return the schema's top-level components of the given kinds (named groups, attributes, …),
+     * including those from {@code xs:include} and {@code xs:import}
+     */
+    public static List<XsdNode> collectGlobal(XsdNode schema, XsdNodeType... nodeTypes) {
+        return collect(schema, nodeTypes);
+    }
+
     private static List<XsdNode> collect(XsdNode schema, XsdNodeType... nodeTypes) {
         List<XsdNode> result = new ArrayList<>();
         collectInto(schema, result, nodeTypes);

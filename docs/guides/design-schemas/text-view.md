@@ -68,9 +68,13 @@ For the selected schema node you can edit:
   **Add Comment…** from a node's right-click context menu.
 - **Constraints** - In the **CONSTRAINTS** section, select a `key`, `keyref`, `unique`, or
   `assert` constraint and click **Delete constraint** to remove it.
+- **Definition** - For a restriction or extension, list, union, key / unique / keyref, assert,
+  alternative, import / include, notation or open content, the **DEFINITION** section edits
+  what defines it (base, item type, selector and fields, test, location, …) - see
+  [Definition rows](../../reference/inspector.md#xsd-definition).
 
 The pane also shows information you cannot edit directly: the **Base type** and **Derivation**
-(restriction / extension / list / union), **final** for a simple type (in ADVANCED), the **Order**
+(restriction / extension / list / union), the **Order**
 of the node in its parent compositor
 (e.g. *2 of 5 · sequence*), and **USED IN** - for a global type, element or group every place
 that references it (click an entry to select the referring node), for a local declaration the
