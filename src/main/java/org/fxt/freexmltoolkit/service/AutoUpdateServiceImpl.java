@@ -298,9 +298,10 @@ public class AutoUpdateServiceImpl implements AutoUpdateService {
                 logger.error("Update failed", e);
                 writeDebugLog(debugLog, "ERROR (IOException): " + e.getMessage());
                 writeDebugLog(debugLog, "Stack trace: " + java.util.Arrays.toString(e.getStackTrace()));
-                reportProgress(progressCallback, UpdateStage.FAILED, 0, -1,
-                        "Update failed: " + e.getMessage());
-                return UpdateResult.failure("Download failed: " + e.getMessage());
+                // a refused proxy sign-in or an untrusted certificate is explained, not shown as Java's bare message
+                String why = NetworkErrors.describe(e);
+                reportProgress(progressCallback, UpdateStage.FAILED, 0, -1, "Update failed: " + why);
+                return UpdateResult.failure("Download failed: " + why);
             } catch (Exception e) {
                 if (!downloadReported) {
                     UpdateFunnel.downloaded(fromVersion, toVersion, downloadStart, -1, e, cancelRequested.get());
