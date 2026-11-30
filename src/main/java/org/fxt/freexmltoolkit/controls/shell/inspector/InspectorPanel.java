@@ -122,6 +122,8 @@ public class InspectorPanel extends VBox {
     @FXML private HBox depthRow;
     @FXML private Label depthValue;
     @FXML private Label xpathValue;
+    @FXML private Label xpathLabel;
+    @FXML private HBox xpathBox;
     @FXML private HBox namespaceRow;
     @FXML private Label namespaceValue;
     @FXML private HBox positionRow;
@@ -318,6 +320,10 @@ public class InspectorPanel extends VBox {
     @FXML private VBox debugBox;
     /** Order for the elements of an XSLT document: its attributes and connections first. */
     private List<Node> xsltOrder = List.of();
+    /** Section order for an XQuery / XPath document. */
+    private List<Node> queryOrder = List.of();
+    /** Whether the pane shows a construct of an XQuery / XPath document. */
+    private boolean queryMode;
     /** Guards the background stylesheet scan against a newer selection. */
     private int xsltRequest;
     /** The selected element is a Schematron assertion / report / diagnostic: VALUE edits its message. */
@@ -1175,6 +1181,10 @@ public class InspectorPanel extends VBox {
             resetXmlNodeSections();
             resetFigmaRows();
             show(jsonSchemaSection, false);
+            queryMode = false;
+            nodeSection.setText(I18n.t("InspectorPanel.node-xpath.text"));
+            show(xpathLabel, true);
+            show(xpathBox, true);
             if (selected != null) {
                 populateXsdNode(selected);
             } else if (currentXmlNode instanceof XmlElement el) {
@@ -1183,6 +1193,8 @@ public class InspectorPanel extends VBox {
                 populateXmlOtherNode(currentXmlNode);
             } else if (currentJsonNode != null) {
                 populateJsonNode(currentJsonNode);
+            } else if (queryDocument()) {
+                populateQuery();
             } else {
                 populateCaret();
             }
@@ -1346,6 +1358,11 @@ public class InspectorPanel extends VBox {
                 xsltSection, debugSection, valueSection, docSection));
         instanceOrder.stream().filter(n -> !xslt.contains(n)).forEach(xslt::add);
         xsltOrder = List.copyOf(xslt);
+        // XQuery: what the construct is connected to, then what it is, then the debugger
+        List<Node> query = new ArrayList<>(List.of(displaySettingsSection, problemsSection, xsltSection, docSection,
+                debugSection));
+        instanceOrder.stream().filter(n -> !query.contains(n)).forEach(query::add);
+        queryOrder = List.copyOf(query);
         for (Node n : fxmlOrder) {
             if (n instanceof TitledPane pane && pane.getId() != null) {
                 SectionState.restore(pane);
@@ -1356,7 +1373,7 @@ public class InspectorPanel extends VBox {
     /** Puts the sections in the order for instance (XML/JSON) nodes or schema nodes; no-op when unchanged. */
     private void orderSections(boolean instance) {
         boolean xslt = instance && currentXmlNode != null && (xsltDocument() || schematronDocument() || xprocDocument());
-        List<Node> wanted = xslt ? xsltOrder : instance ? instanceOrder : schemaOrder;
+        List<Node> wanted = queryMode ? queryOrder : xslt ? xsltOrder : instance ? instanceOrder : schemaOrder;
         if (!wanted.isEmpty() && !sectionsBox.getChildren().equals(wanted)) {
             sectionsBox.getChildren().setAll(wanted);
         }
@@ -2335,6 +2352,81 @@ public class InspectorPanel extends VBox {
         }
     }
 
+    // ----- XQuery / XPath documents ---------------------------------------------------------------
+
+    private boolean queryDocument() {
+        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.XQUERY
+                || d.getFileType() == EditorFileType.XPATH).orElse(false);
+    }
+
+    /**
+     * An XQuery / XPath document: what the construct at the caret is ({@link QueryInspection}) -
+     * header, DOCUMENTATION, the problems of its lines, the XQUERY section with its connections (or
+     * the module overview), DEBUG for the line - and NODE with only the position.
+     */
+    private void populateQuery() {
+        var doc = editorHost.getActiveDocument().orElseThrow();
+        boolean xquery = doc.getFileType() == EditorFileType.XQUERY;
+        queryMode = true;
+        nameField.setEditable(false);
+        for (HBox r : new HBox[]{typeRow, minRow, maxRow, useRow, formRow, nillableRow, abstractRow, fixedRow, substRow}) {
+            showRow(r, false);
+        }
+        show(docBox, false);
+        showXsdSections(false);
+        show(namespaceSection, false);
+        showValueSections(false);
+        show(xpathLabel, false);
+        show(xpathBox, false);
+        nodeSection.setText(I18n.t("InspectorPanel.query-node-section"));
+        String text = editorHost.getActiveViewText().orElse("");
+        if (text.length() > 2 * 1024 * 1024) {
+            setHeader(PLACEHOLDER, doc.getFileType().label(), null, "bi-code-square");
+            kindValue.setText(doc.getFileType().label());
+            return;
+        }
+        var standards = org.fxt.freexmltoolkit.service.standards.StandardsSettings.current()
+                .forTool(org.fxt.freexmltoolkit.service.standards.StandardsSettings.TOOL_QUERY_CONSOLE, null);
+        var runXPath = xquery ? standards.xquery().xpathVersion() : standards.xpath();
+        var result = QueryInspection.inspect(text, editorHost.activeCaretProperty().get(), xquery, doc.getPath(), runXPath);
+        setHeader(result.name(), result.kind(), result.type(), result.icon());
+        kindValue.setText(result.kind());
+        nameField.setText(result.name());
+        xpathValue.setText(PLACEHOLDER);
+        if (result.overview()) {
+            showEmptyHint(I18n.t("InspectorPanel.hint.query"));
+        }
+        if (result.description() != null && !result.description().isBlank()) {
+            showDescription(result.description());
+        }
+        int first = result.firstLine();
+        int last = result.lastLine();
+        showProblems(editorHost.getActiveProblems().stream().filter(p -> p.line() >= first && p.line() <= last).toList());
+        xsltSection.setText(xquery ? "XQUERY" : "XPATH");
+        for (QueryInspection.Item item : result.items()) {
+            switch (item) {
+                case QueryInspection.Row row -> xsltRow(row.label(), row.value());
+                case QueryInspection.Links links -> xsltLinks(links.label(), links.links().stream().map(this::queryLink).toList(),
+                        links.warn());
+            }
+        }
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+        if (xquery) {
+            populateDebug(result.debugLine(), result.debugLine());
+        }
+    }
+
+    private Link queryLink(QueryInspection.Link link) {
+        if (link.file() != null) {
+            java.nio.file.Path target = link.file();
+            return new Link(link.text(), () -> editorHost.openFileAtLine(target, 1));
+        }
+        if (link.line() > 0) {
+            return localLink(link.line(), link.text());
+        }
+        return new Link(link.text(), null);
+    }
+
     // ----- XProc ------------------------------------------------------------------------------
 
     private boolean xprocDocument() {
@@ -3212,7 +3304,7 @@ public class InspectorPanel extends VBox {
     }
 
     private void xsltRow(String labelKey, String value) {
-        Label key = new Label(I18n.t(labelKey));
+        Label key = new Label(labelKey.startsWith("InspectorPanel.") ? I18n.t(labelKey) : labelKey);
         key.getStyleClass().add("fxt-inspector-key");
         key.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         Label val = new Label(value);
@@ -3285,13 +3377,21 @@ public class InspectorPanel extends VBox {
     // ----- DEBUG: the breakpoint on the node's line and the last run's coverage -----------------
 
     private void populateDebug() {
-        debugBox.getChildren().clear();
         int[] lines = editorHost.activeXmlElementStartTagLines();
         if (lines == null) {
+            debugBox.getChildren().clear();
             show(debugSection, false);
             return;
         }
-        int line = lines[0];
+        populateDebug(lines[0], lines[1]);
+    }
+
+    /**
+     * DEBUG for a line: its breakpoint (toggle, enabled, condition) and how often the last run
+     * passed {@code coverageLine}; hidden when the tab has no breakpoint gutter.
+     */
+    private void populateDebug(int line, int coverageLine) {
+        debugBox.getChildren().clear();
         var info = editorHost.activeLineDebugInfo(line);
         if (info == null) {
             show(debugSection, false);
@@ -3303,7 +3403,7 @@ public class InspectorPanel extends VBox {
         toggle.getStyleClass().add("fxt-inspector-check-box");
         toggle.setSelected(breakpoint != null);
         toggle.selectedProperty().addListener((o, was, isNow) -> {
-            if (!updating && currentXmlNode != null) {
+            if (!updating) {
                 editorHost.toggleActiveBreakpoint(line);
                 debounce.playFromStart();
             }
@@ -3337,7 +3437,6 @@ public class InspectorPanel extends VBox {
             });
             debugBox.getChildren().addAll(enabled, row("InspectorPanel.debug-condition", condition), conditionProblem);
         }
-        int coverageLine = lines[1];
         var coverage = editorHost.activeLineDebugInfo(coverageLine);
         String ran = coverage == null ? null
                 : coverage.coverageCount() > 0 ? I18n.t("InspectorPanel.debug-ran", coverage.coverageCount())

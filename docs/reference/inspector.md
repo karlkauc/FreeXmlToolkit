@@ -323,6 +323,42 @@ then DOCUMENTATION.
   - `p:option` / `p:variable`: where `$name` is used; `p:pipe`: the step it reads; an `href`
     (`p:import`, `p:with-input`, `p:document`, `p:load`, …): the file, to open.
 
+## XQuery and XPath Files {#xquery-files}
+
+For a query document (`.xq`, `.xquery`, `.xqm`, `.xqy`, `.xpath`) the pane shows the construct at
+the caret - read from the query text itself, so it also works while the query does not compile.
+The order is PROBLEMS, **XQUERY** (XPATH for an XPath file), DOCUMENTATION, DEBUG, then POSITION.
+
+- **What it is** - the header names the construct: a variable (global, external, parameter,
+  `for`, `let`, `at`, `count`, quantified, `case`, window) or a reference to one, a function
+  declaration (`local:total#1`, its return type), a call of a built-in, own or imported function
+  (with the number of arguments), a clause keyword, a namespace declaration, an import, an option,
+  or an element constructor.
+- **DOCUMENTATION** - the xqDoc comment (`(:~ … :)`) and the signature of an own function or a
+  global variable; for a built-in function its description and signatures from the function
+  catalog, with a note when the XPath version the query runs with does not have it; a sentence on
+  what a keyword (`for`, `group by`, `typeswitch`, `try` …) or a binding does.
+- **XQUERY** - the connections, each a link to its line:
+  - a variable: where it is used (in scope - a `let` inside parentheses is not visible after
+    them); a reference: where it is declared and its other uses, or that no declaration is in scope;
+  - a function: its parameters with types, return type, annotations, **Called by** (with the
+    function or *query body* each call is in) and **Calls**; recursion is named in the header;
+  - a call: the declaration (or the declarations with another arity), the other calls; for an
+    imported function the `import module` and its file to open;
+  - a namespace or import: the namespace, the files of `at "…"` (to open, a missing one is
+    marked) and where the prefix is used.
+- **Module overview** - away from any construct (the version line, blank lines, the start of the
+  body): version, module namespace of a library module, imports, namespaces, external and global
+  variables, functions and where the query body starts.
+- **PROBLEMS** - the findings of the construct's lines. While you type, the query is compiled, not
+  run (with the run target's prefixes and the XQuery version from the settings), and the result
+  goes to the PROBLEMS panel (source *XQuery*) together with hints a compiler does not give: a
+  variable or function that is declared but never used, a call of an own function with a wrong
+  number of arguments, a module location that does not exist, a declared `xquery version` that
+  differs from the one the query runs as. `xquery.liveCheck=false` switches the list off; the wavy
+  marks in the editor stay.
+- **DEBUG** - the breakpoint of the line (on, enabled, condition), as for XSLT.
+
 ## XSD Files
 
 When an XSD (schema) file is open, the Properties sidebar shows the selected schema node and

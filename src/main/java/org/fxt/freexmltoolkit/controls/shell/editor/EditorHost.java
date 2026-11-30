@@ -4096,19 +4096,21 @@ public class EditorHost extends BorderPane {
         }
         // No-op for non-query views; the lazy indirection tolerates the handler
         // being registered after the first tabs open.
+        // IntelliSense context: honor an explicit open-document target; a file-system
+        // target falls back to the Automatic text (no disk IO on the FX thread).
+        java.util.function.Supplier<String> queryContext = () -> resolveQueryTarget(tab.document)
+                .map(ResolvedQueryTarget::xmlText)
+                .filter(java.util.Objects::nonNull)
+                .orElseGet(() -> getLastXmlFamilyDocument()
+                        .flatMap(this::getDocumentText).orElse(""));
         tab.view.configureQuerySupport(
                 () -> {
                     if (queryRunHandler != null) {
                         queryRunHandler.run();
                     }
                 },
-                // IntelliSense context: honor an explicit open-document target; a file-system
-                // target falls back to the Automatic text (no disk IO on the FX thread).
-                () -> resolveQueryTarget(tab.document)
-                        .map(ResolvedQueryTarget::xmlText)
-                        .filter(java.util.Objects::nonNull)
-                        .orElseGet(() -> getLastXmlFamilyDocument()
-                                .flatMap(this::getDocumentText).orElse("")));
+                queryContext);
+        XQueryLiveCheck.install(this, tab, queryContext);
         // Ctrl+Enter runs XSLT and XProc documents too (XmlEditorView is shared by
         // XML/XSD/Schematron, so the file type is checked at press time — Save As can change it).
         tab.view.getCodeArea().addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {

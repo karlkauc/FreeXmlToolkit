@@ -235,6 +235,43 @@ public final class XPathFunctionLibrary {
         return FUNCTIONS.size();
     }
 
+    /**
+     * A built-in function for the Properties pane.
+     *
+     * @param signatures one signature per arity group, as the catalog lists them
+     * @param since      the first XPath version that has it
+     */
+    public record Description(String name, List<String> signatures, String description, String returnType,
+                              XPathVersion since) {
+    }
+
+    /**
+     * @param name the function's name as written ({@code fn:} and the {@code Q{…}} form of the function
+     *             namespace are dropped; {@code map:}, {@code math:}, {@code array:}, {@code xs:} kept)
+     * @return the function from the catalog (XSLT-only ones left out), or empty
+     */
+    public static java.util.Optional<Description> describe(String name) {
+        if (name == null) {
+            return java.util.Optional.empty();
+        }
+        String key = name.startsWith("fn:") ? name.substring(3)
+                : name.startsWith("Q{http://www.w3.org/2005/xpath-functions}") ? name.substring(name.indexOf('}') + 1) : name;
+        List<FunctionInfo> found = FUNCTIONS.stream().filter(f -> f.name().equals(key) && !f.xsltOnly()).toList();
+        if (found.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        FunctionInfo first = found.get(0);
+        XPathVersion since = found.stream().map(FunctionInfo::since).min(Enum::compareTo).orElse(first.since());
+        return java.util.Optional.of(new Description(key, found.stream().map(FunctionInfo::signature).distinct().toList(),
+                first.description(), first.returnType(), since));
+    }
+
+    /** @return the description of an XQuery clause keyword ({@code for}, {@code order by} …), or {@code null} */
+    public static String keywordDescription(String keyword) {
+        return XQUERY_KEYWORDS.stream().filter(k -> k.name().equals(keyword)).map(k -> k.template() + " - " + k.description())
+                .findFirst().orElse(null);
+    }
+
     /** @return the signature of {@code name} (e.g. {@code substring($value as xs:string?, …)}), or {@code null} */
     public static String signatureOf(String name) {
         return FUNCTIONS.stream().filter(f -> f.name().equals(name)).map(FunctionInfo::signature).findFirst()

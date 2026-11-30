@@ -10,6 +10,12 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Properties pane for XQuery.** In a query document the pane now shows the construct at the caret instead of
+  reading the query as XML: variables with where they are used, functions with callers and calls, built-in
+  functions with their description and signatures, keywords, imports and namespaces, and a module overview.
+  The check while typing lists its findings in PROBLEMS, together with hints such as unused variables or a call
+  with the wrong number of arguments, and the DEBUG section sets the line's breakpoint.
+  [More](inspector.md#xquery-files)
 - **Properties pane for XProc.** For a pipeline the pane describes the selected step with its ports and options
   (XProc 3.0), offers the missing options, checks expressions and value templates, and an **XPROC** section shows
   how the step is connected - where each input comes from, also the implicit default readable port, and who reads

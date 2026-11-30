@@ -279,7 +279,10 @@ document, here checked). Below, the OUTPUT panel shows the query's CSV result.*
 query editor with XPath/XQuery syntax highlighting and the same context-aware
 [autocomplete](#xpath-xquery-autocomplete) as the Query Console. They appear in the
 Explorer workspace tree, the file choosers and drag & drop like every other supported
-type.
+type. The **Properties** pane shows what the caret is on - a variable and where it is used, a
+function with its callers, a built-in function's description - and the problems of the query are
+listed in the PROBLEMS panel while you type; see
+[XQuery and XPath Files](../../reference/inspector.md#xquery-files).
 
 ### Running
 
