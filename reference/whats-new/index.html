@@ -4731,6 +4731,12 @@
 running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
+<li><strong>Properties pane for XQuery.</strong> In a query document the pane now shows the construct at the caret instead of
+  reading the query as XML: variables with where they are used, functions with callers and calls, built-in
+  functions with their description and signatures, keywords, imports and namespaces, and a module overview.
+  The check while typing lists its findings in PROBLEMS, together with hints such as unused variables or a call
+  with the wrong number of arguments, and the DEBUG section sets the line's breakpoint.
+  <a href="../inspector/#xquery-files">More</a></li>
 <li><strong>Properties pane for XProc.</strong> For a pipeline the pane describes the selected step with its ports and options
   (XProc 3.0), offers the missing options, checks expressions and value templates, and an <strong>XPROC</strong> section shows
   how the step is connected - where each input comes from, also the implicit default readable port, and who reads

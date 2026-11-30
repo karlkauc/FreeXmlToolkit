@@ -3935,6 +3935,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#xquery-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XQuery and XPath Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xsd-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4791,6 +4802,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#xquery-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        XQuery and XPath Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xsd-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5249,6 +5271,41 @@ then DOCUMENTATION.</p>
     of the pipeline in order; the same list for a compound step (<code>p:for-each</code>, <code>p:group</code>, …).</li>
 <li><code>p:option</code> / <code>p:variable</code>: where <code>$name</code> is used; <code>p:pipe</code>: the step it reads; an <code>href</code>
     (<code>p:import</code>, <code>p:with-input</code>, <code>p:document</code>, <code>p:load</code>, …): the file, to open.</li>
+</ul>
+<h2 id="xquery-files">XQuery and XPath Files<a class="headerlink" href="#xquery-files" title="Permanent link">¶</a></h2>
+<p>For a query document (<code>.xq</code>, <code>.xquery</code>, <code>.xqm</code>, <code>.xqy</code>, <code>.xpath</code>) the pane shows the construct at
+the caret - read from the query text itself, so it also works while the query does not compile.
+The order is PROBLEMS, <strong>XQUERY</strong> (XPATH for an XPath file), DOCUMENTATION, DEBUG, then POSITION.</p>
+<ul>
+<li><strong>What it is</strong> - the header names the construct: a variable (global, external, parameter,
+  <code>for</code>, <code>let</code>, <code>at</code>, <code>count</code>, quantified, <code>case</code>, window) or a reference to one, a function
+  declaration (<code>local:total#1</code>, its return type), a call of a built-in, own or imported function
+  (with the number of arguments), a clause keyword, a namespace declaration, an import, an option,
+  or an element constructor.</li>
+<li><strong>DOCUMENTATION</strong> - the xqDoc comment (<code>(:~ … :)</code>) and the signature of an own function or a
+  global variable; for a built-in function its description and signatures from the function
+  catalog, with a note when the XPath version the query runs with does not have it; a sentence on
+  what a keyword (<code>for</code>, <code>group by</code>, <code>typeswitch</code>, <code>try</code> …) or a binding does.</li>
+<li><strong>XQUERY</strong> - the connections, each a link to its line:</li>
+<li>a variable: where it is used (in scope - a <code>let</code> inside parentheses is not visible after
+    them); a reference: where it is declared and its other uses, or that no declaration is in scope;</li>
+<li>a function: its parameters with types, return type, annotations, <strong>Called by</strong> (with the
+    function or <em>query body</em> each call is in) and <strong>Calls</strong>; recursion is named in the header;</li>
+<li>a call: the declaration (or the declarations with another arity), the other calls; for an
+    imported function the <code>import module</code> and its file to open;</li>
+<li>a namespace or import: the namespace, the files of <code>at "…"</code> (to open, a missing one is
+    marked) and where the prefix is used.</li>
+<li><strong>Module overview</strong> - away from any construct (the version line, blank lines, the start of the
+  body): version, module namespace of a library module, imports, namespaces, external and global
+  variables, functions and where the query body starts.</li>
+<li><strong>PROBLEMS</strong> - the findings of the construct's lines. While you type, the query is compiled, not
+  run (with the run target's prefixes and the XQuery version from the settings), and the result
+  goes to the PROBLEMS panel (source <em>XQuery</em>) together with hints a compiler does not give: a
+  variable or function that is declared but never used, a call of an own function with a wrong
+  number of arguments, a module location that does not exist, a declared <code>xquery version</code> that
+  differs from the one the query runs as. <code>xquery.liveCheck=false</code> switches the list off; the wavy
+  marks in the editor stay.</li>
+<li><strong>DEBUG</strong> - the breakpoint of the line (on, enabled, condition), as for XSLT.</li>
 </ul>
 <h2 id="xsd-files">XSD Files<a class="headerlink" href="#xsd-files" title="Permanent link">¶</a></h2>
 <p>When an XSD (schema) file is open, the Properties sidebar shows the selected schema node and
