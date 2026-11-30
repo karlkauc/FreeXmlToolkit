@@ -320,6 +320,8 @@ public class InspectorPanel extends VBox {
     private List<Node> xsltOrder = List.of();
     /** Guards the background stylesheet scan against a newer selection. */
     private int xsltRequest;
+    /** The selected element is a Schematron assertion / report / diagnostic: VALUE edits its message. */
+    private boolean messageMode;
     /** DEFAULT &amp; FIXED, DERIVATION, WILDCARD and DEFINITION may show (an XSD node or an editable declaration). */
     private boolean xsdRowSectionsAllowed;
     /** Key of the value an editable combo showed when it was filled (a commit compares against it). */
@@ -620,7 +622,7 @@ public class InspectorPanel extends VBox {
         // The schema check of the value follows the typing (not only the committed value).
         liveCheck.setOnFinished(e -> checkValueNow());
         xmlTextArea.textProperty().addListener((o, was, isNow) -> {
-            if (!updating && (valueCheckXPath != null || jsonValueCheck)) {
+            if (!updating && (valueCheckXPath != null || jsonValueCheck || messageMode)) {
                 liveCheck.playFromStart();
             }
         });
@@ -1097,6 +1099,13 @@ public class InspectorPanel extends VBox {
 
     /** Commits the Value text area: the XML element text, or the JSON primitive's value (type kept). */
     private void commitValueText() {
+        if (!xmlTextArea.isEditable() && currentXmlNode != null) {
+            return; // a read-only preview (a message with markup) is never written back
+        }
+        if (messageMode && currentXmlNode instanceof XmlElement el) {
+            commitMessage(el);
+            return;
+        }
         if (currentJsonNode != null) {
             if (xmlTextArea.isEditable()) {
                 String refused = jsonParseProblem(xmlTextArea.getText());
@@ -1346,7 +1355,7 @@ public class InspectorPanel extends VBox {
 
     /** Puts the sections in the order for instance (XML/JSON) nodes or schema nodes; no-op when unchanged. */
     private void orderSections(boolean instance) {
-        boolean xslt = instance && currentXmlNode != null && xsltDocument();
+        boolean xslt = instance && currentXmlNode != null && (xsltDocument() || schematronDocument());
         List<Node> wanted = xslt ? xsltOrder : instance ? instanceOrder : schemaOrder;
         if (!wanted.isEmpty() && !sectionsBox.getChildren().equals(wanted)) {
             sectionsBox.getChildren().setAll(wanted);
@@ -1380,6 +1389,7 @@ public class InspectorPanel extends VBox {
     private void resetXmlNodeSections() {
         xsdRowSectionsAllowed = false;
         xsltRequest++;
+        messageMode = false;
         xsltBox.getChildren().clear();
         debugBox.getChildren().clear();
         show(xsltSection, false);
@@ -2229,8 +2239,10 @@ public class InspectorPanel extends VBox {
         String xpath = xmlXPath(el);
         boolean xsltDoc = xsltDocument();
         boolean xsl = isXsl(el);
-        // An XSLT instruction is described by the XSLT 3.0 catalog, not by a (2.0) schema bound to the stylesheet
-        var info = xsl ? java.util.Optional.<org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider.ElementTypeInfo>empty()
+        boolean schDoc = schematronDocument();
+        boolean sch = isSchematron(el);
+        // An XSLT instruction / a Schematron element is described by its catalog, not by a schema bound to the file
+        var info = xsl || sch ? java.util.Optional.<org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider.ElementTypeInfo>empty()
                 : editorHost.resolveActiveXmlElementInfo(xpath);
         setHeader(el.getQualifiedName(), I18n.t("InspectorPanel.element"), info.map(i -> i.typeName()).orElse(null), XmlNodeIcons.icon(el));
         kindValue.setText(I18n.t("InspectorPanel.element"));
@@ -2265,14 +2277,24 @@ public class InspectorPanel extends VBox {
             show(xmlTextBox, leaf && (!text.isBlank() || (xsl && "text".equals(el.getName()))));
             show(childContentHint, false);
         }
+        if (schDoc) {
+            show(childContentHint, false);
+            show(xmlTextBox, leaf && !text.isBlank());
+            if (SchematronMessage.carriesMessage(el)) {
+                showMessage(el);
+            }
+        }
 
         List<InspectorKeyValueList.Entry<String>> entries = new ArrayList<>();
         el.getAttributes().forEach((k, v) -> entries.add(xsl ? xsltAttributeEntry(el, k, v)
+                : sch ? schematronAttributeEntry(el, k, v)
                 : xsltDoc ? literalAttributeEntry(k, v) : attributeEntry(xpath, k, v, info.isPresent())));
         xmlAttrList.setItems(entries);
         show(xmlAttrBox, true);
         if (xsl) {
             fillXsltMissingAttributes(el);
+        } else if (sch) {
+            fillSchematronMissingAttributes(el);
         } else if (info.isPresent()) {
             fillMissingAttributes(el, xpath);
         }
@@ -2287,10 +2309,341 @@ public class InspectorPanel extends VBox {
         if (xsl) {
             showXsltDescription(el);
         }
+        if (sch) {
+            showDescription(org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.SchematronCatalog
+                    .element(el.getNamespaceURI(), el.getName()).map(e -> e.description())
+                    .orElse(I18n.t("InspectorPanel.schematron-unknown-element")));
+        }
+        xsltSection.setText(I18n.t(schDoc ? "InspectorPanel.schematronSection.text" : "InspectorPanel.xsltSection.text"));
         if (xsltDoc) {
             loadXsltConnections(el);
             populateDebug();
+        } else if (schDoc) {
+            showSchematronConnections(el);
+            populateDebug();
         }
+    }
+
+    // ----- Schematron -------------------------------------------------------------------------
+
+    private boolean schematronDocument() {
+        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.SCHEMATRON).orElse(false);
+    }
+
+    private static boolean isSchematron(XmlElement el) {
+        return org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.SchematronCatalog
+                .isSchematronNamespace(el.getNamespaceURI());
+    }
+
+    /**
+     * An attribute of a Schematron element: its description from the catalog as tooltip, {@code *}
+     * for a required one, fixed values as a drop-down, and a warning when an expression does not
+     * compile.
+     */
+    private InspectorKeyValueList.Entry<String> schematronAttributeEntry(XmlElement el, String name, String value) {
+        if (name.equals("xmlns") || name.startsWith("xmlns:")) {
+            return new InspectorKeyValueList.Entry<>(name, name, value);
+        }
+        var element = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.SchematronCatalog
+                .element(el.getNamespaceURI(), el.getName()).orElse(null);
+        // SQF attributes on Schematron elements are written with their prefix; the catalog names them sqf:…
+        String catalogName = name.contains(":") && !name.startsWith("sqf:") ? "sqf:" + name.substring(name.indexOf(':') + 1) : name;
+        var attr = element == null ? null
+                : org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.SchematronCatalog.attribute(element, catalogName)
+                        .orElse(null);
+        String warning = schematronExpressionProblem(name, value);
+        if (attr == null) {
+            return new InspectorKeyValueList.Entry<>(name, name, value, false,
+                    element == null ? null : I18n.t("InspectorPanel.schematron-unknown-attribute", el.getQualifiedName()),
+                    element == null ? null : I18n.t("InspectorPanel.undeclared"), List.of(), warning);
+        }
+        return new InspectorKeyValueList.Entry<>(name, name, value, false, attr.description()
+                + (attr.required() ? " · " + I18n.t("InspectorPanel.note-required") : ""),
+                attr.required() ? "*" : null, attr.values(), warning);
+    }
+
+    /**
+     * @return why an expression attribute does not compile, or {@code null}. A rule's context is an
+     * XSLT pattern: forms that are no expressions (type patterns, {@code document-node(…)}) are not judged.
+     */
+    static String schematronExpressionProblem(String attribute, String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        boolean context = "context".equals(attribute);
+        if (!context && !org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.SchematronCatalog
+                .EXPRESSION_ATTRIBUTES.contains(attribute) && !"path".equals(attribute) && !"subject".equals(attribute)) {
+            return null;
+        }
+        if (context && (value.contains("document-node") || value.strip().startsWith("~") || value.contains(" ~"))) {
+            return null;
+        }
+        return org.fxt.freexmltoolkit.debugger.ExpressionCheck.checkXPath(value);
+    }
+
+    /** DECLARED, NOT SET for a Schematron element: its attributes from the catalog, required ones first. */
+    private void fillSchematronMissingAttributes(XmlElement el) {
+        missingAttrPane.getChildren().clear();
+        var element = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.SchematronCatalog
+                .element(el.getNamespaceURI(), el.getName());
+        if (element.isPresent()) {
+            java.util.Set<String> present = new java.util.HashSet<>();
+            el.getAttributes().keySet().forEach(k -> present.add(k.contains(":") && !k.startsWith("xmlns")
+                    ? "sqf:" + k.substring(k.indexOf(':') + 1) : k));
+            var missing = new ArrayList<>(element.get().attributes().stream().filter(a -> !present.contains(a.name())).toList());
+            missing.sort(java.util.Comparator.comparing(a -> !a.required()));
+            for (var attr : missing) {
+                if (attr.name().startsWith("sqf:")) {
+                    continue; // the SQF prefix may not be declared: added in the text
+                }
+                Button chip = new Button("+ " + attr.name() + (attr.required() ? " *" : ""));
+                chip.getStyleClass().add("fxt-inspector-chip");
+                if (attr.required()) {
+                    chip.getStyleClass().add("fxt-inspector-chip-required");
+                }
+                chip.setTooltip(new javafx.scene.control.Tooltip(attr.description()));
+                String initial = attr.values().isEmpty() ? "" : attr.values().get(0);
+                chip.setOnAction(e -> editorHost.setActiveXmlAttribute(attr.name(), initial));
+                missingAttrPane.getChildren().add(chip);
+            }
+        }
+        show(missingAttrBox, !missingAttrPane.getChildren().isEmpty());
+    }
+
+    /** DOCUMENTATION: a description from a catalog. */
+    private void showDescription(String description) {
+        xmlSchemaDocValue.getStyleClass().remove("fxt-inspector-doc-empty");
+        xmlSchemaDocValue.setText(description);
+        show(xmlSchemaDocValue, true);
+        show(docBox, false);
+        updateDocSectionVisibility();
+    }
+
+    /**
+     * VALUE of an assertion / report / diagnostic: its message as text with {@code {xpath}} for
+     * {@code sch:value-of} and {@code {name()}} for {@code sch:name}; read-only (with a note) when
+     * it has other markup.
+     */
+    private void showMessage(XmlElement el) {
+        var message = SchematronMessage.of(el);
+        messageMode = message.editable();
+        xmlTextLabel.setText(I18n.t("InspectorPanel.schematron-message"));
+        show(xmlTextLabel, true);
+        xmlTextArea.setText(message.text());
+        xmlTextArea.setEditable(message.editable());
+        show(xmlTextBox, true);
+        if (!message.editable()) {
+            childContentHint.setText(I18n.t("InspectorPanel.schematron-message-markup"));
+            show(childContentHint, true);
+        }
+        checkMessageNow();
+    }
+
+    /** The {@code {…}} parts of the message must compile. */
+    private void checkMessageNow() {
+        if (!messageMode) {
+            return;
+        }
+        String problem = null;
+        try {
+            SchematronMessage.nodes(xmlTextArea.getText(), "sch",
+                    org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.SchematronCatalog.ISO_NAMESPACE);
+            for (String expression : SchematronMessage.expressions(xmlTextArea.getText())) {
+                problem = org.fxt.freexmltoolkit.debugger.ExpressionCheck.checkXPath(expression);
+                if (problem != null) {
+                    break;
+                }
+            }
+        } catch (IllegalArgumentException e) {
+            problem = e.getMessage();
+        }
+        if (problem != null) {
+            showValueCheck(false, problem);
+        } else {
+            show(valueCheckBox, false);
+        }
+        updateValueSections();
+    }
+
+    /** Saves the edited message as the element's content (one undo step). */
+    private void commitMessage(XmlElement el) {
+        String text = xmlTextArea.getText();
+        if (text.equals(SchematronMessage.of(el).text())) {
+            return;
+        }
+        try {
+            editorHost.replaceActiveXmlChildren(SchematronMessage.nodes(text, el.getNamespacePrefix(), el.getNamespaceURI()));
+        } catch (IllegalArgumentException e) {
+            showValueCheck(false, e.getMessage());
+            updateValueSections();
+        }
+    }
+
+    /** SCHEMATRON section: what the element is connected to in the schema, each a link to its line. */
+    private void showSchematronConnections(XmlElement el) {
+        xsltBox.getChildren().clear();
+        String text = editorHost.getActiveViewText().orElse(null);
+        if (text == null || text.length() > 4 * 1024 * 1024 || !isSchematron(el)) {
+            show(xsltSection, false);
+            return;
+        }
+        var index = org.fxt.freexmltoolkit.service.SchematronIndex.of(text);
+        int[] lines = editorHost.activeXmlElementStartTagLines();
+        int line = lines == null ? -1 : lines[1];
+        var attrs = el.getAttributes();
+        String id = attrs.get("id");
+        boolean sqf = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.SchematronCatalog.SQF_NAMESPACE
+                .equals(el.getNamespaceURI());
+        String key = sqf ? "sqf:" + el.getName() : el.getName();
+        switch (key) {
+            case "rule" -> {
+                var self = index.rules().stream().filter(r -> r.line() == line).findFirst().orElse(null);
+                if (self != null) {
+                    xsltRow("InspectorPanel.schematron-pattern", self.pattern() == null ? I18n.t("InspectorPanel.schematron-unnamed") : self.pattern());
+                    var same = index.rules().stream().filter(r -> r.patternLine() == self.patternLine()
+                            && r.context().equals(self.context()) && r.line() != line).toList();
+                    if (!same.isEmpty()) {
+                        xsltLinks("InspectorPanel.schematron-same-context", same.stream()
+                                .map(r -> localLink(r.line(), "context=\"" + r.context() + "\"")).toList(), true);
+                        Label note = new Label(I18n.t("InspectorPanel.schematron-same-context-note"));
+                        note.getStyleClass().add("fxt-inspector-hint");
+                        note.setWrapText(true);
+                        xsltBox.getChildren().add(note);
+                    }
+                    if (self.pattern() != null) {
+                        phases(index, self.pattern());
+                    }
+                }
+                fixesAndDiagnostics(index, attrs);
+            }
+            case "assert", "report" -> fixesAndDiagnostics(index, attrs);
+            case "pattern" -> {
+                xsltRow("InspectorPanel.schematron-rules", Long.toString(index.rules().stream()
+                        .filter(r -> r.patternLine() == line).count()));
+                String isA = attrs.get("is-a");
+                if (isA != null) {
+                    xsltLinks("InspectorPanel.schematron-abstract-pattern", index.declarations("pattern", isA.trim()).stream()
+                            .map(d -> localLink(d.line(), "pattern id=\"" + d.name() + "\"")).toList(), false);
+                }
+                if (id != null && "true".equals(attrs.get("abstract"))) {
+                    xsltLinks("InspectorPanel.xslt-used-by", index.references("is-a", id).stream()
+                            .map(r -> localLink(r.line(), "is-a=\"" + id + "\"")).toList(), false);
+                }
+                if (id != null) {
+                    phases(index, id);
+                }
+            }
+            case "phase" -> {
+                if (id != null) {
+                    if (id.equals(index.defaultPhase())) {
+                        xsltRow("InspectorPanel.schematron-default-phase", I18n.t("InspectorPanel.json-yes"));
+                    }
+                    xsltLinks("InspectorPanel.schematron-active-patterns", index.declarations("pattern").stream()
+                            .filter(d -> index.references("active", d.name()).stream().anyMatch(r -> id.equals(r.owner())))
+                            .map(d -> localLink(d.line(), "pattern id=\"" + d.name() + "\"")).toList(), false);
+                }
+            }
+            case "active" -> {
+                String pattern = attrs.get("pattern");
+                if (pattern != null) {
+                    xsltLinks("InspectorPanel.schematron-pattern", index.declarations("pattern", pattern.trim()).stream()
+                            .map(d -> localLink(d.line(), "pattern id=\"" + d.name() + "\"")).toList(), false);
+                }
+            }
+            case "let" -> {
+                String name = attrs.get("name");
+                if (name != null) {
+                    boolean global = el.getParent() instanceof XmlElement parent && isSchematron(parent)
+                            && java.util.Set.of("schema", "phase").contains(parent.getName());
+                    int[] scope = global ? null : editorHost.activeXmlElementScopeLines();
+                    xsltLinks("InspectorPanel.xslt-used-by", index.references("variable", name).stream()
+                            .filter(r -> global || (scope != null && r.line() >= line && r.line() <= scope[1]))
+                            .map(r -> localLink(r.line(), "$" + name)).toList(), false);
+                }
+            }
+            case "ns" -> {
+                String prefix = attrs.get("prefix");
+                if (prefix != null) {
+                    var uses = index.references("prefix", prefix);
+                    xsltLinks("InspectorPanel.xslt-used-by", uses.stream().limit(12)
+                            .map(r -> localLink(r.line(), prefix + ":")).toList(), false);
+                }
+            }
+            case "diagnostic" -> {
+                if (id != null) {
+                    xsltLinks("InspectorPanel.xslt-used-by", index.references("diagnostic", id).stream()
+                            .map(r -> localLink(r.line(), "diagnostics=\"" + id + "\"")).toList(), false);
+                }
+            }
+            case "sqf:fix" -> {
+                if (id != null) {
+                    xsltLinks("InspectorPanel.xslt-used-by", index.references("fix", id).stream()
+                            .map(r -> localLink(r.line(), "sqf:fix=\"" + id + "\"")).toList(), false);
+                }
+            }
+            case "schema" -> {
+                String phase = index.defaultPhase();
+                if (phase != null && !"#ALL".equals(phase)) {
+                    xsltLinks("InspectorPanel.schematron-default-phase", index.declarations("phase", phase).stream()
+                            .map(d -> localLink(d.line(), "phase id=\"" + phase + "\"")).toList(), false);
+                }
+                xsltRow("InspectorPanel.schematron-rules", Integer.toString(index.rules().size()));
+            }
+            case "include", "extends" -> {
+                String href = attrs.get("href");
+                var doc = editorHost.getActiveDocument().orElse(null);
+                if (href != null && doc != null && doc.getPath() != null) {
+                    java.nio.file.Path target = doc.getPath().resolveSibling(href).normalize();
+                    boolean exists = java.nio.file.Files.isRegularFile(target);
+                    xsltBox.getChildren().add(linkRow(I18n.t(exists ? "InspectorPanel.xslt-open-module"
+                            : "InspectorPanel.xslt-missing-module", target.getFileName()), exists
+                            ? () -> editorHost.openFileAtLine(target, 1) : null));
+                }
+            }
+            default -> {
+                // nothing connected
+            }
+        }
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+    }
+
+    /** The Quick Fixes ({@code sqf:fix}) and diagnostics an assertion, report or rule names. */
+    private void fixesAndDiagnostics(org.fxt.freexmltoolkit.service.SchematronIndex index, Map<String, String> attrs) {
+        for (var entry : attrs.entrySet()) {
+            boolean fix = entry.getKey().endsWith(":fix");
+            boolean diagnostics = entry.getKey().equals("diagnostics");
+            if (!fix && !diagnostics) {
+                continue;
+            }
+            List<Link> links = new ArrayList<>();
+            for (String ref : entry.getValue().trim().split("\\s+")) {
+                if (ref.isEmpty()) {
+                    continue;
+                }
+                var found = index.declarations(fix ? "fix" : "diagnostic", ref);
+                links.add(found.isEmpty() ? new Link(I18n.t("InspectorPanel.schematron-missing", ref), null)
+                        : localLink(found.get(0).line(), (fix ? "sqf:fix id=\"" : "diagnostic id=\"") + ref + "\""));
+            }
+            xsltLinks(fix ? "InspectorPanel.schematron-fixes" : "InspectorPanel.schematron-diagnostics", links, false);
+        }
+    }
+
+    /** The phases a pattern is active in (every phase lists it, or none names it). */
+    private void phases(org.fxt.freexmltoolkit.service.SchematronIndex index, String pattern) {
+        if (index.declarations("phase").isEmpty()) {
+            return;
+        }
+        var in = index.references("active", pattern);
+        if (in.isEmpty()) {
+            xsltRow("InspectorPanel.schematron-phases", I18n.t("InspectorPanel.schematron-no-phase"));
+            return;
+        }
+        xsltLinks("InspectorPanel.schematron-phases", in.stream().map(r -> localLink(r.line(), "phase " + r.owner())).toList(), false);
+    }
+
+    /** A link to a line of the active document. */
+    private Link localLink(int line, String what) {
+        return new Link(what + " · " + I18n.t("InspectorPanel.xslt-line", line), () -> editorHost.goToLine(line, 0));
     }
 
     // ----- XSLT ------------------------------------------------------------------------------
@@ -3163,6 +3516,10 @@ public class InspectorPanel extends VBox {
 
     /** Checks the Value field's current text against the schema of {@link #valueCheckXPath}. */
     private void checkValueNow() {
+        if (messageMode) {
+            checkMessageNow();
+            return;
+        }
         if (jsonValueCheck) {
             checkJsonValueNow();
             return;

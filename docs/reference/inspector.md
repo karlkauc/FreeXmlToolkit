@@ -252,6 +252,42 @@ then VALUE (only where there is text: `xsl:text`, literal text) and DOCUMENTATIO
 - **PROBLEMS** - the findings of the stylesheet's check while typing (and of a validation) on
   any line of the instruction's start tag.
 
+## Schematron Files {#schematron-files}
+
+For a Schematron schema the pane knows ISO Schematron and Schematron Quick Fixes (SQF). The order is
+PROBLEMS, ATTRIBUTES, **SCHEMATRON**, VALUE, **DEBUG**, then DOCUMENTATION.
+
+- **What an element is** - DOCUMENTATION describes the selected `sch:` or `sqf:` element, each
+  attribute's tooltip describes the attribute (`*` = required; an attribute ISO Schematron does not
+  define is marked **undeclared**). **DECLARED, NOT SET** offers the missing attributes as chips;
+  `queryBinding`, `role`, `abstract` and the SQF choices get a drop-down.
+- **Expression checks** - `test`, `context`, `select`, `value`, `path`, `subject` and the SQF
+  `match` / `use-when` are compiled when shown; one that does not compile gets a warning icon. A
+  rule's context is an XSLT pattern: type patterns and `document-node(…)` are not judged.
+- **Checked while typing** - after a pause in typing the schema is checked (XML syntax, structure,
+  XPath, semantics, best practice) and the findings appear in the PROBLEMS panel (source
+  *Schematron*) and, for the selected element, in the pane's PROBLEMS section. The setting
+  `schematron.liveCheck=false` switches it off.
+- **The message** of an `sch:assert`, `sch:report` or `sch:diagnostic` is shown and edited in
+  VALUE as one line of text: `<sch:value-of select="E"/>` is written `{E}`, `<sch:name/>`
+  `{name()}`, `<sch:name path="P"/>` `{name(P)}`; literal braces are doubled (`{{`, `}}`).
+  **Ctrl+Enter** or leaving the field saves it (one undo step); the `{…}` parts are checked while
+  you type. A message with other markup (`sch:emph`, a comment, …) is shown read-only - edit it in
+  the Text view.
+- **SCHEMATRON** - what the element is connected to, each entry a link to its line:
+  - a **rule**: its pattern, the phases the pattern is active in, and other rules with the **same
+    context in the same pattern** (shown in amber - only the first rule whose context matches a
+    node checks it, the later ones never fire for those nodes);
+  - an **assertion, report or rule**: its Quick Fixes (`sqf:fix`) and diagnostics, a name that is
+    not defined marked *not defined*;
+  - a **pattern**: its number of rules, the abstract pattern of `is-a`, the patterns that
+    instantiate an abstract one, its phases; a **phase**: its active patterns, whether it is the
+    default phase;
+  - `sch:let`: where `$name` is used; `sch:ns`: where the prefix is used; `sch:diagnostic`,
+    `sqf:fix`: where they are referenced; `sch:include` / `sch:extends href`: the file, to open.
+- **DEBUG** (saved schemas) - the breakpoint on the element's line, its condition and the last
+  debug run's coverage, as for [XSLT](#xslt-files).
+
 ## XSD Files
 
 When an XSD (schema) file is open, the Properties sidebar shows the selected schema node and

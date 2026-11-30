@@ -324,7 +324,7 @@ public class SchematronErrorDetector {
 
         for (XPathValidator.XPathLocation location : xpathLocations) {
             XPathValidator.XPathValidationResult validation =
-                    xpathValidator.validateXPath(location.expression(), namespaces);
+                    xpathValidator.validateXPath(location.expression(), namespaces, true);
 
             if (!validation.isValid()) {
                 int line = calculateLineNumber(schematronText, location.start());

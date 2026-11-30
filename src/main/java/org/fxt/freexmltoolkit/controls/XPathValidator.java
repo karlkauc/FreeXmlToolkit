@@ -80,6 +80,16 @@ public class XPathValidator {
      * @return Validation result with any issues found
      */
     public XPathValidationResult validateXPath(String xpathExpression, List<NamespaceDeclaration> namespaces) {
+        return validateXPath(xpathExpression, namespaces, false);
+    }
+
+    /**
+     * Like {@link #validateXPath(String, List)}; with {@code allowUndeclaredVariables} a
+     * {@code $name} is no error - in a Schematron schema variables come from {@code sch:let} and the
+     * parameters of abstract patterns, which this check does not resolve.
+     */
+    public XPathValidationResult validateXPath(String xpathExpression, List<NamespaceDeclaration> namespaces,
+                                               boolean allowUndeclaredVariables) {
         XPathValidationResult result = new XPathValidationResult(xpathExpression);
 
         if (xpathExpression == null || xpathExpression.trim().isEmpty()) {
@@ -90,6 +100,7 @@ public class XPathValidator {
         try {
             // Create a new compiler instance to avoid thread issues
             XPathCompiler compiler = processor.newXPathCompiler();
+            compiler.setAllowUndeclaredVariables(allowUndeclaredVariables);
 
             // Declare standard namespaces
             compiler.declareNamespace("xsl", "http://www.w3.org/1999/XSL/Transform");
@@ -274,17 +285,19 @@ public class XPathValidator {
     public List<NamespaceDeclaration> parseNamespaceDeclarations(String schematronText) {
         List<NamespaceDeclaration> namespaces = new ArrayList<>();
 
-        // Pattern to match <ns> elements
-        Pattern nsPattern = Pattern.compile(
-                "<ns\\s+prefix\\s*=\\s*([\"'])([^\"']*?)\\1\\s+uri\\s*=\\s*([\"'])([^\"']*?)\\3[^>]*/?>"
-        );
+        // <ns> / <sch:ns> elements, their prefix and uri in either order
+        Pattern nsPattern = Pattern.compile("<(?:[\\w.-]+:)?ns\\b([^>]*)>");
+        Pattern prefixAttr = Pattern.compile("\\bprefix\\s*=\\s*([\"'])([^\"']*?)\\1");
+        Pattern uriAttr = Pattern.compile("\\buri\\s*=\\s*([\"'])([^\"']*?)\\1");
 
         Matcher matcher = nsPattern.matcher(schematronText);
 
         while (matcher.find()) {
-            String prefix = matcher.group(2);
-            String uri = matcher.group(4);
-            namespaces.add(new NamespaceDeclaration(prefix, uri));
+            Matcher prefix = prefixAttr.matcher(matcher.group(1));
+            Matcher uri = uriAttr.matcher(matcher.group(1));
+            if (prefix.find() && uri.find()) {
+                namespaces.add(new NamespaceDeclaration(prefix.group(2), uri.group(2)));
+            }
         }
 
         // Also check for xmlns declarations in schema element

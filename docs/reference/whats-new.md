@@ -10,6 +10,12 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Properties pane for Schematron.** For a Schematron schema the pane describes the selected element and its
+  attributes (ISO Schematron and SQF), offers the missing attributes, checks expressions, and edits the message of
+  an assertion or report as text with `{xpath}` for `sch:value-of`. A **SCHEMATRON** section shows what the
+  element is connected to - rules with the same context in a pattern (which never fire), Quick Fixes,
+  diagnostics, phases, abstract patterns, uses of variables and prefixes - and **DEBUG** sets breakpoints.
+  Schematron files are now checked while typing; the findings appear in PROBLEMS. [More](inspector.md#schematron-files)
 - **Properties pane for XSLT.** For a stylesheet the pane describes the selected instruction and its attributes
   (XSLT 3.0), offers the missing attributes, checks XPath attributes and value templates, and a new **XSLT**
   section shows what the instruction is connected to - modes, priorities, rules with the same pattern, callers,

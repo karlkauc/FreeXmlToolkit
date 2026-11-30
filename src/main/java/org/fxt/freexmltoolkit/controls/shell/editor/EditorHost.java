@@ -2741,6 +2741,14 @@ public class EditorHost extends BorderPane {
                 new org.fxt.freexmltoolkit.controls.v2.xmleditor.commands.SetElementTextCommand(el, text));
     }
 
+    /**
+     * Replaces the whole content of the selected XML element (e.g. a Schematron message with its
+     * {@code sch:value-of} parts) as one undo step.
+     */
+    public boolean replaceActiveXmlChildren(java.util.List<org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlNode> nodes) {
+        return editActiveXml(el -> new org.fxt.freexmltoolkit.controls.v2.xmleditor.commands.ReplaceChildrenCommand(el, nodes));
+    }
+
     /** Sets (adds or updates) an attribute on the selected XML element. */
     public boolean setActiveXmlAttribute(String name, String value) {
         return editActiveXml(el ->
@@ -4081,6 +4089,7 @@ public class EditorHost extends BorderPane {
         debugSupport.installBreakpointGutter(tab);
         bookmarks.install(tab);
         XsltLiveCheck.install(this, tab, debugSupport::openStylesheetTexts);
+        SchematronLiveCheck.install(this, tab);
         if (select) {
             tabPane.getSelectionModel().select(tab);
         }
