@@ -2756,8 +2756,22 @@ final class EditorTab extends Tab {
         // Keep the xs:include/xs:import directives but never write back the inlined external
         // content, so editing the main schema does not flatten its includes.
         serializer.setExcludeIncludedNodes(true);
-        String xml = serializer.serialize(editorContext.getSchema());
         String current = view.getText();
+        // Keep the user's layout: new fragments use the file's indentation, and only what the edit
+        // changed is written into the text (everything else keeps its formatting, attribute order,
+        // quotes and comments). When that cannot be done safely, the serialized schema is used.
+        boolean preserve = current != null && current.length() <= FORMAT_PRESERVING_LIMIT;
+        String unit = preserve ? org.fxt.freexmltoolkit.service.xmledit.FormatPreservingMerge.indentUnit(current) : null;
+        if (unit != null) {
+            serializer.setIndentString(unit);
+        }
+        String xml = serializer.serialize(editorContext.getSchema());
+        if (preserve) {
+            String merged = org.fxt.freexmltoolkit.service.xmledit.FormatPreservingMerge.merge(current, xml);
+            if (merged != null) {
+                xml = merged;
+            }
+        }
         // Thin diff layer (P6): rewrite only the region that actually changed, instead of
         // replacing the whole document — preserves the editor caret/scroll and avoids
         // re-styling untouched text.
@@ -2773,6 +2787,9 @@ final class EditorTab extends Tab {
         lastParsedRevision = textRevision;
         document.setDirty(true);
     }
+
+    /** Up to this size a schema edit is merged into the text keeping its formatting (two scans of it). */
+    static final int FORMAT_PRESERVING_LIMIT = 20 * 1024 * 1024;
 
     /** Coalesces a burst of model-change events into a single debounced round-trip (P1). */
     void scheduleRoundTrip() {

@@ -33,7 +33,11 @@ in-memory schema model. The Properties pane works in every view:
   `xs:all`), or a facet - and the Properties pane selects the matching schema node and shows it
   **editable**. You get the same property editing as in the Tree and Graphic views, without
   leaving the source editor. Your edits round-trip back into the schema text as a minimal change
-  that preserves your caret and scroll position.
+  that preserves your caret and scroll position, and the edited node stays selected. Only what
+  the edit changed is written: a changed attribute value in place, an added or removed attribute
+  or element - the rest of the file keeps its indentation, attribute order, quotes and comments,
+  and new elements get the file's indentation. This holds for edits from the Tree and Graphic
+  views too.
 
 If the caret is not inside a recognizable construct - for example inside an `xs:annotation`, a
 comment, or blank space - the pane falls back to a read-only caret/XPath view.

@@ -231,7 +231,8 @@ lets you edit it from whichever view you are in. XSD files have the same three v
   `xs:complexType`, `xs:simpleType`, `xs:attribute`, a compositor, or a facet) to select the
   matching schema node and edit the same properties you would in the Tree and Graphic views -
   without leaving the source editor. Edits round-trip into the schema text as a minimal change
-  that preserves your caret and scroll position. If the caret is not inside a recognizable
+  that preserves your caret and scroll position and keeps the file's formatting (indentation,
+  attribute order, quotes, comments) - only what the edit changed is written. If the caret is not inside a recognizable
   construct (for example inside an `xs:annotation`, a comment, or blank space), the pane falls
   back to a read-only caret/XPath view.
 
