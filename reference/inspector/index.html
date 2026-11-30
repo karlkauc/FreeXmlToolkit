@@ -4926,8 +4926,12 @@ The <strong>DOCUMENTATION &amp; REFS</strong> section adds:</p>
 <li>a <strong>value check</strong> - <em>"Value matches the schema facets"</em> in green, or an amber warning such
   as <em>"Value should be one of: …"</em> when the current text breaks a facet;</li>
 <li><strong>EXAMPLE VALUES</strong> as chips - click one to set it as the element's text;</li>
-<li><strong>VALID CHILDREN</strong> as chips - click one to add that child element (<em>None</em> for a container
-  element that allows no children);</li>
+<li><strong>VALID CHILDREN</strong> as chips - click one to add that child element at its schema position
+  (<em>None</em> for a container element that allows no children);</li>
+<li><strong>SIBLINGS</strong> as chips - the elements allowed next to the selected one; click inserts after
+  it, right-click offers <em>Insert Before the Selection</em> / <em>Append to the Parent</em>. Like the grid's
+  <a href="../../guides/edit-xml/grid/#entry-helpers">entry helpers</a>, required elements carry a <code>*</code> and
+  elements that cannot occur again are greyed out;</li>
 <li><strong>USED IN</strong> - the containing element and its type.</li>
 </ul>
 <p><strong>Attributes with a bound schema:</strong> each attribute row shows its declared type as a small badge

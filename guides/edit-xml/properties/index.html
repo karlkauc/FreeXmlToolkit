@@ -4781,15 +4781,22 @@ errors, or <em>Well-formed · no schema bound</em> when no schema is bound.</p>
   schema"</em> when there is none).</li>
 <li><strong>Value check</strong> - <em>"Value matches the schema facets"</em> in green, or an amber warning such as
   <em>"Value should be one of: …"</em> when the current text breaks a facet.</li>
-<li><strong>EXAMPLE VALUES</strong> - shown as chips; click one to use it as the element's text.</li>
-<li><strong>VALID CHILDREN</strong> - shown as chips; click one to add that child element (<em>None</em> when the
-  element allows no children).</li>
-<li><strong>USED IN</strong> - the containing element and its type.</li>
-<li><strong>Attributes</strong> - each row shows its declared type as a badge (<code>*</code> = required); attributes the
+<li><strong>EXAMPLE VALUES</strong> - shown as chips; click one to use it as the element's text. Without
+  <code>xs:example</code> values these are the enumeration values; the current one is greyed out.</li>
+<li><strong>VALID CHILDREN</strong> - shown as chips; click one to add that child element at the place the
+  schema declares it (<em>None</em> when the element allows no children).</li>
+<li><strong>SIBLINGS</strong> - the elements the schema allows next to the selected one; click one to insert
+  it after the selection, right-click for <em>Insert Before the Selection</em> or <em>Append to the
+  Parent</em>.</li>
+</ul>
+<p>VALID CHILDREN and SIBLINGS are the same lists as the grid's
+  <a href="../grid/#entry-helpers">entry helpers</a>: required elements carry a <code>*</code>, elements that cannot
+  occur again there are greyed out. Every insertion is one undo step.
+- <strong>USED IN</strong> - the containing element and its type.
+- <strong>Attributes</strong> - each row shows its declared type as a badge (<code>*</code> = required); attributes the
   schema does not declare are marked <strong>undeclared</strong>; enumerated attributes get a drop-down.
   <strong>DECLARED, NOT SET</strong> chips (e.g. <strong>+ id *</strong>) add a missing declared attribute, with a
-  default or fixed value filled in.</li>
-</ul>
+  default or fixed value filled in.</p>
 <h2 id="shared-across-views">Shared Across Views<a class="headerlink" href="#shared-across-views" title="Permanent link">¶</a></h2>
 <p>All three views share a single in-memory model for each open document. This means your edits -
 and your full <strong>Undo / Redo</strong> history - are preserved when you switch between the Text, Tree,
