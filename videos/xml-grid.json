@@ -162,8 +162,8 @@
         "en": "Reshape the structure"
       },
       "say": {
-        "de": "Der Schalter Eingabehilfen öffnet rechts eine Seitenleiste. Sie zeigt zum gewählten Element, welche Geschwister und Kinder das Schema erlaubt, und bietet Werte zur Auswahl an. Ein Doppelklick fügt ein Element an der richtigen Stelle ein. Elemente lassen sich außerdem per Ziehen und Ablegen verschieben, eine blaue Linie zeigt das Ziel. Gerade bei unbekannten Formaten zeigt die Seitenleiste schnell, was an einer Stelle überhaupt erlaubt ist.",
-        "en": "The Entry Helpers switch opens a side panel on the right. For the selected element it shows which siblings and children the schema allows, and offers values to pick. A double-click inserts an element at the right place. You can also move elements by drag and drop, and a blue line shows the target. Especially with unfamiliar formats, the side panel quickly shows what is allowed at a place at all."
+        "de": "Rechts im Eigenschaften-Bereich steht zum gewählten Element, welche Geschwister und Kinder das Schema erlaubt, dazu Werte zur Auswahl. Ein Klick fügt ein Element an der richtigen Stelle ein. Elemente lassen sich außerdem per Ziehen und Ablegen verschieben, eine blaue Linie zeigt das Ziel. Gerade bei unbekannten Formaten zeigt der Eigenschaften-Bereich schnell, was an einer Stelle überhaupt erlaubt ist.",
+        "en": "On the right, the Properties pane shows for the selected element which siblings and children the schema allows, and offers values to pick. A click inserts an element at the right place. You can also move elements by drag and drop, and a blue line shows the target. Especially with unfamiliar formats, the Properties pane quickly shows what is allowed at a place at all."
       }
     },
     {

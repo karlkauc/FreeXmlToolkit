@@ -97,7 +97,7 @@ pattern in the same way as an XSD.
 
 - **Validation** is exact: Xerces checks DTDs, Jing checks RELAX NG. Errors appear in the
   [Problems panel](problems.md) with line and column, like XSD errors.
-- **Auto-completion**, the grid's entry helpers and the Properties inspector work too. They use an
+- **Auto-completion**, the entry helpers and the Properties inspector work too. They use an
   XML Schema that is translated from the DTD or RELAX NG schema in the background (with Trang).
   Where RELAX NG says more than an XSD can express, the suggestions are an approximation;
   validation is not affected. Very large grammars such as DocBook or TEI expand to more element

@@ -76,7 +76,7 @@ For XML documents (and XSLT / Schematron), the **Graphic** view shows the editab
 
 Repeating elements appear as **embedded tables** (sortable, flippable, copy/paste with
 spreadsheets), cells can be **opened** to show their nested content as a grid of their own, and
-the **entry helpers** side panel offers the siblings, children and values the bound XSD allows.
+the **Properties** pane offers the siblings, children and values the bound XSD allows.
 All views share one model, so changes show up in the Text view immediately.
 
 See the **[Grid View](grid.md)** page for every grid feature.

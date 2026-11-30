@@ -67,7 +67,7 @@ Edit your XML files with professional tools:
 | **Find & Replace** | Search and replace text in your documents |
 | **Find in Files** | Search and replace across all files of a folder - by plain text or by XPath (the Search activity, Ctrl+Shift+F) |
 | **Code Folding** | Collapse sections to focus on what matters |
-| **Grid View** | Edit XML like a spreadsheet in the Graphic view: repeating elements as tables, opened cells, entry helpers, copy/paste with Excel |
+| **Grid View** | Edit XML like a spreadsheet in the Graphic view: repeating elements as tables, opened cells, entry helpers in the Properties pane, copy/paste with Excel |
 | **Properties Inspector** | View and edit the selected node - and its schema declaration - in every view |
 | **Query Console** | Run XPath 3.1, XQuery 3.1 and JSONPath against the open document (Ctrl+K); **Ask AI** writes the query from a question |
 | **Templates and Favorites** | Insert prepared snippets; keep the files you use often one click away |

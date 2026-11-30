@@ -96,15 +96,6 @@
                 <Tooltip text="%GridViewHeader.collapse-all-nodes.text"/>
             </tooltip>
         </Button>
-        <ToggleButton fx:id="sidePanelButton" id="grid-entry-helpers-toggle" minWidth="-Infinity" styleClass="fxt-tool-button"
-                      focusTraversable="false" visible="false" managed="false" onAction="#onSidePanel">
-            <graphic>
-                <IconifyIcon iconLiteral="bi-layout-sidebar-reverse" iconSize="13"/>
-            </graphic>
-            <tooltip>
-                <Tooltip text="%GridViewHeader.entry-helpers-elements-attributes-and.text"/>
-            </tooltip>
-        </ToggleButton>
         <MenuButton id="grid-more" minWidth="-Infinity" styleClass="fxt-tool-button" focusTraversable="false">
             <graphic>
                 <IconifyIcon iconLiteral="bi-three-dots" iconSize="13"/>
@@ -138,12 +129,6 @@
                         <IconifyIcon iconLiteral="bi-arrows-collapse" iconSize="16"/>
                     </graphic>
                 </MenuItem>
-                <CheckMenuItem fx:id="overflowSidePanel" id="grid-more-entry-helpers" text="%GridViewHeader.overflowSidePanel.text"
-                               visible="false" onAction="#onSidePanel">
-                    <graphic>
-                        <IconifyIcon iconLiteral="bi-layout-sidebar-reverse" iconSize="16"/>
-                    </graphic>
-                </CheckMenuItem>
                 <SeparatorMenuItem fx:id="overflowSeparator" visible="false"/>
                 <RadioMenuItem fx:id="cellLinesOff" id="grid-cell-lines-off" text="%GridViewHeader.cellLinesOff.text"
                                toggleGroup="$cellLinesGroup" onAction="#onCellLinesOff"/>

@@ -152,45 +152,6 @@ public class JsonGridView extends GridViewShell {
             applySourceText(view);
             view.setProblems(problems);
         }
-        if (entryHelpers != null) {
-            entryHelpers.bind(ctx, view, schemaSupplier);
-        }
-    }
-
-    /** The document's bound JSON Schema (entry helpers), a supplier of {@code null} while none. */
-    private java.util.function.Supplier<org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaResolver> schemaSupplier =
-            () -> null;
-    /** The entry helpers beside the grid, created on first use. */
-    private GridEntryHelpersPanel entryHelpers;
-
-    /**
-     * @param supplier the document's bound JSON Schema (the entry helpers' suggestions)
-     */
-    public void setSchemaSupplier(
-            java.util.function.Supplier<org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaResolver> supplier) {
-        this.schemaSupplier = supplier != null ? supplier : () -> null;
-        if (entryHelpers != null) {
-            entryHelpers.bind(context, canvasView, schemaSupplier);
-        }
-    }
-
-    @Override
-    protected boolean hasSidePanel() {
-        return true;
-    }
-
-    @Override
-    protected javafx.scene.Node sidePanel() {
-        if (entryHelpers == null) {
-            entryHelpers = new GridEntryHelpersPanel();
-            entryHelpers.bind(context, canvasView, schemaSupplier);
-        }
-        return entryHelpers;
-    }
-
-    /** @return the entry helpers (created on first use) */
-    GridEntryHelpersPanel getEntryHelpers() {
-        return (GridEntryHelpersPanel) sidePanel();
     }
 
     /** The last validation problems by line and the text they refer to, re-applied on a rebuild. */

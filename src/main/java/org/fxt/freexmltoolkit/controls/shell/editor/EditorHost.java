@@ -4515,7 +4515,7 @@ public class EditorHost extends BorderPane {
                 el, new org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement(name)));
     }
 
-    // ----- entry helpers (the grid's Siblings / Children / Values, for the Inspector) ---------
+    // ----- entry helpers (Siblings / Children / Values of the Properties pane) ---------
 
     /** Which list of the entry helpers. */
     public enum EntryHelperList {
@@ -4546,7 +4546,7 @@ public class EditorHost extends BorderPane {
     }
 
     /**
-     * The entry-helper list (the same as the grid's Entry Helpers pane) for the selected XML
+     * The entry-helper list ({@code EntryHelperModel}) for the selected XML
      * element of the active tab; empty without a bound schema.
      */
     public java.util.List<org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Entry>

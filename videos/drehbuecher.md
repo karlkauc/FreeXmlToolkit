@@ -168,7 +168,7 @@ Beispiel: order.xml + order.xsd; neu: orders.xml (mehrere Bestellungen mit je ei
    - Filter mit XQuery-Ausdruck, Trichterzeile, aus- und einschalten, entfernen; Filter ändert nur die Ansicht
    - Formel „Summe“ mit Menge × Preis, rechnet bei jeder Änderung neu; im Dokument speichern als Verarbeitungsanweisung
 7. Struktur umbauen (0:45)
-   - Ziehen und Ablegen mit Ziellinie; Eingabehilfen-Seitenleiste: Geschwister, Kinder, Werte aus dem Schema
+   - Ziehen und Ablegen mit Ziellinie; Eigenschaften-Bereich: Geschwister, Kinder, Werte aus dem Schema
 8. Zurück zum Text (0:00–0:30, im Rest enthalten)
    - Alle Änderungen im Quelltext, Rückgängig über alle Ansichten
 

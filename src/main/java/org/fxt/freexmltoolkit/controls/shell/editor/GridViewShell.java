@@ -37,10 +37,9 @@ public abstract class GridViewShell extends StackPane {
         primary = view;
         secondary = null;
         header = new GridViewHeader(view, subtitle(), this::setSplit, split);
-        header.configureSidePanel(hasSidePanel(), sidePanelShown, this::setSidePanelShown);
         layoutRoot = new VBox(header, view);
         getChildren().add(layoutRoot);
-        if (split != null || (sidePanelShown && hasSidePanel())) {
+        if (split != null) {
             applySplit();
         }
         // Arrow-key navigation should work right away, without a mouse click first.
@@ -139,53 +138,10 @@ public abstract class GridViewShell extends StackPane {
         showContent(pane);
     }
 
-    // ==================== Side panel (XML: entry helpers) ====================
-
-    private boolean sidePanelShown = GridDisplayPreferences.loadEntryHelpers();
-
-    /**
-     * @return the panel shown beside the grid when switched on in the header (XML: the entry
-     *         helpers), or {@code null} when this view has none; the same instance every call
-     */
-    protected javafx.scene.Node sidePanel() {
-        return null;
-    }
-
-    /**
-     * @return whether this view offers a side panel; answered without building it, so a hidden panel
-     *         costs nothing when the grid opens
-     */
-    protected boolean hasSidePanel() {
-        return false;
-    }
-
-    /** Shows or hides the side panel (persisted). */
-    public void setSidePanelShown(boolean shown) {
-        sidePanelShown = shown;
-        GridDisplayPreferences.saveEntryHelpers(shown);
-        if (primary != null && layoutRoot != null) {
-            applySplit();
-        }
-    }
-
-    /** @return whether the side panel is switched on */
-    public boolean isSidePanelShown() {
-        return sidePanelShown && hasSidePanel();
-    }
-
-    /** Puts the grid (one canvas or the split pane) below the header, with the side panel beside it. */
+    /** Puts the grid (one canvas or the split pane) below the header. */
     private void showContent(javafx.scene.Node content) {
-        javafx.scene.Node panel = sidePanelShown ? sidePanel() : null;
-        javafx.scene.Node body = content;
-        if (panel != null) {
-            javafx.scene.control.SplitPane withPanel = new javafx.scene.control.SplitPane(content, panel);
-            withPanel.setId("grid-side-split");
-            javafx.scene.control.SplitPane.setResizableWithParent(panel, false);
-            withPanel.setDividerPositions(0.72);
-            body = withPanel;
-        }
-        VBox.setVgrow(body, Priority.ALWAYS);
-        layoutRoot.getChildren().setAll(header, body);
+        VBox.setVgrow(content, Priority.ALWAYS);
+        layoutRoot.getChildren().setAll(header, content);
     }
 
     /** Rebuilds the second view of a split (after a change made outside the grid). */

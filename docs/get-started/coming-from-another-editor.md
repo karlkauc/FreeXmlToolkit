@@ -29,7 +29,7 @@ table see [Comparison with other editors](../reference/comparison.md).
 | Grid View | Grid mode | **Graphic** view (grid) - [Grid view](../guides/edit-xml/grid.md) |
 | — | Outline view | **Tree** view |
 | Authentic View, Browser View | Author mode | No counterpart; HTML files have a **Preview** view |
-| Entry Helpers (Elements, Attributes, Entities) | Content Completion Assistant; Elements, Attributes and Entities views | [Auto-completion](../guides/edit-xml/auto-completion.md) (**Ctrl+Space**); in the grid the entry helpers panel |
+| Entry Helpers (Elements, Attributes, Entities) | Content Completion Assistant; Elements, Attributes and Entities views | [Auto-completion](../guides/edit-xml/auto-completion.md) (**Ctrl+Space**); the Properties pane's SIBLINGS / VALID CHILDREN / EXAMPLE VALUES |
 | Info Window | Attributes view, Model view | **Properties** panel - [Edit the properties of a node](../guides/edit-xml/properties.md) |
 | Find in Files | Find/Replace in Files | **Search** activity (**Ctrl+Shift+F**) - [Search and replace in files](../guides/edit-xml/search-in-files.md) |
 | Project, Project Window (`.spp`) | Project view, XML project (`.xpr`) | Project (`.fxtproj`) and the **Explorer** - [Projects & scenarios](../guides/projects.md) |

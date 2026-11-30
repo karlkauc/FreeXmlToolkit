@@ -109,7 +109,7 @@ on them does not take the focus away from the document. Each one has a keyboard 
   documents are drawn on a canvas. A screen reader cannot read their content. The grid view is fully
   keyboard-operable ([shortcuts](keyboard-shortcuts.md#grid-view-graphic)), and the Text and Tree views
   show the same document with standard controls.
-- **Grid view header options** — *Optimal widths*, *Word wrap*, *Entry helpers* and the ⋮ grid
+- **Grid view header options** — *Optimal widths*, *Word wrap* and the ⋮ grid
   settings menu — can only be used with the mouse.
 - **Linux.** JavaFX provides no screen reader support on Linux.
 - **No high-contrast theme.** The application has a light and a dark theme; it does not follow the

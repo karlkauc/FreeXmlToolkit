@@ -84,9 +84,9 @@ errors, or *Well-formed · no schema bound* when no schema is bound.
   it after the selection, right-click for *Insert Before the Selection* or *Append to the
   Parent*.
 
-  VALID CHILDREN and SIBLINGS are the same lists as the grid's
-  [entry helpers](grid.md#entry-helpers): required elements carry a `*`, elements that cannot
-  occur again there are greyed out. Every insertion is one undo step.
+  In VALID CHILDREN and SIBLINGS (the [entry helpers](grid.md#entry-helpers)) required
+  elements carry a `*`, elements that cannot occur again there are greyed out. Every insertion
+  is one undo step.
 - **USED IN** - the containing element and its type.
 - **Attributes** - each row shows its declared type as a badge (`*` = required); attributes the
   schema does not declare are marked **undeclared**; enumerated attributes get a drop-down.

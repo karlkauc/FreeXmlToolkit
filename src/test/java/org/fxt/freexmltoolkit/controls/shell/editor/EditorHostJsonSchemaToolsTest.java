@@ -20,7 +20,7 @@ import org.testfx.framework.junit5.ApplicationExtension;
 import org.testfx.framework.junit5.Start;
 import org.testfx.util.WaitForAsyncUtils;
 
-/** The grid's entry helpers and the quick fixes work from a JSON document's bound schema. */
+/** The entry helpers and the quick fixes work from a JSON document's bound schema. */
 @ExtendWith(ApplicationExtension.class)
 class EditorHostJsonSchemaToolsTest {
 
@@ -57,25 +57,22 @@ class EditorHostJsonSchemaToolsTest {
         WaitForAsyncUtils.waitForFxEvents();
         JsonGridView grid = WaitForAsyncUtils.waitForAsyncFx(2000, () -> (JsonGridView) host.lookupAll("*").stream()
                 .filter(n -> n instanceof JsonGridView).findFirst().orElseThrow());
-        GridEntryHelpersPanel helpers = WaitForAsyncUtils.waitForAsyncFx(2000, grid::getEntryHelpers);
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
             JsonObject root = (JsonObject) grid.getContext().getDocument().getRootValue();
             grid.getCanvasView().setSelectedNode(root.getProperty("size"));
-            helpers.refresh();
             return null;
         });
-        List<Entry> siblings = WaitForAsyncUtils.waitForAsyncFx(2000, () -> List.copyOf(helpers.siblingsList().getItems()));
+        List<Entry> siblings = WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> host.activeJsonEntryHelpers(EditorHost.EntryHelperList.SIBLINGS));
         assertEquals(List.of("$schema", "name", "size", "note"), siblings.stream().map(Entry::name).toList());
         assertTrue(siblings.get(3).available());
         assertFalse(siblings.get(1).available(), "present properties are greyed");
-        List<Entry> values = WaitForAsyncUtils.waitForAsyncFx(2000, () -> List.copyOf(helpers.valuesList().getItems()));
+        List<Entry> values = WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> host.activeJsonEntryHelpers(EditorHost.EntryHelperList.VALUES));
         assertEquals(List.of("\"S\"", "\"M\""), values.stream().map(Entry::name).toList());
 
-        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
-            helpers.siblingsList().getSelectionModel().select(3);
-            helpers.onAppend();
-            return null;
-        });
+        assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.insertActiveJsonSibling(siblings.get(3),
+                org.fxt.freexmltoolkit.controls.v2.xmleditor.view.TableEditOps.Placement.APPEND)));
         WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS,
                 () -> host.getActiveText().orElse("").contains("\"note\": \"\""));
     }

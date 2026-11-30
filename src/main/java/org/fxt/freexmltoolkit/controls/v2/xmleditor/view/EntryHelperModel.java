@@ -17,9 +17,10 @@ import org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider;
 import org.fxt.freexmltoolkit.controls.v2.xmleditor.view.TableEditOps.Placement;
 
 /**
- * The grid's entry helpers (the Siblings / Children / Values windows): what the bound
+ * The entry helpers (Siblings / Children / Values of the Properties pane): what the bound
  * schema allows next to and below the selected node, and the commands that insert it. Pure
- * model code; the panel shows the lists and executes the commands through the editor context.
+ * model code; the Properties pane shows the lists and runs the commands through
+ * {@code EditorHost} (one undo step each).
  *
  * <p>An entry is <em>available</em> while the schema still allows it at that place (an
  * attribute that is not yet set, an element below its {@code maxOccurs}); unavailable entries

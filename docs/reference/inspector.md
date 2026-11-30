@@ -127,9 +127,9 @@ The **DOCUMENTATION & REFS** section adds:
 - **VALID CHILDREN** as chips - click one to add that child element at its schema position
   (*None* for a container element that allows no children);
 - **SIBLINGS** as chips - the elements allowed next to the selected one; click inserts after
-  it, right-click offers *Insert Before the Selection* / *Append to the Parent*. Like the grid's
-  [entry helpers](../guides/edit-xml/grid.md#entry-helpers), required elements carry a `*` and
-  elements that cannot occur again are greyed out;
+  it, right-click offers *Insert Before the Selection* / *Append to the Parent*. In both lists
+  (the [entry helpers](../guides/edit-xml/grid.md#entry-helpers)) required elements carry a `*`
+  and elements that cannot occur again are greyed out;
 - **USED IN** - the containing element and its type.
 
 **Attributes with a bound schema:** each attribute row shows its declared type as a small badge

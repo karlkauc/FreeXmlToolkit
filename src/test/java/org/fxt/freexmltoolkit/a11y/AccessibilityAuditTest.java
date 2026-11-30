@@ -106,6 +106,6 @@ class AccessibilityAuditTest {
             ".fxt-view-seg",                  // View → Text / Tree / Graphic View
             "Button#grid-zoom-in", "Button#grid-zoom-out", // Ctrl + / Ctrl −
             // Mouse only today (documented as open): grid header options
-            "Button#grid-optimal-widths", "MenuButton#grid-more", "ToggleButton#grid-entry-helpers-toggle",
+            "Button#grid-optimal-widths", "MenuButton#grid-more",
             "ToggleButton#grid-word-wrap");
 }

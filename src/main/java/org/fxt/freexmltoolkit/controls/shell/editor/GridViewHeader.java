@@ -52,9 +52,7 @@ final class GridViewHeader extends HBox {
     @FXML private CheckMenuItem overflowWordWrap;
     @FXML private MenuItem overflowExpandAll;
     @FXML private MenuItem overflowCollapseAll;
-    @FXML private CheckMenuItem overflowSidePanel;
     @FXML private SeparatorMenuItem overflowSeparator;
-    private boolean sidePanelSupported;
     private Mode mode = Mode.FULL;
     /** Width each mode needs, measured once per scene / configuration; null = measure again. */
     private double[] modeWidths;
@@ -74,8 +72,6 @@ final class GridViewHeader extends HBox {
     @FXML private RadioMenuItem splitOff;
     @FXML private RadioMenuItem splitTopBottom;
     @FXML private RadioMenuItem splitSideBySide;
-    @FXML private ToggleButton sidePanelButton;
-    private java.util.function.Consumer<Boolean> sidePanelHandler = shown -> { };
     private final java.util.function.Consumer<javafx.geometry.Orientation> splitHandler;
 
     GridViewHeader(GridCanvasView<?> view, String subtitleText) {
@@ -99,7 +95,6 @@ final class GridViewHeader extends HBox {
         setClip(clip);
         sceneProperty().addListener((obs, oldScene, newScene) -> modeWidths = null);
         overflowWordWrap.selectedProperty().bindBidirectional(wordWrapButton.selectedProperty());
-        overflowSidePanel.selectedProperty().bindBidirectional(sidePanelButton.selectedProperty());
         subtitle.setText(subtitleText);
         zoomLabel.setText(percent(view.getZoom()));
         view.zoomProperty().addListener((obs, oldZoom, newZoom) -> zoomLabel.setText(percent(newZoom.doubleValue())));
@@ -115,22 +110,6 @@ final class GridViewHeader extends HBox {
             default -> siblingGroupsOff;
         };
         siblingGroupsItem.setSelected(true);
-    }
-
-    /**
-     * Shows the side-panel toggle (XML: entry helpers) when the view has a side panel.
-     *
-     * @param supported whether the view has a side panel
-     * @param shown     its current state
-     * @param handler   receives the new state
-     */
-    void configureSidePanel(boolean supported, boolean shown, java.util.function.Consumer<Boolean> handler) {
-        sidePanelSupported = supported;
-        sidePanelButton.setSelected(shown);
-        sidePanelHandler = handler;
-        modeWidths = null;
-        applyMode(mode);
-        requestLayout();
     }
 
     /** @return the stage the bar is shown in (tests) */
@@ -197,19 +176,11 @@ final class GridViewHeader extends HBox {
             tool.setVisible(inBar);
             tool.setManaged(inBar);
         }
-        sidePanelButton.setVisible(inBar && sidePanelSupported);
-        sidePanelButton.setManaged(inBar && sidePanelSupported);
 
         for (MenuItem item : new MenuItem[]{overflowOptimalWidths, overflowWordWrap, overflowExpandAll,
                 overflowCollapseAll, overflowSeparator}) {
             item.setVisible(!inBar);
         }
-        overflowSidePanel.setVisible(!inBar && sidePanelSupported);
-    }
-
-    @FXML
-    public void onSidePanel() {
-        sidePanelHandler.accept(sidePanelButton.isSelected());
     }
 
     private void selectCellLines(int lines) {

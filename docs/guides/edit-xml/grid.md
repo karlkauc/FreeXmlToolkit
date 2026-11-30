@@ -16,7 +16,7 @@ get the same grid; what differs is on the [JSON grid](../json-grid.md) page.
 ## Before you start
 
 - An XML, XSLT or Schematron document open in the editor; switch to the **Graphic** view.
-- Typed editors and the entry helpers need a bound XSD.
+- Typed editors and the entry helpers (in the Properties pane) need a bound XSD.
 
 ## How the grid is laid out
 
@@ -27,7 +27,7 @@ grids"* and offers the **zoom pill** (`− 100% +`), **Optimal widths**, the **W
 **Expand all** / **Collapse all**, and a **⋯** menu with the cell-height limit. In a narrow
 editor column the strip first drops its subtitle and shows the tool buttons as icons only
 (hover for their names); narrower still, only the title icon, the zoom pill and **⋯** remain,
-and **Optimal widths**, **Wrap**, **Expand all** / **Collapse all** and the entry helpers toggle
+and **Optimal widths**, **Wrap** and **Expand all** / **Collapse all**
 become entries of the **⋯** menu, so every action stays reachable.
 
 ### Nested containers
@@ -170,7 +170,7 @@ it in every member. Each of these is one undo step. Typing or pasting into an em
 whose member lacks that child element creates the element where the schema declares it
 (FundsXML: `TotalPercentage` right after `TotalValue`), not at the end of the member; without
 a schema the order of the columns decides. **Add Child Element**, **Paste as Child** and the
-entry helpers' Children list place new elements the same way. **Drag a column header** onto another
+Properties pane's **VALID CHILDREN** place new elements the same way. **Drag a column header** onto another
 header to move that column - a blue line shows where it lands; the child element (or
 attribute) moves in every member, one undo step. Attributes move only among attributes.
 
@@ -277,22 +277,17 @@ text node. A node is never dropped into its own subtree; every drop is one undo 
 
 ### Entry helpers
 
-The header's panel button (right of *Collapse all*) opens the entry
-helpers beside the grid. They need an XSD bound to the document and follow the
-selected row. **Siblings** lists the attributes and elements the schema allows next to the
-selected node, **Children** lists those allowed inside the selected element, and **Values**
-lists the enumeration values of the selected element or attribute. Entries that are already
-there and cannot occur again are greyed out. Required ones (`use="required"`, `minOccurs` ≥ 1
-outside an optional or choice group) carry a red **!**. A double-click inserts:
-- Siblings: after the selected node; the buttons insert before it or append at the end.
-- Children: as the last child of the selected element. An attribute starts with its schema
-  default.
-- Values: sets the value.
+With an XSD bound, the **Properties** pane beside the editor lists for the selected grid row what
+the schema allows there - in the grid as in the Text and Tree views:
 
-Every insertion is one undo step. The panel stays open or closed across sessions.
+- **SIBLINGS** - the elements allowed next to the selected one. A click inserts after it,
+  right-click for *Insert Before the Selection* or *Append to the Parent*.
+- **VALID CHILDREN** - the elements allowed inside it; a click adds one at its schema position.
+- **EXAMPLE VALUES** - `xs:example` values or the enumeration; a click sets the value.
+- **DECLARED, NOT SET** - the attributes it may still get.
 
-The same lists are also in the Properties pane - in every view, not only the grid: **SIBLINGS**,
-**VALID CHILDREN** and **EXAMPLE VALUES** (see [Properties](properties.md)).
+Required entries carry a `*`, entries that cannot occur again there are greyed out. Every
+insertion is one undo step. See [Properties](properties.md).
 
 ### Typed values {#typed-values}
 

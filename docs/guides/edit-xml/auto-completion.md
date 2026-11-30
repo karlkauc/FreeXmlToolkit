@@ -247,6 +247,6 @@ add the matching `xmlns:` declaration to the root element.
 
 ## Next steps
 
-- [Grid view](grid.md) - entry helpers in the grid
+- [Grid view](grid.md) - entry helpers in the Properties pane
 - [Schema Library](../design-schemas/schema-library.md) - schemas found by namespace
 - [Templates](templates.md)

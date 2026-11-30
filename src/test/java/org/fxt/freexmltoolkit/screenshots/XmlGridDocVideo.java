@@ -366,21 +366,18 @@ class XmlGridDocVideo {
             video.scene("helpers", () -> {
                 video.zoomOut();
                 video.spoken(0.1);
-                Node toggle = doc.find("#grid-entry-helpers-toggle");
-                video.click(toggle);
-                video.pause(1200);
                 Bounds name = doc.fx(() -> GridVideoProbe.nameCell(grid, "note"));
                 if (name != null) {
                     video.click(name.getMinX() + 20, name.getCenterY());
                 }
                 video.pause(1000);
-                Node panel = doc.find("#grid-entry-helpers");
-                if (panel != null) {
-                    video.zoom(panel);
+                // The Properties pane lists siblings, valid children and values from the schema
+                Node siblings = doc.find("#inspector-siblings");
+                if (siblings != null && siblings.getParent() != null) {
+                    video.zoom(siblings.getParent());
                 }
                 video.spoken(0.9);
                 video.zoomOut();
-                video.click(toggle);
                 video.pause(500);
             });
 

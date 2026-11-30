@@ -161,7 +161,7 @@ This works for XML, XSLT, Schematron, XSD and JSON documents.
 
 ### The Grid (Graphic view for XML)
 
-The Graphic view of XML and JSON documents is an editable grid with tables for repeating elements, opened cells, entry helpers, filters and formulas - see **[Grid View](../guides/edit-xml/grid.md)**.
+The Graphic view of XML and JSON documents is an editable grid with tables for repeating elements, opened cells, filters and formulas - see **[Grid View](../guides/edit-xml/grid.md)**.
 
 ### Exporting a Graphical View {#export-view}
 

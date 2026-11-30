@@ -44,7 +44,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 
 /**
- * The JSON grid's entry helpers from the bound JSON Schema: the properties the selected
+ * The entry helpers of a JSON value (Properties pane) from the bound JSON Schema: the properties the selected
  * value's object may get (Siblings), the properties the selected object may get (Children)
  * and the allowed values of the selected scalar (Values). UI-free; the panel shows the lists
  * and runs the commands.

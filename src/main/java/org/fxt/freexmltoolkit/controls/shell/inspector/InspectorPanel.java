@@ -1843,11 +1843,7 @@ public class InspectorPanel extends VBox {
     }
 
     /**
-     * Fills a chip row; a click on a chip runs {@code action} with its text. An empty list hides the
-     * box, or shows {@code emptyText} as a muted note when one is given.
-     */
-    /**
-     * EXAMPLE VALUES, VALID CHILDREN and SIBLINGS. With a bound schema the lists are the grid's
+     * EXAMPLE VALUES, VALID CHILDREN and SIBLINGS. With a bound schema the lists are the
      * entry helpers ({@code EntryHelperModel}: required ones marked, ones that cannot be added any
      * more disabled); without one (schema still loading) the documentation model's names.
      */
@@ -1972,6 +1968,10 @@ public class InspectorPanel extends VBox {
         return item;
     }
 
+    /**
+     * Fills a chip row; a click on a chip runs {@code action} with its text. An empty list hides the
+     * box, or shows {@code emptyText} as a muted note when one is given.
+     */
     private void fillChips(javafx.scene.layout.FlowPane pane, VBox box, List<String> values, String tooltip,
             java.util.function.Consumer<String> action, String emptyText) {
         pane.getChildren().clear();
