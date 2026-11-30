@@ -3431,15 +3431,24 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
         boolean changed = false;
         if (tables.selectedTable != null && tables.selAnchorRow >= 0) {
             RepeatingElementsTable table = tables.selectedTable;
+            // The selected columns' names first: opening a cell invalidates the table's layout, and asking
+            // getColumn after that laid the whole table out again - per cell, for a whole column of a large
+            // table 10-80 s per key press (telemetry, 410,000-line document)
+            List<String> columnNames = new ArrayList<>();
+            for (int c = Math.min(tables.selAnchorCol, tables.selFocusCol); c <= Math.max(tables.selAnchorCol, tables.selFocusCol); c++) {
+                RepeatingElementsTable.TableColumn col = table.getColumn(c);
+                if (col != null) {
+                    columnNames.add(col.getName());
+                }
+            }
             for (int r = Math.min(tables.selAnchorRow, tables.selFocusRow); r <= Math.max(tables.selAnchorRow, tables.selFocusRow); r++) {
                 if (r >= table.getRows().size()) {
                     break;
                 }
                 RepeatingElementsTable.TableRow row = table.getRows().get(r);
-                for (int c = Math.min(tables.selAnchorCol, tables.selFocusCol); c <= Math.max(tables.selAnchorCol, tables.selFocusCol); c++) {
-                    RepeatingElementsTable.TableColumn col = table.getColumn(c);
-                    if (col != null && row.hasComplexChild(col.getName())) {
-                        changed |= open ? openCellLevel(row, col.getName()) : closeCellLevel(row, col.getName());
+                for (String name : columnNames) {
+                    if (row.hasComplexChild(name)) {
+                        changed |= open ? openCellLevel(row, name) : closeCellLevel(row, name);
                     }
                 }
             }

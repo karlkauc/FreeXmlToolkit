@@ -21,6 +21,8 @@ running is shown under **Help → About FreeXmlToolkit**.
   line - says what happened (proxy sign-in, certificate, unknown server, timeout, HTTP status) and what to do,
   instead of Java's bare message; the original stays in the technical details. A failed update check is no longer
   reported as "up to date". [More](../administer/updates-and-network.md#error-messages)
+- **"+" on a whole table column stays quick.** Opening every complex cell of a selected column in the grid laid the
+  whole table out again for each cell; on large tables one key press took up to a minute. It is one pass now.
 - **Settings open faster on slow computers.** The page shows its first section at once and adds the others one per
   frame, instead of styling and laying out all of them before anything appears.
 
