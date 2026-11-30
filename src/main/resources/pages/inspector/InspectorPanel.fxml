@@ -582,7 +582,7 @@
                                         </VBox>
                                         <VBox fx:id="validChildrenBox" spacing="8">
                                             <children>
-                                                <Label text="%InspectorPanel.valid-children.text" styleClass="fxt-inspector-sublabel"/>
+                                                <Label fx:id="validChildrenTitle" text="%InspectorPanel.valid-children.text" styleClass="fxt-inspector-sublabel"/>
                                                 <FlowPane fx:id="validChildrenPane" id="inspector-valid-children" hgap="8" vgap="8"/>
                                             </children>
                                         </VBox>

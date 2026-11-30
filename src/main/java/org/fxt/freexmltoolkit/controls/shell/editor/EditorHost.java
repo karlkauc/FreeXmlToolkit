@@ -4588,6 +4588,66 @@ public class EditorHost extends BorderPane {
                 .addChild(schema, focus, entry));
     }
 
+    /** @return whether the active JSON document has a bound JSON Schema the entry helpers can read */
+    public boolean hasActiveJsonEntryHelpers() {
+        return getActiveJsonSchema().isPresent();
+    }
+
+    private org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonEntryHelperModel.Focus activeJsonHelperFocus() {
+        var node = tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et ? et.currentJsonSelection : null;
+        return org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonEntryHelperModel.Focus.of(node);
+    }
+
+    /**
+     * The entry-helper list for the selected JSON value of the active tab, from its bound JSON
+     * Schema (Siblings: the members of its object, Children: of the selected object, Values: the
+     * allowed values of a scalar); empty without a schema.
+     */
+    public java.util.List<org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Entry>
+            activeJsonEntryHelpers(EntryHelperList list) {
+        var schema = getActiveJsonSchema().orElse(null);
+        if (schema == null) {
+            return java.util.List.of();
+        }
+        var focus = activeJsonHelperFocus();
+        return switch (list) {
+            case SIBLINGS -> org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonEntryHelperModel.siblings(schema, focus);
+            case CHILDREN -> org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonEntryHelperModel.children(schema, focus);
+            case VALUES -> org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonEntryHelperModel.values(schema, focus);
+        };
+    }
+
+    /** @return whether a JSON member can go before/after the selected value (else only appended) */
+    public boolean canInsertActiveJsonSiblingPositional(
+            org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Entry entry) {
+        var focus = activeJsonHelperFocus();
+        return entry != null && entry.available() && focus.siblingParent() != null && focus.reference() != null;
+    }
+
+    /** Adds a member of the Siblings list to the selected value's object (one undo step). */
+    public boolean insertActiveJsonSibling(org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Entry entry,
+            org.fxt.freexmltoolkit.controls.v2.xmleditor.view.TableEditOps.Placement placement) {
+        var schema = getActiveJsonSchema().orElse(null);
+        var focus = activeJsonHelperFocus();
+        return editActiveJson(node -> org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonEntryHelperModel
+                .insertSibling(schema, focus, entry, placement));
+    }
+
+    /** Adds a member of the Children list to the selected JSON object. */
+    public boolean addActiveJsonChild(org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Entry entry) {
+        var schema = getActiveJsonSchema().orElse(null);
+        var focus = activeJsonHelperFocus();
+        return editActiveJson(node -> org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonEntryHelperModel
+                .addChild(schema, focus, entry));
+    }
+
+    /** Sets an allowed value (JSON text) on the selected JSON scalar. */
+    public boolean setActiveJsonHelperValue(org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Entry entry) {
+        var focus = activeJsonHelperFocus();
+        return editActiveJson(node -> org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonEntryHelperModel
+                .setValue(focus, entry));
+    }
+
     /** Sets an entry of the Values list as the selected XML element's text. */
     public boolean setActiveXmlHelperValue(org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Entry entry) {
         var focus = activeXmlHelperFocus();

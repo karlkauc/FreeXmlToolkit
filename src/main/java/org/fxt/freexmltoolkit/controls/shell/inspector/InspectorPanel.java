@@ -231,6 +231,7 @@ public class InspectorPanel extends VBox {
     @FXML private VBox validChildrenBox;
     @FXML private javafx.scene.layout.FlowPane validChildrenPane;
     @FXML private VBox siblingsBox;
+    @FXML private Label validChildrenTitle;
     @FXML private javafx.scene.layout.FlowPane siblingsPane;
     @FXML private VBox usedInBox;
     @FXML private VBox usedInList;
@@ -1851,6 +1852,7 @@ public class InspectorPanel extends VBox {
      * more disabled); without one (schema still loading) the documentation model's names.
      */
     private void fillEntryHelpers(String xpath, boolean leaf) {
+        validChildrenTitle.setText(I18n.t("InspectorPanel.valid-children.text"));
         if (!editorHost.hasActiveXmlEntryHelpers()) {
             fillChips(exampleValuesPane, examplesBox, editorHost.resolveExampleValues(xpath),
                     I18n.t("InspectorPanel.set-as-the-element-text"), editorHost::setActiveXmlElementText, null);
@@ -1879,7 +1881,32 @@ public class InspectorPanel extends VBox {
         var siblings = editorHost.activeXmlEntryHelpers(EditorHost.EntryHelperList.SIBLINGS).stream()
                 .filter(e -> e.kind() == EntryHelperModel.Kind.ELEMENT).toList();
         fillEntryChips(siblingsPane, siblingsBox, siblings, I18n.t("InspectorPanel.insert-after-the-selection"),
-                e -> editorHost.insertActiveXmlSibling(e, TableEditOps.Placement.AFTER), null, this::siblingMenu);
+                e -> editorHost.insertActiveXmlSibling(e, TableEditOps.Placement.AFTER), null,
+                e -> siblingMenu(e, editorHost.canInsertActiveXmlSiblingPositional(e), editorHost::insertActiveXmlSibling));
+    }
+
+    /**
+     * The same three lists for a JSON value from the bound JSON Schema: SIBLINGS = the members of
+     * its object, VALID PROPERTIES = the members of the selected object, EXAMPLE VALUES = the
+     * allowed values of a scalar. Hidden without a schema.
+     */
+    private void fillJsonEntryHelpers() {
+        validChildrenTitle.setText(I18n.t("InspectorPanel.valid-properties"));
+        if (!editorHost.hasActiveJsonEntryHelpers()) {
+            for (VBox box : new VBox[]{examplesBox, validChildrenBox, siblingsBox}) {
+                show(box, false);
+            }
+            return;
+        }
+        fillEntryChips(exampleValuesPane, examplesBox, editorHost.activeJsonEntryHelpers(EditorHost.EntryHelperList.VALUES),
+                I18n.t("InspectorPanel.set-as-the-value"), editorHost::setActiveJsonHelperValue, null, null);
+        fillEntryChips(validChildrenPane, validChildrenBox,
+                editorHost.activeJsonEntryHelpers(EditorHost.EntryHelperList.CHILDREN),
+                I18n.t("InspectorPanel.add-as-a-property"), editorHost::addActiveJsonChild, null, null);
+        fillEntryChips(siblingsPane, siblingsBox, editorHost.activeJsonEntryHelpers(EditorHost.EntryHelperList.SIBLINGS),
+                I18n.t("InspectorPanel.insert-after-the-selection"),
+                e -> editorHost.insertActiveJsonSibling(e, TableEditOps.Placement.AFTER), null,
+                e -> siblingMenu(e, editorHost.canInsertActiveJsonSiblingPositional(e), editorHost::insertActiveJsonSibling));
     }
 
     /**
@@ -1924,15 +1951,16 @@ public class InspectorPanel extends VBox {
     }
 
     /** Insert before / after the selection or at the end of the parent. */
-    private javafx.scene.control.ContextMenu siblingMenu(EntryHelperModel.Entry entry) {
-        boolean positional = editorHost.canInsertActiveXmlSiblingPositional(entry);
+    private javafx.scene.control.ContextMenu siblingMenu(EntryHelperModel.Entry entry, boolean positional,
+            java.util.function.BiConsumer<EntryHelperModel.Entry, TableEditOps.Placement> insert) {
         var before = menuItem(I18n.t("InspectorPanel.insert-before"), "bi-arrow-up",
-                () -> editorHost.insertActiveXmlSibling(entry, TableEditOps.Placement.BEFORE));
+                () -> insert.accept(entry, TableEditOps.Placement.BEFORE));
         before.setDisable(!positional);
         var after = menuItem(I18n.t("InspectorPanel.insert-after"), "bi-arrow-down",
-                () -> editorHost.insertActiveXmlSibling(entry, TableEditOps.Placement.AFTER));
+                () -> insert.accept(entry, TableEditOps.Placement.AFTER));
+        after.setDisable(!positional);
         var append = menuItem(I18n.t("InspectorPanel.append-to-parent"), "bi-arrow-bar-down",
-                () -> editorHost.insertActiveXmlSibling(entry, TableEditOps.Placement.APPEND));
+                () -> insert.accept(entry, TableEditOps.Placement.APPEND));
         return new javafx.scene.control.ContextMenu(before, after, append);
     }
 
@@ -2050,6 +2078,8 @@ public class InspectorPanel extends VBox {
         show(namespaceSection, false);
         show(valueAttrSection, true);
         showJsonSchema(node);
+        fillJsonEntryHelpers();
+        updateDocSectionVisibility();
     }
 
     /** Fills the JSON Schema section from the active document's bound schema (hidden without one). */
@@ -2482,6 +2512,21 @@ public class InspectorPanel extends VBox {
     /** @return the sibling elements listed, " *" marking required ones (for tests/observers). */
     public List<String> getSiblingChipTexts() {
         return siblingsPane.getChildren().stream().filter(n -> n instanceof javafx.scene.control.Button)
+                .map(n -> ((javafx.scene.control.Button) n).getText()).toList();
+    }
+
+    /** @return the VALID CHILDREN / VALID PROPERTIES chips (for tests/observers). */
+    public List<String> getValidChildChipTexts() {
+        return chipTexts(validChildrenPane);
+    }
+
+    /** @return the EXAMPLE VALUES chips (for tests/observers). */
+    public List<String> getExampleValueChipTexts() {
+        return chipTexts(exampleValuesPane);
+    }
+
+    private static List<String> chipTexts(javafx.scene.layout.FlowPane pane) {
+        return pane.getChildren().stream().filter(n -> n instanceof javafx.scene.control.Button)
                 .map(n -> ((javafx.scene.control.Button) n).getText()).toList();
     }
 

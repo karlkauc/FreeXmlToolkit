@@ -263,11 +263,17 @@ Properties sidebar shows it:
 - With a JSON Schema bound, the **JSON SCHEMA** section shows what the schema says about the
   value: type, whether it is required, description, allowed values, default, format, limits
   (`minimum`, `maxLength`, `pattern`, …) and an object's declared properties (`*` = required). Objects and arrays show a summary instead.
+- With a JSON Schema bound, **SIBLINGS** lists the properties the selected value's object may
+  have, **VALID PROPERTIES** those of a selected object and **EXAMPLE VALUES** the allowed
+  values (`enum` / `const`) of a selected scalar. Required properties carry a `*`, present ones
+  are greyed out. A click adds the property with a starting value from the schema (its `const`,
+  `default`, or an empty value of its type) - SIBLINGS after the selection, right-click for
+  before / at the end - or sets the value.
 - The node **kind** (object, array, string, …) is shown for information.
 
 The inspector shares the document model with the grid, the tree and the text, so an edit here
-is one undo step (Ctrl+Z) and is written back into the text immediately. Structural editing
-(adding, deleting, moving or duplicating nodes, changing a value's type) is done in the grid's
+is one undo step (Ctrl+Z) and is written back into the text immediately. Other structural editing
+(deleting, moving or duplicating nodes, changing a value's type) is done in the grid's
 right-click context menu - see [The Grid for JSON](../guides/json-grid.md). In the Text view the inspector
 shows only the document type for JSON files.
 

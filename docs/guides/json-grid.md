@@ -73,12 +73,12 @@ looks and feels exactly like an XML file in the grid:
   in the document.
 - **Validation markers:** after **Validate** (or while typing with live validation), the rows
   of values with a problem get a red marker with the messages as tooltip, as in the XML grid.
-- **Entry helpers:** the header's entry-helpers toggle opens the side panel. With a JSON Schema
-  bound, **Siblings** lists the properties the selected value's object may have, **Children**
-  those of the selected object (required ones marked `!`, present ones greyed) and **Values**
-  the allowed values of the selected scalar. Insert / Append / Add and a double-click add the
-  property with a starting value from the schema (its `const`, `default`, or an empty value of
-  its type) or set the value - each one undo step.
+- **Entry helpers:** with a JSON Schema bound, the Properties pane lists for the selected value
+  the properties its object may have (**SIBLINGS**), those of a selected object (**VALID
+  PROPERTIES**) and the allowed values of a scalar (**EXAMPLE VALUES**) - required ones marked
+  `*`, present ones greyed. A click adds the property with a starting value from the schema
+  (its `const`, `default`, or an empty value of its type) or sets the value - each one undo
+  step. See [Properties Inspector](../reference/inspector.md#json-files).
 - **XML only:** **Wrap in Element**, **Edit as Raw Text**, formulas and saving filters in the
   document.
 
