@@ -4731,6 +4731,10 @@
 running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
+<li><strong>Schema edits keep your formatting.</strong> An edit from the Properties pane, the Tree or the Graphic view no longer
+  rewrites the whole XSD in the serializer's layout (4-space indentation, its attribute order, an added XML
+  declaration): only what changed is written into the text, new elements get the file's indentation, and in the
+  Text view the edited node stays selected. <a href="../../guides/design-schemas/text-view/">More</a></li>
 <li><strong>Properties pane for XSD.</strong> The pane shows what defines a node first and its path and the view settings last;
   default / fixed / nillable and abstract / block / final / substitution group / mixed have sections of their own,
   and USED IN is one too. A new <strong>DEFINITION</strong> section edits restriction and extension bases, list item types,
