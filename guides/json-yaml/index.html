@@ -5568,7 +5568,10 @@ you once when it opens such a file. Edit in the <strong>Text</strong> view to ke
 </li>
 </ul>
 <p>A declared <code>$schema</code> id is looked up in the <a href="../design-schemas/schema-library/">Schema Library</a> and catalogs
-  first, like JSON's. A file with several documents is validated as an array of them.
+  first, like JSON's. In a file with several documents (<code>---</code>) each document is checked against the
+  schema on its own; the problems name the document. The check runs while you type, together with
+  hints on values YAML reads differently than they look (<code>on</code>, <code>010</code>, <code>1.10</code> …) - see
+  <a href="../../reference/inspector/#yaml-files">YAML Files</a>.
 - <strong>Completion from the schema</strong> (Ctrl+Space, or typing <code>:</code>): the keys a mapping may still get
   (required ones first, each with its description and type), the allowed values of a key
   (<code>enum</code>, <code>const</code>, <code>default</code>, examples, <code>true</code>/<code>false</code>, <code>null</code>), and for a new sequence item

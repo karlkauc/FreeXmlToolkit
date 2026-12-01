@@ -4018,6 +4018,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#yaml-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        YAML Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inspector-xsd-properties" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4907,6 +4918,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#yaml-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        YAML Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inspector-xsd-properties" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5600,6 +5622,35 @@ The order is PROBLEMS, <strong>SCHEMA</strong>, <strong>REFERENCES</strong>, VAL
   (<code>minLength</code> &gt; <code>maxLength</code>), unused definitions, keywords of another draft (<code>definitions</code> in
   2020-12, <code>items</code> as a list), unknown keywords (often typos). <code>jsonSchema.liveCheck=false</code>
   switches the check off.</li>
+</ul>
+<h2 id="yaml-files">YAML Files<a class="headerlink" href="#yaml-files" title="Permanent link">¶</a></h2>
+<p>A YAML value is shown like a JSON value - VALUE, the bound schema's rules, the siblings - plus what
+YAML adds. The order is PROBLEMS, VALUE, JSON SCHEMA, <strong>YAML</strong>, CHILDREN &amp; SIBLINGS, DOCUMENTATION,
+NODE.</p>
+<ul>
+<li><strong>Several documents</strong> - in a file with <code>---</code> each document is an instance of the schema on its
+  own: the schema rules, the value check, the value list and the siblings work in every document,
+  and problems name their document (<em>Document 2: must have a maximum value of 65535</em>).</li>
+<li><strong>YAML</strong> - how the value is written (plain, quoted, <code>|</code> literal or <code>&gt;</code> folded block, with what
+  happens to the final line breaks) and how a plain value is <strong>read</strong> (text, integer, decimal number,
+  boolean, null); an explicit tag (<code>!Ref</code>); an <strong>anchor</strong> (<code>&amp;defaults</code>) with the aliases that use it,
+  an <strong>alias</strong> with a link to its anchor; for a mapping with a merge key (<code>&lt;&lt;: *defaults</code>) what it
+  merges, the keys it inherits (<code>host ← *defaults</code>) and those it overrides. <strong>Change how it is
+  written</strong>: put a value YAML would misread in quotes, write a quoted text without quotes when
+  that reads the same, or write a multi-line text as a <code>|</code> block. The JSON Pointer of the value is
+  there too.</li>
+<li><strong>DOCUMENTATION</strong> - the comments above the key and after the value.</li>
+<li><strong>NODE</strong> - the value's yq path (<code>.db.pool</code>) next to its JSONPath.</li>
+<li><strong>Overview</strong> - on a comment, a blank line, <code>---</code>, or in the Tree / Graphic view without a
+  selection: the documents with their top-level keys, the bound JSON Schema and how it was found
+  (declared in the file, project, Schema Library …) with <strong>Bind a JSON Schema…</strong> - it writes the
+  <code># yaml-language-server: $schema=…</code> comment (relative to the file) and binds it at once - and the
+  anchors with how often each is used.</li>
+<li><strong>PROBLEMS</strong> - checked while typing what Validate checks (syntax, each document against the
+  schema), plus hints (source <em>YAML</em>): values read differently than they look or than YAML 1.1
+  tools read them - <code>on</code>/<code>off</code>/<code>yes</code>/<code>no</code> (booleans in YAML 1.1), <code>010</code> (octal in 1.1), <code>1.10</code>
+  (the number 1.1), <code>1:30</code> (base 60 in 1.1), <code>2024-01-01</code> (a date in 1.1) - and anchors nobody
+  uses. <code>yaml.liveCheck=false</code> switches the check off.</li>
 </ul>
 <h2 id="inspector-xsd-properties">More XSD editing in the inspector<a class="headerlink" href="#inspector-xsd-properties" title="Permanent link">¶</a></h2>
 <p>When an XSD file is open, the <strong>Properties</strong> inspector (Ctrl+Shift+P) shows the selected schema

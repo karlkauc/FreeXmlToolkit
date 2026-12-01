@@ -4731,6 +4731,12 @@
 running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
+<li><strong>Properties pane for YAML.</strong> Files with several documents (<code>---</code>) are now checked document by document
+  against their schema - before, the schema did not describe any value of such a file. A new <strong>YAML</strong> section
+  shows how a value is written and read, anchors with their aliases, what a merge key (<code>&lt;&lt;</code>) inherits and
+  overrides, and quotes a value YAML would misread in one click; the overview binds a JSON Schema with a
+  <code>yaml-language-server</code> comment. YAML is checked while typing, with hints on <code>on</code>, <code>010</code>, <code>1.10</code> and similar
+  values. <a href="../inspector/#yaml-files">More</a></li>
 <li><strong>Properties pane for JSON Schema.</strong> In a schema document the pane shows what a value is - a property, a
   definition, a keyword - with the schema's keywords to edit and add, a <strong>Required</strong> switch, where a <code>$ref</code> points
   and who uses a definition, a sample value and the JSON Pointer. Schemas are checked while typing against their
