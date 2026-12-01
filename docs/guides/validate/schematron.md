@@ -66,6 +66,12 @@ no separate Schematron editor. The document is detected as Schematron by its nam
   toolbar)
 - Well-formedness checking with **Validate** (F8); rule-level problems are found with
   **Check Rules** (see below)
+- **Checked while typing**: a pause in typing runs the same checks as **Check Rules**, and the
+  findings appear in the PROBLEMS panel (source *Schematron*)
+- The **Properties** pane describes the selected element and its attributes, checks expressions,
+  edits an assertion's message as text with `{xpath}` for `sch:value-of`, and shows what the
+  element is connected to (rules with the same context, Quick Fixes, diagnostics, phases,
+  variables) - see [Schematron Files](../../reference/inspector.md#schematron-files)
 
 To create a new Schematron file, use **New** (Ctrl+N) and pick the Schematron template in
 the New File dialog. Ready-made rule snippets are inserted from **Rule Templates**.

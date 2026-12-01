@@ -269,7 +269,23 @@ public class SchematronCompletionProvider implements CompletionProvider {
     /**
      * Gets description for an element.
      */
+    /** {@code sch:rule} → {@code rule}; {@code sqf:fix} stays (the catalog's names). */
+    private static String catalogKey(String element) {
+        if (element == null) {
+            return null;
+        }
+        if (element.startsWith("sqf:")) {
+            return element;
+        }
+        int colon = element.indexOf(':');
+        return colon >= 0 ? element.substring(colon + 1) : element;
+    }
+
     private String getElementDescription(String element) {
+        var described = SchematronCatalog.element(catalogKey(element));
+        if (described.isPresent()) {
+            return described.get().description();
+        }
         return switch (element) {
             case "schema" -> "Root element of a Schematron schema";
             case "pattern" -> "Group of rules for validation";
@@ -304,7 +320,12 @@ public class SchematronCompletionProvider implements CompletionProvider {
     /**
      * Gets description for an attribute.
      */
-    private String getAttributeDescription(String _element, String attribute) {
+    private String getAttributeDescription(String element, String attribute) {
+        var described = SchematronCatalog.element(catalogKey(element))
+                .flatMap(e -> SchematronCatalog.attribute(e, attribute));
+        if (described.isPresent()) {
+            return described.get().description() + (described.get().required() ? " [required]" : "");
+        }
         if ("context".equals(attribute)) {
             return "XPath expression for rule context";
         } else if ("test".equals(attribute)) {

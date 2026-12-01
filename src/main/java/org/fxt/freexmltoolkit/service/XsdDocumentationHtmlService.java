@@ -962,14 +962,13 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
         }
     }
 
-    // ... [copyResources, deleteDirectory, etc. remain the same] ...
+    /**
+     * Creates the folders and copies the assets. Deletes nothing: the folder is the user's choice
+     * and may hold their own files (GitHub issue #61); {@link DocumentationOutputFolder} removes
+     * what an earlier run wrote.
+     */
     void copyResources() {
         try {
-            // Use a more robust deletion method
-            if (outputDirectory.exists()) {
-                deleteDirectory(outputDirectory);
-            }
-
             Files.createDirectories(outputDirectory.toPath());
             Files.createDirectories(Paths.get(outputDirectory.getPath(), ASSETS_PATH));
             Files.createDirectories(Paths.get(outputDirectory.getPath(), "details"));
@@ -1049,17 +1048,6 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
     private void copyResource(String resourcePath, File outputDirectory, String targetPath) throws IOException {
         Files.copy(Objects.requireNonNull(getClass().getResourceAsStream(resourcePath)), Paths.get(outputDirectory.getPath(), targetPath, new File(resourcePath).getName()), StandardCopyOption.REPLACE_EXISTING);
     }
-
-    void deleteDirectory(File directoryToBeDeleted) {
-        File[] allContents = directoryToBeDeleted.listFiles();
-        if (allContents != null) {
-            for (File file : allContents) {
-                deleteDirectory(file);
-            }
-        }
-        directoryToBeDeleted.delete();
-    }
-
 
     // =================================================================================
     // Helper methods for Thymeleaf to interact with DOM Nodes

@@ -1878,7 +1878,7 @@ public class EditorHost extends BorderPane {
                 button.setSelected(mode == active);
                 button.setDisable(!hasDoc || !activeSupportsView(mode));
                 if (mode == ViewMode.PREVIEW || mode == ViewMode.OVERVIEW) {
-                    // Preview exists for HTML only, Overview for XSD only: hide the segment instead
+                    // Preview exists for HTML and Markdown only, Overview for XSD only: hide the segment instead
                     // of showing it permanently disabled for every other document.
                     boolean shown = hasDoc && activeSupportsView(mode);
                     button.setVisible(shown);
@@ -2741,6 +2741,14 @@ public class EditorHost extends BorderPane {
                 new org.fxt.freexmltoolkit.controls.v2.xmleditor.commands.SetElementTextCommand(el, text));
     }
 
+    /**
+     * Replaces the whole content of the selected XML element (e.g. a Schematron message with its
+     * {@code sch:value-of} parts) as one undo step.
+     */
+    public boolean replaceActiveXmlChildren(java.util.List<org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlNode> nodes) {
+        return editActiveXml(el -> new org.fxt.freexmltoolkit.controls.v2.xmleditor.commands.ReplaceChildrenCommand(el, nodes));
+    }
+
     /** Sets (adds or updates) an attribute on the selected XML element. */
     public boolean setActiveXmlAttribute(String name, String value) {
         return editActiveXml(el ->
@@ -2979,6 +2987,74 @@ public class EditorHost extends BorderPane {
             return true;
         }
         return false;
+    }
+
+    /** Opens the Spreadsheet Converter (set by the shell), or {@code null}. */
+    private Runnable spreadsheetConverterOpener;
+
+    /** @param opener opens the Spreadsheet Converter for the active document (the shell's Tools action) */
+    public void setSpreadsheetConverterOpener(Runnable opener) {
+        this.spreadsheetConverterOpener = opener;
+    }
+
+    /** Opens the Spreadsheet Converter for the active document (CSV ↔ XML / Excel), when the shell set it. */
+    public void openSpreadsheetConverter() {
+        if (spreadsheetConverterOpener != null) {
+            spreadsheetConverterOpener.run();
+        }
+    }
+
+    /** @return the text selected in the active editor, or empty */
+    public Optional<String> getActiveSelectedText() {
+        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
+            String selected = et.view.getCodeArea().getSelectedText();
+            return selected == null || selected.isEmpty() ? Optional.empty() : Optional.of(selected);
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Opens the active plain-text document again as another file type (its content looks like XML,
+     * JSON …): a saved, unchanged file is closed and opened with that type; otherwise its text opens
+     * in a new tab of the type.
+     */
+    public void reopenActiveAs(EditorFileType type) {
+        if (!(tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) || type == null) {
+            return;
+        }
+        Path path = et.document.getPath();
+        if (path != null && !et.document.isDirty()) {
+            closeTabNow(et);
+            openFile(path, true, type);
+        } else {
+            String name = path == null ? "untitled" : path.getFileName().toString().replaceFirst("\\.[^.]*$", "");
+            openGeneratedDocument(et.text(), type, name + "." + type.extensions().get(0));
+        }
+    }
+
+    /** Checks the active CSV document again at once (its delimiter or header setting changed). */
+    public void recheckActiveCsv() {
+        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
+            CsvLiveCheck.recheck(et);
+        }
+    }
+
+    /**
+     * Runs a JSON command on the active document's model (Inspector edits of nodes other than the
+     * selection, e.g. a schema's keywords or its {@code required} list) as one undo step.
+     *
+     * @return whether the command ran
+     */
+    public boolean executeActiveJsonCommand(org.fxt.freexmltoolkit.controls.jsoneditor.commands.JsonCommand command) {
+        if (command == null || !(tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)) {
+            return false;
+        }
+        var selected = et.currentJsonSelection;
+        boolean done = editActiveJson(node -> command);
+        if (done && selected != null && selected.getParent() != null) {
+            et.selectJsonNode(selected); // the text was re-rendered: keep the caret on the value the pane shows
+        }
+        return done;
     }
 
     /** Renames the selected JSON object property (Inspector); rejects blank/duplicate keys. */
@@ -3480,6 +3556,24 @@ public class EditorHost extends BorderPane {
         };
     }
 
+    /**
+     * Test seam: acts as a click in the active tab's HTML preview on the element with the id.
+     *
+     * @return whether the preview shows a page with such an element
+     */
+    public boolean clickActivePreviewElement(String id) {
+        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        if (!(tab instanceof EditorTab et) || et.previewDocument() == null) {
+            return false;
+        }
+        org.w3c.dom.Element element = et.previewDocument().getElementById(id);
+        if (element == null) {
+            return false;
+        }
+        et.selectPreviewElement(element.getFirstChild() != null ? element.getFirstChild() : element);
+        return true;
+    }
+
     /** Test seam: the text the active tab's HTML preview last rendered, or {@code null}. */
     String activePreviewedTextForTest() {
         Tab tab = tabPane.getSelectionModel().getSelectedItem();
@@ -3898,6 +3992,50 @@ public class EditorHost extends BorderPane {
     }
 
     /**
+     * @return breakpoint and last-run coverage of a line of the active stylesheet, or {@code null}
+     * when it has no breakpoint gutter (the Properties pane's DEBUG section)
+     */
+    public EditorDebugSupport.LineDebugInfo activeLineDebugInfo(int line) {
+        return debugSupport.lineDebugInfo(line);
+    }
+
+    /** Sets or removes the breakpoint on a line of the active stylesheet. */
+    public boolean toggleActiveBreakpoint(int line) {
+        return debugSupport.toggleBreakpoint(line);
+    }
+
+    /** Changes the breakpoint on a line of the active stylesheet (one breakpoint store update). */
+    public boolean updateActiveBreakpoint(int line,
+            java.util.function.UnaryOperator<org.fxt.freexmltoolkit.debugger.Breakpoint> change) {
+        return debugSupport.updateBreakpoint(line, change);
+    }
+
+    /**
+     * @return the first and last line (1-based) of the parent of the selected XML element - the
+     * scope of a local XSLT variable - or {@code null} when unknown
+     */
+    public int[] activeXmlElementScopeLines() {
+        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+                && et.currentXmlSelection instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement el
+                && el.getParent() instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement parent) {
+            return et.xmlElementLines(parent);
+        }
+        return null;
+    }
+
+    /**
+     * @return the first and last line (1-based) of the start tag of the selected XML element in the
+     * active text, or {@code null} when unknown
+     */
+    public int[] activeXmlElementStartTagLines() {
+        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+                && et.currentXmlSelection instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement el) {
+            return et.xmlElementStartTagLines(el);
+        }
+        return null;
+    }
+
+    /**
      * Run to Cursor (Ctrl+F10 / Tools → Run to Cursor) in the active XSLT document: while a
      * debug session runs or is paused in one of its modules, runs to the caret line.
      *
@@ -4037,24 +4175,35 @@ public class EditorHost extends BorderPane {
         debugSupport.installBreakpointGutter(tab);
         bookmarks.install(tab);
         XsltLiveCheck.install(this, tab, debugSupport::openStylesheetTexts);
+        SchematronLiveCheck.install(this, tab);
+        XProcLiveCheck.install(this, tab);
+        HtmlLiveCheck.install(this, tab);
+        JsonSchemaLiveCheck.install(this, tab);
+        YamlLiveCheck.install(this, tab);
+        CsvLiveCheck.install(this, tab);
+        MarkdownLiveCheck.install(this, tab);
+        TextLiveCheck.install(this, tab);
+        LogLiveCheck.install(this, tab);
         if (select) {
             tabPane.getSelectionModel().select(tab);
         }
         // No-op for non-query views; the lazy indirection tolerates the handler
         // being registered after the first tabs open.
+        // IntelliSense context: honor an explicit open-document target; a file-system
+        // target falls back to the Automatic text (no disk IO on the FX thread).
+        java.util.function.Supplier<String> queryContext = () -> resolveQueryTarget(tab.document)
+                .map(ResolvedQueryTarget::xmlText)
+                .filter(java.util.Objects::nonNull)
+                .orElseGet(() -> getLastXmlFamilyDocument()
+                        .flatMap(this::getDocumentText).orElse(""));
         tab.view.configureQuerySupport(
                 () -> {
                     if (queryRunHandler != null) {
                         queryRunHandler.run();
                     }
                 },
-                // IntelliSense context: honor an explicit open-document target; a file-system
-                // target falls back to the Automatic text (no disk IO on the FX thread).
-                () -> resolveQueryTarget(tab.document)
-                        .map(ResolvedQueryTarget::xmlText)
-                        .filter(java.util.Objects::nonNull)
-                        .orElseGet(() -> getLastXmlFamilyDocument()
-                                .flatMap(this::getDocumentText).orElse("")));
+                queryContext);
+        XQueryLiveCheck.install(this, tab, queryContext);
         // Ctrl+Enter runs XSLT and XProc documents too (XmlEditorView is shared by
         // XML/XSD/Schematron, so the file type is checked at press time — Save As can change it).
         tab.view.getCodeArea().addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {

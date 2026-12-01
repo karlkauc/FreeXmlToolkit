@@ -192,6 +192,7 @@ dependencies {
     implementation("fr.brouillard.oss:cssfx:11.5.1")
     implementation("org.thymeleaf:thymeleaf:3.1.7.RELEASE")
     implementation("com.vladsch.flexmark:flexmark-all:0.64.8")
+    implementation("org.jsoup:jsoup:1.24.1") // HTML documents: element at the caret, checks (also via flexmark)
     implementation("jakarta.activation:jakarta.activation-api:2.1.4")
 
     // Security: transitive versions with known vulnerabilities lifted (OSV scan, November 2026).
@@ -1248,7 +1249,7 @@ fun createJPackageTask(taskName: String, platform: String, arch: String, package
 --win-menu
 --win-shortcut
 --about-url
-https://freexmltoolkit.org
+https://www.freexmltoolkit.org
 --win-upgrade-uuid
 $WINDOWS_UPGRADE_UUID
 --resource-dir
@@ -1279,7 +1280,7 @@ Development
 --linux-deb-maintainer
 office@freexmltoolkit.org
 --about-url
-https://freexmltoolkit.org
+https://www.freexmltoolkit.org
 --linux-shortcut
 --resource-dir
 """ + project.projectDir.resolve("release/linux")

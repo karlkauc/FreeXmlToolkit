@@ -20,7 +20,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "website"
 DOCS = ROOT / "docs"
-DOCS_URL = "https://freexmltoolkit.org/docs/"
+DOCS_URL = "https://www.freexmltoolkit.org/docs/"
 LANGUAGES = ["de"]  # folders below the root that hold the pages in another language
 DOCS_DIR = SITE / "docs"  # only on the server: scripts/upload-website.py --docs puts the MkDocs build there
 VIDEOS_DIR = SITE / "videos"  # only on the server: scripts/upload-website.py --videos puts build/website-videos there

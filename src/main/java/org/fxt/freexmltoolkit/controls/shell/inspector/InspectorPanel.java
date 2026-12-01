@@ -2,6 +2,7 @@ package org.fxt.freexmltoolkit.controls.shell.inspector;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
@@ -121,6 +122,17 @@ public class InspectorPanel extends VBox {
     @FXML private HBox depthRow;
     @FXML private Label depthValue;
     @FXML private Label xpathValue;
+    @FXML private Label xpathLabel;
+    @FXML private HBox xpathBox;
+    @FXML private HBox cssRow;
+    @FXML private Label cssValue;
+    @FXML private Label cssKey;
+    @FXML private CheckBox jsonRequiredCheck;
+    @FXML private HBox attrAddRow;
+    @FXML private Label jsonKeywordsLabel;
+    @FXML private javafx.scene.layout.FlowPane jsonKeywordChips;
+    @FXML private Label jsonSampleLabel;
+    @FXML private Label jsonSampleValue;
     @FXML private HBox namespaceRow;
     @FXML private Label namespaceValue;
     @FXML private HBox positionRow;
@@ -311,6 +323,65 @@ public class InspectorPanel extends VBox {
     @FXML private TitledPane xsdValueSection;
     @FXML private TitledPane derivationSection;
     @FXML private TitledPane usedInSection;
+    @FXML private TitledPane xsltSection;
+    @FXML private VBox xsltBox;
+    @FXML private TitledPane debugSection;
+    @FXML private VBox debugBox;
+    /** Order for the elements of an XSLT document: its attributes and connections first. */
+    private List<Node> xsltOrder = List.of();
+    /** Section order for an XQuery / XPath document. */
+    private List<Node> queryOrder = List.of();
+    /** Whether the pane shows a construct of an XQuery / XPath document. */
+    private boolean queryMode;
+    /** Whether the pane shows a place of a plain text document. */
+    private boolean textMode;
+    /** The line of the key-value entry shown (found again for an edit), or -1. */
+    private int textEntryLine = -1;
+    /** Whether the pane shows a log entry (or the log's overview). */
+    private boolean logMode;
+    /** Section order for a log. */
+    private List<Node> logOrder = List.of();
+    /** Section order for a plain text document. */
+    private List<Node> textOrder = List.of();
+    /** Whether the pane shows an element (or the overview) of a Markdown document. */
+    private boolean markdownMode;
+    /** Kind and start offset of the Markdown element shown (found again for an edit). */
+    private String markdownKind;
+    private int markdownStart = -1;
+    /** Section order for a Markdown document. */
+    private List<Node> markdownOrder = List.of();
+    /** Whether the pane shows a cell (or the file) of a CSV document. */
+    private boolean csvMode;
+    /** Start offset of the CSV field shown (found again in the current text for an edit), or -1. */
+    private int csvFieldStart = -1;
+    /** Row index (in the file) of the CSV field shown. */
+    private int csvRowIndex = -1;
+    /** Section order for a CSV document. */
+    private List<Node> csvOrder = List.of();
+    /** Whether the pane shows a value (or the overview) of a YAML document. */
+    private boolean yamlMode;
+    /** Section order for a YAML document. */
+    private List<Node> yamlOrder = List.of();
+    /** Test hook: picks the JSON Schema a YAML document is bound to (null = the file chooser). */
+    static java.util.function.Function<javafx.stage.Window, java.io.File> yamlSchemaChooser;
+    /** Whether the pane shows a value of a JSON Schema document. */
+    private boolean jsonSchemaMode;
+    /** The path of the schema whose keywords the SCHEMA section shows (edits), or {@code null}. */
+    private List<Object> jsonSchemaPath;
+    /** Section order for a JSON Schema document. */
+    private List<Node> jsonSchemaOrder = List.of();
+    /** Whether the pane shows an element of an HTML document (edits go to its text). */
+    private boolean htmlMode;
+    /** Start offset of the HTML element shown (found again in the current text for an edit), or -1. */
+    private int htmlElementStart = -1;
+    /** Linked style sheets read for the CSS rules: path → {modified, text}. */
+    private final java.util.Map<java.nio.file.Path, Object[]> styleSheetCache = new java.util.HashMap<>();
+    /** A link that is plain text: no action and no warning. */
+    private static final Runnable PLAIN = () -> { };
+    /** Guards the background stylesheet scan against a newer selection. */
+    private int xsltRequest;
+    /** The selected element is a Schematron assertion / report / diagnostic: VALUE edits its message. */
+    private boolean messageMode;
     /** DEFAULT &amp; FIXED, DERIVATION, WILDCARD and DEFINITION may show (an XSD node or an editable declaration). */
     private boolean xsdRowSectionsAllowed;
     /** Key of the value an editable combo showed when it was filled (a commit compares against it). */
@@ -373,6 +444,8 @@ public class InspectorPanel extends VBox {
                 (javafx.collections.ListChangeListener<org.fxt.freexmltoolkit.controls.shell.editor.ValidationProblem>)
                         c -> debounce.playFromStart());
         refresh();
+        // after the first refresh: it decides which sections the empty state shows
+        deferHiddenSectionContent();
     }
 
     // ----- wiring of the FXML-defined sections ------------------------------
@@ -477,6 +550,16 @@ public class InspectorPanel extends VBox {
         for (Node n : lookupAll(".titled-pane")) {
             if (n instanceof TitledPane pane) {
                 pane.setExpanded(expanded);
+            }
+        }
+        // also inside the content of sections not shown yet (outside the scene graph)
+        for (Node n : sectionsBox.getChildren()) {
+            if (n instanceof TitledPane section && section.getContent() == null && sectionContent(section) != null) {
+                for (Node inner : sectionContent(section).lookupAll(".titled-pane")) {
+                    if (inner instanceof TitledPane pane) {
+                        pane.setExpanded(expanded);
+                    }
+                }
             }
         }
     }
@@ -611,7 +694,7 @@ public class InspectorPanel extends VBox {
         // The schema check of the value follows the typing (not only the committed value).
         liveCheck.setOnFinished(e -> checkValueNow());
         xmlTextArea.textProperty().addListener((o, was, isNow) -> {
-            if (!updating && (valueCheckXPath != null || jsonValueCheck)) {
+            if (!updating && (valueCheckXPath != null || jsonValueCheck || messageMode)) {
                 liveCheck.playFromStart();
             }
         });
@@ -619,15 +702,35 @@ public class InspectorPanel extends VBox {
         xmlAttrList.setPlaceholderText(I18n.t("InspectorPanel.no-attributes"));
         xmlAttrList.setOnNameCommit((entry, name) -> {
             if (!updating && !name.isBlank()) {
-                editorHost.renameActiveXmlAttribute(entry.item(), name.trim());
+                if (markdownMode || textMode) {
+                    return; // the keys of a Markdown element or a text entry are fixed
+                } else if (csvMode) {
+                    renameCsvColumn(Integer.parseInt(entry.item()), name.trim());
+                } else if (htmlMode) {
+                    htmlEdit(el -> org.fxt.freexmltoolkit.service.html.HtmlEdits.renameAttribute(el, entry.item(), name.trim()));
+                } else {
+                    editorHost.renameActiveXmlAttribute(entry.item(), name.trim());
+                }
             }
         });
         xmlAttrList.setOnValueCommit((entry, value) -> {
             if (!updating) {
-                editorHost.setActiveXmlAttribute(entry.item(), value);
+                setAttribute(entry.item(), value);
             }
         });
-        xmlAttrList.setOnDelete(entry -> editorHost.removeActiveXmlAttribute(entry.item()));
+        xmlAttrList.setOnDelete(entry -> {
+            if (textMode) {
+                textEntryEdit(entry.item(), "");
+            } else if (markdownMode) {
+                markdownEdit(entry.item(), "");
+            } else if (csvMode) {
+                setCsvCell(csvRowIndex, Integer.parseInt(entry.item()), "");
+            } else if (htmlMode) {
+                htmlEdit(el -> org.fxt.freexmltoolkit.service.html.HtmlEdits.removeAttribute(htmlText(), el, entry.item()));
+            } else {
+                editorHost.removeActiveXmlAttribute(entry.item());
+            }
+        });
     }
 
     /** Adds (or overwrites) the attribute named in the add row on the selected XML element. */
@@ -635,10 +738,47 @@ public class InspectorPanel extends VBox {
     public void onAddXmlAttribute() {
         String name = attrNameField.getText();
         if (name != null && !name.isBlank()) {
-            editorHost.setActiveXmlAttribute(name.trim(),
-                    attrValueField.getText() == null ? "" : attrValueField.getText());
+            setAttribute(name.trim(), attrValueField.getText() == null ? "" : attrValueField.getText());
             attrNameField.clear();
             attrValueField.clear();
+        }
+    }
+
+    /** Sets an attribute of the element shown: in the XML model, or in the text of an HTML element. */
+    private void setAttribute(String name, String value) {
+        if (textMode) {
+            textEntryEdit(name, value);
+        } else if (markdownMode) {
+            markdownEdit(name, value);
+        } else if (csvMode) {
+            setCsvCell(csvRowIndex, Integer.parseInt(name), value);
+        } else if (htmlMode) {
+            htmlEdit(el -> org.fxt.freexmltoolkit.service.html.HtmlEdits.setAttribute(htmlText(), el, name, value));
+        } else {
+            editorHost.setActiveXmlAttribute(name, value);
+        }
+    }
+
+    private String htmlText() {
+        return editorHost.getActiveViewText().orElse("");
+    }
+
+    /**
+     * Applies an edit to the HTML element shown: the current text is read again, the element found at
+     * its start, and the edit (one undo step) replaces part of the text.
+     */
+    private void htmlEdit(java.util.function.Function<org.jsoup.nodes.Element, org.fxt.freexmltoolkit.service.xmledit.TextEdit> edit) {
+        if (htmlElementStart < 0) {
+            return;
+        }
+        var index = org.fxt.freexmltoolkit.service.html.HtmlIndex.of(htmlText());
+        var el = index.elementAt(htmlElementStart);
+        if (el == null || el.sourceRange().startPos() != htmlElementStart) {
+            return;
+        }
+        var change = edit.apply(el);
+        if (change != null && editorHost.replaceActiveTextRegion(change.start(), change.end(), change.replacement())) {
+            debounce.playFromStart();
         }
     }
 
@@ -1062,7 +1202,9 @@ public class InspectorPanel extends VBox {
 
     /** Runs an edit only if it is a genuine user change (not a programmatic repopulate) on a node. */
     private void commit(Runnable edit) {
-        if (!updating && (currentXsdNode != null || currentXmlNode != null || currentJsonNode != null)) {
+        if (!updating && (currentXsdNode != null || currentXmlNode != null || currentJsonNode != null
+                || htmlMode && htmlElementStart >= 0 || csvMode && csvFieldStart >= 0
+                || markdownMode && markdownStart >= 0 || textMode && textEntryLine >= 0)) {
             edit.run();
         }
     }
@@ -1074,6 +1216,12 @@ public class InspectorPanel extends VBox {
                 editorHost.renameActiveNode(name);
             }
         } else if (currentXmlNode != null) {
+            // the field shows the qualified name; the prefix is changed in NAMESPACE
+            String prefix = currentXmlNode instanceof XmlElement el ? el.getNamespacePrefix() : null;
+            int colon = name.indexOf(':');
+            if (colon > 0 && (prefix == null || name.substring(0, colon).equals(prefix))) {
+                name = name.substring(colon + 1);
+            }
             editorHost.renameActiveXmlNode(name);
         } else if (currentJsonNode != null && nameField.isEditable()) {
             editorHost.renameActiveJsonKey(name);
@@ -1082,6 +1230,32 @@ public class InspectorPanel extends VBox {
 
     /** Commits the Value text area: the XML element text, or the JSON primitive's value (type kept). */
     private void commitValueText() {
+        if (!xmlTextArea.isEditable() && currentXmlNode != null) {
+            return; // a read-only preview (a message with markup) is never written back
+        }
+        if (messageMode && currentXmlNode instanceof XmlElement el) {
+            commitMessage(el);
+            return;
+        }
+        if (markdownMode) {
+            if (xmlTextArea.isEditable()) {
+                markdownEdit("content", xmlTextArea.getText() == null ? "" : xmlTextArea.getText());
+            }
+            return;
+        }
+        if (csvMode) {
+            var csv = csvIndex();
+            var at = csv.at(csvFieldStart);
+            if (at != null) {
+                setCsvCell(at.row(), at.field(), xmlTextArea.getText() == null ? "" : xmlTextArea.getText());
+            }
+            return;
+        }
+        if (htmlMode) {
+            String value = xmlTextArea.getText() == null ? "" : xmlTextArea.getText();
+            htmlEdit(el -> el.wholeText().equals(value) ? null : org.fxt.freexmltoolkit.service.html.HtmlEdits.setText(el, value));
+            return;
+        }
         if (currentJsonNode != null) {
             if (xmlTextArea.isEditable()) {
                 String refused = jsonParseProblem(xmlTextArea.getText());
@@ -1111,6 +1285,70 @@ public class InspectorPanel extends VBox {
     /** Test seam: commits the Value text area as if it lost focus. */
     void commitValueTextForTest() {
         commit(this::commitValueText);
+    }
+
+    /** Test seam: commits an attribute value as the ATTRIBUTES list does. */
+    void commitAttributeForTest(String name, String value) {
+        commit(() -> setAttribute(name, value));
+    }
+
+    /** Test seam: clicks a chip of DECLARED, NOT SET ("+ alt *"). */
+    void clickMissingAttributeForTest(String chip) {
+        missingAttrPane.getChildren().stream().filter(n -> n instanceof Button b && b.getText().equals(chip))
+                .findFirst().ifPresent(n -> ((Button) n).fire());
+    }
+
+    /** Test seam: clicks the link of the connections section with that text. */
+    void clickXsltLinkForTest(String text) {
+        java.util.ArrayDeque<Node> todo = new java.util.ArrayDeque<>(xsltBox.getChildren());
+        while (!todo.isEmpty()) {
+            Node n = todo.pop();
+            if (n instanceof HBox row && row.getChildren().stream().anyMatch(c -> c instanceof Label l && l.getText().equals(text))
+                    && row.getOnMouseClicked() != null) {
+                row.getOnMouseClicked().handle(null);
+                return;
+            }
+            if (n instanceof javafx.scene.Parent p) {
+                todo.addAll(p.getChildrenUnmodifiable());
+            }
+        }
+    }
+
+    /** Test seam: the SCHEMA rows of a JSON Schema document as "keyword=value". */
+    List<String> getSchemaKeywordsForTest() {
+        return jsonSchemaList.getItems().stream().map(e -> e.name() + "=" + e.value()).toList();
+    }
+
+    /** Test seam: the keyword chips of a JSON Schema document ("+ minLength"). */
+    List<String> getSchemaKeywordChipsForTest() {
+        return jsonKeywordChips.getChildren().stream().map(n -> ((Button) n).getText()).toList();
+    }
+
+    /** Test seam: clicks a keyword chip. */
+    void clickSchemaKeywordChipForTest(String chip) {
+        jsonKeywordChips.getChildren().stream().filter(n -> ((Button) n).getText().equals(chip)).findFirst()
+                .ifPresent(n -> ((Button) n).fire());
+    }
+
+    /** Test seam: commits a keyword value as the SCHEMA list does. */
+    void commitSchemaKeywordForTest(String keyword, String value) {
+        setSchemaKeyword(keyword, value);
+    }
+
+    /** Test seam: the required switch of a property schema, or {@code null} when it is not shown. */
+    Boolean getSchemaRequiredForTest() {
+        return jsonRequiredCheck.isVisible() ? jsonRequiredCheck.isSelected() : null;
+    }
+
+    /** Test seam: ticks / unticks the required switch as the user would. */
+    void toggleSchemaRequiredForTest() {
+        jsonRequiredCheck.setSelected(!jsonRequiredCheck.isSelected());
+        onJsonRequiredToggled();
+    }
+
+    /** Test seam: the sample instance shown, or {@code null}. */
+    String getSchemaSampleForTest() {
+        return jsonSampleValue.isVisible() ? jsonSampleValue.getText() : null;
     }
 
     /** Test seam: commits the Name field as if Enter was pressed. */
@@ -1151,6 +1389,35 @@ public class InspectorPanel extends VBox {
             resetXmlNodeSections();
             resetFigmaRows();
             show(jsonSchemaSection, false);
+            queryMode = false;
+            htmlMode = false;
+            htmlElementStart = -1;
+            jsonSchemaMode = false;
+            jsonSchemaPath = null;
+            yamlMode = false;
+            csvMode = false;
+            csvFieldStart = -1;
+            markdownMode = false;
+            markdownKind = null;
+            markdownStart = -1;
+            textMode = false;
+            logMode = false;
+            textEntryLine = -1;
+            docSection.setText(I18n.t("InspectorPanel.docSection.text"));
+            csvRowIndex = -1;
+            show(attrAddRow, true);
+            attributesSection.setText(I18n.t("InspectorPanel.attributesSection.text"));
+            jsonKeywordsLabel.setText(I18n.t("InspectorPanel.jsonKeywordsLabel.text"));
+            for (Node part : new Node[]{jsonRequiredCheck, jsonKeywordsLabel, jsonKeywordChips, jsonSampleLabel, jsonSampleValue}) {
+                show(part, false);
+            }
+            jsonSchemaList.setOnValueCommit(null);
+            jsonSchemaList.setOnDelete(null);
+            jsonSchemaSection.setText(I18n.t("InspectorPanel.jsonSchemaSection.text"));
+            cssKey.setText(I18n.t("InspectorPanel.cssSelector.text"));
+            nodeSection.setText(I18n.t("InspectorPanel.node-xpath.text"));
+            show(xpathLabel, true);
+            show(xpathBox, true);
             if (selected != null) {
                 populateXsdNode(selected);
             } else if (currentXmlNode instanceof XmlElement el) {
@@ -1159,6 +1426,18 @@ public class InspectorPanel extends VBox {
                 populateXmlOtherNode(currentXmlNode);
             } else if (currentJsonNode != null) {
                 populateJsonNode(currentJsonNode);
+            } else if (queryDocument()) {
+                populateQuery();
+            } else if (htmlDocument()) {
+                populateHtml();
+            } else if (csvDocument()) {
+                populateCsv();
+            } else if (markdownDocument()) {
+                populateMarkdown();
+            } else if (logDocument()) {
+                populateLog();
+            } else if (textDocument()) {
+                populateText();
             } else {
                 populateCaret();
             }
@@ -1196,8 +1475,9 @@ public class InspectorPanel extends VBox {
         for (TitledPane section : new TitledPane[]{namespaceSection, typeFacetsSection, cardUseSection,
                 contentSection, constraintsSection, advancedSection, schemaSection, definitionSection,
                 xsdValueSection, derivationSection}) {
-            if (section.getContent() != null) {
-                section.getContent().setDisable(locked);
+            Node content = sectionContent(section);
+            if (content != null) {
+                content.setDisable(locked);
             }
         }
         docBox.setDisable(locked);
@@ -1236,7 +1516,7 @@ public class InspectorPanel extends VBox {
     /** Hides the optional read-only rows and boxes; each populate path re-shows what applies. */
     private void resetFigmaRows() {
         usedInRequest++;
-        for (HBox row : new HBox[]{depthRow, namespaceRow, schemaTypeRow, baseTypeRow, derivationRow, orderRow,
+        for (HBox row : new HBox[]{depthRow, cssRow, namespaceRow, schemaTypeRow, baseTypeRow, derivationRow, orderRow,
                 xmlMinRow, xmlMaxRow, xmlUseRow, xmlNillableRow, xmlDefaultRow, xmlFixedRow}) {
             showRow(row, false);
         }
@@ -1317,6 +1597,46 @@ public class InspectorPanel extends VBox {
         order.add(afterCardinality, xsdValueSection);
         schemaOrder.stream().filter(n -> !order.contains(n)).forEach(order::add);
         instanceOrder = List.copyOf(order);
+        // XSLT: an instruction is edited in its attributes; what it is connected to and the debugger follow
+        List<Node> xslt = new ArrayList<>(List.of(displaySettingsSection, problemsSection, attributesSection,
+                xsltSection, debugSection, valueSection, docSection));
+        instanceOrder.stream().filter(n -> !xslt.contains(n)).forEach(xslt::add);
+        xsltOrder = List.copyOf(xslt);
+        // XQuery: what the construct is connected to, then what it is, then the debugger
+        List<Node> query = new ArrayList<>(List.of(displaySettingsSection, problemsSection, xsltSection, docSection,
+                debugSection));
+        instanceOrder.stream().filter(n -> !query.contains(n)).forEach(query::add);
+        queryOrder = List.copyOf(query);
+        // JSON Schema: the schema's keywords, its references, then the value
+        List<Node> schemaDoc = new ArrayList<>(List.of(displaySettingsSection, problemsSection, jsonSchemaSection,
+                xsltSection, valueSection, docSection));
+        instanceOrder.stream().filter(n -> !schemaDoc.contains(n)).forEach(schemaDoc::add);
+        jsonSchemaOrder = List.copyOf(schemaDoc);
+        // YAML: the value and its schema, then what YAML says about it (anchors, merges, style)
+        List<Node> yaml = new ArrayList<>(List.of(displaySettingsSection, problemsSection, valueSection, jsonSchemaSection,
+                xsltSection, structureSection, docSection));
+        instanceOrder.stream().filter(n -> !yaml.contains(n)).forEach(yaml::add);
+        yamlOrder = List.copyOf(yaml);
+        // CSV: the cell, its row and column, then the file
+        List<Node> csv = new ArrayList<>(List.of(displaySettingsSection, problemsSection, valueSection, attributesSection,
+                xsltSection, jsonSchemaSection, docSection));
+        instanceOrder.stream().filter(n -> !csv.contains(n)).forEach(csv::add);
+        csvOrder = List.copyOf(csv);
+        // Markdown: the element's properties, where it points, then its content
+        List<Node> md = new ArrayList<>(List.of(displaySettingsSection, problemsSection, attributesSection, xsltSection,
+                valueSection, docSection));
+        instanceOrder.stream().filter(n -> !md.contains(n)).forEach(md::add);
+        markdownOrder = List.copyOf(md);
+        // plain text: the character and value, the entry (key / log), the file
+        List<Node> txt = new ArrayList<>(List.of(displaySettingsSection, problemsSection, xsltSection, attributesSection,
+                jsonSchemaSection, docSection));
+        instanceOrder.stream().filter(n -> !txt.contains(n)).forEach(txt::add);
+        textOrder = List.copyOf(txt);
+        // log: the entry, its exception, what is related, then the log
+        List<Node> lg = new ArrayList<>(List.of(displaySettingsSection, problemsSection, attributesSection, docSection, xsltSection,
+                jsonSchemaSection));
+        instanceOrder.stream().filter(n -> !lg.contains(n)).forEach(lg::add);
+        logOrder = List.copyOf(lg);
         for (Node n : fxmlOrder) {
             if (n instanceof TitledPane pane && pane.getId() != null) {
                 SectionState.restore(pane);
@@ -1326,7 +1646,10 @@ public class InspectorPanel extends VBox {
 
     /** Puts the sections in the order for instance (XML/JSON) nodes or schema nodes; no-op when unchanged. */
     private void orderSections(boolean instance) {
-        List<Node> wanted = instance ? instanceOrder : schemaOrder;
+        boolean xslt = instance && currentXmlNode != null && (xsltDocument() || schematronDocument() || xprocDocument());
+        List<Node> wanted = queryMode ? queryOrder : jsonSchemaMode ? jsonSchemaOrder : yamlMode ? yamlOrder : csvMode ? csvOrder
+                : markdownMode ? markdownOrder : logMode ? logOrder : textMode ? textOrder
+                : xslt || htmlMode ? xsltOrder : instance ? instanceOrder : schemaOrder;
         if (!wanted.isEmpty() && !sectionsBox.getChildren().equals(wanted)) {
             sectionsBox.getChildren().setAll(wanted);
         }
@@ -1358,6 +1681,12 @@ public class InspectorPanel extends VBox {
     /** Hides all XML-node-specific sections; each populate path re-shows what it needs. */
     private void resetXmlNodeSections() {
         xsdRowSectionsAllowed = false;
+        xsltRequest++;
+        messageMode = false;
+        xsltBox.getChildren().clear();
+        debugBox.getChildren().clear();
+        show(xsltSection, false);
+        show(debugSection, false);
         definitionBox.getChildren().clear();
         showValueSections(false);
         show(childContentHint, false);
@@ -1871,13 +2200,62 @@ public class InspectorPanel extends VBox {
             if (id.equals(n.getId())) {
                 return n;
             }
-            if (n instanceof TitledPane pane && pane.getContent() != null) {
-                todo.add(pane.getContent());
+            if (n instanceof TitledPane pane && sectionContent(pane) != null) {
+                todo.add(sectionContent(pane));
             } else if (n instanceof javafx.scene.Parent parent) {
                 todo.addAll(parent.getChildrenUnmodifiable());
             }
         }
         return null;
+    }
+
+    /** Node property holding the content of a section that has not been shown yet. */
+    private static final String DEFERRED_CONTENT = "fxt.inspector.deferredContent";
+
+    /**
+     * Keeps the content of every section that is hidden now out of the scene graph until the
+     * section is shown for the first time. Most sections serve one kind of document (XSD, XSLT,
+     * JSON Schema, CSV, logs …); in the scene graph each costs CSS and layout passes although it
+     * is hidden - on a slow computer several seconds when the inspector first appears. The
+     * controls themselves exist from the start and are filled as usual while they wait.
+     */
+    private void deferHiddenSectionContent() {
+        for (Node n : sectionsBox.getChildren()) {
+            if (!(n instanceof TitledPane pane) || pane.isVisible() || pane.getContent() == null) {
+                continue;
+            }
+            pane.getProperties().put(DEFERRED_CONTENT, pane.getContent());
+            pane.setContent(null);
+            pane.visibleProperty().addListener(new javafx.beans.value.ChangeListener<>() {
+                @Override
+                public void changed(javafx.beans.value.ObservableValue<? extends Boolean> obs, Boolean was, Boolean now) {
+                    if (now) {
+                        pane.visibleProperty().removeListener(this);
+                        pane.setContent((Node) pane.getProperties().remove(DEFERRED_CONTENT));
+                    }
+                }
+            });
+        }
+    }
+
+    /** @return the content of a section, also while it waits for its first showing */
+    private static Node sectionContent(TitledPane pane) {
+        Object deferred = pane.getProperties().get(DEFERRED_CONTENT);
+        return deferred instanceof Node node ? node : pane.getContent();
+    }
+
+    /** @return the number of nodes the inspector has in the scene graph (tests) */
+    int sceneGraphNodeCount() {
+        java.util.ArrayDeque<Node> todo = new java.util.ArrayDeque<>(List.of(this));
+        int count = 0;
+        while (!todo.isEmpty()) {
+            Node n = todo.pop();
+            count++;
+            if (n instanceof javafx.scene.Parent parent) {
+                todo.addAll(parent.getChildrenUnmodifiable());
+            }
+        }
+        return count;
     }
 
     /** @return the labels of the DEFINITION rows (tests) */
@@ -2201,12 +2579,20 @@ public class InspectorPanel extends VBox {
      */
     private void populateXmlNode(XmlElement el) {
         String xpath = xmlXPath(el);
-        var info = editorHost.resolveActiveXmlElementInfo(xpath);
-        setHeader(el.getName(), I18n.t("InspectorPanel.element"), info.map(i -> i.typeName()).orElse(null), XmlNodeIcons.icon(el));
+        boolean xsltDoc = xsltDocument();
+        boolean xsl = isXsl(el);
+        boolean schDoc = schematronDocument();
+        boolean sch = isSchematron(el);
+        boolean xplDoc = xprocDocument();
+        boolean xpl = xplDoc && isXProc(el);
+        // An XSLT instruction / a Schematron element is described by its catalog, not by a schema bound to the file
+        var info = xsl || sch || xplDoc ? java.util.Optional.<org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider.ElementTypeInfo>empty()
+                : editorHost.resolveActiveXmlElementInfo(xpath);
+        setHeader(el.getQualifiedName(), I18n.t("InspectorPanel.element"), info.map(i -> i.typeName()).orElse(null), XmlNodeIcons.icon(el));
         kindValue.setText(I18n.t("InspectorPanel.element"));
         nameField.setEditable(true);
-        nameField.setText(el.getName());
-        xpathValue.setText(xpath);
+        nameField.setText(el.getQualifiedName());
+        xpathValue.setText(qualifiedXPath(el));
         showDepth(xmlDepth(el));
 
         // Namespace: a summary row, plus the editable NAMESPACE section (prefix + URI).
@@ -2230,12 +2616,33 @@ public class InspectorPanel extends VBox {
             childContentHint.setText(I18n.t("InspectorPanel.has-child-elements", children));
         }
         show(childContentHint, !leaf);
+        if (xsltDoc) {
+            // in a stylesheet the content is markup: a text field only where there is text (xsl:text, literal text)
+            show(xmlTextBox, leaf && (!text.isBlank() || (xsl && "text".equals(el.getName()))));
+            show(childContentHint, false);
+        }
+        if (schDoc || xplDoc) {
+            show(childContentHint, false);
+            show(xmlTextBox, leaf && !text.isBlank());
+            if (SchematronMessage.carriesMessage(el)) {
+                showMessage(el);
+            }
+        }
 
         List<InspectorKeyValueList.Entry<String>> entries = new ArrayList<>();
-        el.getAttributes().forEach((k, v) -> entries.add(attributeEntry(xpath, k, v, info.isPresent())));
+        el.getAttributes().forEach((k, v) -> entries.add(xsl ? xsltAttributeEntry(el, k, v)
+                : sch ? schematronAttributeEntry(el, k, v)
+                : xpl ? xprocAttributeEntry(el, k, v)
+                : xsltDoc || xplDoc ? literalAttributeEntry(k, v) : attributeEntry(xpath, k, v, info.isPresent())));
         xmlAttrList.setItems(entries);
         show(xmlAttrBox, true);
-        if (info.isPresent()) {
+        if (xsl) {
+            fillXsltMissingAttributes(el);
+        } else if (sch) {
+            fillSchematronMissingAttributes(el);
+        } else if (xpl) {
+            fillXProcMissingAttributes(el);
+        } else if (info.isPresent()) {
             fillMissingAttributes(el, xpath);
         }
 
@@ -2246,6 +2653,2478 @@ public class InspectorPanel extends VBox {
         if (info.isPresent()) {
             populateXmlSchemaFacts(el, xpath, info.get(), leaf, text);
         }
+        if (xsl) {
+            showXsltDescription(el);
+        }
+        if (sch) {
+            showDescription(org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.SchematronCatalog
+                    .element(el.getNamespaceURI(), el.getName()).map(e -> e.description())
+                    .orElse(I18n.t("InspectorPanel.schematron-unknown-element")));
+        }
+        if (xpl) {
+            showDescription(xprocDescription(el));
+        }
+        xsltSection.setText(I18n.t(schDoc ? "InspectorPanel.schematronSection.text"
+                : xplDoc ? "InspectorPanel.xprocSection.text" : "InspectorPanel.xsltSection.text"));
+        if (xsltDoc) {
+            loadXsltConnections(el);
+            populateDebug();
+        } else if (schDoc) {
+            showSchematronConnections(el);
+            populateDebug();
+        } else if (xplDoc) {
+            showXProcConnections(el);
+        }
+    }
+
+    // ----- XQuery / XPath documents ---------------------------------------------------------------
+
+    private boolean queryDocument() {
+        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.XQUERY
+                || d.getFileType() == EditorFileType.XPATH).orElse(false);
+    }
+
+    /**
+     * An XQuery / XPath document: what the construct at the caret is ({@link QueryInspection}) -
+     * header, DOCUMENTATION, the problems of its lines, the XQUERY section with its connections (or
+     * the module overview), DEBUG for the line - and NODE with only the position.
+     */
+    private void populateQuery() {
+        var doc = editorHost.getActiveDocument().orElseThrow();
+        boolean xquery = doc.getFileType() == EditorFileType.XQUERY;
+        queryMode = true;
+        nameField.setEditable(false);
+        for (HBox r : new HBox[]{typeRow, minRow, maxRow, useRow, formRow, nillableRow, abstractRow, fixedRow, substRow}) {
+            showRow(r, false);
+        }
+        show(docBox, false);
+        showXsdSections(false);
+        show(namespaceSection, false);
+        showValueSections(false);
+        show(xpathLabel, false);
+        show(xpathBox, false);
+        nodeSection.setText(I18n.t("InspectorPanel.query-node-section"));
+        String text = editorHost.getActiveViewText().orElse("");
+        if (text.length() > 2 * 1024 * 1024) {
+            setHeader(PLACEHOLDER, doc.getFileType().label(), null, "bi-code-square");
+            kindValue.setText(doc.getFileType().label());
+            return;
+        }
+        var standards = org.fxt.freexmltoolkit.service.standards.StandardsSettings.current()
+                .forTool(org.fxt.freexmltoolkit.service.standards.StandardsSettings.TOOL_QUERY_CONSOLE, null);
+        var runXPath = xquery ? standards.xquery().xpathVersion() : standards.xpath();
+        var result = QueryInspection.inspect(text, editorHost.activeCaretProperty().get(), xquery, doc.getPath(), runXPath);
+        setHeader(result.name(), result.kind(), result.type(), result.icon());
+        kindValue.setText(result.kind());
+        nameField.setText(result.name());
+        xpathValue.setText(PLACEHOLDER);
+        if (result.overview()) {
+            showEmptyHint(I18n.t("InspectorPanel.hint.query"));
+        }
+        if (result.description() != null && !result.description().isBlank()) {
+            showDescription(result.description());
+        }
+        int first = result.firstLine();
+        int last = result.lastLine();
+        showProblems(editorHost.getActiveProblems().stream().filter(p -> p.line() >= first && p.line() <= last).toList());
+        xsltSection.setText(xquery ? "XQUERY" : "XPATH");
+        showItems(result.items());
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+        if (xquery) {
+            populateDebug(result.debugLine(), result.debugLine());
+        }
+    }
+
+    private Link queryLink(QueryInspection.Link link) {
+        if (link.file() != null) {
+            java.nio.file.Path target = link.file();
+            int line = Math.max(1, link.line());
+            return new Link(link.text(), () -> editorHost.openFileAtLine(target, line));
+        }
+        if (link.url() != null) {
+            String url = link.url();
+            return new Link(link.text(), () -> {
+                try {
+                    org.fxt.freexmltoolkit.util.DesktopActions.browse(java.net.URI.create(url), e -> { });
+                } catch (IllegalArgumentException e) {
+                    // not a URI
+                }
+            });
+        }
+        if (link.line() > 0) {
+            return localLink(link.line(), link.text());
+        }
+        return new Link(link.text(), link.line() < 0 ? PLAIN : null);
+    }
+
+    /** Renders the connections of an inspection into the connections section. */
+    private void showItems(List<QueryInspection.Item> items) {
+        for (QueryInspection.Item item : items) {
+            switch (item) {
+                case QueryInspection.Row row -> xsltRow(row.label(), row.value());
+                case QueryInspection.Links links -> xsltLinks(links.label(), links.links().stream().map(this::queryLink).toList(),
+                        links.warn());
+            }
+        }
+    }
+
+    // ----- log documents ---------------------------------------------------------------------------
+
+    private boolean logDocument() {
+        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.OTHER
+                && org.fxt.freexmltoolkit.service.text.LogFile.isLog(d.getPath())).orElse(false);
+    }
+
+    /** Library frames, shown as a count. */
+    private static final List<String> LIBRARY_FRAMES = List.of("java.", "javax.", "jdk.", "sun.", "com.sun.", "kotlin.", "scala.",
+            "org.junit.", "org.springframework.", "org.apache.", "io.netty.", "reactor.", "org.hibernate.", "javafx.");
+
+    /** A slower duration than this (ms) is marked. */
+    private static final long SLOW_MS = 1000;
+
+    /**
+     * A log: the entry the caret's line belongs to - time, level, thread, logger, message, fields - its
+     * exception with causes and frames (opening the source when it is in the project or next to the
+     * log), the entries with the same id or thread, the time since the entry before and since the start,
+     * the next / previous error and warning; and the LOG overview with period, levels, the most frequent
+     * errors, loggers and threads and the longest pause.
+     */
+    private void populateLog() {
+        logMode = true;
+        nameField.setEditable(false);
+        for (HBox r : new HBox[]{typeRow, minRow, maxRow, useRow, formRow, nillableRow, abstractRow, fixedRow, substRow}) {
+            showRow(r, false);
+        }
+        show(docBox, false);
+        showXsdSections(false);
+        show(namespaceSection, false);
+        show(xpathLabel, false);
+        show(xpathBox, false);
+        show(attrAddRow, false);
+        show(xmlTextBox, false);
+        show(childContentHint, false);
+        show(jsonTypeRow, false);
+        nodeSection.setText(I18n.t("InspectorPanel.query-node-section"));
+        String text = editorHost.getActiveViewText().orElse("");
+        var doc = editorHost.getActiveDocument().orElseThrow();
+        java.nio.file.Path path = doc.getPath();
+        if (text.length() > 5 * 1024 * 1024) {
+            setHeader(path == null ? "Log" : path.getFileName().toString(), "Log", null, "bi-journal-text");
+            kindValue.setText("Log");
+            showValueSections(false);
+            return;
+        }
+        var log = org.fxt.freexmltoolkit.service.text.LogFile.of(text);
+        var lines = org.fxt.freexmltoolkit.service.text.TextIndex.of(text);
+        int caret = Math.min(editorHost.activeCaretProperty().get(), text.length());
+        int line = lines.lineOf(caret);
+        String position = I18n.t("InspectorPanel.text-position", line, lines.lines(), lines.columnOf(caret));
+        var entry = log.entryAt(line);
+        showLogOverview(log, line, path);
+        if (entry == null) {
+            setHeader(path == null ? "Log" : path.getFileName().toString(), position, null, "bi-journal-text");
+            kindValue.setText(position);
+            nameField.setText("Log");
+            showEmptyHint(I18n.t("InspectorPanel.hint.log"));
+            showValueSections(false);
+            return;
+        }
+        String title = entry.title().isBlank() ? I18n.t("InspectorPanel.log-entry") : entry.title();
+        setHeader(title, position, entry.timestamp(), "ERROR".equals(entry.level()) || "FATAL".equals(entry.level())
+                ? "bi-x-octagon" : "WARN".equals(entry.level()) ? "bi-exclamation-triangle" : "bi-journal-text");
+        kindValue.setText(position);
+        nameField.setText(title);
+        // ENTRY
+        attributesSection.setText(I18n.t("InspectorPanel.text-log-section"));
+        List<InspectorKeyValueList.Entry<String>> rows = new ArrayList<>();
+        java.util.function.BiConsumer<String, String> row = (key, value) -> {
+            if (value != null && !value.isBlank()) {
+                rows.add(new InspectorKeyValueList.Entry<>(key, I18n.or("InspectorPanel.log-field-" + key, key), value, true, null));
+            }
+        };
+        row.accept("time", entry.timestamp());
+        row.accept("level", entry.level());
+        row.accept("thread", entry.thread());
+        row.accept("logger", entry.logger());
+        row.accept("message", entry.message());
+        entry.fields().forEach(row);
+        if (entry.endLine() > entry.line()) {
+            row.accept("lines", I18n.t("InspectorPanel.log-lines", entry.line(), entry.endLine()));
+        }
+        xmlAttrList.setItems(rows);
+        show(xmlAttrBox, true);
+        show(missingAttrBox, false);
+        // EXCEPTION: the chain as text, the root cause last
+        if (!entry.failures().isEmpty()) {
+            docSection.setText(I18n.t("InspectorPanel.log-exception-section"));
+            StringBuilder chain = new StringBuilder();
+            for (int i = 0; i < entry.failures().size(); i++) {
+                var failure = entry.failures().get(i);
+                chain.append(i == 0 ? "" : "\n" + I18n.t("InspectorPanel.log-caused-by") + " ").append(failure.type())
+                        .append(failure.message() == null || failure.message().isBlank() ? "" : ": " + failure.message());
+            }
+            if (entry.failures().size() > 1) {
+                var root = entry.failures().get(entry.failures().size() - 1);
+                chain.append("\n\n").append(I18n.t("InspectorPanel.log-root-cause", root.type()));
+            }
+            showDescription(chain.toString());
+        }
+        // RELATED: frames, same id / thread, neighbours, times
+        xsltSection.setText(I18n.t("InspectorPanel.log-related-section"));
+        showLogFrames(entry, path);
+        for (String id : entry.ids()) {
+            var same = log.withId(id).stream().filter(e -> e != entry).toList();
+            xsltLinks(I18n.t("InspectorPanel.log-same-id", id), same.stream().limit(30)
+                    .map(e -> localLink(e.line(), logLabel(e))).toList(), false);
+        }
+        if (entry.thread() != null && log.withThread(entry.thread()).size() > 1) {
+            var thread = log.withThread(entry.thread());
+            int at = thread.indexOf(entry);
+            List<Link> links = new ArrayList<>();
+            if (at > 0) {
+                links.add(localLink(thread.get(at - 1).line(), I18n.t("InspectorPanel.log-before") + " " + logLabel(thread.get(at - 1))));
+            }
+            if (at >= 0 && at + 1 < thread.size()) {
+                links.add(localLink(thread.get(at + 1).line(), I18n.t("InspectorPanel.log-after") + " " + logLabel(thread.get(at + 1))));
+            }
+            xsltLinks(I18n.t("InspectorPanel.log-same-thread", entry.thread(), thread.size()), links, false);
+        }
+        var since = log.sincePrevious(entry);
+        if (since != null) {
+            xsltRow("InspectorPanel.log-since-previous", org.fxt.freexmltoolkit.service.text.LogFile.format(since));
+        }
+        var fromStart = log.sinceStart(entry);
+        if (fromStart != null) {
+            xsltRow("InspectorPanel.log-since-start", org.fxt.freexmltoolkit.service.text.LogFile.format(fromStart));
+        }
+        if (entry.durationMs() >= 0) {
+            xsltRow("InspectorPanel.log-duration", org.fxt.freexmltoolkit.service.text.LogFile.format(java.time.Duration.ofMillis(entry.durationMs()))
+                    + (entry.durationMs() >= SLOW_MS ? " · " + I18n.t("InspectorPanel.log-slow") : ""));
+        }
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+        showValueSections(true);
+        int first = entry.line();
+        int last = entry.endLine();
+        showProblems(editorHost.getActiveProblems().stream().filter(p -> "Log".equals(p.source())
+                && p.line() >= first && p.line() <= last).toList());
+    }
+
+    private static String logLabel(org.fxt.freexmltoolkit.service.text.LogFile.Entry e) {
+        String message = e.message() == null ? "" : e.message();
+        if (message.length() > 60) {
+            message = message.substring(0, 59) + "…";
+        }
+        return (e.level() == null ? "" : e.level() + " ") + message;
+    }
+
+    /** The frames of the entry's exceptions: own frames as links (to the source when found), library frames counted. */
+    private void showLogFrames(org.fxt.freexmltoolkit.service.text.LogFile.Entry entry, java.nio.file.Path path) {
+        if (entry.failures().isEmpty()) {
+            return;
+        }
+        List<java.nio.file.Path> roots = new ArrayList<>();
+        try {
+            org.fxt.freexmltoolkit.service.project.ProjectService.getInstance().current()
+                    .ifPresent(project -> roots.addAll(project.folders()));
+        } catch (RuntimeException e) {
+            // no project
+        }
+        if (path != null && path.toAbsolutePath().getParent() != null) {
+            java.nio.file.Path dir = path.toAbsolutePath().getParent();
+            roots.add(dir.getParent() != null ? dir.getParent() : dir);
+        }
+        List<Link> own = new ArrayList<>();
+        int library = 0;
+        for (var failure : entry.failures()) {
+            for (var frame : failure.frames()) {
+                boolean lib = LIBRARY_FRAMES.stream().anyMatch(frame.method()::startsWith);
+                if (lib) {
+                    library++;
+                    continue;
+                }
+                if (own.size() >= 15) {
+                    continue;
+                }
+                String label = frame.method() + (frame.line() > 0 ? " · " + frame.file() + ":" + frame.line() : "");
+                var source = org.fxt.freexmltoolkit.service.text.SourceFinder.find(frame, roots,
+                        () -> javafx.application.Platform.runLater(debounce::playFromStart));
+                own.add(source.isPresent() ? new Link(label, () -> editorHost.openFileAtLine(source.get(), Math.max(1, frame.line())))
+                        : localLink(frame.logLine(), label));
+            }
+        }
+        xsltLinks("InspectorPanel.log-frames", own, false);
+        if (library > 0) {
+            xsltRow("InspectorPanel.log-library-frames", Integer.toString(library));
+        }
+    }
+
+    /** LOG: period, entries per level, unread lines, the longest pause; chips to errors, warnings, frequent errors. */
+    private void showLogOverview(org.fxt.freexmltoolkit.service.text.LogFile log, int line, java.nio.file.Path path) {
+        jsonSchemaSection.setText(I18n.t("InspectorPanel.log-overview-section"));
+        jsonSchemaDoc.setText("");
+        show(jsonSchemaDoc, false);
+        List<InspectorKeyValueList.Entry<String>> rows = new ArrayList<>();
+        var entries = log.entries();
+        rows.add(new InspectorKeyValueList.Entry<>("entries", I18n.t("InspectorPanel.log-entries"), Integer.toString(entries.size()),
+                true, null));
+        if (!log.counts().isEmpty()) {
+            rows.add(new InspectorKeyValueList.Entry<>("levels", I18n.t("InspectorPanel.text-levels"),
+                    String.join(" · ", log.counts().entrySet().stream().map(e -> e.getKey() + " " + e.getValue()).toList()), true, null));
+        }
+        var timed = entries.stream().filter(e -> e.time() != null).toList();
+        if (timed.size() >= 2) {
+            var first = timed.get(0);
+            var last = timed.get(timed.size() - 1);
+            rows.add(new InspectorKeyValueList.Entry<>("period", I18n.t("InspectorPanel.text-period"),
+                    first.timestamp() + " … " + last.timestamp() + " (" + org.fxt.freexmltoolkit.service.text.LogFile.format(
+                            java.time.Duration.between(first.time(), last.time())) + ")", true, null));
+        }
+        var pause = log.longestPause();
+        if (pause != null) {
+            rows.add(new InspectorKeyValueList.Entry<>("pause", I18n.t("InspectorPanel.log-longest-pause"),
+                    I18n.t("InspectorPanel.log-pause-value", org.fxt.freexmltoolkit.service.text.LogFile.format(
+                            java.time.Duration.between(pause[0].time(), pause[1].time())), pause[1].line()), true, null));
+        }
+        var loggers = log.top(org.fxt.freexmltoolkit.service.text.LogFile.Entry::logger, 3);
+        if (!loggers.isEmpty()) {
+            rows.add(new InspectorKeyValueList.Entry<>("loggers", I18n.t("InspectorPanel.log-top-loggers"),
+                    String.join(" · ", loggers.stream().map(e -> e.getKey() + " " + e.getValue()).toList()), true, null));
+        }
+        var threads = log.top(org.fxt.freexmltoolkit.service.text.LogFile.Entry::thread, 3);
+        if (!threads.isEmpty()) {
+            rows.add(new InspectorKeyValueList.Entry<>("threads", I18n.t("InspectorPanel.log-top-threads"),
+                    String.join(" · ", threads.stream().map(e -> e.getKey() + " " + e.getValue()).toList()), true, null));
+        }
+        if (log.unparsed() > 0) {
+            rows.add(new InspectorKeyValueList.Entry<>("unparsed", I18n.t("InspectorPanel.log-unparsed"), Integer.toString(log.unparsed()),
+                    true, null));
+        }
+        jsonSchemaList.setItems(rows);
+        jsonSchemaList.setOnValueCommit(null);
+        jsonSchemaList.setOnDelete(null);
+        jsonKeywordChips.getChildren().clear();
+        logChip(I18n.t("InspectorPanel.log-previous-error"), log.previous("ERROR", line));
+        logChip(I18n.t("InspectorPanel.log-next-error"), log.next("ERROR", line));
+        logChip(I18n.t("InspectorPanel.log-next-warning"), log.next("WARN", line));
+        for (var group : log.errorGroups(5)) {
+            String label = group.getValue().size() + "× " + group.getKey();
+            logChip(label.length() > 70 ? label.substring(0, 69) + "…" : label, group.getValue().get(0));
+        }
+        jsonKeywordsLabel.setText(I18n.t("InspectorPanel.log-navigate"));
+        boolean chips = !jsonKeywordChips.getChildren().isEmpty();
+        show(jsonKeywordsLabel, chips);
+        show(jsonKeywordChips, chips);
+        show(jsonSchemaSection, true);
+    }
+
+    private void logChip(String label, org.fxt.freexmltoolkit.service.text.LogFile.Entry target) {
+        if (target == null) {
+            return;
+        }
+        Button chip = new Button(label);
+        chip.getStyleClass().add("fxt-inspector-chip");
+        chip.setTooltip(new javafx.scene.control.Tooltip(I18n.t("InspectorPanel.xslt-line", target.line())));
+        chip.setOnAction(e -> editorHost.goToLine(target.line(), 0));
+        jsonKeywordChips.getChildren().add(chip);
+    }
+
+    // ----- plain text documents ------------------------------------------------------------------
+
+    /** Whether the active document is plain text (not CSV, not Markdown). */
+    private boolean textDocument() {
+        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.OTHER
+                && !org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.isCsv(d.getPath())
+                && !org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.isMarkdown(d.getPath())).orElse(false);
+    }
+
+    /**
+     * A plain text: the place at the caret - line and column, the character with its Unicode name, the
+     * word, a selection's numbers, a value recognised there (URL, path, e-mail, identifier, date …) with
+     * an action; in a properties / ini / env file the entry (key and value editable, duplicates), in a
+     * log the entry's time and level - and FILE with encoding, line endings, indentation, numbers, the
+     * cleanups and "open as" for content that looks like XML, JSON or YAML.
+     */
+    private void populateText() {
+        textMode = true;
+        nameField.setEditable(false);
+        for (HBox r : new HBox[]{typeRow, minRow, maxRow, useRow, formRow, nillableRow, abstractRow, fixedRow, substRow}) {
+            showRow(r, false);
+        }
+        show(docBox, false);
+        showXsdSections(false);
+        show(namespaceSection, false);
+        show(xpathLabel, false);
+        show(xpathBox, false);
+        show(attrAddRow, false);
+        show(xmlTextBox, false);
+        show(childContentHint, false);
+        show(jsonTypeRow, false);
+        nodeSection.setText(I18n.t("InspectorPanel.query-node-section"));
+        String text = editorHost.getActiveViewText().orElse("");
+        var doc = editorHost.getActiveDocument().orElseThrow();
+        java.nio.file.Path path = doc.getPath();
+        java.nio.file.Path dir = path == null ? null : path.toAbsolutePath().getParent();
+        if (text.length() > 5 * 1024 * 1024) {
+            setHeader(path == null ? "Text" : path.getFileName().toString(), "Text", null, "bi-file-earmark-text");
+            kindValue.setText("Text");
+            showValueSections(false);
+            return;
+        }
+        var index = org.fxt.freexmltoolkit.service.text.TextIndex.of(text);
+        int caret = Math.min(editorHost.activeCaretProperty().get(), text.length());
+        int line = index.lineOf(caret);
+        int column = index.columnOf(caret);
+        String position = I18n.t("InspectorPanel.text-position", line, index.lines(), column);
+        int[] word = index.wordAt(caret);
+        String name = word != null ? text.substring(word[0], word[1]) : path == null ? "Text" : path.getFileName().toString();
+        setHeader(name, position, null, "bi-file-earmark-text");
+        kindValue.setText(position);
+        nameField.setText(name);
+        // CHARACTER: the character, the value recognised here, the selection
+        xsltSection.setText(I18n.t("InspectorPanel.text-character-section"));
+        int cp = index.codePointAt(caret);
+        if (cp >= 0) {
+            String shown = cp == '\n' || cp == '\r' ? "↵" : cp == '\t' ? "→" : Character.isWhitespace(cp)
+                    || org.fxt.freexmltoolkit.service.text.TextIndex.invisible(cp) ? "·" : new String(Character.toChars(cp));
+            String unicode = org.fxt.freexmltoolkit.service.text.TextIndex.nameOf(cp);
+            xsltRow("InspectorPanel.text-character", shown + "  " + org.fxt.freexmltoolkit.service.text.TextIndex.codeOf(cp));
+            if (unicode != null) {
+                xsltRow("InspectorPanel.text-unicode-name", unicode);
+            }
+            xsltRow("InspectorPanel.text-category", I18n.t("InspectorPanel.text-cat-" + org.fxt.freexmltoolkit.service.text.TextIndex.categoryOf(cp))
+                    + (org.fxt.freexmltoolkit.service.text.TextIndex.invisible(cp) ? " · " + I18n.t("InspectorPanel.text-invisible") : ""));
+        }
+        var value = org.fxt.freexmltoolkit.service.text.TextValues.at(text, caret);
+        if (value != null) {
+            xsltRow("InspectorPanel.text-value", I18n.t("InspectorPanel.text-kind-" + value.kind()) + ": " + value.text());
+            List<Link> actions = new ArrayList<>(textValueActions(value, dir));
+            if (!actions.isEmpty()) {
+                xsltLinks("InspectorPanel.text-actions", actions, actions.stream().anyMatch(l -> l.open() == null));
+            }
+        }
+        editorHost.getActiveSelectedText().ifPresent(selected -> xsltRow("InspectorPanel.text-selection",
+                I18n.t("InspectorPanel.text-selection-value", selected.codePointCount(0, selected.length()),
+                        org.fxt.freexmltoolkit.service.text.TextIndex.words(selected), selected.split("\r\n|\r|\n", -1).length)));
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+        // KEY / LOG ENTRY
+        var kind = org.fxt.freexmltoolkit.service.text.KeyValueFile.kindOf(path);
+        if (kind != null) {
+            showKeyValueEntry(org.fxt.freexmltoolkit.service.text.KeyValueFile.of(text, kind), line);
+        }
+        showTextFile(index, doc, text, kind, line);
+        showValueSections(true);
+        showProblems(editorHost.getActiveProblems().stream().filter(p -> "Text".equals(p.source()) && p.line() == line).toList());
+    }
+
+    /** What can be done with a recognised value: open it, check it online, see that it is not valid. */
+    private List<Link> textValueActions(org.fxt.freexmltoolkit.service.text.TextValues.Value value, java.nio.file.Path dir) {
+        List<Link> actions = new ArrayList<>();
+        if (value.problem() != null) {
+            actions.add(new Link(value.problem(), null));
+        }
+        switch (value.kind()) {
+            case "url" -> actions.add(new Link(I18n.t("InspectorPanel.text-open-browser"), () -> browse(value.text())));
+            case "email" -> actions.add(new Link(I18n.t("InspectorPanel.text-open-mail"), () -> browse("mailto:" + value.text())));
+            case "path" -> {
+                java.nio.file.Path file = org.fxt.freexmltoolkit.service.text.TextValues.file(value.text(), dir);
+                if (file != null && java.nio.file.Files.isRegularFile(file)) {
+                    actions.add(new Link(I18n.t("InspectorPanel.text-open-file"), () -> editorHost.openFileAtLine(file, 1)));
+                } else if (file != null && java.nio.file.Files.isDirectory(file)) {
+                    actions.add(new Link(I18n.t("InspectorPanel.text-open-folder"),
+                            () -> org.fxt.freexmltoolkit.util.DesktopActions.open(file.toFile(), e -> { })));
+                } else {
+                    actions.add(new Link(I18n.t("InspectorPanel.text-no-file"), null));
+                }
+            }
+            case "isin" -> {
+                if (value.problem() == null) {
+                    actions.add(new Link(I18n.t("InspectorPanel.text-look-up"), () -> browse(
+                            "https://registers.esma.europa.eu/publication/searchRegister?core=esma_registers_firds&searchTerm="
+                                    + value.text())));
+                }
+            }
+            case "lei" -> {
+                if (value.problem() == null) {
+                    actions.add(new Link(I18n.t("InspectorPanel.text-look-up"),
+                            () -> browse("https://search.gleif.org/#/record/" + value.text())));
+                }
+            }
+            case "color" -> {
+                // a swatch row: the colour as the row's icon
+                javafx.scene.shape.Rectangle swatch = new javafx.scene.shape.Rectangle(14, 14);
+                try {
+                    swatch.setFill(javafx.scene.paint.Color.web(value.text()));
+                    Label label = new Label(value.text(), swatch);
+                    label.getStyleClass().add("fxt-inspector-value");
+                    xsltBox.getChildren().add(label);
+                } catch (IllegalArgumentException e) {
+                    // not a colour
+                }
+            }
+            default -> {
+                // shown above
+            }
+        }
+        return actions;
+    }
+
+    private void browse(String uri) {
+        try {
+            org.fxt.freexmltoolkit.util.DesktopActions.browse(java.net.URI.create(uri), e -> { });
+        } catch (IllegalArgumentException e) {
+            // not a URI
+        }
+    }
+
+    /** KEY: the entry of the caret's line - key and value editable, section, the other entries of the key. */
+    private void showKeyValueEntry(org.fxt.freexmltoolkit.service.text.KeyValueFile file, int line) {
+        var entry = file.entryAt(line);
+        attributesSection.setText(I18n.t("InspectorPanel.text-key-section"));
+        if (entry == null) {
+            show(xmlAttrBox, false);
+            return;
+        }
+        textEntryLine = line;
+        List<InspectorKeyValueList.Entry<String>> rows = new ArrayList<>();
+        rows.add(new InspectorKeyValueList.Entry<>("key", I18n.t("InspectorPanel.text-key"), entry.key(), false, null));
+        String warning = file.sameKey(entry).isEmpty() ? null
+                : I18n.t("TextLint.duplicate-key", entry.key(), file.sameKey(entry).get(0).line());
+        rows.add(new InspectorKeyValueList.Entry<>("value", I18n.t("InspectorPanel.text-value-of-key"), entry.value(), false,
+                entry.raw().equals(entry.value()) ? null : I18n.t("InspectorPanel.text-written-as", entry.raw()), null, List.of(),
+                warning));
+        if (!entry.section().isEmpty()) {
+            rows.add(new InspectorKeyValueList.Entry<>("section", I18n.t("InspectorPanel.text-section"), entry.section(), true, null));
+        }
+        xmlAttrList.setItems(rows);
+        show(xmlAttrBox, true);
+        show(missingAttrBox, false);
+        var others = file.sameKey(entry);
+        if (!others.isEmpty()) {
+            xsltLinks("InspectorPanel.text-same-key", others.stream().map(e -> localLink(e.line(), e.key() + " = " + e.value())).toList(),
+                    true);
+            show(xsltSection, true);
+        }
+    }
+
+    /** FILE: encoding, line endings, indentation, numbers; the cleanups; "open as"; the sections of a key-value file. */
+    private void showTextFile(org.fxt.freexmltoolkit.service.text.TextIndex index,
+            org.fxt.freexmltoolkit.controls.shell.editor.OpenDocument doc, String text,
+            org.fxt.freexmltoolkit.service.text.KeyValueFile.Kind kind, int line) {
+        jsonSchemaSection.setText(I18n.t("InspectorPanel.csv-file-section"));
+        jsonSchemaDoc.setText("");
+        show(jsonSchemaDoc, false);
+        var encoding = doc.getEncoding();
+        String yes = I18n.t("InspectorPanel.csv-yes");
+        String no = I18n.t("InspectorPanel.csv-no");
+        List<InspectorKeyValueList.Entry<String>> rows = new ArrayList<>();
+        rows.add(new InspectorKeyValueList.Entry<>("encoding", I18n.t("InspectorPanel.text-encoding"),
+                encoding.charset().name() + (encoding.bom() ? " + BOM" : ""), true, null));
+        int[] counts = index.lineEndingCounts();
+        String endings = index.lineEndings();
+        rows.add(new InspectorKeyValueList.Entry<>("eol", I18n.t("InspectorPanel.csv-line-endings"), endings, true,
+                "mixed".equals(endings) ? I18n.t("InspectorPanel.text-eol-counts", counts[0], counts[1], counts[2]) : null, null,
+                List.of(), "mixed".equals(endings) ? I18n.t("InspectorPanel.text-mixed") : null));
+        rows.add(new InspectorKeyValueList.Entry<>("indent", I18n.t("InspectorPanel.text-indentation"),
+                I18n.t("InspectorPanel.text-indent-" + index.indentation()), true, null, null, List.of(),
+                "mixed".equals(index.indentation()) ? I18n.t("InspectorPanel.text-mixed") : null));
+        rows.add(new InspectorKeyValueList.Entry<>("lines", I18n.t("InspectorPanel.text-lines"),
+                I18n.t("InspectorPanel.text-lines-value", index.lines(), index.words(), text.codePointCount(0, text.length())), true, null));
+        rows.add(new InspectorKeyValueList.Entry<>("longest", I18n.t("InspectorPanel.text-longest"),
+                I18n.t("InspectorPanel.text-longest-value", index.longestLine(), index.longestLineNumber()), true, null));
+        rows.add(new InspectorKeyValueList.Entry<>("final", I18n.t("InspectorPanel.text-final-break"),
+                index.finalLineBreak() ? yes : no, true, null));
+        if (!index.invisibles().isEmpty() || index.trailingSpaceLines() > 0) {
+            rows.add(new InspectorKeyValueList.Entry<>("invisible", I18n.t("InspectorPanel.text-invisibles"),
+                    I18n.t("InspectorPanel.text-invisibles-value", index.invisibles().size(), index.trailingSpaceLines()), true, null));
+        }
+        jsonSchemaList.setItems(rows);
+        jsonSchemaList.setOnValueCommit(null);
+        jsonSchemaList.setOnDelete(null);
+        jsonKeywordChips.getChildren().clear();
+        if ("mixed".equals(endings) || "CR".equals(endings)) {
+            textChip(I18n.t("InspectorPanel.text-fix-lf"), current -> org.fxt.freexmltoolkit.service.text.TextCleanup.lineEndings(current, "\n"));
+            textChip(I18n.t("InspectorPanel.text-fix-crlf"), current -> org.fxt.freexmltoolkit.service.text.TextCleanup.lineEndings(current, "\r\n"));
+        }
+        if (index.trailingSpaceLines() > 0) {
+            textChip(I18n.t("InspectorPanel.text-fix-trailing"), current -> org.fxt.freexmltoolkit.service.text.TextCleanup.trimTrailing(current));
+        }
+        if (!index.invisibles().isEmpty()) {
+            textChip(I18n.t("InspectorPanel.text-fix-invisibles"), current -> org.fxt.freexmltoolkit.service.text.TextCleanup.invisibles(current));
+        }
+        if (index.tabIndentedLines() > 0) {
+            textChip(I18n.t("InspectorPanel.text-fix-tabs"), current -> org.fxt.freexmltoolkit.service.text.TextCleanup.tabsToSpaces(current, 4));
+        }
+        if ("mixed".equals(index.indentation()) || index.spaceIndentedLines() > 0 && index.tabIndentedLines() == 0) {
+            textChip(I18n.t("InspectorPanel.text-fix-spaces"), current -> org.fxt.freexmltoolkit.service.text.TextCleanup.spacesToTabs(current, 4));
+        }
+        if (!index.finalLineBreak() && !text.isEmpty()) {
+            textChip(I18n.t("InspectorPanel.text-fix-final"), current -> org.fxt.freexmltoolkit.service.text.TextCleanup.finalLineBreak(current, current.contains("\r\n") ? "\r\n" : "\n"));
+        }
+        // the content looks like another format: open it as that
+        String head = text.substring(0, Math.min(text.length(), 4096));
+        EditorFileType looks = EditorFileType.sniff(head);
+        if (looks == EditorFileType.OTHER && kind == null && looksLikeYaml(text)) {
+            looks = EditorFileType.YAML;
+        }
+        if (looks != EditorFileType.OTHER) {
+            EditorFileType target = looks;
+            Button open = new Button(I18n.t("InspectorPanel.text-open-as", looks.label()));
+            open.getStyleClass().addAll("fxt-inspector-chip", "fxt-inspector-chip-required");
+            open.setOnAction(e -> editorHost.reopenActiveAs(target));
+            jsonKeywordChips.getChildren().add(open);
+        }
+        // the sections of a key-value file
+        if (kind != null) {
+            for (var section : org.fxt.freexmltoolkit.service.text.KeyValueFile.of(text, kind).sections()) {
+                Button button = new Button("[" + section.name() + "]");
+                button.getStyleClass().add("fxt-inspector-chip");
+                button.setOnAction(e -> editorHost.goToLine(section.line(), 0));
+                jsonKeywordChips.getChildren().add(button);
+            }
+        }
+        jsonKeywordsLabel.setText(I18n.t("InspectorPanel.text-actions-label"));
+        boolean chips = !jsonKeywordChips.getChildren().isEmpty();
+        show(jsonKeywordsLabel, chips);
+        show(jsonKeywordChips, chips);
+        show(jsonSchemaSection, true);
+    }
+
+    /**
+     * A cleanup chip: replaces the whole text with the cleaned one (one undo step). The cleanup gets the
+     * text as it is when the chip is clicked - the pane may not have been rebuilt since the last edit.
+     */
+    private void textChip(String label, java.util.function.UnaryOperator<String> cleaned) {
+        Button chip = new Button(label);
+        chip.getStyleClass().add("fxt-inspector-chip");
+        chip.setOnAction(e -> {
+            String text = editorHost.getActiveViewText().orElse("");
+            String result = cleaned.apply(text);
+            if (!result.equals(text) && editorHost.replaceActiveTextRegion(0, text.length(), result)) {
+                debounce.playFromStart();
+            }
+        });
+        jsonKeywordChips.getChildren().add(chip);
+    }
+
+    /** Several "key: value" lines that read as a YAML mapping. */
+    private static boolean looksLikeYaml(String text) {
+        long keyLines = text.lines().limit(50).filter(l -> l.matches("^\\s*[\\w.-]+:( .*)?$")).count();
+        if (keyLines < 2) {
+            return false;
+        }
+        var yaml = org.fxt.freexmltoolkit.service.yaml.YamlDocument.parse(text);
+        return yaml.isValid() && yaml.json() != null && yaml.json().isJsonObject();
+    }
+
+    /** Edits the key or value of the key-value entry shown. */
+    private void textEntryEdit(String item, String value) {
+        var path = editorHost.getActiveDocument().map(d -> d.getPath()).orElse(null);
+        var kind = org.fxt.freexmltoolkit.service.text.KeyValueFile.kindOf(path);
+        if (kind == null || textEntryLine < 0) {
+            return;
+        }
+        String text = editorHost.getActiveViewText().orElse("");
+        var file = org.fxt.freexmltoolkit.service.text.KeyValueFile.of(text, kind);
+        var entry = file.entryAt(textEntryLine);
+        if (entry == null) {
+            return;
+        }
+        boolean done = switch (item) {
+            case "key" -> !value.isBlank() && editorHost.replaceActiveTextRegion(entry.keyStart(), entry.keyEnd(), value.strip());
+            case "value" -> editorHost.replaceActiveTextRegion(entry.valueStart(), entry.valueEnd(), file.encode(value));
+            default -> false;
+        };
+        if (done) {
+            debounce.playFromStart();
+        }
+    }
+
+    // ----- Markdown documents --------------------------------------------------------------------
+
+    private boolean markdownDocument() {
+        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.OTHER
+                && org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.isMarkdown(d.getPath())).orElse(false);
+    }
+
+    private static final List<String> CODE_LANGUAGES = List.of("java", "xml", "json", "yaml", "xquery", "xslt", "bash",
+            "shell", "python", "javascript", "typescript", "sql", "html", "css", "kotlin", "text");
+
+    /**
+     * A Markdown document (Text and Preview): the element at the caret - a heading, a link or image, a
+     * reference definition, a code block, a table cell, a task, the front matter - with its properties
+     * to edit (in the text, one undo step each), where it points or who points to it, a code block's
+     * content in VALUE, the section path; elsewhere the outline of the document and its numbers.
+     */
+    private void populateMarkdown() {
+        markdownMode = true;
+        nameField.setEditable(false);
+        for (HBox r : new HBox[]{typeRow, minRow, maxRow, useRow, formRow, nillableRow, abstractRow, fixedRow, substRow}) {
+            showRow(r, false);
+        }
+        show(docBox, false);
+        showXsdSections(false);
+        show(namespaceSection, false);
+        show(xpathLabel, false);
+        show(xpathBox, false);
+        show(attrAddRow, false);
+        show(xmlTextBox, false);
+        show(childContentHint, false);
+        show(jsonTypeRow, false);
+        nodeSection.setText(I18n.t("InspectorPanel.query-node-section"));
+        String text = editorHost.getActiveViewText().orElse("");
+        if (text.length() > 4 * 1024 * 1024) {
+            setHeader(PLACEHOLDER, "Markdown", null, "bi-markdown");
+            kindValue.setText("Markdown");
+            showValueSections(false);
+            return;
+        }
+        var index = org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.of(text);
+        int caret = editorHost.activeCaretProperty().get();
+        var element = index.at(caret);
+        // the section path: the headings above, as links
+        var path = index.sectionPath(caret);
+        java.util.LinkedList<Ancestor> chain = new java.util.LinkedList<>();
+        for (var heading : path) {
+            boolean self = element != null && element.item() instanceof org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Heading h && h.start() == heading.start();
+            if (!self) {
+                chain.add(new Ancestor(heading.text(), () -> editorHost.moveActiveCaretTo(heading.start() + 1)));
+            }
+        }
+        fillAncestors(chain);
+        showValue(cssRow, cssValue, path.isEmpty() ? null : "#" + path.get(path.size() - 1).id());
+        cssKey.setText(I18n.t("InspectorPanel.md-section"));
+        xsltSection.setText(I18n.t("InspectorPanel.md-links-section"));
+        attributesSection.setText(I18n.t("InspectorPanel.md-element-section"));
+        if (element == null) {
+            markdownOverview(index);
+            return;
+        }
+        markdownKind = element.kind();
+        markdownStart = element.start();
+        List<InspectorKeyValueList.Entry<String>> entries = new ArrayList<>();
+        String name;
+        String kind;
+        String type = null;
+        String icon = "bi-markdown";
+        switch (element.item()) {
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Heading h -> {
+                name = h.text();
+                kind = I18n.t("InspectorPanel.md-heading", h.level());
+                type = "#" + h.id();
+                icon = h.level() == 1 ? "bi-type-h1" : h.level() == 2 ? "bi-type-h2" : "bi-type-h3";
+                entries.add(entry("level", I18n.t("InspectorPanel.md-level"), Integer.toString(h.level()), !h.atx(),
+                        List.of("1", "2", "3", "4", "5", "6")));
+                entries.add(entry("text", I18n.t("InspectorPanel.md-text"), h.text(), false, List.of()));
+                entries.add(entry("id", I18n.t("InspectorPanel.md-anchor"), h.id(), false, List.of()));
+                List<Link> from = index.links().stream().filter(l -> ("#" + h.id()).equals(index.urlOf(l)))
+                        .map(l -> localLink(l.line(), l.text())).toList();
+                xsltLinks("InspectorPanel.md-linked-from", from, false);
+            }
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.LinkInfo l -> {
+                name = l.text().isBlank() ? PLACEHOLDER : l.text();
+                kind = I18n.t(l.image() ? (l.reference() != null ? "InspectorPanel.md-image-ref" : "InspectorPanel.md-image")
+                        : l.reference() != null ? "InspectorPanel.md-link-ref" : "InspectorPanel.md-link");
+                String url = index.urlOf(l);
+                type = url;
+                icon = l.image() ? "bi-image" : "bi-link-45deg";
+                entries.add(entry("text", I18n.t(l.image() ? "InspectorPanel.md-alt" : "InspectorPanel.md-text"), l.text(), false,
+                        List.of()));
+                entries.add(entry("url", I18n.t(l.image() ? "InspectorPanel.md-source" : "InspectorPanel.md-target"),
+                        url == null ? "" : url, l.reference() != null && index.reference(l.reference()) == null, List.of()));
+                if (l.reference() == null) {
+                    entries.add(entry("title", I18n.t("InspectorPanel.md-title"), l.title() == null ? "" : l.title(), false,
+                            List.of()));
+                } else {
+                    entries.add(entry("reference", I18n.t("InspectorPanel.md-reference"), l.reference(), true, List.of()));
+                    var definition = index.reference(l.reference());
+                    xsltLinks("InspectorPanel.md-definition", List.of(definition == null
+                            ? new Link(I18n.t("MarkdownLint.undefined-reference", l.reference()), null)
+                            : localLink(definition.line(), "[" + definition.label() + "]: " + definition.url())), definition == null);
+                }
+                if (url != null && !url.isBlank()) {
+                    xsltLinks("InspectorPanel.md-points-to", List.of(markdownTarget(index, url)), false);
+                }
+            }
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.ReferenceInfo r -> {
+                name = "[" + r.label() + "]";
+                kind = I18n.t("InspectorPanel.md-definition-kind");
+                type = r.url();
+                entries.add(entry("label", I18n.t("InspectorPanel.md-reference"), r.label(), true, List.of()));
+                entries.add(entry("url", I18n.t("InspectorPanel.md-target"), r.url(), false, List.of()));
+                xsltLinks("InspectorPanel.md-used-by", index.usesOf(r).stream().map(u -> localLink(u.line(), u.text())).toList(),
+                        false);
+                xsltLinks("InspectorPanel.md-points-to", List.of(markdownTarget(index, r.url())), false);
+            }
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.CodeBlock c -> {
+                name = c.language() == null ? I18n.t("InspectorPanel.md-code") : c.language();
+                kind = I18n.t("InspectorPanel.md-code");
+                icon = "bi-code-square";
+                if (c.fenced()) {
+                    List<String> languages = new ArrayList<>(CODE_LANGUAGES);
+                    if (c.language() != null && !languages.contains(c.language())) {
+                        languages.add(0, c.language());
+                    }
+                    entries.add(entry("language", I18n.t("InspectorPanel.md-language"), c.language() == null ? "" : c.language(),
+                            false, languages));
+                }
+                xmlTextArea.setEditable(c.contentSpan().present());
+                xmlTextArea.setText(c.content().endsWith("\n") ? c.content().substring(0, c.content().length() - 1) : c.content());
+                xmlTextLabel.setText(I18n.t("InspectorPanel.md-code"));
+                show(xmlTextLabel, true);
+                show(xmlTextBox, true);
+            }
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Cell c -> {
+                name = c.value().isEmpty() ? PLACEHOLDER : c.value();
+                kind = I18n.t("InspectorPanel.md-cell", c.row() == 0 ? I18n.t("InspectorPanel.md-header-row")
+                        : Integer.toString(c.row()), c.column() + 1);
+                icon = "bi-table";
+                entries.add(entry("value", I18n.t("InspectorPanel.md-value"), c.value(), !c.contentSpan().present(), List.of()));
+                entries.add(entry("align", I18n.t("InspectorPanel.md-align"), c.alignment(), false,
+                        List.of("left", "center", "right", "none")));
+            }
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Task t -> {
+                name = t.text().replaceFirst("^\\[[ xX]\\]\\s*", "");
+                kind = I18n.t(t.done() ? "InspectorPanel.md-task-done" : "InspectorPanel.md-task-open");
+                icon = t.done() ? "bi-check-square" : "bi-square";
+                entries.add(entry("done", I18n.t("InspectorPanel.md-done"), Boolean.toString(t.done()), t.markOffset() < 0,
+                        List.of("true", "false")));
+            }
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.FrontMatter f -> {
+                name = I18n.t("InspectorPanel.md-front-matter");
+                kind = "YAML";
+                f.data().forEach((key, values) -> entries.add(entry("fm:" + key, key, String.join(", ", values),
+                        values.size() != 1, List.of())));
+            }
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Table t -> {
+                name = I18n.t("InspectorPanel.md-table");
+                kind = I18n.t("InspectorPanel.md-table-size", t.columns(), Math.max(0, t.rows().size() - 1));
+                icon = "bi-table";
+            }
+            default -> {
+                name = I18n.t("InspectorPanel.md-kind-" + element.kind());
+                kind = "Markdown";
+                if (element.item() instanceof String content && !content.isBlank()) {
+                    xmlTextArea.setEditable(false);
+                    xmlTextArea.setText(content.length() > 2000 ? content.substring(0, 2000) + "…" : content);
+                    xmlTextLabel.setText(I18n.t("InspectorPanel.md-content"));
+                    show(xmlTextLabel, true);
+                    show(xmlTextBox, true);
+                }
+            }
+        }
+        setHeader(name, kind, type, icon);
+        kindValue.setText(kind);
+        nameField.setText(name);
+        xmlAttrList.setItems(entries);
+        show(xmlAttrBox, !entries.isEmpty());
+        show(missingAttrBox, false);
+        showValueSections(true);
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+        int first = index.lineOf(element.start());
+        int last = index.lineOf(Math.max(element.start(), element.end() - 1));
+        int startColumn = index.columnOf(element.start());
+        int endColumn = index.columnOf(Math.max(element.start(), element.end() - 1));
+        boolean oneLine = first == last;
+        // a finding with a column belongs to the element only where it starts inside it (two links on a line)
+        showProblems(editorHost.getActiveProblems().stream().filter(p -> "Markdown".equals(p.source())
+                && p.line() >= first && p.line() <= last
+                && (p.column() <= 0 || !oneLine || p.column() >= startColumn && p.column() <= endColumn)).toList());
+    }
+
+    private static InspectorKeyValueList.Entry<String> entry(String item, String name, String value, boolean readOnly,
+            List<String> choices) {
+        return new InspectorKeyValueList.Entry<>(item, name, value, readOnly, null, null, choices);
+    }
+
+    /** Where a URL of the document points: a heading here, a file (at its heading), a web address, or nothing. */
+    private Link markdownTarget(org.fxt.freexmltoolkit.service.markdown.MarkdownIndex index, String url) {
+        var doc = editorHost.getActiveDocument().orElse(null);
+        java.nio.file.Path dir = doc == null || doc.getPath() == null ? null : doc.getPath().toAbsolutePath().getParent();
+        String problem = org.fxt.freexmltoolkit.service.markdown.MarkdownLint.targetProblem(index, url, dir, org.fxt.freexmltoolkit.service.markdown.MarkdownLint::readSmall);
+        if (problem != null) {
+            return new Link(problem, null);
+        }
+        String target = url.trim();
+        if (target.matches("(?i)[a-z][a-z0-9+.-]*:.*")) {
+            return new Link(target, () -> {
+                try {
+                    org.fxt.freexmltoolkit.util.DesktopActions.browse(java.net.URI.create(target), e -> { });
+                } catch (IllegalArgumentException e) {
+                    // not a URI
+                }
+            });
+        }
+        int hash = target.indexOf('#');
+        String file = hash < 0 ? target : target.substring(0, hash);
+        String anchor = hash < 0 ? null : target.substring(hash + 1);
+        if (file.isEmpty() && anchor != null) {
+            var heading = index.heading(anchor);
+            return heading == null ? new Link(target, PLAIN) : localLink(heading.line(), heading.text());
+        }
+        if (dir == null) {
+            return new Link(target, PLAIN);
+        }
+        java.nio.file.Path path = dir.resolve(file).normalize();
+        int line = 1;
+        if (anchor != null && org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.isMarkdown(path)) {
+            String other = org.fxt.freexmltoolkit.service.markdown.MarkdownLint.readSmall(path);
+            var heading = other == null ? null : org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.of(other).heading(anchor);
+            line = heading == null ? 1 : heading.line();
+        }
+        int at = line;
+        return new Link(target, () -> editorHost.openFileAtLine(path, at));
+    }
+
+    /** The outline (headings as links), the front matter, and the document's numbers. */
+    private void markdownOverview(org.fxt.freexmltoolkit.service.markdown.MarkdownIndex index) {
+        var doc = editorHost.getActiveDocument().orElse(null);
+        String fileName = doc == null || doc.getPath() == null ? "Markdown" : doc.getPath().getFileName().toString();
+        setHeader(fileName, "Markdown", null, "bi-markdown");
+        nameField.setText(fileName);
+        kindValue.setText("Markdown");
+        showEmptyHint(I18n.t("InspectorPanel.hint.markdown"));
+        xsltSection.setText(I18n.t("InspectorPanel.md-outline-section"));
+        xsltLinks("InspectorPanel.md-outline", index.headings().stream()
+                .map(h -> localLink(h.line(), "  ".repeat(h.level() - 1) + h.text())).toList(), false);
+        if (index.frontMatter() != null) {
+            index.frontMatter().data().forEach((key, values) -> xsltRow(key, String.join(", ", values)));
+        }
+        long images = index.links().stream().filter(l -> l.image()).count();
+        xsltRow("InspectorPanel.md-words", I18n.t("InspectorPanel.md-words-value", index.words(),
+                Math.max(1, Math.round(index.words() / 200.0))));
+        xsltRow("InspectorPanel.md-counts", I18n.t("InspectorPanel.md-counts-value", index.links().size() - images, images,
+                index.tables().size(), index.codeBlocks().size()));
+        show(xsltSection, true);
+        showValueSections(false);
+    }
+
+    /**
+     * Applies an edit of a property of the Markdown element shown: the text is read again, the element
+     * found at its start, and the part replaced (one undo step).
+     */
+    private void markdownEdit(String key, String value) {
+        if (markdownStart < 0 || markdownKind == null) {
+            return;
+        }
+        String text = editorHost.getActiveViewText().orElse("");
+        var index = org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.of(text);
+        var element = index.at(markdownStart + 1);
+        if (element == null || !element.kind().equals(markdownKind) || element.start() != markdownStart) {
+            return;
+        }
+        org.fxt.freexmltoolkit.service.xmledit.TextEdit edit = switch (element.item()) {
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Heading h -> switch (key) {
+                case "level" -> h.atx() && value.matches("[1-6]") ? new org.fxt.freexmltoolkit.service.xmledit.TextEdit(
+                        h.start(), h.start() + h.level(), "#".repeat(Integer.parseInt(value))) : null;
+                case "text" -> span(h.textSpan(), value);
+                case "id" -> h.idSpan().present() ? span(h.idSpan(), value)
+                        : value.isBlank() || !h.textSpan().present() ? null
+                        : new org.fxt.freexmltoolkit.service.xmledit.TextEdit(h.textSpan().end(), h.textSpan().end(),
+                        " {#" + value + "}");
+                default -> null;
+            };
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.LinkInfo l -> switch (key) {
+                case "text" -> span(l.textSpan(), value);
+                case "url" -> {
+                    if (l.reference() != null) {
+                        var definition = index.reference(l.reference());
+                        yield definition == null ? null : span(definition.urlSpan(), value);
+                    }
+                    yield span(l.urlSpan(), value);
+                }
+                case "title" -> l.titleSpan().present() ? span(l.titleSpan(), value)
+                        : value.isBlank() ? null : new org.fxt.freexmltoolkit.service.xmledit.TextEdit(l.end() - 1, l.end() - 1,
+                        " \"" + value.replace("\"", "\\\"") + "\"");
+                default -> null;
+            };
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.ReferenceInfo r -> "url".equals(key) ? span(r.urlSpan(), value) : null;
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.CodeBlock c -> switch (key) {
+                case "language" -> c.infoSpan().present() && c.infoSpan().end() > c.infoSpan().start() ? span(c.infoSpan(), value)
+                        : c.fenceEnd() >= 0 ? new org.fxt.freexmltoolkit.service.xmledit.TextEdit(c.fenceEnd(), c.fenceEnd(), value)
+                        : null;
+                case "content" -> c.contentSpan().present() ? new org.fxt.freexmltoolkit.service.xmledit.TextEdit(
+                        c.contentSpan().start(), c.contentSpan().end(), value.endsWith("\n") ? value : value + "\n") : null;
+                default -> null;
+            };
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Task t -> "done".equals(key) && t.markOffset() >= 0
+                    ? new org.fxt.freexmltoolkit.service.xmledit.TextEdit(t.markOffset(), t.markOffset() + 1,
+                    "true".equals(value) ? "x" : " ") : null;
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Cell c -> switch (key) {
+                case "value" -> span(c.contentSpan(), value.replace("|", "\\|"));
+                case "align" -> {
+                    var table = index.tables().stream().filter(t -> t.start() <= c.start() && c.end() <= t.end()).findFirst()
+                            .orElse(null);
+                    if (table == null || c.column() >= table.separators().size()) {
+                        yield null;
+                    }
+                    var separator = table.separators().get(c.column());
+                    String dashes = "-".repeat(Math.max(1, separator.end() - separator.start() - 2));
+                    String marker = switch (value) {
+                        case "left" -> ":" + dashes + "-";
+                        case "right" -> "-" + dashes + ":";
+                        case "center" -> ":" + dashes + ":";
+                        default -> "-" + dashes + "-";
+                    };
+                    yield span(separator, marker);
+                }
+                default -> null;
+            };
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.FrontMatter f -> {
+                if (!key.startsWith("fm:")) {
+                    yield null;
+                }
+                var line = java.util.regex.Pattern.compile("(?m)^" + java.util.regex.Pattern.quote(key.substring(3))
+                        + ":[ \\t]*(.*)$").matcher(text).region(f.start(), f.end());
+                yield line.find() ? new org.fxt.freexmltoolkit.service.xmledit.TextEdit(line.start(1), line.end(1), value) : null;
+            }
+            default -> null;
+        };
+        if (edit != null && editorHost.replaceActiveTextRegion(edit.start(), edit.end(), edit.replacement())) {
+            debounce.playFromStart();
+        }
+    }
+
+    private static org.fxt.freexmltoolkit.service.xmledit.TextEdit span(org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Span span, String value) {
+        return span.present() ? new org.fxt.freexmltoolkit.service.xmledit.TextEdit(span.start(), span.end(), value) : null;
+    }
+
+
+    // ----- CSV documents -------------------------------------------------------------------------
+
+    private boolean csvDocument() {
+        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.OTHER
+                && org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.isCsv(d.getPath())).orElse(false);
+    }
+
+    private java.nio.file.Path activePath() {
+        return editorHost.getActiveDocument().map(d -> d.getPath()).orElse(null);
+    }
+
+    private org.fxt.freexmltoolkit.service.csv.CsvIndex csvIndex() {
+        return org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.index(editorHost.getActiveViewText().orElse(""), activePath());
+    }
+
+    /**
+     * A CSV document: the cell at the caret - its value (edited and written back quoted as needed), the
+     * row as a list of column name and value (each editable; a header row renames columns), the column's
+     * profile (kind of values, fill rate, distinct values, range, examples), the problems of the cell and
+     * row - and the FILE section with delimiter and header (changeable), encoding, line endings, size, the
+     * columns and the conversion; NODE names the cell ({@code C3}).
+     */
+    private void populateCsv() {
+        csvMode = true;
+        nameField.setEditable(false);
+        for (HBox r : new HBox[]{typeRow, minRow, maxRow, useRow, formRow, nillableRow, abstractRow, fixedRow, substRow}) {
+            showRow(r, false);
+        }
+        show(docBox, false);
+        showXsdSections(false);
+        show(namespaceSection, false);
+        show(xpathLabel, false);
+        show(xpathBox, false);
+        nodeSection.setText(I18n.t("InspectorPanel.query-node-section"));
+        String text = editorHost.getActiveViewText().orElse("");
+        if (text.length() > 5 * 1024 * 1024) {
+            setHeader(PLACEHOLDER, "CSV", null, "bi-filetype-csv");
+            kindValue.setText("CSV");
+            showValueSections(false);
+            return;
+        }
+        var csv = csvIndex();
+        var profiles = org.fxt.freexmltoolkit.service.csv.CsvColumnProfile.all(csv);
+        showCsvFile(csv, profiles);
+        var at = csv.at(editorHost.activeCaretProperty().get());
+        if (at == null) {
+            var path = activePath();
+            setHeader(path == null ? "CSV" : path.getFileName().toString(), "CSV", null, "bi-filetype-csv");
+            kindValue.setText("CSV");
+            showEmptyHint(I18n.t("InspectorPanel.hint.csv"));
+            showValueSections(false);
+            return;
+        }
+        var row = csv.rows().get(at.row());
+        var field = row.fields().get(at.field());
+        csvFieldStart = field.start();
+        csvRowIndex = at.row();
+        boolean headerRow = csv.hasHeader() && at.row() == 0;
+        List<String> names = csv.columnNames();
+        String letter = org.fxt.freexmltoolkit.service.csv.CsvIndex.columnLetter(at.field());
+        String name = at.field() < names.size() && !names.get(at.field()).isEmpty() ? names.get(at.field())
+                : I18n.t("InspectorPanel.csv-column", letter);
+        var profile = at.field() < profiles.size() ? profiles.get(at.field()) : null;
+        int record = row.number() - (csv.hasHeader() ? 1 : 0);
+        String kind = headerRow ? I18n.t("InspectorPanel.csv-kind-name", letter)
+                : I18n.t("InspectorPanel.csv-kind-cell", letter, record);
+        String type = profile == null ? null : I18n.t("CsvValueType." + profile.type().name());
+        setHeader(name, kind, headerRow ? null : type, "bi-table");
+        kindValue.setText(kind);
+        nameField.setText(name);
+        String cell = org.fxt.freexmltoolkit.service.csv.CsvLint.cell(at.field(), at.row());
+        showValue(cssRow, cssValue, cell);
+        cssKey.setText(I18n.t("InspectorPanel.csv-cell"));
+        // VALUE: the cell's value as it reads (quotes removed)
+        xmlTextLabel.setText(I18n.t("InspectorPanel.value"));
+        show(xmlTextLabel, false);
+        xmlTextArea.setEditable(true);
+        xmlTextArea.setText(field.value());
+        show(xmlTextBox, true);
+        // ROW: every column of the row
+        attributesSection.setText(I18n.t(headerRow ? "InspectorPanel.csv-columns-section" : "InspectorPanel.csv-row-section"));
+        List<InspectorKeyValueList.Entry<String>> entries = new ArrayList<>();
+        int width = Math.max(names.size(), row.fields().size());
+        for (int i = 0; i < width; i++) {
+            String key = org.fxt.freexmltoolkit.service.csv.CsvIndex.columnLetter(i) + (i < names.size() && !names.get(i).isEmpty() && !headerRow ? " · " + names.get(i) : "");
+            boolean present = i < row.fields().size();
+            String warning = !present ? I18n.t("InspectorPanel.csv-missing-field")
+                    : i >= csv.columnCount() ? I18n.t("InspectorPanel.csv-extra-field") : null;
+            if (present && warning == null && !headerRow && i < profiles.size()) {
+                warning = profiles.get(i).problem(row.fields().get(i).value());
+            }
+            entries.add(new InspectorKeyValueList.Entry<>(Integer.toString(i), key, present ? row.fields().get(i).value() : "",
+                    false, i < profiles.size() && !headerRow ? I18n.t("CsvValueType." + profiles.get(i).type().name()) : null,
+                    null, List.of(), warning));
+        }
+        xmlAttrList.setItems(entries);
+        show(xmlAttrBox, true);
+        show(missingAttrBox, false);
+        show(attrAddRow, false);
+        showValueSections(true);
+        // COLUMN: the column's profile
+        xsltSection.setText(I18n.t("InspectorPanel.csv-column-section"));
+        if (profile != null) {
+            xsltRow("InspectorPanel.csv-type", I18n.t("CsvValueType." + profile.type().name()));
+            xsltRow("InspectorPanel.csv-filled", I18n.t("InspectorPanel.csv-filled-value", profile.filled(), profile.total(),
+                    profile.total() == 0 ? 0 : Math.round(profile.filled() * 100.0 / profile.total())));
+            xsltRow("InspectorPanel.csv-distinct", Integer.toString(profile.distinct()));
+            if (profile.min() != null) {
+                xsltRow("InspectorPanel.csv-range", profile.min() + " … " + profile.max());
+            }
+            if (!profile.examples().isEmpty()) {
+                xsltRow("InspectorPanel.csv-examples", String.join(" · ", profile.examples()));
+            }
+            if (csv.hasHeader() && !headerRow) {
+                var nameField0 = csv.rows().get(0).fields();
+                if (at.field() < nameField0.size()) {
+                    int offset = nameField0.get(at.field()).start();
+                    xsltLinks("InspectorPanel.csv-name-cell", List.of(localLinkAt(offset, letter + "1")), false);
+                }
+            }
+        }
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+        // PROBLEMS: the cell's and the row's
+        showProblems(editorHost.getActiveProblems().stream().filter(p -> "CSV".equals(p.source())
+                && (cell.equals(p.context()) || p.context() == null && p.line() == row.line())).toList());
+    }
+
+    /** A link that moves the caret to an offset of the active text. */
+    private Link localLinkAt(int offset, String what) {
+        return new Link(what, () -> editorHost.moveActiveCaretTo(offset + 1));
+    }
+
+    /** FILE: delimiter and header (changeable), quote, BOM, line endings, size, the columns as chips, the conversion. */
+    private void showCsvFile(org.fxt.freexmltoolkit.service.csv.CsvIndex csv, List<org.fxt.freexmltoolkit.service.csv.CsvColumnProfile> profiles) {
+        jsonSchemaSection.setText(I18n.t("InspectorPanel.csv-file-section"));
+        jsonSchemaDoc.setText("");
+        show(jsonSchemaDoc, false);
+        String yes = I18n.t("InspectorPanel.csv-yes");
+        String no = I18n.t("InspectorPanel.csv-no");
+        List<InspectorKeyValueList.Entry<String>> rows = new ArrayList<>();
+        rows.add(new InspectorKeyValueList.Entry<>("delimiter", I18n.t("InspectorPanel.csv-delimiter"),
+                org.fxt.freexmltoolkit.service.csv.CsvIndex.delimiterName(csv.delimiter()), false, I18n.t("InspectorPanel.csv-delimiter-tip"), null,
+                List.of(";", ",", "Tab", "|")));
+        rows.add(new InspectorKeyValueList.Entry<>("header", I18n.t("InspectorPanel.csv-header"), csv.hasHeader() ? yes : no,
+                false, I18n.t("InspectorPanel.csv-header-tip"), null, List.of(yes, no)));
+        rows.add(new InspectorKeyValueList.Entry<>("quote", I18n.t("InspectorPanel.csv-quote"), "\"", true, null));
+        rows.add(new InspectorKeyValueList.Entry<>("bom", "BOM", csv.bom() ? yes : no, true, I18n.t("InspectorPanel.csv-bom-tip")));
+        rows.add(new InspectorKeyValueList.Entry<>("eol", I18n.t("InspectorPanel.csv-line-endings"), csv.lineEnding(), true, null));
+        rows.add(new InspectorKeyValueList.Entry<>("records", I18n.t("InspectorPanel.csv-records"),
+                Integer.toString(csv.records().size()), true, null));
+        rows.add(new InspectorKeyValueList.Entry<>("columns", I18n.t("InspectorPanel.csv-columns"),
+                Integer.toString(csv.columnCount()), true, null));
+        jsonSchemaList.setItems(rows);
+        jsonSchemaList.setOnDelete(null);
+        jsonSchemaList.setOnValueCommit((entry, value) -> {
+            var path = activePath();
+            if ("delimiter".equals(entry.item())) {
+                org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.setDelimiter(path, "Tab".equals(value) ? '\t' : value.isEmpty() ? ';' : value.charAt(0));
+            } else if ("header".equals(entry.item())) {
+                org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.setHeader(path, yes.equals(value));
+            } else {
+                return;
+            }
+            editorHost.recheckActiveCsv();
+            debounce.playFromStart();
+        });
+        jsonKeywordChips.getChildren().clear();
+        var csvRows = csv.rows();
+        for (var profile : profiles) {
+            String label = org.fxt.freexmltoolkit.service.csv.CsvIndex.columnLetter(profile.index()) + (profile.name().isEmpty() ? "" : " " + profile.name()) + " · "
+                    + I18n.t("CsvValueType." + profile.type().name()) + " · "
+                    + (profile.total() == 0 ? 0 : Math.round(profile.filled() * 100.0 / profile.total())) + " %";
+            Button chip = new Button(label);
+            chip.getStyleClass().add("fxt-inspector-chip");
+            int column = profile.index();
+            chip.setOnAction(e -> {
+                for (var row : csvRows) {
+                    if (column < row.fields().size()) {
+                        editorHost.moveActiveCaretTo(row.fields().get(column).start() + 1);
+                        return;
+                    }
+                }
+            });
+            jsonKeywordChips.getChildren().add(chip);
+        }
+        Button convert = new Button(I18n.t("InspectorPanel.csv-convert"));
+        convert.getStyleClass().add("fxt-inspector-chip");
+        convert.setOnAction(e -> editorHost.openSpreadsheetConverter());
+        jsonKeywordChips.getChildren().add(convert);
+        jsonKeywordsLabel.setText(I18n.t("InspectorPanel.csv-columns-label"));
+        show(jsonKeywordsLabel, true);
+        show(jsonKeywordChips, true);
+        show(jsonSchemaSection, true);
+    }
+
+    /**
+     * Writes a cell of the active CSV text: the field encoded (quoted when needed) in place; a row
+     * missing the field gets the delimiters up to it.
+     */
+    private void setCsvCell(int rowIndex, int column, String value) {
+        var csv = csvIndex();
+        if (rowIndex < 0 || rowIndex >= csv.rows().size()) {
+            return;
+        }
+        var row = csv.rows().get(rowIndex);
+        String encoded = org.fxt.freexmltoolkit.service.csv.CsvIndex.encode(value, csv.delimiter());
+        boolean done;
+        if (column < row.fields().size()) {
+            var field = row.fields().get(column);
+            if (field.value().equals(value)) {
+                return;
+            }
+            done = editorHost.replaceActiveTextRegion(field.start(), field.end(), encoded);
+        } else {
+            String pad = String.valueOf(csv.delimiter()).repeat(column - row.fields().size() + 1);
+            done = editorHost.replaceActiveTextRegion(row.end(), row.end(), pad + encoded);
+        }
+        if (done) {
+            editorHost.recheckActiveCsv();
+            debounce.playFromStart();
+        }
+    }
+
+    /** Renames a column: the header row's field. */
+    private void renameCsvColumn(int column, String name) {
+        if (csvIndex().hasHeader()) {
+            setCsvCell(0, column, name);
+        }
+    }
+
+    // ----- HTML documents ------------------------------------------------------------------------
+
+    private boolean htmlDocument() {
+        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.HTML).orElse(false);
+    }
+
+    /**
+     * An HTML document (Text and Preview): the element at the caret as the browser reads it - header,
+     * ATTRIBUTES (edited in the text), its text in VALUE, the problems of its start tag, the HTML section
+     * with what it points to and what points to it, the catalog's description, and in NODE its CSS
+     * selector and XPath; on html / head or outside any element the page overview.
+     */
+    private void populateHtml() {
+        var doc = editorHost.getActiveDocument().orElseThrow();
+        htmlMode = true;
+        nameField.setEditable(false);
+        for (HBox r : new HBox[]{typeRow, minRow, maxRow, useRow, formRow, nillableRow, abstractRow, fixedRow, substRow}) {
+            showRow(r, false);
+        }
+        show(docBox, false);
+        showXsdSections(false);
+        show(namespaceSection, false);
+        String text = htmlText();
+        if (text.length() > org.fxt.freexmltoolkit.service.html.HtmlIndex.MAX_CHARS) {
+            setHeader(PLACEHOLDER, "HTML", null, "bi-filetype-html");
+            kindValue.setText("HTML");
+            showValueSections(false);
+            return;
+        }
+        var index = org.fxt.freexmltoolkit.service.html.HtmlIndex.of(text);
+        var el = index.elementAt(editorHost.activeCaretProperty().get());
+        var result = HtmlInspection.inspect(index, el, doc.getPath(), this::readStyleSheet);
+        setHeader(result.name(), result.kind(), result.type(), result.icon());
+        kindValue.setText(result.kind() == null || result.kind().isBlank() ? "HTML" : result.kind());
+        nameField.setText(result.name());
+        if (result.overview()) {
+            showEmptyHint(I18n.t("InspectorPanel.hint.html"));
+        }
+        if (result.description() != null && !result.description().isBlank()) {
+            showDescription(result.description());
+        }
+        int first = result.firstLine();
+        int last = result.lastLine();
+        showProblems(first <= 0 ? List.of()
+                : editorHost.getActiveProblems().stream().filter(p -> p.line() >= first && p.line() <= last).toList());
+        xsltSection.setText("HTML");
+        showItems(result.items());
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+        if (el == null) {
+            xpathValue.setText(PLACEHOLDER);
+            showValueSections(false);
+            return;
+        }
+        htmlElementStart = el.sourceRange().startPos();
+        xpathValue.setText(org.fxt.freexmltoolkit.service.html.HtmlIndex.xpath(el));
+        showValue(namespaceRow, namespaceValue, null);
+        showDepth(el.parents().size() - 1);
+        showValue(cssRow, cssValue, el.cssSelector());
+        // ATTRIBUTES: catalog descriptions and values, edited in the text
+        List<InspectorKeyValueList.Entry<String>> entries = new ArrayList<>();
+        el.attributes().forEach(a -> entries.add(htmlAttributeEntry(el.tagName(), a.getKey(), a.getValue())));
+        xmlAttrList.setItems(entries);
+        show(xmlAttrBox, true);
+        fillHtmlMissingAttributes(el);
+        // VALUE: the text of an element that holds only text
+        int[] content = org.fxt.freexmltoolkit.service.html.HtmlIndex.textContent(el);
+        boolean voidElement = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.HtmlCatalog.VOID.contains(el.tagName());
+        xmlTextLabel.setText(I18n.t("InspectorPanel.text"));
+        show(xmlTextLabel, true);
+        xmlTextArea.setEditable(content != null);
+        xmlTextArea.setText(content != null ? el.wholeText() : "");
+        show(xmlTextBox, !voidElement && content != null);
+        if (content == null && !voidElement && !el.children().isEmpty()) {
+            childContentHint.setText(I18n.t("InspectorPanel.has-child-elements", el.childrenSize()));
+            show(childContentHint, true);
+        }
+        showValueSections(true);
+        java.util.LinkedList<Ancestor> chain = new java.util.LinkedList<>();
+        for (var p = el.parent(); p != null && !(p instanceof org.jsoup.nodes.Document); p = p.parent()) {
+            var ancestor = p;
+            chain.addFirst(new Ancestor(p.tagName(), org.fxt.freexmltoolkit.service.html.HtmlIndex.written(ancestor)
+                    ? () -> editorHost.moveActiveCaretTo(ancestor.sourceRange().startPos() + 1) : null));
+        }
+        fillAncestors(chain);
+    }
+
+    /** An HTML attribute: catalog description as tooltip, keyword values as drop-down, obsolete ones flagged. */
+    private InspectorKeyValueList.Entry<String> htmlAttributeEntry(String tag, String name, String value) {
+        var attribute = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.HtmlCatalog.attribute(tag, name).orElse(null);
+        String warning = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.HtmlCatalog.OBSOLETE_ATTRIBUTES.contains(name)
+                ? I18n.t("HtmlLint.obsolete-attribute", name, tag) : null;
+        if (attribute == null) {
+            return new InspectorKeyValueList.Entry<>(name, name, value, false, I18n.t("InspectorPanel.html-unknown-attribute", tag),
+                    null, List.of(), warning);
+        }
+        List<String> choices = attribute.bool() ? List.of("", name) : attribute.values();
+        return new InspectorKeyValueList.Entry<>(name, name, value, false, attribute.description(), null, choices, warning);
+    }
+
+    /** DECLARED, NOT SET for an HTML element: the attributes it should have first, then its own, then id / class. */
+    private void fillHtmlMissingAttributes(org.jsoup.nodes.Element el) {
+        missingAttrPane.getChildren().clear();
+        var catalog = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.HtmlCatalog.element(el.tagName());
+        java.util.LinkedHashMap<String, Boolean> names = new java.util.LinkedHashMap<>(); // name → recommended
+        catalog.ifPresent(c -> {
+            c.recommended().forEach(n -> names.put(n, true));
+            c.attributes().forEach(a -> names.putIfAbsent(a.name(), false));
+        });
+        names.putIfAbsent("id", false);
+        names.putIfAbsent("class", false);
+        names.forEach((name, recommended) -> {
+            if (el.hasAttr(name)) {
+                return;
+            }
+            var attribute = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.HtmlCatalog.attribute(el.tagName(), name);
+            Button chip = new Button("+ " + name + (recommended ? " *" : ""));
+            chip.getStyleClass().add("fxt-inspector-chip");
+            if (recommended) {
+                chip.getStyleClass().add("fxt-inspector-chip-required");
+            }
+            attribute.ifPresent(a -> chip.setTooltip(new javafx.scene.control.Tooltip(a.description())));
+            String initial = attribute.map(a -> a.bool() ? "" : a.values().isEmpty() ? "" : a.values().get(0)).orElse("");
+            boolean bool = attribute.map(org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.HtmlCatalog.Attribute::bool)
+                    .orElse(false);
+            chip.setOnAction(e -> htmlEdit(target -> bool
+                    ? org.fxt.freexmltoolkit.service.html.HtmlEdits.setAttribute(htmlText(), target, name, "")
+                    : org.fxt.freexmltoolkit.service.html.HtmlEdits.setAttribute(htmlText(), target, name, initial)));
+            missingAttrPane.getChildren().add(chip);
+        });
+        show(missingAttrBox, !missingAttrPane.getChildren().isEmpty());
+    }
+
+    /** A linked style sheet's text (≤ 512 KB), cached until the file changes; {@code null} when unreadable. */
+    private String readStyleSheet(java.nio.file.Path path) {
+        try {
+            if (!java.nio.file.Files.isRegularFile(path) || java.nio.file.Files.size(path) > 512 * 1024) {
+                return null;
+            }
+            long modified = java.nio.file.Files.getLastModifiedTime(path).toMillis();
+            Object[] cached = styleSheetCache.get(path);
+            if (cached != null && (long) cached[0] == modified) {
+                return (String) cached[1];
+            }
+            String css = java.nio.file.Files.readString(path);
+            styleSheetCache.put(path, new Object[]{modified, css});
+            return css;
+        } catch (java.io.IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    // ----- XProc ------------------------------------------------------------------------------
+
+    private boolean xprocDocument() {
+        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.XPROC).orElse(false);
+    }
+
+    private static boolean isXProc(XmlElement el) {
+        return org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.NAMESPACE.equals(el.getNamespaceURI());
+    }
+
+    /**
+     * An attribute of an XProc element: its description from the catalog (an option of a step,
+     * or an attribute of a core element), {@code *} for a required one, values as a drop-down, and a
+     * warning when an expression or value template does not compile.
+     */
+    private InspectorKeyValueList.Entry<String> xprocAttributeEntry(XmlElement el, String name, String value) {
+        if (name.equals("xmlns") || name.startsWith("xmlns:")) {
+            return new InspectorKeyValueList.Entry<>(name, name, value);
+        }
+        String warning = xprocExpressionProblem(name, value);
+        var element = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.element(el.getName()).orElse(null);
+        if (element == null || name.contains(":")) {
+            return new InspectorKeyValueList.Entry<>(name, name, value, false, null, null, List.of(), warning);
+        }
+        var option = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.option(element, name).orElse(null);
+        if (option == null && element.step() && org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.COMMON_STEP_ATTRIBUTES.contains(name)) {
+            return new InspectorKeyValueList.Entry<>(name, name, value, false, I18n.t("InspectorPanel.xproc-common-attribute"),
+                    null, List.of(), warning);
+        }
+        if (option == null) {
+            return new InspectorKeyValueList.Entry<>(name, name, value, false,
+                    I18n.t("InspectorPanel.xproc-unknown-attribute", el.getQualifiedName()), I18n.t("InspectorPanel.undeclared"),
+                    List.of(), warning);
+        }
+        return new InspectorKeyValueList.Entry<>(name, name, value, false, option.description()
+                + (option.required() ? " · " + I18n.t("InspectorPanel.note-required") : ""),
+                option.required() ? "*" : null, option.values(), warning);
+    }
+
+    /** @return why an XPath attribute or a value template does not compile, or {@code null} */
+    static String xprocExpressionProblem(String attribute, String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        if (org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.EXPRESSION_ATTRIBUTES.contains(attribute)) {
+            return org.fxt.freexmltoolkit.debugger.ExpressionCheck.checkXPath(value);
+        }
+        if (!"match".equals(attribute) && value.indexOf('{') >= 0) {
+            return org.fxt.freexmltoolkit.debugger.ExpressionCheck.checkLogMessage(value); // a value template
+        }
+        return null;
+    }
+
+    /** DECLARED, NOT SET for an XProc element: its options / attributes from the catalog, required ones first. */
+    private void fillXProcMissingAttributes(XmlElement el) {
+        missingAttrPane.getChildren().clear();
+        var element = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.element(el.getName());
+        if (element.isPresent()) {
+            var missing = new ArrayList<>(element.get().options().stream()
+                    .filter(o -> !el.getAttributes().containsKey(o.name())).toList());
+            missing.sort(java.util.Comparator.comparing(o -> !o.required()));
+            for (var option : missing) {
+                Button chip = new Button("+ " + option.name() + (option.required() ? " *" : ""));
+                chip.getStyleClass().add("fxt-inspector-chip");
+                if (option.required()) {
+                    chip.getStyleClass().add("fxt-inspector-chip-required");
+                }
+                chip.setTooltip(new javafx.scene.control.Tooltip(option.description()));
+                String initial = option.values().isEmpty() ? "" : option.values().get(0);
+                chip.setOnAction(e -> editorHost.setActiveXmlAttribute(option.name(), initial));
+                missingAttrPane.getChildren().add(chip);
+            }
+        }
+        show(missingAttrBox, !missingAttrPane.getChildren().isEmpty());
+    }
+
+    /** What an XProc element is: the catalog text, a step's ports, and whether it can run here. */
+    private String xprocDescription(XmlElement el) {
+        var element = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.element(el.getName()).orElse(null);
+        if (element == null) {
+            return I18n.t("InspectorPanel.xproc-unknown-element");
+        }
+        StringBuilder text = new StringBuilder(element.description());
+        if (element.step() && !(element.inputs().isEmpty() && element.outputs().isEmpty())) {
+            text.append("\n\n").append(I18n.t("InspectorPanel.xproc-ports", ports(element.inputs()), ports(element.outputs())));
+        }
+        if (org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.UNAVAILABLE_STEPS.contains(el.getName())) {
+            text.append("\n\n").append(I18n.t("XProcRunner.step-not-available", el.getQualifiedName()));
+        } else if (org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.RESTRICTED_STEPS.contains(el.getName())
+                && !org.fxt.freexmltoolkit.controls.shell.editor.XProcSecurity.unrestricted()) {
+            text.append("\n\n").append(I18n.t("InspectorPanel.xproc-restricted", el.getQualifiedName()));
+        }
+        return text.toString();
+    }
+
+    private static String ports(List<org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.Port> ports) {
+        if (ports.isEmpty()) {
+            return "—";
+        }
+        return String.join(", ", ports.stream().map(p -> p.name() + (p.primary() ? " (primary" + (p.sequence() ? ", sequence)" : ")")
+                : p.sequence() ? " (sequence)" : "")).toList());
+    }
+
+    /**
+     * XPROC section: how the selected step is connected - where each input comes from (explicitly
+     * or the default readable port), who reads each output - the uses of an option or variable, the
+     * files an import or href names, and for a pipeline or compound step its steps in order.
+     */
+    private void showXProcConnections(XmlElement el) {
+        xsltBox.getChildren().clear();
+        String text = editorHost.getActiveViewText().orElse(null);
+        int[] lines = editorHost.activeXmlElementStartTagLines();
+        if (text == null || text.length() > 4 * 1024 * 1024 || lines == null) {
+            show(xsltSection, false);
+            return;
+        }
+        var index = org.fxt.freexmltoolkit.service.XProcIndex.of(text);
+        var step = index.stepAt(lines[1]);
+        var attrs = el.getAttributes();
+        if (step != null) {
+            showStepPorts(index, step);
+            var inside = index.stepsIn(step.id());
+            if (!inside.isEmpty()) {
+                xsltLinks("InspectorPanel.xproc-steps", inside.stream()
+                        .map(s -> localLink(s.line(), (s.order() + 1) + ". " + s.label()
+                                + (s.name() != null ? " (" + (s.xproc() ? "p:" : "") + s.type() + ")" : ""))).toList(), false);
+            }
+        } else if (isXProc(el)) {
+            switch (el.getName()) {
+                case "pipe" -> {
+                    String from = attrs.get("step");
+                    var target = from == null ? null : index.named(from);
+                    xsltLinks("InspectorPanel.xproc-reads", target == null ? List.of(new Link(from == null
+                            ? I18n.t("InspectorPanel.xproc-default-readable") : I18n.t("InspectorPanel.schematron-missing", from), null))
+                            : List.of(localLink(target.line(), target.label() + "." + nz(attrs.get("port")))), false);
+                }
+                case "option", "variable" -> {
+                    String name = attrs.get("name");
+                    if (name != null) {
+                        xsltLinks("InspectorPanel.xslt-used-by", index.uses(name).stream()
+                                .filter(u -> u.line() >= lines[0])
+                                .map(u -> localLink(u.line(), "$" + name)).toList(), false);
+                    }
+                }
+                default -> {
+                    // hrefs below
+                }
+            }
+        }
+        String href = attrs.get("href");
+        var doc = editorHost.getActiveDocument().orElse(null);
+        if (href != null && !href.contains("{") && doc != null && doc.getPath() != null && !href.matches("(?i)[a-z][a-z0-9+.-]*:.*")) {
+            java.nio.file.Path target = doc.getPath().resolveSibling(href).normalize();
+            boolean exists = java.nio.file.Files.isRegularFile(target);
+            xsltBox.getChildren().add(linkRow(I18n.t(exists ? "InspectorPanel.xslt-open-module"
+                    : "InspectorPanel.xslt-missing-module", target.getFileName()), exists
+                    ? () -> editorHost.openFileAtLine(target, 1) : null));
+        }
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+    }
+
+    /** Where the inputs of a step come from and who reads its outputs. */
+    private void showStepPorts(org.fxt.freexmltoolkit.service.XProcIndex index, org.fxt.freexmltoolkit.service.XProcIndex.Step step) {
+        if (step.type().equals("declare-step") && step.xproc()) {
+            var declared = index.declarations().stream().filter(d -> d.container() == step.id()).toList();
+            String ins = String.join(", ", declared.stream().filter(d -> d.kind().equals("input"))
+                    .map(d -> d.name() + (d.primary() ? " *" : "")).toList());
+            String outs = String.join(", ", declared.stream().filter(d -> d.kind().equals("output"))
+                    .map(d -> d.name() + (d.primary() ? " *" : "")).toList());
+            xsltRow("InspectorPanel.xproc-inputs", ins.isEmpty() ? "—" : ins);
+            xsltRow("InspectorPanel.xproc-outputs", outs.isEmpty() ? "—" : outs);
+            return;
+        }
+        var element = step.xproc() ? org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.element(step.type()).orElse(null) : null;
+        if (element == null || (element.inputs().isEmpty() && element.outputs().isEmpty())) {
+            if (!step.xproc()) {
+                xsltRow("InspectorPanel.xproc-inputs", I18n.t("InspectorPanel.xproc-ports-unknown"));
+            }
+            return;
+        }
+        var siblings = index.stepsIn(step.container());
+        for (var port : element.inputs()) {
+            var explicit = index.bindings().stream().filter(b -> b.step() == step.id() && !b.output()
+                    && (port.name().equals(b.port()) || (b.port() == null && port.primary()))).toList();
+            List<Link> links = new ArrayList<>();
+            for (var b : explicit) {
+                links.add(bindingLink(index, b, siblings, step));
+            }
+            if (explicit.isEmpty()) {
+                links.add(port.primary() ? defaultReadable(index, step, siblings)
+                        : new Link(I18n.t("InspectorPanel.xproc-not-connected"), null));
+            }
+            xsltLinks(I18n.t("InspectorPanel.xproc-input", port.name()), links, explicit.isEmpty() && !port.primary());
+        }
+        for (var port : element.outputs()) {
+            List<Link> readers = new ArrayList<>();
+            if (step.name() != null) {
+                for (var b : index.bindings()) {
+                    if ("pipe".equals(b.kind()) && step.name().equals(b.fromStep())
+                            && (port.name().equals(b.fromPort()) || (b.fromPort() == null && port.primary()))) {
+                        var reader = index.step(b.step());
+                        readers.add(reader == null ? new Link("?", null)
+                                : localLink(b.line(), b.output() ? I18n.t("InspectorPanel.xproc-pipeline-output", nz(b.port()))
+                                : reader.label() + (b.port() == null ? "" : "." + b.port())));
+                    }
+                }
+            }
+            if (port.primary() && step.order() >= 0) {
+                if (step.order() + 1 < siblings.size()) {
+                    var next = siblings.get(step.order() + 1);
+                    if (readsDefault(index, next)) {
+                        readers.add(localLink(next.line(), next.label() + " " + I18n.t("InspectorPanel.xproc-implicit")));
+                    }
+                } else {
+                    var container = index.step(step.container());
+                    if (container != null && container.type().equals("declare-step")) {
+                        index.declarations().stream().filter(d -> d.container() == container.id() && d.kind().equals("output")
+                                && index.bindings().stream().noneMatch(b -> b.output() && b.step() == container.id()
+                                        && java.util.Objects.equals(b.port(), d.name())))
+                                .findFirst().ifPresent(d -> readers.add(localLink(d.line(),
+                                        I18n.t("InspectorPanel.xproc-pipeline-output", d.name()) + " " + I18n.t("InspectorPanel.xproc-implicit"))));
+                    }
+                }
+            }
+            xsltLinks(I18n.t("InspectorPanel.xproc-output", port.name()), readers, false);
+        }
+    }
+
+    /** Whether a step's primary input is left to the default readable port (no explicit binding). */
+    private static boolean readsDefault(org.fxt.freexmltoolkit.service.XProcIndex index,
+            org.fxt.freexmltoolkit.service.XProcIndex.Step step) {
+        var element = step.xproc() ? org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XProcCatalog.element(step.type()).orElse(null) : null;
+        if (element == null || element.primaryInput() == null) {
+            return false;
+        }
+        String primary = element.primaryInput().name();
+        return index.bindings().stream().noneMatch(b -> b.step() == step.id() && !b.output()
+                && (b.port() == null || primary.equals(b.port())));
+    }
+
+    private Link bindingLink(org.fxt.freexmltoolkit.service.XProcIndex index, org.fxt.freexmltoolkit.service.XProcIndex.Binding b,
+            List<org.fxt.freexmltoolkit.service.XProcIndex.Step> siblings, org.fxt.freexmltoolkit.service.XProcIndex.Step step) {
+        return switch (b.kind()) {
+            case "pipe" -> {
+                if (b.fromStep() == null) {
+                    Link def = defaultReadable(index, step, siblings);
+                    yield new Link(def.text() + (b.fromPort() == null ? "" : " ." + b.fromPort()), def.open());
+                }
+                var from = index.named(b.fromStep());
+                yield from == null ? new Link(I18n.t("InspectorPanel.schematron-missing", b.fromStep()), null)
+                        : localLink(from.line(), from.label() + "." + (b.fromPort() == null ? "(primary)" : b.fromPort()));
+            }
+            case "href", "document" -> fileLink(b.href());
+            case "inline" -> new Link(I18n.t("InspectorPanel.xproc-inline"), null);
+            default -> new Link(I18n.t("InspectorPanel.xproc-empty"), null);
+        };
+    }
+
+    /** A file an input reads: a link that opens it when it exists next to the pipeline, else the bare URI. */
+    private Link fileLink(String href) {
+        var doc = editorHost.getActiveDocument().orElse(null);
+        if (href == null || href.contains("{") || doc == null || doc.getPath() == null || href.matches("(?i)[a-z][a-z0-9+.-]*:.*")) {
+            return new Link(nz(href), null);
+        }
+        java.nio.file.Path target = doc.getPath().resolveSibling(href).normalize();
+        return java.nio.file.Files.isRegularFile(target) ? new Link(href, () -> editorHost.openFileAtLine(target, 1))
+                : new Link(I18n.t("InspectorPanel.xslt-missing-module", href), null);
+    }
+
+    /** The default readable port: the previous step's primary output, or what the container provides. */
+    private Link defaultReadable(org.fxt.freexmltoolkit.service.XProcIndex index,
+            org.fxt.freexmltoolkit.service.XProcIndex.Step step, List<org.fxt.freexmltoolkit.service.XProcIndex.Step> siblings) {
+        if (step.order() > 0) {
+            var previous = siblings.get(step.order() - 1);
+            return localLink(previous.line(), previous.label() + " " + I18n.t("InspectorPanel.xproc-implicit"));
+        }
+        var container = index.step(step.container());
+        if (container == null) {
+            return new Link(I18n.t("InspectorPanel.xproc-default-readable"), null);
+        }
+        return switch (container.type()) {
+            case "declare-step" -> index.declarations().stream()
+                    .filter(d -> d.container() == container.id() && d.kind().equals("input") && d.primary())
+                    .findFirst().or(() -> index.declarations().stream()
+                            .filter(d -> d.container() == container.id() && d.kind().equals("input")).findFirst())
+                    .map(d -> localLink(d.line(), I18n.t("InspectorPanel.xproc-pipeline-input", d.name())))
+                    .orElse(new Link(I18n.t("InspectorPanel.xproc-no-input"), null));
+            case "for-each" -> new Link(I18n.t("InspectorPanel.xproc-current-document"), null);
+            case "viewport" -> new Link(I18n.t("InspectorPanel.xproc-current-part"), null);
+            default -> new Link(I18n.t("InspectorPanel.xproc-container-input"), null);
+        };
+    }
+
+    // ----- Schematron -------------------------------------------------------------------------
+
+    private boolean schematronDocument() {
+        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.SCHEMATRON).orElse(false);
+    }
+
+    private static boolean isSchematron(XmlElement el) {
+        return org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.SchematronCatalog
+                .isSchematronNamespace(el.getNamespaceURI());
+    }
+
+    /**
+     * An attribute of a Schematron element: its description from the catalog as tooltip, {@code *}
+     * for a required one, fixed values as a drop-down, and a warning when an expression does not
+     * compile.
+     */
+    private InspectorKeyValueList.Entry<String> schematronAttributeEntry(XmlElement el, String name, String value) {
+        if (name.equals("xmlns") || name.startsWith("xmlns:")) {
+            return new InspectorKeyValueList.Entry<>(name, name, value);
+        }
+        var element = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.SchematronCatalog
+                .element(el.getNamespaceURI(), el.getName()).orElse(null);
+        // SQF attributes on Schematron elements are written with their prefix; the catalog names them sqf:…
+        String catalogName = name.contains(":") && !name.startsWith("sqf:") ? "sqf:" + name.substring(name.indexOf(':') + 1) : name;
+        var attr = element == null ? null
+                : org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.SchematronCatalog.attribute(element, catalogName)
+                        .orElse(null);
+        String warning = schematronExpressionProblem(name, value);
+        if (attr == null) {
+            return new InspectorKeyValueList.Entry<>(name, name, value, false,
+                    element == null ? null : I18n.t("InspectorPanel.schematron-unknown-attribute", el.getQualifiedName()),
+                    element == null ? null : I18n.t("InspectorPanel.undeclared"), List.of(), warning);
+        }
+        return new InspectorKeyValueList.Entry<>(name, name, value, false, attr.description()
+                + (attr.required() ? " · " + I18n.t("InspectorPanel.note-required") : ""),
+                attr.required() ? "*" : null, attr.values(), warning);
+    }
+
+    /**
+     * @return why an expression attribute does not compile, or {@code null}. A rule's context is an
+     * XSLT pattern: forms that are no expressions (type patterns, {@code document-node(…)}) are not judged.
+     */
+    static String schematronExpressionProblem(String attribute, String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        boolean context = "context".equals(attribute);
+        if (!context && !org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.SchematronCatalog
+                .EXPRESSION_ATTRIBUTES.contains(attribute) && !"path".equals(attribute) && !"subject".equals(attribute)) {
+            return null;
+        }
+        if (context && (value.contains("document-node") || value.strip().startsWith("~") || value.contains(" ~"))) {
+            return null;
+        }
+        return org.fxt.freexmltoolkit.debugger.ExpressionCheck.checkXPath(value);
+    }
+
+    /** DECLARED, NOT SET for a Schematron element: its attributes from the catalog, required ones first. */
+    private void fillSchematronMissingAttributes(XmlElement el) {
+        missingAttrPane.getChildren().clear();
+        var element = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.SchematronCatalog
+                .element(el.getNamespaceURI(), el.getName());
+        if (element.isPresent()) {
+            java.util.Set<String> present = new java.util.HashSet<>();
+            el.getAttributes().keySet().forEach(k -> present.add(k.contains(":") && !k.startsWith("xmlns")
+                    ? "sqf:" + k.substring(k.indexOf(':') + 1) : k));
+            var missing = new ArrayList<>(element.get().attributes().stream().filter(a -> !present.contains(a.name())).toList());
+            missing.sort(java.util.Comparator.comparing(a -> !a.required()));
+            for (var attr : missing) {
+                if (attr.name().startsWith("sqf:")) {
+                    continue; // the SQF prefix may not be declared: added in the text
+                }
+                Button chip = new Button("+ " + attr.name() + (attr.required() ? " *" : ""));
+                chip.getStyleClass().add("fxt-inspector-chip");
+                if (attr.required()) {
+                    chip.getStyleClass().add("fxt-inspector-chip-required");
+                }
+                chip.setTooltip(new javafx.scene.control.Tooltip(attr.description()));
+                String initial = attr.values().isEmpty() ? "" : attr.values().get(0);
+                chip.setOnAction(e -> editorHost.setActiveXmlAttribute(attr.name(), initial));
+                missingAttrPane.getChildren().add(chip);
+            }
+        }
+        show(missingAttrBox, !missingAttrPane.getChildren().isEmpty());
+    }
+
+    /** DOCUMENTATION: a description from a catalog. */
+    private void showDescription(String description) {
+        xmlSchemaDocValue.getStyleClass().remove("fxt-inspector-doc-empty");
+        xmlSchemaDocValue.setText(description);
+        show(xmlSchemaDocValue, true);
+        show(docBox, false);
+        updateDocSectionVisibility();
+    }
+
+    /**
+     * VALUE of an assertion / report / diagnostic: its message as text with {@code {xpath}} for
+     * {@code sch:value-of} and {@code {name()}} for {@code sch:name}; read-only (with a note) when
+     * it has other markup.
+     */
+    private void showMessage(XmlElement el) {
+        var message = SchematronMessage.of(el);
+        messageMode = message.editable();
+        xmlTextLabel.setText(I18n.t("InspectorPanel.schematron-message"));
+        show(xmlTextLabel, true);
+        xmlTextArea.setText(message.text());
+        xmlTextArea.setEditable(message.editable());
+        show(xmlTextBox, true);
+        if (!message.editable()) {
+            childContentHint.setText(I18n.t("InspectorPanel.schematron-message-markup"));
+            show(childContentHint, true);
+        }
+        checkMessageNow();
+    }
+
+    /** The {@code {…}} parts of the message must compile. */
+    private void checkMessageNow() {
+        if (!messageMode) {
+            return;
+        }
+        String problem = null;
+        try {
+            SchematronMessage.nodes(xmlTextArea.getText(), "sch",
+                    org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.SchematronCatalog.ISO_NAMESPACE);
+            for (String expression : SchematronMessage.expressions(xmlTextArea.getText())) {
+                problem = org.fxt.freexmltoolkit.debugger.ExpressionCheck.checkXPath(expression);
+                if (problem != null) {
+                    break;
+                }
+            }
+        } catch (IllegalArgumentException e) {
+            problem = e.getMessage();
+        }
+        if (problem != null) {
+            showValueCheck(false, problem);
+        } else {
+            show(valueCheckBox, false);
+        }
+        updateValueSections();
+    }
+
+    /** Saves the edited message as the element's content (one undo step). */
+    private void commitMessage(XmlElement el) {
+        String text = xmlTextArea.getText();
+        if (text.equals(SchematronMessage.of(el).text())) {
+            return;
+        }
+        try {
+            editorHost.replaceActiveXmlChildren(SchematronMessage.nodes(text, el.getNamespacePrefix(), el.getNamespaceURI()));
+        } catch (IllegalArgumentException e) {
+            showValueCheck(false, e.getMessage());
+            updateValueSections();
+        }
+    }
+
+    /** SCHEMATRON section: what the element is connected to in the schema, each a link to its line. */
+    private void showSchematronConnections(XmlElement el) {
+        xsltBox.getChildren().clear();
+        String text = editorHost.getActiveViewText().orElse(null);
+        if (text == null || text.length() > 4 * 1024 * 1024 || !isSchematron(el)) {
+            show(xsltSection, false);
+            return;
+        }
+        var index = org.fxt.freexmltoolkit.service.SchematronIndex.of(text);
+        int[] lines = editorHost.activeXmlElementStartTagLines();
+        int line = lines == null ? -1 : lines[1];
+        var attrs = el.getAttributes();
+        String id = attrs.get("id");
+        boolean sqf = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.SchematronCatalog.SQF_NAMESPACE
+                .equals(el.getNamespaceURI());
+        String key = sqf ? "sqf:" + el.getName() : el.getName();
+        switch (key) {
+            case "rule" -> {
+                var self = index.rules().stream().filter(r -> r.line() == line).findFirst().orElse(null);
+                if (self != null) {
+                    xsltRow("InspectorPanel.schematron-pattern", self.pattern() == null ? I18n.t("InspectorPanel.schematron-unnamed") : self.pattern());
+                    var same = index.rules().stream().filter(r -> r.patternLine() == self.patternLine()
+                            && r.context().equals(self.context()) && r.line() != line).toList();
+                    if (!same.isEmpty()) {
+                        xsltLinks("InspectorPanel.schematron-same-context", same.stream()
+                                .map(r -> localLink(r.line(), "context=\"" + r.context() + "\"")).toList(), true);
+                        Label note = new Label(I18n.t("InspectorPanel.schematron-same-context-note"));
+                        note.getStyleClass().add("fxt-inspector-hint");
+                        note.setWrapText(true);
+                        xsltBox.getChildren().add(note);
+                    }
+                    if (self.pattern() != null) {
+                        phases(index, self.pattern());
+                    }
+                }
+                fixesAndDiagnostics(index, attrs);
+            }
+            case "assert", "report" -> fixesAndDiagnostics(index, attrs);
+            case "pattern" -> {
+                xsltRow("InspectorPanel.schematron-rules", Long.toString(index.rules().stream()
+                        .filter(r -> r.patternLine() == line).count()));
+                String isA = attrs.get("is-a");
+                if (isA != null) {
+                    xsltLinks("InspectorPanel.schematron-abstract-pattern", index.declarations("pattern", isA.trim()).stream()
+                            .map(d -> localLink(d.line(), "pattern id=\"" + d.name() + "\"")).toList(), false);
+                }
+                if (id != null && "true".equals(attrs.get("abstract"))) {
+                    xsltLinks("InspectorPanel.xslt-used-by", index.references("is-a", id).stream()
+                            .map(r -> localLink(r.line(), "is-a=\"" + id + "\"")).toList(), false);
+                }
+                if (id != null) {
+                    phases(index, id);
+                }
+            }
+            case "phase" -> {
+                if (id != null) {
+                    if (id.equals(index.defaultPhase())) {
+                        xsltRow("InspectorPanel.schematron-default-phase", I18n.t("InspectorPanel.json-yes"));
+                    }
+                    xsltLinks("InspectorPanel.schematron-active-patterns", index.declarations("pattern").stream()
+                            .filter(d -> index.references("active", d.name()).stream().anyMatch(r -> id.equals(r.owner())))
+                            .map(d -> localLink(d.line(), "pattern id=\"" + d.name() + "\"")).toList(), false);
+                }
+            }
+            case "active" -> {
+                String pattern = attrs.get("pattern");
+                if (pattern != null) {
+                    xsltLinks("InspectorPanel.schematron-pattern", index.declarations("pattern", pattern.trim()).stream()
+                            .map(d -> localLink(d.line(), "pattern id=\"" + d.name() + "\"")).toList(), false);
+                }
+            }
+            case "let" -> {
+                String name = attrs.get("name");
+                if (name != null) {
+                    boolean global = el.getParent() instanceof XmlElement parent && isSchematron(parent)
+                            && java.util.Set.of("schema", "phase").contains(parent.getName());
+                    int[] scope = global ? null : editorHost.activeXmlElementScopeLines();
+                    xsltLinks("InspectorPanel.xslt-used-by", index.references("variable", name).stream()
+                            .filter(r -> global || (scope != null && r.line() >= line && r.line() <= scope[1]))
+                            .map(r -> localLink(r.line(), "$" + name)).toList(), false);
+                }
+            }
+            case "ns" -> {
+                String prefix = attrs.get("prefix");
+                if (prefix != null) {
+                    var uses = index.references("prefix", prefix);
+                    xsltLinks("InspectorPanel.xslt-used-by", uses.stream().limit(12)
+                            .map(r -> localLink(r.line(), prefix + ":")).toList(), false);
+                }
+            }
+            case "diagnostic" -> {
+                if (id != null) {
+                    xsltLinks("InspectorPanel.xslt-used-by", index.references("diagnostic", id).stream()
+                            .map(r -> localLink(r.line(), "diagnostics=\"" + id + "\"")).toList(), false);
+                }
+            }
+            case "sqf:fix" -> {
+                if (id != null) {
+                    xsltLinks("InspectorPanel.xslt-used-by", index.references("fix", id).stream()
+                            .map(r -> localLink(r.line(), "sqf:fix=\"" + id + "\"")).toList(), false);
+                }
+            }
+            case "schema" -> {
+                String phase = index.defaultPhase();
+                if (phase != null && !"#ALL".equals(phase)) {
+                    xsltLinks("InspectorPanel.schematron-default-phase", index.declarations("phase", phase).stream()
+                            .map(d -> localLink(d.line(), "phase id=\"" + phase + "\"")).toList(), false);
+                }
+                xsltRow("InspectorPanel.schematron-rules", Integer.toString(index.rules().size()));
+            }
+            case "include", "extends" -> {
+                String href = attrs.get("href");
+                var doc = editorHost.getActiveDocument().orElse(null);
+                if (href != null && doc != null && doc.getPath() != null) {
+                    java.nio.file.Path target = doc.getPath().resolveSibling(href).normalize();
+                    boolean exists = java.nio.file.Files.isRegularFile(target);
+                    xsltBox.getChildren().add(linkRow(I18n.t(exists ? "InspectorPanel.xslt-open-module"
+                            : "InspectorPanel.xslt-missing-module", target.getFileName()), exists
+                            ? () -> editorHost.openFileAtLine(target, 1) : null));
+                }
+            }
+            default -> {
+                // nothing connected
+            }
+        }
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+    }
+
+    /** The Quick Fixes ({@code sqf:fix}) and diagnostics an assertion, report or rule names. */
+    private void fixesAndDiagnostics(org.fxt.freexmltoolkit.service.SchematronIndex index, Map<String, String> attrs) {
+        for (var entry : attrs.entrySet()) {
+            boolean fix = entry.getKey().endsWith(":fix");
+            boolean diagnostics = entry.getKey().equals("diagnostics");
+            if (!fix && !diagnostics) {
+                continue;
+            }
+            List<Link> links = new ArrayList<>();
+            for (String ref : entry.getValue().trim().split("\\s+")) {
+                if (ref.isEmpty()) {
+                    continue;
+                }
+                var found = index.declarations(fix ? "fix" : "diagnostic", ref);
+                links.add(found.isEmpty() ? new Link(I18n.t("InspectorPanel.schematron-missing", ref), null)
+                        : localLink(found.get(0).line(), (fix ? "sqf:fix id=\"" : "diagnostic id=\"") + ref + "\""));
+            }
+            xsltLinks(fix ? "InspectorPanel.schematron-fixes" : "InspectorPanel.schematron-diagnostics", links, false);
+        }
+    }
+
+    /** The phases a pattern is active in (every phase lists it, or none names it). */
+    private void phases(org.fxt.freexmltoolkit.service.SchematronIndex index, String pattern) {
+        if (index.declarations("phase").isEmpty()) {
+            return;
+        }
+        var in = index.references("active", pattern);
+        if (in.isEmpty()) {
+            xsltRow("InspectorPanel.schematron-phases", I18n.t("InspectorPanel.schematron-no-phase"));
+            return;
+        }
+        xsltLinks("InspectorPanel.schematron-phases", in.stream().map(r -> localLink(r.line(), "phase " + r.owner())).toList(), false);
+    }
+
+    /** A link to a line of the active document. */
+    private Link localLink(int line, String what) {
+        return new Link(what + " · " + I18n.t("InspectorPanel.xslt-line", line), () -> editorHost.goToLine(line, 0));
+    }
+
+    // ----- XSLT ------------------------------------------------------------------------------
+
+    private boolean xsltDocument() {
+        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.XSLT).orElse(false);
+    }
+
+    private static boolean isXsl(XmlElement el) {
+        return org.fxt.freexmltoolkit.service.xslt.StylesheetIndex.XSLT_NAMESPACE.equals(el.getNamespaceURI());
+    }
+
+    /** Attributes whose value is an XPath expression. */
+    private static final java.util.Set<String> XPATH_ATTRIBUTES = java.util.Set.of("select", "test", "group-by",
+            "group-adjacent", "use", "value", "xpath", "context-item", "initial-value", "with-params");
+
+    /** Attributes of XSLT instructions that are attribute value templates. */
+    private static final Map<String, java.util.Set<String>> AVT_ATTRIBUTES = Map.of(
+            "element", java.util.Set.of("name", "namespace"),
+            "attribute", java.util.Set.of("name", "namespace", "separator"),
+            "processing-instruction", java.util.Set.of("name"),
+            "namespace", java.util.Set.of("name"),
+            "result-document", java.util.Set.of("href", "format", "method"),
+            "sort", java.util.Set.of("order", "lang", "data-type", "case-order", "collation", "stable"),
+            "number", java.util.Set.of("format", "lang", "letter-value", "ordinal", "grouping-separator", "grouping-size"),
+            "message", java.util.Set.of("terminate", "error-code"),
+            "assert", java.util.Set.of("error-code"));
+
+    /**
+     * An attribute of an XSLT instruction: its description from the XSLT 3.0 catalog as tooltip,
+     * {@code *} for a required one, fixed values as a drop-down, and a warning when an XPath
+     * expression or value template does not compile.
+     */
+    private InspectorKeyValueList.Entry<String> xsltAttributeEntry(XmlElement el, String name, String value) {
+        if (name.contains(":") || name.equals("xmlns")) {
+            return new InspectorKeyValueList.Entry<>(name, name, value);
+        }
+        var attr = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XsltElementCatalog
+                .attribute(el.getName(), name).orElse(null);
+        String warning = expressionProblem(el.getName(), name, value);
+        if (attr == null) {
+            return new InspectorKeyValueList.Entry<>(name, name, value, false,
+                    I18n.t("InspectorPanel.xslt-unknown-attribute", el.getQualifiedName()), I18n.t("InspectorPanel.undeclared"),
+                    List.of(), warning);
+        }
+        return new InspectorKeyValueList.Entry<>(name, name, value, false, attr.description()
+                + (attr.required() ? " · " + I18n.t("InspectorPanel.note-required") : ""),
+                attr.required() ? "*" : null, attr.values(), warning);
+    }
+
+    /** An attribute of a literal result element: a value template whose {@code {…}} parts must compile. */
+    private InspectorKeyValueList.Entry<String> literalAttributeEntry(String name, String value) {
+        if (name.equals("xmlns") || name.startsWith("xmlns:")) {
+            return new InspectorKeyValueList.Entry<>(name, name, value);
+        }
+        String warning = value != null && value.indexOf('{') >= 0
+                ? org.fxt.freexmltoolkit.debugger.ExpressionCheck.checkLogMessage(value) : null;
+        return new InspectorKeyValueList.Entry<>(name, name, value, false, null, null, List.of(), warning);
+    }
+
+    /** @return why an XPath attribute or value template of an XSLT instruction does not compile, or {@code null} */
+    static String expressionProblem(String instruction, String attribute, String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        if (XPATH_ATTRIBUTES.contains(attribute)) {
+            return org.fxt.freexmltoolkit.debugger.ExpressionCheck.checkXPath(value);
+        }
+        if (AVT_ATTRIBUTES.getOrDefault(instruction, java.util.Set.of()).contains(attribute) && value.indexOf('{') >= 0) {
+            return org.fxt.freexmltoolkit.debugger.ExpressionCheck.checkLogMessage(value);
+        }
+        return null;
+    }
+
+    /** DECLARED, NOT SET for an XSLT instruction: its own attributes from the catalog, required ones first. */
+    private void fillXsltMissingAttributes(XmlElement el) {
+        missingAttrPane.getChildren().clear();
+        var element = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XsltElementCatalog.element(el.getName());
+        if (element.isPresent()) {
+            java.util.Set<String> present = el.getAttributes().keySet();
+            List<org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XsltElementCatalog.XsltAttribute> missing =
+                    new ArrayList<>(element.get().attributes().stream().filter(a -> !present.contains(a.name())).toList());
+            missing.sort(java.util.Comparator.comparing(a -> !a.required()));
+            for (var attr : missing) {
+                Button chip = new Button("+ " + attr.name() + (attr.required() ? " *" : ""));
+                chip.getStyleClass().add("fxt-inspector-chip");
+                if (attr.required()) {
+                    chip.getStyleClass().add("fxt-inspector-chip-required");
+                }
+                chip.setTooltip(new javafx.scene.control.Tooltip(attr.description()));
+                String initial = attr.values().isEmpty() ? "" : attr.values().get(0);
+                chip.setOnAction(e -> editorHost.setActiveXmlAttribute(attr.name(), initial));
+                missingAttrPane.getChildren().add(chip);
+            }
+        }
+        show(missingAttrBox, !missingAttrPane.getChildren().isEmpty());
+    }
+
+    /** DOCUMENTATION of an XSLT instruction: what it does, from the XSLT 3.0 catalog. */
+    private void showXsltDescription(XmlElement el) {
+        var element = org.fxt.freexmltoolkit.controls.v2.editor.intellisense.providers.XsltElementCatalog.element(el.getName());
+        xmlSchemaDocValue.getStyleClass().remove("fxt-inspector-doc-empty");
+        xmlSchemaDocValue.setText(element.map(e -> e.description()).orElse(I18n.t("InspectorPanel.xslt-unknown-instruction")));
+        show(xmlSchemaDocValue, true);
+        show(docBox, false);
+        updateDocSectionVisibility();
+    }
+
+    /**
+     * XSLT section: scans the stylesheet and its modules off the FX thread and shows what the
+     * selected instruction is connected to.
+     */
+    private void loadXsltConnections(XmlElement el) {
+        var doc = editorHost.getActiveDocument().orElse(null);
+        String text = editorHost.getActiveViewText().orElse(null);
+        if (doc == null || text == null || text.length() > 4 * 1024 * 1024) {
+            return;
+        }
+        java.nio.file.Path file = doc.getPath();
+        String mainPath = file == null ? "(unsaved)" : org.fxt.freexmltoolkit.debugger.SourceLocations.normalize(file.toString());
+        int request = ++xsltRequest;
+        int[] lines = editorHost.activeXmlElementStartTagLines();
+        org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
+            Map<String, String> modules = new java.util.LinkedHashMap<>();
+            modules.put(mainPath, text);
+            if (file != null) {
+                for (String module : org.fxt.freexmltoolkit.debugger.StylesheetModules.resolve(file)) {
+                    try {
+                        modules.put(module, java.nio.file.Files.readString(java.nio.file.Path.of(module)));
+                    } catch (Exception e) {
+                        // an unreadable module contributes nothing
+                    }
+                }
+            }
+            var index = org.fxt.freexmltoolkit.service.xslt.StylesheetIndex.of(modules);
+            javafx.application.Platform.runLater(() -> {
+                if (request == xsltRequest && el == currentXmlNode) {
+                    showXsltConnections(el, index, mainPath, file, lines);
+                }
+            });
+        });
+    }
+
+    private void showXsltConnections(XmlElement el, org.fxt.freexmltoolkit.service.xslt.StylesheetIndex index,
+            String mainPath, java.nio.file.Path file, int[] lines) {
+        xsltBox.getChildren().clear();
+        var attrs = el.getAttributes();
+        String name = attrs.get("name");
+        if (isXsl(el)) {
+            switch (el.getName()) {
+                case "template" -> {
+                    String match = attrs.get("match");
+                    String mode = attrs.get("mode");
+                    if (match != null) {
+                        xsltRow("InspectorPanel.xslt-mode", mode == null || mode.isBlank() ? "#default" : mode);
+                        String priority = attrs.get("priority");
+                        xsltRow("InspectorPanel.xslt-priority", priority != null && !priority.isBlank() ? priority
+                                : I18n.t("InspectorPanel.xslt-default-priority", defaultPriorities(match)));
+                        List<String> modes = mode == null || mode.isBlank() ? List.of("#default") : List.of(mode.trim().split("\\s+"));
+                        var same = index.templates().stream().filter(t -> match.equals(t.match())
+                                        && t.modes().stream().anyMatch(modes::contains) && !isAt(t.at(), mainPath, lines))
+                                .toList();
+                        if (!same.isEmpty()) {
+                            xsltLinks("InspectorPanel.xslt-same-match", same.stream()
+                                    .map(t -> link(t.at(), "match=\"" + t.match() + "\"", file, mainPath)).toList(), true);
+                        }
+                        int inMode = modes.stream().mapToInt(m -> index.rulesInMode(m).size()).sum();
+                        xsltRow("InspectorPanel.xslt-rules-in-mode", Integer.toString(inMode));
+                    }
+                    if (name != null) {
+                        xsltLinks("InspectorPanel.xslt-called-by", index.references("call-template", name).stream()
+                                .map(r -> link(r.at(), "call-template", file, mainPath)).toList(), false);
+                    }
+                }
+                case "call-template" -> {
+                    if (name != null) {
+                        xsltLinks("InspectorPanel.xslt-target", index.namedTemplates(name).stream()
+                                .map(t -> link(t.at(), "template name=\"" + name + "\"", file, mainPath)).toList(), false);
+                    }
+                }
+                case "apply-templates" -> {
+                    String mode = attrs.get("mode");
+                    String m = mode == null || mode.isBlank() ? "#default" : mode.trim();
+                    xsltRow("InspectorPanel.xslt-mode", m);
+                    var rules = index.rulesInMode(m);
+                    xsltLinks("InspectorPanel.xslt-rules", rules.stream().limit(12)
+                            .map(t -> link(t.at(), "match=\"" + t.match() + "\"", file, mainPath)).toList(), false);
+                }
+                case "function" -> {
+                    if (name != null) {
+                        xsltLinks("InspectorPanel.xslt-called-by", index.references("function", name).stream()
+                                .map(r -> link(r.at(), name + "(…)", file, mainPath)).toList(), false);
+                    }
+                }
+                case "key" -> {
+                    if (name != null) {
+                        xsltLinks("InspectorPanel.xslt-used-by", index.references("key", name).stream()
+                                .map(r -> link(r.at(), "key('" + name + "', …)", file, mainPath)).toList(), false);
+                    }
+                }
+                case "mode" -> {
+                    if (name != null) {
+                        xsltRow("InspectorPanel.xslt-rules-in-mode", Integer.toString(index.rulesInMode(name).size()));
+                    }
+                }
+                case "variable", "param" -> {
+                    if (name != null) {
+                        boolean global = el.getParent() instanceof XmlElement parent && isXsl(parent)
+                                && java.util.Set.of("stylesheet", "transform", "package").contains(parent.getName());
+                        int[] scope = global ? null : editorHost.activeXmlElementScopeLines();
+                        var uses = index.references("variable", name).stream()
+                                .filter(r -> global || (mainPath.equals(r.at().path()) && scope != null
+                                        && r.at().line() >= (lines == null ? scope[0] : lines[0]) && r.at().line() <= scope[1]))
+                                .toList();
+                        xsltLinks("InspectorPanel.xslt-used-by", uses.stream()
+                                .map(r -> link(r.at(), "$" + name, file, mainPath)).toList(), false);
+                    }
+                }
+                case "include", "import" -> {
+                    String href = attrs.get("href");
+                    if (href != null && file != null) {
+                        java.nio.file.Path target = file.resolveSibling(href).normalize();
+                        boolean exists = java.nio.file.Files.isRegularFile(target);
+                        xsltBox.getChildren().add(linkRow(I18n.t(exists ? "InspectorPanel.xslt-open-module"
+                                : "InspectorPanel.xslt-missing-module", target.getFileName()), exists
+                                ? () -> editorHost.openFileAtLine(target, 1) : null));
+                    }
+                }
+                default -> {
+                    // no connections to show
+                }
+            }
+        }
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+    }
+
+    /** "0.5" or, for a union, the priority of each alternative ("0 | 0.5"). */
+    private static String defaultPriorities(String match) {
+        return String.join(" | ", org.fxt.freexmltoolkit.debugger.TemplateRules.alternatives(match).stream()
+                .map(a -> {
+                    double p = org.fxt.freexmltoolkit.debugger.TemplateRules.defaultPriority(a);
+                    return p == Math.rint(p) ? Long.toString((long) p) : Double.toString(p);
+                }).toList());
+    }
+
+    private static boolean isAt(org.fxt.freexmltoolkit.service.xslt.StylesheetIndex.Location at, String mainPath, int[] lines) {
+        return lines != null && mainPath.equals(at.path()) && at.line() >= lines[0] && at.line() <= lines[1];
+    }
+
+    private record Link(String text, Runnable open) {
+    }
+
+    /** A link to a place: "line 12" in this file, "other.xsl:12" in a module. */
+    private Link link(org.fxt.freexmltoolkit.service.xslt.StylesheetIndex.Location at, String what,
+            java.nio.file.Path file, String mainPath) {
+        boolean here = mainPath.equals(at.path());
+        String where = here ? I18n.t("InspectorPanel.xslt-line", at.line())
+                : java.nio.file.Path.of(at.path()).getFileName() + ":" + at.line();
+        Runnable open = here ? () -> editorHost.goToLine(at.line(), 0)
+                : () -> editorHost.openFileAtLine(java.nio.file.Path.of(at.path()), at.line());
+        return new Link(what + " · " + where, open);
+    }
+
+    private void xsltRow(String labelKey, String value) {
+        Label key = new Label(labelKey.startsWith("InspectorPanel.") ? I18n.t(labelKey) : labelKey);
+        key.getStyleClass().add("fxt-inspector-key");
+        key.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        Label val = new Label(value);
+        val.getStyleClass().addAll("fxt-inspector-value", "fxt-inspector-mono");
+        val.setMaxWidth(Double.MAX_VALUE);
+        val.setWrapText(true);
+        val.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+        HBox.setHgrow(val, javafx.scene.layout.Priority.ALWAYS);
+        HBox row = new HBox(key, val);
+        row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        row.getStyleClass().add("fxt-inspector-row");
+        xsltBox.getChildren().add(row);
+    }
+
+    /** A sublabel with a count and the links below it; {@code warn} marks a list that signals a conflict. */
+    private void xsltLinks(String labelKey, List<Link> links, boolean warn) {
+        String label = labelKey.startsWith("InspectorPanel.") ? I18n.t(labelKey) : labelKey;
+        Label title = new Label(label + " (" + links.size() + ")");
+        title.getStyleClass().add("fxt-inspector-sublabel");
+        xsltBox.getChildren().add(title);
+        if (links.isEmpty()) {
+            Label none = new Label(I18n.t("InspectorPanel.none"));
+            none.getStyleClass().add("fxt-inspector-chip-none");
+            xsltBox.getChildren().add(none);
+            return;
+        }
+        for (Link link : links) {
+            HBox row = linkRow(link.text(), link.open());
+            if (warn) {
+                row.getStyleClass().add("fxt-inspector-xslt-conflict");
+            }
+            xsltBox.getChildren().add(row);
+        }
+    }
+
+    private HBox linkRow(String text, Runnable open) {
+        IconifyIcon icon = new IconifyIcon(open == null ? "bi-exclamation-triangle" : open == PLAIN ? "bi-link-45deg"
+                : "bi-box-arrow-up-right");
+        icon.setIconSize(12);
+        icon.getStyleClass().add("fxt-inspector-usage-icon");
+        Label label = new Label(text);
+        label.getStyleClass().add("fxt-inspector-usage-name");
+        label.setMinWidth(0);
+        HBox row = new HBox(8, icon, label);
+        row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        row.getStyleClass().add("fxt-inspector-usage-row");
+        if (open != null && open != PLAIN) {
+            row.getStyleClass().add("fxt-inspector-usage-link");
+            row.setOnMouseClicked(e -> open.run());
+        }
+        return row;
+    }
+
+    /** @return the texts of the XSLT section's labels (tests) */
+    public List<String> getXsltTexts() {
+        List<String> texts = new ArrayList<>();
+        java.util.ArrayDeque<Node> todo = new java.util.ArrayDeque<>(xsltBox.getChildren());
+        while (!todo.isEmpty()) {
+            Node n = todo.pop();
+            if (n instanceof Label l) {
+                texts.add(l.getText());
+            } else if (n instanceof javafx.scene.Parent p) {
+                List<Node> kids = new ArrayList<>(p.getChildrenUnmodifiable());
+                java.util.Collections.reverse(kids);
+                kids.forEach(todo::push); // depth first, in order
+            }
+        }
+        return texts;
+    }
+
+    // ----- DEBUG: the breakpoint on the node's line and the last run's coverage -----------------
+
+    private void populateDebug() {
+        int[] lines = editorHost.activeXmlElementStartTagLines();
+        if (lines == null) {
+            debugBox.getChildren().clear();
+            show(debugSection, false);
+            return;
+        }
+        populateDebug(lines[0], lines[1]);
+    }
+
+    /**
+     * DEBUG for a line: its breakpoint (toggle, enabled, condition) and how often the last run
+     * passed {@code coverageLine}; hidden when the tab has no breakpoint gutter.
+     */
+    private void populateDebug(int line, int coverageLine) {
+        debugBox.getChildren().clear();
+        var info = editorHost.activeLineDebugInfo(line);
+        if (info == null) {
+            show(debugSection, false);
+            return;
+        }
+        var breakpoint = info.breakpoint();
+        CheckBox toggle = new CheckBox(I18n.t("InspectorPanel.debug-breakpoint", line));
+        toggle.setId("inspector-debug-breakpoint");
+        toggle.getStyleClass().add("fxt-inspector-check-box");
+        toggle.setSelected(breakpoint != null);
+        toggle.selectedProperty().addListener((o, was, isNow) -> {
+            if (!updating) {
+                editorHost.toggleActiveBreakpoint(line);
+                debounce.playFromStart();
+            }
+        });
+        debugBox.getChildren().add(toggle);
+        if (breakpoint != null) {
+            CheckBox enabled = new CheckBox(I18n.t("InspectorPanel.debug-enabled"));
+            enabled.getStyleClass().add("fxt-inspector-check-box");
+            enabled.setSelected(breakpoint.enabled());
+            enabled.selectedProperty().addListener((o, was, isNow) -> {
+                if (!updating) {
+                    editorHost.updateActiveBreakpoint(line, bp -> bp.withEnabled(isNow));
+                }
+            });
+            TextField condition = new TextField(breakpoint.condition() == null ? "" : breakpoint.condition());
+            condition.setId("inspector-debug-condition");
+            condition.setPromptText(I18n.t("InspectorPanel.debug-condition-prompt"));
+            String original = condition.getText();
+            Label conditionProblem = new Label();
+            conditionProblem.getStyleClass().add("fxt-inspector-hint");
+            conditionProblem.setWrapText(true);
+            show(conditionProblem, false);
+            commitOnEnterAndBlur(condition, () -> {
+                String text = condition.getText().trim();
+                String problem = org.fxt.freexmltoolkit.debugger.ExpressionCheck.checkXPath(text);
+                conditionProblem.setText(problem == null ? "" : problem);
+                show(conditionProblem, problem != null);
+                if (problem == null && !text.equals(original.trim())) {
+                    editorHost.updateActiveBreakpoint(line, bp -> bp.withCondition(text.isEmpty() ? null : text));
+                }
+            });
+            debugBox.getChildren().addAll(enabled, row("InspectorPanel.debug-condition", condition), conditionProblem);
+        }
+        var coverage = editorHost.activeLineDebugInfo(coverageLine);
+        String ran = coverage == null ? null
+                : coverage.coverageCount() > 0 ? I18n.t("InspectorPanel.debug-ran", coverage.coverageCount())
+                : coverage.neverRan() ? I18n.t("InspectorPanel.debug-never-ran")
+                : info.notReachedInLastRun() ? I18n.t("InspectorPanel.debug-not-reached") : null;
+        if (ran != null) {
+            Label coverageLabel = new Label(ran);
+            coverageLabel.setId("inspector-debug-coverage");
+            coverageLabel.getStyleClass().add("fxt-inspector-hint");
+            debugBox.getChildren().add(coverageLabel);
+        }
+        show(debugSection, true);
+    }
+
+    /** @return whether the DEBUG section's breakpoint box is ticked, or {@code null} without it (tests) */
+    public Boolean getDebugBreakpointState() {
+        return debugBox.getChildren().stream().filter(n -> "inspector-debug-breakpoint".equals(n.getId()))
+                .map(n -> ((CheckBox) n).isSelected()).findFirst().orElse(null);
+    }
+
+    /** Ticks the DEBUG section's breakpoint box as the user would (tests). */
+    void toggleDebugBreakpointForTest() {
+        debugBox.getChildren().stream().filter(n -> "inspector-debug-breakpoint".equals(n.getId()))
+                .map(n -> (CheckBox) n).findFirst().ifPresent(c -> c.setSelected(!c.isSelected()));
+    }
+
+    /**
+     * The positional XPath with each element's qualified name ({@code /xsl:stylesheet/xsl:template[2]}):
+     * what the document says, unlike the prefix-free lookup path the schema uses.
+     */
+    static String qualifiedXPath(XmlNode node) {
+        StringBuilder xpath = new StringBuilder();
+        for (XmlNode current = node; current instanceof XmlElement el; current = current.getParent()) {
+            String name = el.getQualifiedName();
+            String step = "/" + name;
+            if (el.getParent() instanceof XmlElement parent) {
+                List<XmlElement> same = parent.getChildElements().stream().filter(c -> name.equals(c.getQualifiedName())).toList();
+                if (same.size() > 1) {
+                    step += "[" + (same.indexOf(el) + 1) + "]";
+                }
+            }
+            xpath.insert(0, step);
+        }
+        return xpath.length() == 0 ? "/" : xpath.toString();
     }
 
     /**
@@ -2611,7 +5490,7 @@ public class InspectorPanel extends VBox {
     private void showAncestors(XmlElement el) {
         java.util.LinkedList<Ancestor> chain = new java.util.LinkedList<>();
         for (var p = el.getParent(); p instanceof XmlElement pe; p = pe.getParent()) {
-            chain.addFirst(new Ancestor(pe.getName(), () -> editorHost.selectActiveXmlElement(pe)));
+            chain.addFirst(new Ancestor(pe.getQualifiedName(), () -> editorHost.selectActiveXmlElement(pe)));
         }
         fillAncestors(chain);
     }
@@ -2685,6 +5564,10 @@ public class InspectorPanel extends VBox {
 
     /** Checks the Value field's current text against the schema of {@link #valueCheckXPath}. */
     private void checkValueNow() {
+        if (messageMode) {
+            checkMessageNow();
+            return;
+        }
         if (jsonValueCheck) {
             checkJsonValueNow();
             return;
@@ -2724,9 +5607,12 @@ public class InspectorPanel extends VBox {
      * match as the grid's row markers). A click shows the problem in the current view.
      */
     private void showElementProblems(XmlElement el) {
-        int line = el.getSourceLineNumber();
-        showProblems(line <= 0 ? List.of()
-                : editorHost.getActiveProblems().stream().filter(p -> p.line() == line).toList());
+        // every line of the start tag: a parser reports a multi-line start tag at its end
+        int[] lines = editorHost.activeXmlElementStartTagLines();
+        int first = lines != null ? lines[0] : el.getSourceLineNumber();
+        int last = lines != null ? lines[1] : first;
+        showProblems(first <= 0 ? List.of()
+                : editorHost.getActiveProblems().stream().filter(p -> p.line() >= first && p.line() <= last).toList());
     }
 
     /** Fills PROBLEMS with {@code mine} (hidden when empty). */
@@ -3100,7 +5986,7 @@ public class InspectorPanel extends VBox {
         boolean keyEditable = node.getParent() instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonObject;
         boolean scalar = node instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive;
         var resolver = editorHost.getActiveJsonSchema().orElse(null);
-        var view = resolver == null ? null : resolver.at(jsonPath(node), null);
+        var view = resolver == null ? null : resolver.at(schemaPath(node), null);
         setHeader(blankToPlaceholder(key != null ? key : jsonLabel(node)), kind,
                 view != null && view.known() ? view.typeText() : null, "bi-braces");
         kindValue.setText(kind);
@@ -3139,7 +6025,476 @@ public class InspectorPanel extends VBox {
         showValueSections(true);
         showJsonSchema(view, node, resolver);
         fillJsonEntryHelpers(picked);
+        if (resolver == null) {
+            populateJsonSchemaDocument(node);
+        }
+        if (editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.YAML).orElse(false)) {
+            populateYamlNode(node);
+        }
         updateDocSectionVisibility();
+    }
+
+    // ----- YAML documents ------------------------------------------------------------------------
+
+    /** The structure of the active YAML text, or {@code null} for a large one. */
+    private org.fxt.freexmltoolkit.service.yaml.YamlStructure yamlStructure() {
+        String text = editorHost.getActiveViewText().orElse("");
+        return text.length() > 2 * 1024 * 1024 ? null : org.fxt.freexmltoolkit.service.yaml.YamlStructure.of(text);
+    }
+
+    /**
+     * YAML section of a value: how it is written (style, chomping, tag) and read, its anchor and the
+     * aliases that use it or the anchor an alias refers to, what a mapping merges with {@code <<} (keys
+     * inherited, keys overridden), actions that change the style; its comment as DOCUMENTATION and its
+     * yq path in NODE.
+     */
+    private void populateYamlNode(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
+        var structure = yamlStructure();
+        if (structure == null) {
+            return;
+        }
+        yamlMode = true;
+        List<Object> path = jsonPath(node);
+        boolean several = structure.documents() > 1;
+        showValue(cssRow, cssValue, (several && !path.isEmpty() ? I18n.t("InspectorPanel.yaml-document", ((Integer) path.get(0)) + 1) + " " : "")
+                + org.fxt.freexmltoolkit.service.yaml.YamlStructure.yqPath(path, several));
+        cssKey.setText(I18n.t("InspectorPanel.yaml-yq-path"));
+        var info = structure.info(path);
+        xsltSection.setText("YAML");
+        if (info != null) {
+            if (info.style() != null) {
+                xsltRow("InspectorPanel.yaml-written-as", I18n.t("InspectorPanel.yaml-style-" + info.style())
+                        + (info.chomping() != null ? " · " + I18n.t("InspectorPanel.yaml-chomping-" + info.chomping()) : ""));
+            }
+            if ("plain".equals(info.style()) && info.readAs() != null) {
+                xsltRow("InspectorPanel.yaml-read-as", I18n.t("InspectorPanel.yaml-type-" + info.readAs()));
+            }
+            if (info.tag() != null) {
+                xsltRow("InspectorPanel.yaml-tag", info.tag());
+            }
+            if (info.anchor() != null) {
+                xsltRow("InspectorPanel.yaml-anchor", "&" + info.anchor());
+                xsltLinks("InspectorPanel.yaml-used-by", structure.aliasesOf(info.anchor()).stream()
+                        .map(a -> localLink(a.line(), "*" + a.anchor() + " · " + org.fxt.freexmltoolkit.service.yaml.YamlStructure.yqPath(a.path(), several))).toList(), false);
+            }
+            if (info.aliasOf() != null) {
+                var anchor = structure.anchors().get(info.aliasOf());
+                xsltLinks("InspectorPanel.yaml-alias-of", List.of(anchor == null ? new Link("&" + info.aliasOf(), null)
+                        : localLink(anchor.line(), "&" + info.aliasOf())), anchor == null);
+            }
+            if (!info.merges().isEmpty()) {
+                xsltLinks("InspectorPanel.yaml-merges", info.merges().stream().map(name -> {
+                    var anchor = structure.anchors().get(name);
+                    return anchor == null ? new Link("*" + name, null) : localLink(anchor.line(), "*" + name);
+                }).toList(), false);
+                List<Link> inherited = new ArrayList<>();
+                info.inherited().forEach((key, from) -> inherited.add(new Link(key + " ← *" + from, PLAIN)));
+                info.overridden().forEach((key, from) -> inherited.add(new Link(I18n.t("InspectorPanel.yaml-overrides", key, from), PLAIN)));
+                xsltLinks("InspectorPanel.yaml-merged-keys", inherited, false);
+            }
+            xsltRow("InspectorPanel.jsonPointer", path.isEmpty() ? "/" : org.fxt.freexmltoolkit.service.jsonschema.SchemaStructure.pointer(path));
+            yamlStyleActions(info);
+            if (info.comment() != null) {
+                showDescription(info.comment());
+            }
+        }
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+    }
+
+    /** Actions that rewrite how a scalar is written: quote, unquote, block text. */
+    private void yamlStyleActions(org.fxt.freexmltoolkit.service.yaml.YamlStructure.Info info) {
+        if (info.scalar() == null || info.valueStart() < 0 || info.valueEnd() <= info.valueStart() || info.aliasOf() != null
+                || info.tag() != null || info.anchor() != null) {
+            return;
+        }
+        String value = info.scalar();
+        List<Link> actions = new ArrayList<>();
+        if ("plain".equals(info.style()) && org.fxt.freexmltoolkit.service.yaml.YamlLint.hint(value, info.readAs()) != null) {
+            actions.add(new Link(I18n.t("InspectorPanel.yaml-action-quote"), () -> replaceYamlValue(info, quotedYaml(value))));
+        } else if (("single".equals(info.style()) || "double".equals(info.style())) && plainSafe(value)) {
+            actions.add(new Link(I18n.t("InspectorPanel.yaml-action-unquote"), () -> replaceYamlValue(info, value)));
+        }
+        if (value.contains("\n") && !"literal".equals(info.style())) {
+            actions.add(new Link(I18n.t("InspectorPanel.yaml-action-literal"), () -> replaceYamlValue(info, literalYaml(info, value))));
+        }
+        if (!actions.isEmpty()) {
+            xsltLinks("InspectorPanel.yaml-actions", actions, false);
+        }
+    }
+
+    /** {@code "text"} with backslashes, quotes and control characters escaped. */
+    static String quotedYaml(String value) {
+        StringBuilder out = new StringBuilder("\"");
+        for (char c : value.toCharArray()) {
+            switch (c) {
+                case '\\' -> out.append("\\\\");
+                case '"' -> out.append("\\\"");
+                case '\n' -> out.append("\\n");
+                case '\t' -> out.append("\\t");
+                default -> out.append(c);
+            }
+        }
+        return out.append('"').toString();
+    }
+
+    /** Whether a value can be written plain and is still read as the same text. */
+    static boolean plainSafe(String value) {
+        if (value.isEmpty() || !value.strip().equals(value) || value.contains("\n") || value.contains(": ") || value.contains(" #")
+                || "-?:,[]{}#&*!|>'\"%@`".indexOf(value.charAt(0)) >= 0 || value.endsWith(":")) {
+            return false;
+        }
+        var tag = new org.snakeyaml.engine.v2.schema.CoreSchema().getScalarResolver().resolve(value, true);
+        return org.snakeyaml.engine.v2.nodes.Tag.STR.equals(tag) && org.fxt.freexmltoolkit.service.yaml.YamlLint.hint(value, "string") == null;
+    }
+
+    /** A literal block ({@code |}) for a multi-line string, indented below its key. */
+    private String literalYaml(org.fxt.freexmltoolkit.service.yaml.YamlStructure.Info info, String value) {
+        String text = editorHost.getActiveViewText().orElse("");
+        int keyStart = info.keyStart() >= 0 ? info.keyStart() : info.valueStart();
+        int lineStart = text.lastIndexOf('\n', Math.max(0, keyStart - 1)) + 1;
+        int column = keyStart - lineStart;
+        String indent = " ".repeat(column + 2);
+        boolean trailing = value.endsWith("\n");
+        String body = trailing ? value.substring(0, value.length() - 1) : value;
+        StringBuilder out = new StringBuilder(trailing ? "|" : "|-");
+        for (String line : body.split("\n", -1)) {
+            out.append('\n').append(line.isEmpty() ? "" : indent + line);
+        }
+        return out.toString();
+    }
+
+    private void replaceYamlValue(org.fxt.freexmltoolkit.service.yaml.YamlStructure.Info info, String replacement) {
+        if (editorHost.replaceActiveTextRegion(info.valueStart(), info.valueEnd(), replacement)) {
+            debounce.playFromStart();
+        }
+    }
+
+    /**
+     * The overview of a YAML document (caret on a comment, a blank line or {@code ---}; the Tree without
+     * a selection): its documents with their top-level keys, the bound schema and how it was bound
+     * (with an action to bind one via a {@code yaml-language-server} comment), and the anchors.
+     */
+    private void populateYamlOverview() {
+        var structure = yamlStructure();
+        yamlMode = true;
+        xsltSection.setText("YAML");
+        if (structure != null) {
+            String text = editorHost.getActiveViewText().orElse("");
+            List<Link> documents = new ArrayList<>();
+            List<Integer> starts = documentLines(text);
+            for (int i = 0; i < structure.documentKeys().size(); i++) {
+                var keys = structure.documentKeys().get(i);
+                String label = I18n.t("InspectorPanel.yaml-document", i + 1) + (keys.isEmpty() ? ""
+                        : ": " + String.join(", ", keys.subList(0, Math.min(6, keys.size()))) + (keys.size() > 6 ? ", …" : ""));
+                documents.add(i < starts.size() ? localLink(starts.get(i), label) : new Link(label, PLAIN));
+            }
+            xsltLinks("InspectorPanel.yaml-documents", documents, false);
+        }
+        var schema = editorHost.activeSchemaProperty().get();
+        var source = editorHost.activeSchemaSourceProperty().get();
+        List<Link> schemaLinks = new ArrayList<>();
+        if (schema != null) {
+            schemaLinks.add(new Link(schema.getName() + " · " + I18n.t("InspectorPanel.yaml-source-" + source.name()),
+                    () -> editorHost.openFileAtLine(schema.toPath(), 1)));
+        }
+        schemaLinks.add(new Link(I18n.t(schema == null ? "InspectorPanel.yaml-bind-schema" : "InspectorPanel.yaml-change-schema"),
+                this::bindYamlSchema));
+        xsltLinks("InspectorPanel.yaml-schema", schemaLinks, false);
+        if (structure != null && !structure.anchorList().isEmpty()) {
+            xsltLinks("InspectorPanel.yaml-anchors", structure.anchorList().stream()
+                    .map(a -> localLink(a.line(), "&" + a.anchor() + " · " + I18n.t("InspectorPanel.js-uses",
+                            structure.aliasesOf(a.anchor()).size()))).toList(), false);
+        }
+        show(xsltSection, true);
+    }
+
+    /** The first line of each document (after {@code ---}, else 1). */
+    private static List<Integer> documentLines(String text) {
+        List<Integer> lines = new ArrayList<>();
+        String[] all = text.split("\n", -1);
+        boolean seenContent = false;
+        for (int i = 0; i < all.length; i++) {
+            if (all[i].startsWith("---")) {
+                lines.add(i + 1);
+                seenContent = true;
+            } else if (!seenContent && !all[i].isBlank() && !all[i].startsWith("#") && !all[i].startsWith("%")) {
+                lines.add(i + 1);
+                seenContent = true;
+            }
+        }
+        return lines;
+    }
+
+    /**
+     * Binds a JSON Schema to the YAML document the way editors share: a {@code # yaml-language-server:
+     * $schema=…} comment at the top (relative to the file), replacing one that is there; the binding
+     * takes effect at once.
+     */
+    private void bindYamlSchema() {
+        java.io.File file;
+        if (yamlSchemaChooser != null) {
+            file = yamlSchemaChooser.apply(getScene() == null ? null : getScene().getWindow());
+        } else {
+            javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+            chooser.setTitle(I18n.t("InspectorPanel.yaml-bind-schema"));
+            chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("JSON Schema", "*.json"));
+            file = chooser.showOpenDialog(getScene() == null ? null : getScene().getWindow());
+        }
+        if (file == null) {
+            return;
+        }
+        var doc = editorHost.getActiveDocument().orElse(null);
+        String location = file.toURI().toString();
+        if (doc != null && doc.getPath() != null) {
+            try {
+                location = doc.getPath().toAbsolutePath().getParent().relativize(file.toPath().toAbsolutePath()).toString()
+                        .replace('\\', '/');
+                if (!location.startsWith(".")) {
+                    location = "./" + location;
+                }
+            } catch (IllegalArgumentException e) {
+                // another drive: the absolute URI
+            }
+        }
+        String text = editorHost.getActiveViewText().orElse("");
+        String line = "# yaml-language-server: $schema=" + location;
+        var existing = java.util.regex.Pattern.compile("(?m)^#\\s*yaml-language-server:\\s*\\$schema=.*$").matcher(text);
+        if (existing.find()) {
+            editorHost.replaceActiveTextRegion(existing.start(), existing.end(), line);
+        } else {
+            editorHost.replaceActiveTextRegion(0, 0, line + "\n");
+        }
+        editorHost.setSchemaForActiveDocument(file);
+        debounce.playFromStart();
+    }
+
+    // ----- JSON Schema documents -----------------------------------------------------------------
+
+    /**
+     * A value of a JSON Schema document: its role (property, definition, keyword …), the schema's
+     * keywords as editable rows with suggestions, whether a property is required, references, a
+     * sample instance, the description and the JSON Pointer - or, on the root, the overview.
+     */
+    private void populateJsonSchemaDocument(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
+        var doc = editorHost.getActiveDocument().orElse(null);
+        String text = editorHost.getActiveViewText().orElse("");
+        if (doc == null || doc.getFileType() != EditorFileType.JSON || text.length() > 2 * 1024 * 1024) {
+            return;
+        }
+        var service = new org.fxt.freexmltoolkit.service.JsonService();
+        if (!service.isJsonSchemaDocument(text)) {
+            return;
+        }
+        com.google.gson.JsonElement root;
+        try {
+            root = service.parseAuto(text);
+        } catch (RuntimeException e) {
+            return;
+        }
+        List<Object> path = jsonPath(node);
+        var result = JsonSchemaInspection.inspect(root, text, path, doc.getPath());
+        jsonSchemaMode = true;
+        jsonSchemaPath = result.schemaPath();
+        if (path.equals(result.schemaPath())) {
+            // a schema object: its keywords are the content - VALUE would only count them
+            show(childContentHint, false);
+            show(jsonTypeRow, false);
+            updateValueSections();
+        }
+        setHeader(result.name(), result.kind(), result.type(), result.overview() ? "bi-filetype-json" : "bi-braces");
+        kindValue.setText(result.kind());
+        if (!nameField.isEditable()) {
+            nameField.setText(result.name()); // an editable field holds the key the user renames
+        }
+        showValue(cssRow, cssValue, result.pointer());
+        cssKey.setText(I18n.t("InspectorPanel.jsonPointer"));
+        if (result.description() != null && !result.description().isBlank()) {
+            showDescription(result.description());
+        }
+        // SCHEMA: the keywords of the schema the value belongs to
+        if (result.schemaPath() != null) {
+            jsonSchemaSection.setText(I18n.t("InspectorPanel.js-schema-section"));
+            jsonSchemaDoc.setText("");
+            show(jsonSchemaDoc, false);
+            jsonSchemaList.setItems(result.keywords().stream().map(k -> new InspectorKeyValueList.Entry<>(k.name(), k.name(),
+                    k.value(), !k.editable(), k.description(), null, k.choices())).toList());
+            jsonSchemaList.setPlaceholderText(I18n.t("InspectorPanel.js-no-keywords"));
+            jsonSchemaList.setOnValueCommit((entry, value) -> setSchemaKeyword(entry.item(), value));
+            jsonSchemaList.setOnDelete(entry -> deleteSchemaKeyword(entry.item()));
+            jsonKeywordChips.getChildren().clear();
+            for (String keyword : result.missing()) {
+                Button chip = new Button("+ " + keyword);
+                chip.getStyleClass().add("fxt-inspector-chip");
+                org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.keyword(keyword)
+                        .ifPresent(k -> chip.setTooltip(new javafx.scene.control.Tooltip(k.description())));
+                chip.setOnAction(e -> addSchemaKeyword(keyword));
+                jsonKeywordChips.getChildren().add(chip);
+            }
+            show(jsonKeywordsLabel, !result.missing().isEmpty());
+            show(jsonKeywordChips, !result.missing().isEmpty());
+            jsonRequiredCheck.setSelected(Boolean.TRUE.equals(result.required()));
+            jsonRequiredCheck.setTooltip(new javafx.scene.control.Tooltip(I18n.t("InspectorPanel.js-required-tooltip")));
+            show(jsonRequiredCheck, result.required() != null);
+            jsonSampleValue.setText(result.sample() == null ? "" : result.sample());
+            show(jsonSampleLabel, result.sample() != null);
+            show(jsonSampleValue, result.sample() != null);
+            show(jsonSchemaSection, true);
+        }
+        xsltSection.setText(I18n.t("InspectorPanel.js-references-section"));
+        showItems(result.items());
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+    }
+
+    /** The model node at a JSON path of the active document (found from any node of it), or {@code null}. */
+    private org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode jsonModelAt(List<Object> path) {
+        var any = currentJsonNode;
+        if (any == null || path == null) {
+            return null;
+        }
+        var root = any;
+        while (root.getParent() != null && !(root.getParent() instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonDocument)) {
+            root = root.getParent();
+        }
+        var current = root;
+        for (Object segment : path) {
+            if (current instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonObject object) {
+                current = object.getProperty(String.valueOf(segment));
+            } else if (current instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonArray array
+                    && segment instanceof Integer index && index < array.getChildCount()) {
+                current = array.getChild(index);
+            } else {
+                return null;
+            }
+            if (current == null) {
+                return null;
+            }
+        }
+        return current;
+    }
+
+    private org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonObject schemaObject() {
+        return jsonModelAt(jsonSchemaPath) instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonObject object
+                ? object : null;
+    }
+
+    /**
+     * A keyword value from the text typed into the SCHEMA list: a string for text keywords, a number
+     * or boolean where the keyword wants one (refused otherwise), a list for "string, number" in
+     * {@code type}, and JSON for the others (text when it is no JSON).
+     */
+    static org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode schemaKeywordValue(String keyword, String text) {
+        String value = text == null ? "" : text.trim();
+        var kind = org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.keyword(keyword)
+                .map(org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.Keyword::kind).orElse(null);
+        if (kind == org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.Kind.STRING) {
+            return new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive(text == null ? "" : text);
+        }
+        if (kind == org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.Kind.NUMBER
+                || kind == org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.Kind.INTEGER) {
+            try {
+                java.math.BigDecimal number = new java.math.BigDecimal(value);
+                return new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive(
+                        number.scale() <= 0 ? (Number) number.toBigIntegerExact() : number);
+            } catch (ArithmeticException | NumberFormatException e) {
+                return null;
+            }
+        }
+        if (kind == org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.Kind.BOOLEAN) {
+            return value.equals("true") || value.equals("false")
+                    ? new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive(Boolean.valueOf(value)) : null;
+        }
+        if (kind == org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.Kind.TYPE && !value.startsWith("[")) {
+            String[] names = value.split("\\s*[,|]\\s*");
+            if (names.length == 1) {
+                return new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive(names[0]);
+            }
+            var array = new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonArray();
+            for (String name : names) {
+                array.addChild(new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive(name));
+            }
+            return array;
+        }
+        try {
+            return org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNodeFactory.fromGsonElement(
+                    com.google.gson.JsonParser.parseString(value.isEmpty() ? "\"\"" : value));
+        } catch (RuntimeException e) {
+            return new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive(text);
+        }
+    }
+
+    /** Sets (or adds) a keyword of the shown schema. */
+    private void setSchemaKeyword(String keyword, String text) {
+        var schema = schemaObject();
+        var value = schemaKeywordValue(keyword, text);
+        if (schema == null || value == null) {
+            return;
+        }
+        var existing = schema.getProperty(keyword);
+        if (existing != null && existing.serialize().equals(value.serialize())) {
+            return;
+        }
+        editorHost.executeActiveJsonCommand(existing != null
+                ? new org.fxt.freexmltoolkit.controls.jsoneditor.commands.ReplaceNodeCommand(existing, value)
+                : new org.fxt.freexmltoolkit.controls.jsoneditor.commands.AddPropertyCommand(schema, keyword, value, -1));
+    }
+
+    private void deleteSchemaKeyword(String keyword) {
+        var schema = schemaObject();
+        var existing = schema == null ? null : schema.getProperty(keyword);
+        if (existing != null) {
+            editorHost.executeActiveJsonCommand(new org.fxt.freexmltoolkit.controls.jsoneditor.commands.DeleteNodeCommand(existing));
+        }
+    }
+
+    /** Adds a keyword with a starting value that fits it. */
+    private void addSchemaKeyword(String keyword) {
+        var kind = org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.keyword(keyword)
+                .map(org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.Keyword::kind).orElse(null);
+        String initial = kind == null ? "\"\"" : switch (kind) {
+            case NUMBER, INTEGER -> "0";
+            case BOOLEAN -> keyword.equals("uniqueItems") ? "true" : "false";
+            case TYPE -> "string";
+            case ARRAY, STRING_ARRAY -> "[]";
+            case SCHEMA -> keyword.equals("additionalProperties") ? "false" : "{}";
+            case SCHEMA_MAP, OBJECT, SCHEMA_OR_ARRAY -> "{}";
+            case SCHEMA_ARRAY -> "[]";
+            default -> "";
+        };
+        setSchemaKeyword(keyword, initial);
+    }
+
+    /** Ticks / unticks a property in its parent schema's {@code required}. */
+    @FXML
+    public void onJsonRequiredToggled() {
+        if (updating || jsonSchemaPath == null || jsonSchemaPath.size() < 2) {
+            return;
+        }
+        String name = String.valueOf(jsonSchemaPath.get(jsonSchemaPath.size() - 1));
+        var parent = jsonModelAt(jsonSchemaPath.subList(0, jsonSchemaPath.size() - 2));
+        if (!(parent instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonObject owner)) {
+            return;
+        }
+        var required = owner.getProperty("required");
+        boolean on = jsonRequiredCheck.isSelected();
+        if (on) {
+            var item = new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive(name);
+            if (required instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonArray array) {
+                editorHost.executeActiveJsonCommand(new org.fxt.freexmltoolkit.controls.jsoneditor.commands.AddArrayItemCommand(
+                        array, array.getChildCount(), item));
+            } else if (required == null) {
+                var array = new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonArray();
+                array.addChild(item);
+                editorHost.executeActiveJsonCommand(new org.fxt.freexmltoolkit.controls.jsoneditor.commands.AddPropertyCommand(
+                        owner, "required", array, -1));
+            }
+        } else if (required instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonArray array) {
+            for (var child : array.getChildren()) {
+                if (child instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive p && name.equals(String.valueOf(p.getValue()))) {
+                    editorHost.executeActiveJsonCommand(new org.fxt.freexmltoolkit.controls.jsoneditor.commands.DeleteNodeCommand(child));
+                    break;
+                }
+            }
+        }
     }
 
     /** "String", "Object", … for a JSON node type. */
@@ -3264,7 +6619,7 @@ public class InspectorPanel extends VBox {
             show(jsonSchemaSection, false);
             return;
         }
-        List<Object> path = jsonPath(node);
+        List<Object> path = schemaPath(node);
         boolean required = false;
         if (!path.isEmpty() && path.get(path.size() - 1) instanceof String key) {
             required = resolver.at(path.subList(0, path.size() - 1), null).required().contains(key);
@@ -3324,6 +6679,11 @@ public class InspectorPanel extends VBox {
         return rows;
     }
 
+    /** The path a bound schema describes a model node at (without a YAML document's index). */
+    static List<Object> schemaPath(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
+        return org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonEntryHelperModel.schemaPath(node);
+    }
+
     /** The instance path of a model node: keys of object members, indices of array items. */
     static List<Object> jsonPath(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
         return org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonEntryHelperModel.instancePath(node);
@@ -3341,6 +6701,15 @@ public class InspectorPanel extends VBox {
 
     /** {@code [i]} for array items, {@code $} for the root value (keys are shown directly). */
     private String jsonLabel(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
+        var parent = node.getParent();
+        if (parent != null && parent.getParent() instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonDocument document
+                && document.isDocumentStream()) {
+            return I18n.t("InspectorPanel.yaml-document", parent.indexOf(node) + 1); // a document of a YAML stream
+        }
+        if (node.getParent() instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonDocument document
+                && document.isDocumentStream()) {
+            return I18n.t("InspectorPanel.yaml-documents");
+        }
         return org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonGridAdapter.labelOf(node);
     }
 
@@ -3392,6 +6761,10 @@ public class InspectorPanel extends VBox {
         show(derivationSection, visible);
         show(definitionSection, visible);
         show(usedInSection, visible);
+        if (!visible) {
+            show(xsltSection, false);
+            show(debugSection, false);
+        }
         show(schemaSection, visible);
         show(constraintsSection, visible);
         show(docSection, visible);
@@ -3432,8 +6805,11 @@ public class InspectorPanel extends VBox {
             java.util.List<Object> path = text.length() > 1024 * 1024 ? null
                     : org.fxt.freexmltoolkit.service.yaml.YamlDocument.parse(text)
                             .pathAt(editorHost.activeCaretProperty().get());
-            if (path == null) {
-                showEmptyHint(org.fxt.freexmltoolkit.i18n.I18n.t("InspectorPanel.hint.caretOnKey"));
+            boolean textView = editorHost.activeViewModeProperty().get() == org.fxt.freexmltoolkit.controls.shell.editor.ViewMode.TEXT;
+            if (path == null || !textView) {
+                showEmptyHint(org.fxt.freexmltoolkit.i18n.I18n.t(textView ? "InspectorPanel.hint.caretOnKey" : "InspectorPanel.hint.selectNode"));
+                path = null;
+                populateYamlOverview();
             }
             String key = path != null && !path.isEmpty() && path.get(path.size() - 1) instanceof String k ? k : null;
             setHeader(key != null ? key : PLACEHOLDER, "YAML", null, "bi-filetype-yml");
@@ -3584,7 +6960,7 @@ public class InspectorPanel extends VBox {
     @FXML
     public void copyXPathToClipboard() {
         String xpath = currentXmlNode != null
-                ? XmlNodeXPath.positional(currentXmlNode)
+                ? (currentXmlNode instanceof XmlElement ? qualifiedXPath(currentXmlNode) : XmlNodeXPath.positional(currentXmlNode))
                 : currentXsdNode != null || currentJsonNode != null
                 ? xpathValue.getText()
                 : caretElement().map(XmlElementAtCaret.Result::xpath).orElse(xpathValue.getText());

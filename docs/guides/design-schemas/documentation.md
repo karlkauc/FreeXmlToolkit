@@ -41,7 +41,11 @@ language switch work as well.
    The generator reads the saved schema file: if it has unsaved changes, you are asked to
    **Save and Continue**, **Use Saved Version** or **Cancel**
 3. Check **SOURCE & OUTPUT**: the active schema is pre-filled; choose the output folder
-   (HTML) or file (PDF/Word)
+   (HTML) or file (PDF/Word). The HTML site needs an empty folder or one with an earlier
+   documentation - a new run replaces what the last one wrote and deletes nothing else. For a
+   folder that holds other files (your desktop, say) you are asked: write into the new subfolder
+   **`<schema>-documentation`** (suggested), **Write into this folder** (its files are kept, a file
+   named like a documentation file such as `index.html` is replaced), or cancel
 4. Select your output format (HTML, PDF, or Word) and the diagram format (SVG, PNG, or JPG)
 5. Configure options (PDF and Word add page-layout and content options)
 6. Click **Generate** - the PROGRESS log streams the pipeline's messages live, and the run

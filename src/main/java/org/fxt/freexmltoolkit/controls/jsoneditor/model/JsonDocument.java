@@ -28,6 +28,18 @@ public class JsonDocument extends JsonNode {
 
     private File sourceFile;
     private String format = "json"; // json, jsonc, json5
+    /** Whether the root array is a stream of YAML documents (each its own instance for a schema). */
+    private boolean documentStream;
+
+    /** @return whether the root array holds the documents of a multi-document YAML file */
+    public boolean isDocumentStream() {
+        return documentStream;
+    }
+
+    /** @param documentStream whether the root array holds the documents of a multi-document YAML file */
+    public void setDocumentStream(boolean documentStream) {
+        this.documentStream = documentStream;
+    }
 
     /**
      * Creates a new empty JSON document.

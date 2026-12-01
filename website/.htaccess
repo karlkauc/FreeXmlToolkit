@@ -6,11 +6,12 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  # https and no www (not for the Let's Encrypt challenge, which must stay reachable over http)
+  # https and www - the main address is https://www.freexmltoolkit.org (not for the Let's Encrypt
+  # challenge, which must stay reachable over http)
   RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
   RewriteCond %{HTTPS} !=on [OR]
-  RewriteCond %{HTTP_HOST} ^www\. [NC]
-  RewriteRule ^ https://freexmltoolkit.org%{REQUEST_URI} [R=301,L]
+  RewriteCond %{HTTP_HOST} !^www\. [NC]
+  RewriteRule ^ https://www.freexmltoolkit.org%{REQUEST_URI} [R=301,L]
   # the old page names of the prototype
   RewriteRule ^(features|industries|enterprise|ai|compare|download|news|about|imprint|privacy|xml-schema-extensions|de/xml-schema-extensions)$ /$1/ [R=301,L]
   # namespace names the application writes into schemas (xs:appinfo) - explained on one page

@@ -21,6 +21,13 @@ class ProjectLinksTest {
     }
 
     @Test
+    void websiteAndDocumentationUseTheMainAddress() {
+        // www is the main address; the name without www only redirects there
+        assertEquals("https://www.freexmltoolkit.org", ProjectLinks.WEBSITE_URL);
+        assertTrue(ProjectLinks.DOCS_URL.startsWith("https://www.freexmltoolkit.org/"), ProjectLinks.DOCS_URL);
+    }
+
+    @Test
     void contactAddressIsTheProjectMailbox() {
         assertEquals("office@freexmltoolkit.org", ProjectLinks.CONTACT_EMAIL);
         assertEquals("mailto", URI.create("mailto:" + ProjectLinks.CONTACT_EMAIL).getScheme());

@@ -40,6 +40,7 @@ import org.fxt.freexmltoolkit.domain.PdfDocumentationConfig;
 import org.fxt.freexmltoolkit.domain.WordDocumentationConfig;
 import org.fxt.freexmltoolkit.i18n.I18n;
 import org.fxt.freexmltoolkit.service.TaskProgressListener;
+import org.fxt.freexmltoolkit.service.DocumentationOutputFolder;
 import org.fxt.freexmltoolkit.service.XsdDocumentationService;
 
 /**
@@ -62,6 +63,14 @@ public class DocumentationView extends BorderPane {
                       String imageFormat,
                       Set<String> languages, String fallbackLanguage, boolean openAfter,
                       File favicon, FormatOptions formatOptions) {
+
+        /** @return the same options with another output */
+        DocOptions withOutput(File other) {
+            return new DocOptions(xsd, other, format, markdown, includeTypeDefs, showDocInSvg, showConstraintsInSvg,
+                    showRootConstraintsInSvg, showConstraintTargets, svgOverview, addMetadata,
+                    deduplicateDataDictionaryByType, imageFormat, languages, fallbackLanguage, openAfter, favicon,
+                    formatOptions);
+        }
     }
 
     /**
@@ -408,6 +417,49 @@ public class DocumentationView extends BorderPane {
             status.setText(I18n.t("DocumentationView.choose-the-output-first", ("HTML".equals(options.format()) ? I18n.t("DocumentationView.outputFolder") : I18n.t("DocumentationView.outputFile"))));
             return;
         }
+        boolean allowNonEmpty = false;
+        if ("HTML".equals(options.format())
+                && DocumentationOutputFolder.stateOf(options.output().toPath()) == DocumentationOutputFolder.State.FOREIGN) {
+            // the folder holds other files: never write there unasked (GitHub issue #61)
+            File subfolder = DocumentationOutputFolder.subfolderFor(options.output().toPath(), options.xsd().getName()).toFile();
+            switch (folderPrompt.apply(options.output(), subfolder)) {
+                case SUBFOLDER -> {
+                    outputTarget = subfolder;
+                    refreshNames();
+                    options = options.withOutput(subfolder);
+                }
+                case WRITE_HERE -> allowNonEmpty = true;
+                default -> {
+                    status.setText(I18n.t("DocumentationView.folder-not-used"));
+                    return;
+                }
+            }
+        }
+        start(options, allowNonEmpty);
+    }
+
+    /** What to do with an HTML output folder that holds other files. */
+    enum FolderChoice { SUBFOLDER, WRITE_HERE, CANCEL }
+
+    /** Asks about a folder that holds other files: (folder, suggested subfolder) → choice. Replaced by tests. */
+    static java.util.function.BiFunction<File, File, FolderChoice> folderPrompt = DocumentationView::askAboutFolder;
+
+    private static FolderChoice askAboutFolder(File folder, File subfolder) {
+        javafx.scene.control.Alert alert = org.fxt.freexmltoolkit.util.DialogHelper.createStyledAlert(
+                javafx.scene.control.Alert.AlertType.CONFIRMATION, I18n.t("DocumentationView.folder-title"),
+                I18n.t("DocumentationView.folder-header", folder.getName()),
+                I18n.t("DocumentationView.folder-content", folder.getAbsolutePath(), subfolder.getName()));
+        javafx.scene.control.ButtonType sub = new javafx.scene.control.ButtonType(
+                I18n.t("DocumentationView.folder-subfolder", subfolder.getName()), javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
+        javafx.scene.control.ButtonType here = new javafx.scene.control.ButtonType(
+                I18n.t("DocumentationView.folder-here"), javafx.scene.control.ButtonBar.ButtonData.OTHER);
+        alert.getButtonTypes().setAll(sub, here, javafx.scene.control.ButtonType.CANCEL);
+        var answer = alert.showAndWait().orElse(javafx.scene.control.ButtonType.CANCEL);
+        return answer == sub ? FolderChoice.SUBFOLDER : answer == here ? FolderChoice.WRITE_HERE : FolderChoice.CANCEL;
+    }
+
+    /** Runs the generation off the FX thread; {@code allowNonEmpty} = the user chose a folder with other files. */
+    private void start(DocOptions options, boolean allowNonEmpty) {
         progressItems.clear();
         stepIndex.clear();
         status.setText(I18n.t("DocumentationView.generating", options.format()));
@@ -422,7 +474,7 @@ public class DocumentationView extends BorderPane {
             boolean cancelled = false;
             org.fxt.freexmltoolkit.service.telemetry.QueryFailure failure = null;
             try {
-                runGeneration(options);
+                runGeneration(options, allowNonEmpty);
                 result = I18n.t("DocumentationView.generated-in", options.format(),
                         humanDuration(System.currentTimeMillis() - start), options.output().getAbsolutePath());
                 generated = true;
@@ -471,9 +523,10 @@ public class DocumentationView extends BorderPane {
     }
 
     /** Runs the shared pipeline ({@link DocumentationRunner#generate}) with the form's options. */
-    private void runGeneration(DocOptions options) throws Exception {
+    private void runGeneration(DocOptions options, boolean allowNonEmpty) throws Exception {
         TaskProgressListener listener = update -> Platform.runLater(() -> recordProgress(update));
-        DocumentationRunner.generate(options.xsd(), options.output(), toRunnerOptions(options), listener);
+        DocumentationRunner.generate(options.xsd(), options.output(),
+                toRunnerOptions(options).allowNonEmptyFolder(allowNonEmpty), listener);
     }
 
     /** Translates the form's options (display names) into the generator options. */

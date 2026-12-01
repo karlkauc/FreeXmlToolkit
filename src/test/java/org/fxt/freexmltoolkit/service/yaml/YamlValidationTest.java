@@ -69,4 +69,24 @@ class YamlValidationTest {
         assertEquals(1, markers.size());
         assertTrue(markers.get(0).end() > markers.get(0).start());
     }
+
+    @Test
+    @DisplayName("each document of a multi-document file is checked against the schema on its own")
+    void severalDocuments() throws Exception {
+        List<ValidationProblem> problems = ValidationRunner.validateYaml("name: a\n---\nname: 1\nother: x\n",
+                schemaFile().toFile());
+        assertEquals(2, problems.size(), problems.toString());
+        assertTrue(problems.stream().allMatch(p -> p.context().startsWith("/1") && p.message().startsWith("Document 2:")
+                && p.line() == 3), problems.toString());
+    }
+
+    @Test
+    @DisplayName("completion in the second document uses the schema of a document")
+    void completionInSecondDocument() throws Exception {
+        var resolver = new org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaResolver(
+                org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaDocument.load(schemaFile().toFile()));
+        String text = "name: a\n---\nname: b\nit";
+        var proposals = YamlCompletionProvider.complete(text, text.length(), resolver);
+        assertTrue(proposals.stream().anyMatch(p -> p.toString().contains("items")), proposals.toString());
+    }
 }

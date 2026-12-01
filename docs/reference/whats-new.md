@@ -10,6 +10,85 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Fixed: generating the HTML documentation deleted everything in the chosen folder.** Up to 3.6.0 the
+  generator emptied the output folder first - choosing the desktop deleted the files on it. Now it deletes
+  only what an earlier documentation run wrote there (listed in `.fxt-documentation`). For a folder with
+  other files you are asked to use a new subfolder or to write into the folder, keeping its files; the
+  command line refuses such a folder unless `--allow-non-empty` is given.
+  [More](../guides/design-schemas/documentation.md)
+- **Clear Temp Folder asks first and deletes only FreeXmlToolkit's own files.** It used to delete every
+  file directly in the temp folder, also those of other programs. Clearing the cache no longer follows a
+  link to a folder elsewhere.
+- **The Properties pane opens faster.** Sections a document type does not use are only built into the window when
+  they are first needed; the pane starts with about a sixth of its former elements, which matters most on slow
+  computers.
+- **Properties pane for log files.** The pane reads log entries in the common formats - Log4j, Logback, Spring
+  Boot, java.util.logging, syslog, access logs and JSON lines - and shows the entry at the caret with its fields,
+  its exception with the cause chain, stack frames that open the source file, the entries with the same request
+  id or thread, the time since the entry before and durations named in the message. The log's errors and warnings
+  appear in PROBLEMS, grouped by message, and the overview jumps to the next error or the most frequent ones.
+  [More](inspector.md#log-files)
+- **Properties pane for text files.** For plain text the pane shows the character at the caret with its Unicode
+  name (no-break spaces and other invisible characters become visible), the value there - a URL, a file path, an
+  ISIN or LEI with its check digit, a date - with an action, the entry of a properties / ini / env file (key and
+  value editable, keys set twice) or of a log (time, level, next error), and the file's encoding, line endings and
+  indentation with one-click cleanups and "Open as YAML / XML / JSON". [More](inspector.md#text-files)
+- **Markdown: Preview and Properties pane.** Markdown files get a rendered **Preview** (tables, task lists, code,
+  images), in which a click selects the element. The Properties pane shows the element at the caret - a heading,
+  link, image, code block, table cell, task, the front matter - and edits its parts (level, anchor, link target,
+  language, alignment, done mark) in place; it shows where links point and offers the outline. Markdown is checked
+  while typing: missing files and anchors, images without alternative text, undefined references, skipped heading
+  levels and more. [More](inspector.md#markdown-files)
+- **Properties pane for CSV.** For a `.csv` / `.tsv` file the pane shows the cell at the caret instead of reading
+  the file as XML: its value and its row (both editable, quoted as needed), the column's profile (kind of values,
+  fill rate, range), and the file's delimiter and header row, which can be corrected. CSV files are checked while
+  typing - rows with the wrong number of fields, unclosed quotes, values that do not fit their column, invalid
+  dates and identifiers. [More](inspector.md#csv-files)
+- **Properties pane for YAML.** Files with several documents (`---`) are now checked document by document
+  against their schema - before, the schema did not describe any value of such a file. A new **YAML** section
+  shows how a value is written and read, anchors with their aliases, what a merge key (`<<`) inherits and
+  overrides, and quotes a value YAML would misread in one click; the overview binds a JSON Schema with a
+  `yaml-language-server` comment. YAML is checked while typing, with hints on `on`, `010`, `1.10` and similar
+  values. [More](inspector.md#yaml-files)
+- **Properties pane for JSON Schema.** In a schema document the pane shows what a value is - a property, a
+  definition, a keyword - with the schema's keywords to edit and add, a **Required** switch, where a `$ref` points
+  and who uses a definition, a sample value and the JSON Pointer. Schemas are checked while typing against their
+  meta-schema (offline) and for broken references, required names without property, defaults that break their own
+  schema and more. [More](inspector.md#json-schema-files)
+- **Properties pane for HTML.** The pane reads an HTML page the way a browser does and shows the element at the
+  caret - or the one clicked in the Preview - with its attributes (edited in the text, nothing else changes), its
+  text, what its links point to, who refers to its id, the CSS rules that match it, and a page overview with the
+  heading outline. HTML pages are checked while typing: parse errors, duplicate ids, broken anchors, missing files
+  and images without `alt` appear in PROBLEMS. [More](inspector.md#html-files)
+- **Properties pane for XQuery.** In a query document the pane now shows the construct at the caret instead of
+  reading the query as XML: variables with where they are used, functions with callers and calls, built-in
+  functions with their description and signatures, keywords, imports and namespaces, and a module overview.
+  The check while typing lists its findings in PROBLEMS, together with hints such as unused variables or a call
+  with the wrong number of arguments, and the DEBUG section sets the line's breakpoint.
+  [More](inspector.md#xquery-files)
+- **Properties pane for XProc.** For a pipeline the pane describes the selected step with its ports and options
+  (XProc 3.0), offers the missing options, checks expressions and value templates, and an **XPROC** section shows
+  how the step is connected - where each input comes from, also the implicit default readable port, and who reads
+  each output - with the pipeline's steps in order on `p:declare-step`. Pipelines are now checked while typing:
+  XML Calabash compiles them without running them, and static errors appear in PROBLEMS with their line.
+  [More](inspector.md#xproc-files)
+- **Properties pane for Schematron.** For a Schematron schema the pane describes the selected element and its
+  attributes (ISO Schematron and SQF), offers the missing attributes, checks expressions, and edits the message of
+  an assertion or report as text with `{xpath}` for `sch:value-of`. A **SCHEMATRON** section shows what the
+  element is connected to - rules with the same context in a pattern (which never fire), Quick Fixes,
+  diagnostics, phases, abstract patterns, uses of variables and prefixes - and **DEBUG** sets breakpoints.
+  Schematron files are now checked while typing; the findings appear in PROBLEMS. [More](inspector.md#schematron-files)
+- **Properties pane for XSLT.** For a stylesheet the pane describes the selected instruction and its attributes
+  (XSLT 3.0), offers the missing attributes, checks XPath attributes and value templates, and a new **XSLT**
+  section shows what the instruction is connected to - modes, priorities, rules with the same pattern, callers,
+  uses of functions, keys and variables, included modules - across all modules, each a link. **DEBUG** sets the
+  breakpoint on the instruction with its condition and shows the last run's coverage. For every XML document the
+  header and the copied XPath keep namespace prefixes, the Text view selects the element under the caret when
+  several share a line, and PROBLEMS covers every line of a start tag. [More](inspector.md#xslt-files)
+- **Schema edits keep your formatting.** An edit from the Properties pane, the Tree or the Graphic view no longer
+  rewrites the whole XSD in the serializer's layout (4-space indentation, its attribute order, an added XML
+  declaration): only what changed is written into the text, new elements get the file's indentation, and in the
+  Text view the edited node stays selected. [More](../guides/design-schemas/text-view.md)
 - **Properties pane for XSD.** The pane shows what defines a node first and its path and the view settings last;
   default / fixed / nillable and abstract / block / final / substitution group / mixed have sections of their own,
   and USED IN is one too. A new **DEFINITION** section edits restriction and extension bases, list item types,
@@ -87,7 +166,7 @@ running is shown under **Help → About FreeXmlToolkit**.
   example values, the HTML documentation's search and language switch work when it is opened from disk, and very long
   texts no longer stop the Excel data dictionary. [More](../guides/design-schemas/documentation.md)
 - **More German texts** in the editor, panels, dialogs, diagram, grid, debugger, XSD quality checks and comparison.
-- **Website and contact** - [freexmltoolkit.org](https://freexmltoolkit.org) and office@freexmltoolkit.org - in the
+- **Website and contact** - [freexmltoolkit.org](https://www.freexmltoolkit.org) and office@freexmltoolkit.org - in the
   About dialog and the installation packages.
 - **Generate XSD from XML gives a usable schema.** All occurrences of an element are put together, so repeated
   elements keep their children, attributes and type. What is missing somewhere becomes optional, what repeats becomes
@@ -107,7 +186,7 @@ running is shown under **Help → About FreeXmlToolkit**.
 - **"Open With" works on macOS.** Opening an XML or JSON file from Finder (double-click, **Open With**, dropping it
   on the Dock icon) now opens it in the editor, and **Make Default** no longer fails. The log is written to
   `.freeXmlToolkit/logs` in your home folder on every system, whatever folder the application was started from.
-- **The documentation moved** to [freexmltoolkit.org/docs](https://freexmltoolkit.org/docs/); old links are
+- **The documentation moved** to [freexmltoolkit.org/docs](https://www.freexmltoolkit.org/docs/); old links are
   forwarded. Pages that had no pictures got screenshots.
 
 ## 3.5.0 (2026-11-22)

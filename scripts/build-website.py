@@ -33,7 +33,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "website-src"
 SITE = ROOT / "website"
-BASE_URL = "https://freexmltoolkit.org/"
+BASE_URL = "https://www.freexmltoolkit.org/"
 LANGS = ("en", "de")
 SPONSOR = "https://github.com/sponsors/karlkauc"
 GITHUB = "https://github.com/karlkauc/FreeXmlToolkit"

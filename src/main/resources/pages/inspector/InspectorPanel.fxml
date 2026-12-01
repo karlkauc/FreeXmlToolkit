@@ -224,9 +224,15 @@
                                                 <Label fx:id="positionValue" id="inspector-position" text="—" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-value"/>
                                             </children>
                                         </HBox>
+                                        <HBox fx:id="cssRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row" visible="false" managed="false">
+                                            <children>
+                                                <Label fx:id="cssKey" text="%InspectorPanel.cssSelector.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
+                                                <Label fx:id="cssValue" id="inspector-css-selector" text="—" wrapText="true" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-value, fxt-inspector-mono"/>
+                                            </children>
+                                        </HBox>
                                         <!-- XPath: sub-label, then the value in a code box with a copy button (click copies too) -->
-                                        <Label text="%InspectorPanel.xpath.text" styleClass="fxt-inspector-sublabel"/>
-                                        <HBox alignment="CENTER_LEFT" spacing="8" styleClass="fxt-inspector-codebox, fxt-inspector-xpath-box">
+                                        <Label fx:id="xpathLabel" text="%InspectorPanel.xpath.text" styleClass="fxt-inspector-sublabel"/>
+                                        <HBox fx:id="xpathBox" alignment="CENTER_LEFT" spacing="8" styleClass="fxt-inspector-codebox, fxt-inspector-xpath-box">
                                             <children>
                                                 <Label fx:id="xpathValue" id="inspector-xpath-value" text="—" wrapText="true" maxWidth="Infinity" HBox.hgrow="ALWAYS"
                                                        styleClass="fxt-inspector-xpath-text" onMouseClicked="#copyXPathToClipboard">
@@ -616,7 +622,7 @@
                                                     </children>
                                                 </VBox>
                                                 <!-- Add an attribute (name + value); delete is the trash button on a row -->
-                                                <HBox spacing="6" alignment="CENTER_LEFT">
+                                                <HBox fx:id="attrAddRow" spacing="6" alignment="CENTER_LEFT">
                                                     <children>
                                                         <TextField fx:id="attrNameField" id="inspector-xml-attr-name" promptText="%InspectorPanel.attrNameField.promptText" styleClass="fxt-inspector-edit, fxt-inspector-edit-boxed"/>
                                                         <TextField fx:id="attrValueField" id="inspector-xml-attr-value" promptText="%InspectorPanel.attrValueField.promptText" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit, fxt-inspector-edit-boxed"/>
@@ -652,6 +658,28 @@
                             </content>
                         </TitledPane>
 
+                        <!-- XSLT: what the instruction does and how it is connected (modes, priorities, calls, uses, modules); filled in code -->
+                        <TitledPane fx:id="xsltSection" id="inspector-xslt-section" text="%InspectorPanel.xsltSection.text" expanded="true" visible="false" managed="false" styleClass="fxt-inspector-section">
+                            <content>
+                                <VBox styleClass="fxt-inspector-section-body">
+                                    <children>
+                                        <VBox fx:id="xsltBox" id="inspector-xslt" spacing="6"/>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </TitledPane>
+
+                        <!-- XSLT / XQuery debugger: the breakpoint on the node's line and the last run's coverage; filled in code -->
+                        <TitledPane fx:id="debugSection" id="inspector-debug-section" text="%InspectorPanel.debugSection.text" expanded="true" visible="false" managed="false" styleClass="fxt-inspector-section">
+                            <content>
+                                <VBox styleClass="fxt-inspector-section-body">
+                                    <children>
+                                        <VBox fx:id="debugBox" id="inspector-debug" spacing="6"/>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </TitledPane>
+
                         <!-- JSON: what the bound JSON Schema says about the selected value -->
                         <TitledPane fx:id="jsonSchemaSection" id="inspector-json-schema-section" text="%InspectorPanel.jsonSchemaSection.text" expanded="true" styleClass="fxt-inspector-section">
                             <content>
@@ -660,6 +688,12 @@
                                         <!-- Title and description of the place, as text (long descriptions read better than in a row) -->
                                         <Label fx:id="jsonSchemaDoc" id="inspector-json-schema-doc" wrapText="true" visible="false" managed="false" styleClass="fxt-inspector-doc-text"/>
                                         <InspectorKeyValueList fx:id="jsonSchemaList" id="inspector-json-schema"/>
+                                        <!-- In a JSON Schema document: required switch, keywords to add, a sample instance -->
+                                        <CheckBox fx:id="jsonRequiredCheck" id="inspector-json-required" onAction="#onJsonRequiredToggled" text="%InspectorPanel.jsonRequiredCheck.text" visible="false" managed="false" styleClass="fxt-inspector-check-box"/>
+                                        <Label fx:id="jsonKeywordsLabel" text="%InspectorPanel.jsonKeywordsLabel.text" visible="false" managed="false" styleClass="fxt-inspector-sublabel"/>
+                                        <FlowPane fx:id="jsonKeywordChips" id="inspector-json-keyword-chips" hgap="6" vgap="6" visible="false" managed="false"/>
+                                        <Label fx:id="jsonSampleLabel" text="%InspectorPanel.jsonSampleLabel.text" visible="false" managed="false" styleClass="fxt-inspector-sublabel"/>
+                                        <Label fx:id="jsonSampleValue" id="inspector-json-sample" wrapText="true" visible="false" managed="false" styleClass="fxt-inspector-codebox, fxt-inspector-xpath-text"/>
                                     </children>
                                 </VBox>
                             </content>

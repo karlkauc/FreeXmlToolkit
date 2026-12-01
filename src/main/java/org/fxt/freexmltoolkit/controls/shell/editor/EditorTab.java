@@ -271,7 +271,7 @@ final class EditorTab extends Tab {
     boolean supportsView(ViewMode mode) {
         return switch (mode) {
             case TEXT -> true;
-            case PREVIEW -> document.getFileType() == EditorFileType.HTML;
+            case PREVIEW -> document.getFileType() == EditorFileType.HTML || markdown();
             case OVERVIEW -> document.getFileType() == EditorFileType.XSD;
             case TREE -> switch (document.getFileType()) {
                 // Query documents are not XML — the DOM tree view cannot parse them.
@@ -583,6 +583,47 @@ final class EditorTab extends Tab {
         if (path != null) {
             revealPathInText(path);
         }
+    }
+
+    /**
+     * @return the first and last line (1-based) of the whole element (start tag to end tag) in the
+     * current text, or {@code null} when it is not found there
+     */
+    int[] xmlElementLines(org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement element) {
+        String text = view.getText();
+        if (element == null || text == null || text.length() > TEXT_RANGE_SCAN_LIMIT) {
+            return null;
+        }
+        var root = element;
+        while (root.getParent() instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement parent) {
+            root = parent;
+        }
+        java.util.List<Integer> path = indexPath(root, element);
+        var range = path == null ? java.util.Optional.<org.fxt.freexmltoolkit.controls.shared.utilities.XmlElementAtCaret.Range>empty()
+                : org.fxt.freexmltoolkit.controls.shared.utilities.XmlElementAtCaret.rangeOf(text, path, null);
+        return range.map(r -> new int[]{lineAt(text, r.start()), lineAt(text, Math.max(r.start(), r.end() - 1))}).orElse(null);
+    }
+
+    /**
+     * @return the first and last line (1-based) of the element's start tag in the current text, or
+     * {@code null} when it is not found there (the text too large, or behind the model)
+     */
+    int[] xmlElementStartTagLines(org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement element) {
+        String text = view.getText();
+        if (element == null || text == null || text.length() > TEXT_RANGE_SCAN_LIMIT) {
+            return null;
+        }
+        var root = element;
+        while (root.getParent() instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement parent) {
+            root = parent;
+        }
+        java.util.List<Integer> path = indexPath(root, element);
+        var range = path == null ? java.util.Optional.<org.fxt.freexmltoolkit.controls.shared.utilities.XmlElementAtCaret.Range>empty()
+                : org.fxt.freexmltoolkit.controls.shared.utilities.XmlElementAtCaret.rangeOf(text, path, null);
+        if (range.isEmpty()) {
+            return null;
+        }
+        return new int[]{lineAt(text, range.get().start()), lineAt(text, Math.max(range.get().start(), range.get().startTagEnd()))};
     }
 
     /**
@@ -1500,6 +1541,9 @@ final class EditorTab extends Tab {
                         : problem.message());
             }
             ctx.loadDocumentFromString(yaml.json().toString());
+            if (yaml.documentCount() > 1 && ctx.getDocument() != null) {
+                ctx.getDocument().setDocumentStream(true); // each document is an instance of the schema
+            }
         } else {
             ctx.loadDocumentFromString(text);
         }
@@ -1680,8 +1724,27 @@ final class EditorTab extends Tab {
         if (viewMode != ViewMode.TEXT) {
             return;
         }
-        currentXmlSelection = xmlElementAtLine(view.getCodeArea().getCurrentParagraph() + 1);
+        var atCaret = xmlElementAtCaret();
+        currentXmlSelection = atCaret != null ? atCaret : xmlElementAtLine(view.getCodeArea().getCurrentParagraph() + 1);
         selectionCallback.run();
+    }
+
+    /**
+     * The shared model's element the caret is in - by offset, so compact markup with several
+     * elements on a line selects the one under the caret; in a line's leading whitespace the
+     * element starting on that line. {@code null} when the model or the text do not allow it (the
+     * caller then maps the caret line).
+     */
+    private org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement xmlElementAtCaret() {
+        if (xmlEditorContext == null || xmlEditorContext.getDocument() == null
+                || xmlEditorContext.getDocument().getRootElement() == null
+                || view.getCodeArea().getLength() > TEXT_RANGE_SCAN_LIMIT) {
+            return null;
+        }
+        String text = view.getText();
+        int caret = view.getCodeArea().getCaretPosition();
+        java.util.List<Integer> path = org.fxt.freexmltoolkit.controls.shared.utilities.XmlElementAtCaret.pathAt(text, caret);
+        return path == null ? null : navigate(xmlEditorContext.getDocument().getRootElement(), path);
     }
 
     /**
@@ -2756,8 +2819,22 @@ final class EditorTab extends Tab {
         // Keep the xs:include/xs:import directives but never write back the inlined external
         // content, so editing the main schema does not flatten its includes.
         serializer.setExcludeIncludedNodes(true);
-        String xml = serializer.serialize(editorContext.getSchema());
         String current = view.getText();
+        // Keep the user's layout: new fragments use the file's indentation, and only what the edit
+        // changed is written into the text (everything else keeps its formatting, attribute order,
+        // quotes and comments). When that cannot be done safely, the serialized schema is used.
+        boolean preserve = current != null && current.length() <= FORMAT_PRESERVING_LIMIT;
+        String unit = preserve ? org.fxt.freexmltoolkit.service.xmledit.FormatPreservingMerge.indentUnit(current) : null;
+        if (unit != null) {
+            serializer.setIndentString(unit);
+        }
+        String xml = serializer.serialize(editorContext.getSchema());
+        if (preserve) {
+            String merged = org.fxt.freexmltoolkit.service.xmledit.FormatPreservingMerge.merge(current, xml);
+            if (merged != null) {
+                xml = merged;
+            }
+        }
         // Thin diff layer (P6): rewrite only the region that actually changed, instead of
         // replacing the whole document — preserves the editor caret/scroll and avoids
         // re-styling untouched text.
@@ -2773,6 +2850,9 @@ final class EditorTab extends Tab {
         lastParsedRevision = textRevision;
         document.setDirty(true);
     }
+
+    /** Up to this size a schema edit is merged into the text keeping its formatting (two scans of it). */
+    static final int FORMAT_PRESERVING_LIMIT = 20 * 1024 * 1024;
 
     /** Coalesces a burst of model-change events into a single debounced round-trip (P1). */
     void scheduleRoundTrip() {
@@ -3154,6 +3234,12 @@ final class EditorTab extends Tab {
         try {
             // no JavaScript, no remote content unless allowed in Settings (SafeWebView)
             javafx.scene.web.WebView webView = org.fxt.freexmltoolkit.controls.shell.SafeWebView.create();
+            htmlPreviewEngine = webView.getEngine();
+            webView.getEngine().getLoadWorker().stateProperty().addListener((obs, was, state) -> {
+                if (state == javafx.concurrent.Worker.State.SUCCEEDED) {
+                    installPreviewClicks(webView.getEngine().getDocument());
+                }
+            });
             htmlPreviewUpdater = content -> {
                 showLargePreviewHint(content);
                 org.fxt.freexmltoolkit.controls.shell.SafeWebView.load(webView, content);
@@ -3186,6 +3272,89 @@ final class EditorTab extends Tab {
         contentStack.getChildren().add(htmlPreviewNode);
     }
 
+    /** The preview's engine, or {@code null} (no preview yet, or no javafx.scene.web). */
+    private javafx.scene.web.WebEngine htmlPreviewEngine;
+
+    /** @return the page shown in the preview, or {@code null} */
+    org.w3c.dom.Document previewDocument() {
+        return htmlPreviewEngine == null ? null : htmlPreviewEngine.getDocument();
+    }
+
+    /** The preview's click listener (held here: the page keeps only a weak reference). */
+    private org.w3c.dom.events.EventListener previewClickListener;
+
+    /**
+     * A click in the preview selects the element in the text: its position among the elements below
+     * {@code <body>} is looked up in the text as the browser reads it ({@link org.fxt.freexmltoolkit.service.html.HtmlIndex}),
+     * and the caret moves into its start tag - so the Properties pane shows it. Works without
+     * JavaScript (a DOM listener of the preview).
+     */
+    private void installPreviewClicks(org.w3c.dom.Document page) {
+        if (!(page instanceof org.w3c.dom.events.EventTarget target)) {
+            return;
+        }
+        previewClickListener = event -> {
+            if (event.getTarget() instanceof org.w3c.dom.Node node) {
+                selectPreviewElement(node);
+            }
+        };
+        target.addEventListener("click", previewClickListener, false);
+    }
+
+    /** Moves the caret to the element of the text that a clicked preview node belongs to. */
+    void selectPreviewElement(org.w3c.dom.Node node) {
+        if (markdown()) {
+            // the rendered Markdown carries each block's source range (md-pos="start-end")
+            for (org.w3c.dom.Node current = node; current != null; current = current.getParentNode()) {
+                if (current instanceof org.w3c.dom.Element element && element.hasAttribute(
+                        org.fxt.freexmltoolkit.service.markdown.MarkdownPreview.POSITION_ATTRIBUTE)) {
+                    int start = org.fxt.freexmltoolkit.service.markdown.MarkdownPreview.startOf(element.getAttribute(
+                            org.fxt.freexmltoolkit.service.markdown.MarkdownPreview.POSITION_ATTRIBUTE));
+                    if (start >= 0) {
+                        view.getCodeArea().moveTo(Math.min(start + 1, view.getCodeArea().getLength()));
+                    }
+                    return;
+                }
+            }
+            return;
+        }
+        java.util.List<Integer> path = previewBodyPath(node);
+        if (path == null) {
+            return;
+        }
+        String text = view.getText();
+        if (text == null || text.length() > org.fxt.freexmltoolkit.service.html.HtmlIndex.MAX_CHARS) {
+            return;
+        }
+        var element = org.fxt.freexmltoolkit.service.html.HtmlIndex.of(text).byBodyPath(path);
+        if (element != null && org.fxt.freexmltoolkit.service.html.HtmlIndex.written(element)) {
+            view.getCodeArea().moveTo(Math.min(element.sourceRange().startPos() + 1, view.getCodeArea().getLength()));
+        }
+    }
+
+    /** @return the element indices from {@code <body>} down to the node's element, or {@code null} outside the body */
+    static java.util.List<Integer> previewBodyPath(org.w3c.dom.Node node) {
+        org.w3c.dom.Node current = node;
+        while (current != null && current.getNodeType() != org.w3c.dom.Node.ELEMENT_NODE) {
+            current = current.getParentNode();
+        }
+        java.util.LinkedList<Integer> path = new java.util.LinkedList<>();
+        while (current instanceof org.w3c.dom.Element element) {
+            if ("body".equalsIgnoreCase(element.getTagName())) {
+                return path;
+            }
+            int index = 0;
+            for (org.w3c.dom.Node sibling = element.getPreviousSibling(); sibling != null; sibling = sibling.getPreviousSibling()) {
+                if (sibling.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
+                    index++;
+                }
+            }
+            path.addFirst(index);
+            current = element.getParentNode();
+        }
+        return null;
+    }
+
     /** Shows the "open in the browser" bar above the preview of a large document. */
     private void showLargePreviewHint(String content) {
         if (htmlPreviewHint == null) {
@@ -3206,10 +3375,10 @@ final class EditorTab extends Tab {
                 I18n.t("EditorTab.open-in-browser"), I18n.t("EditorTab.open-in-browser-failed"), String.valueOf(e.getMessage()));
         try {
             java.nio.file.Path file = document.getPath();
-            if (file == null || document.isDirty()) {
+            if (file == null || document.isDirty() || markdown()) {
                 file = java.nio.file.Files.createTempFile("fxt-preview-", ".html");
                 file.toFile().deleteOnExit();
-                java.nio.file.Files.writeString(file, view.getText(), java.nio.charset.StandardCharsets.UTF_8);
+                java.nio.file.Files.writeString(file, previewPage(view.getText()), java.nio.charset.StandardCharsets.UTF_8);
             }
             org.fxt.freexmltoolkit.util.DesktopActions.browse(file.toUri(), failed);
         } catch (java.io.IOException | RuntimeException e) {
@@ -3218,10 +3387,25 @@ final class EditorTab extends Tab {
     }
 
     /** Re-renders the preview if the text changed since it was last rendered. */
+    /** @return whether this document is Markdown (plain text named {@code .md} / {@code .markdown}) */
+    boolean markdown() {
+        return document.getFileType() == EditorFileType.OTHER
+                && org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.isMarkdown(document.getPath());
+    }
+
+    /** @return what the preview shows for a text: the HTML itself, or rendered Markdown */
+    private String previewPage(String text) {
+        if (!markdown()) {
+            return text;
+        }
+        java.nio.file.Path dir = document.getPath() == null ? null : document.getPath().toAbsolutePath().getParent();
+        return org.fxt.freexmltoolkit.service.markdown.MarkdownPreview.render(text, dir);
+    }
+
     private void refreshHtmlPreview() {
         String text = view.getText();
         if (!java.util.Objects.equals(text, lastPreviewedText)) {
-            htmlPreviewUpdater.accept(text);
+            htmlPreviewUpdater.accept(previewPage(text));
             lastPreviewedText = text;
         }
     }

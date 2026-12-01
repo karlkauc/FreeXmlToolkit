@@ -28,7 +28,7 @@ import picocli.CommandLine.Spec;
         footer = {
                 "  fxt-cli <command> --help    options and examples of a command",
                 "  fxt-cli help <command>      the same",
-                "  Documentation: https://freexmltoolkit.org/docs/automate/command-line/"
+                "  Documentation: https://www.freexmltoolkit.org/docs/automate/command-line/"
         },
         subcommands = {
                 ValidateCommand.class,

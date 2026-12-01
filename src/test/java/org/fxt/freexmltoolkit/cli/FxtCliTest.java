@@ -892,6 +892,28 @@ class FxtCliTest {
         }
 
         @Test
+        @DisplayName("HTML into a folder with other files: refused, or kept with --allow-non-empty")
+        void htmlNeverDeletesOtherFiles() throws Exception {
+            Path desktop = dir.resolve("desktop");
+            Files.createDirectories(desktop);
+            Files.writeString(desktop.resolve("letter.docx"), "mine");
+
+            assertEquals(ExitCodes.USAGE, run("xsd-doc", xsd, "-o", desktop), err);
+            assertTrue(err.contains("--allow-non-empty"), err);
+            assertTrue(Files.exists(desktop.resolve("letter.docx")));
+            assertFalse(Files.exists(desktop.resolve("index.html")));
+
+            assertEquals(ExitCodes.OK, run("xsd-doc", xsd, "-o", desktop, "--allow-non-empty"), err);
+            assertTrue(Files.exists(desktop.resolve("letter.docx")), "the user's file stays");
+            assertTrue(Files.isRegularFile(desktop.resolve("index.html")));
+
+            // a second run into the documentation needs no flag and still keeps the file
+            assertEquals(ExitCodes.OK, run("xsd-doc", xsd, "-o", desktop), err);
+            assertTrue(Files.exists(desktop.resolve("letter.docx")));
+            assertTrue(Files.isRegularFile(desktop.resolve("index.html")));
+        }
+
+        @Test
         @DisplayName("PDF documentation from the extension of --output")
         void pdf() throws Exception {
             Path pdf = dir.resolve("doc.pdf");

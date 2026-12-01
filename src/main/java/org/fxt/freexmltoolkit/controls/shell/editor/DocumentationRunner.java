@@ -91,10 +91,14 @@ public final class DocumentationRunner {
                 word.generateWordDocumentation(output, service.xsdDocumentationData);
             }
             default -> {
-                if (!output.exists() && !output.mkdirs()) {
-                    throw new java.io.IOException("cannot create output directory: " + output);
+                // never delete the user's files: only what an earlier run listed in its manifest
+                if (!options.allowNonEmptyFolder() && org.fxt.freexmltoolkit.service.DocumentationOutputFolder.stateOf(output.toPath())
+                        == org.fxt.freexmltoolkit.service.DocumentationOutputFolder.State.FOREIGN) {
+                    throw new org.fxt.freexmltoolkit.service.DocumentationOutputFolder.FolderNotEmptyException(output.toPath());
                 }
+                var run = org.fxt.freexmltoolkit.service.DocumentationOutputFolder.prepare(output.toPath());
                 service.generateXsdDocumentation(output);
+                org.fxt.freexmltoolkit.service.DocumentationOutputFolder.finish(run);
             }
         }
     }
@@ -124,7 +128,7 @@ public final class DocumentationRunner {
 
     /** Generates an HTML documentation site with the default options. @return {@code "OK: <index.html>"} or error. */
     public static String exportHtml(File xsd, File outputDir) {
-        String result = run(xsd, outputDir, new DocumentationOptions().format(DocumentationOptions.Format.HTML));
+        String result = run(xsd, outputDir, htmlInAppFolder());
         return result.startsWith("OK:") ? "OK: " + new File(outputDir, "index.html").getAbsolutePath() : result;
     }
 
@@ -137,7 +141,7 @@ public final class DocumentationRunner {
             return "ERROR: file not found: " + xsd;
         }
         try {
-            generate(xsd, outputDir, new DocumentationOptions().format(DocumentationOptions.Format.HTML), update -> {
+            generate(xsd, outputDir, htmlInAppFolder(), update -> {
                 if (update.status() == org.fxt.freexmltoolkit.service.TaskProgressListener.ProgressUpdate.Status.STARTED) {
                     progress.message(I18n.t("DocumentationRunner.step", update.taskName()));
                 }
@@ -146,6 +150,15 @@ public final class DocumentationRunner {
         } catch (Exception e) {
             return "ERROR: " + (e.getMessage() != null ? e.getMessage() : e.toString());
         }
+    }
+
+    /**
+     * The default HTML options for {@link #exportHtml}: its callers (the industry extensions) write into
+     * folders of their own under the app's data folder, where an interrupted earlier run may have left
+     * files without a manifest.
+     */
+    private static DocumentationOptions htmlInAppFolder() {
+        return new DocumentationOptions().format(DocumentationOptions.Format.HTML).allowNonEmptyFolder(true);
     }
 
     /** Generates a PDF document with the default options. @return {@code "OK: <path>"} or error. */

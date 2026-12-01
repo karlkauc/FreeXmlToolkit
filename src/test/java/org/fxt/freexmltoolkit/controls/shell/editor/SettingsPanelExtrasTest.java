@@ -2,6 +2,7 @@ package org.fxt.freexmltoolkit.controls.shell.editor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -62,6 +63,53 @@ class SettingsPanelExtrasTest {
         assertEquals(0, remaining == null ? -1 : remaining.length,
                 "the cache folder itself stays, but must be empty");
         assertTrue(Files.exists(tmp), "the cache folder itself is kept");
+    }
+
+    @Test
+    void clearingTheTempFolderDeletesOnlyTheAppsOwnEntries(@TempDir Path tmp) throws Exception {
+        // the temp folder is shared with other programs: their files stay
+        java.nio.file.Files.writeString(tmp.resolve("other-program.tmp"), "theirs");
+        java.nio.file.Files.writeString(tmp.resolve("notes.txt"), "the user's");
+        java.nio.file.Files.writeString(tmp.resolve("fxt-preview-1.html"), "ours");
+        Path ownDir = java.nio.file.Files.createDirectories(tmp.resolve("xsd-word-images-42").resolve("inner"));
+        java.nio.file.Files.writeString(ownDir.resolve("a.png"), "ours");
+        // a link with our prefix to a folder elsewhere: the link goes, the folder's files stay
+        Path elsewhere = java.nio.file.Files.createDirectories(tmp.resolve("elsewhere"));
+        java.nio.file.Files.writeString(elsewhere.resolve("keep.txt"), "keep");
+        boolean linked;
+        try {
+            java.nio.file.Files.createSymbolicLink(tmp.resolve("fxt-link"), elsewhere);
+            linked = true;
+        } catch (UnsupportedOperationException | java.io.IOException e) {
+            linked = false; // no symbolic links on this file system
+        }
+
+        assertEquals(2, SettingsPanel.ownTempUsage(tmp.toFile()).files());
+        int deleted = SettingsPanel.deleteOwnTempEntries(tmp.toFile());
+
+        assertTrue(java.nio.file.Files.exists(tmp.resolve("other-program.tmp")));
+        assertTrue(java.nio.file.Files.exists(tmp.resolve("notes.txt")));
+        assertTrue(java.nio.file.Files.exists(elsewhere.resolve("keep.txt")), "a linked folder is not emptied");
+        assertFalse(java.nio.file.Files.exists(tmp.resolve("fxt-preview-1.html")));
+        assertFalse(java.nio.file.Files.exists(tmp.resolve("xsd-word-images-42")));
+        if (linked) {
+            assertFalse(java.nio.file.Files.exists(tmp.resolve("fxt-link"), java.nio.file.LinkOption.NOFOLLOW_LINKS));
+        }
+        assertTrue(deleted >= 2, "deleted " + deleted);
+    }
+
+    @Test
+    void deleteContentsDeletesALinkNotTheFolderItPointsTo(@TempDir Path tmp) throws Exception {
+        Path cache = java.nio.file.Files.createDirectories(tmp.resolve("cache"));
+        Path elsewhere = java.nio.file.Files.createDirectories(tmp.resolve("elsewhere"));
+        java.nio.file.Files.writeString(elsewhere.resolve("keep.txt"), "keep");
+        try {
+            java.nio.file.Files.createSymbolicLink(cache.resolve("link"), elsewhere);
+        } catch (UnsupportedOperationException | java.io.IOException e) {
+            return; // no symbolic links on this file system
+        }
+        SettingsPanel.deleteContents(cache.toFile());
+        assertTrue(java.nio.file.Files.exists(elsewhere.resolve("keep.txt")));
     }
 
     @Test

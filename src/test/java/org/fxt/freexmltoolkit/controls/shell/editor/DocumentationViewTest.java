@@ -73,6 +73,55 @@ class DocumentationViewTest {
                 "the PROGRESS log must show the pipeline's task messages");
     }
 
+    /** GitHub issue #61: a folder with the user's files is never emptied; the user decides where to write. */
+    @Test
+    void aFolderWithOtherFilesIsAskedAboutAndNeverEmptied(@TempDir Path tmp) throws Exception {
+        Path xsd = tmp.resolve("schema.xsd");
+        Files.writeString(xsd, XSD);
+        Path desktop = Files.createDirectories(tmp.resolve("desktop"));
+        Files.writeString(desktop.resolve("letter.docx"), "mine");
+        var previous = DocumentationView.folderPrompt;
+        java.util.List<File> asked = new java.util.ArrayList<>();
+        try {
+            // Cancel: nothing is written
+            DocumentationView.folderPrompt = (folder, sub) -> {
+                asked.add(folder);
+                return DocumentationView.FolderChoice.CANCEL;
+            };
+            generateHtml(xsd, desktop);
+            assertEquals(java.util.List.of(desktop.toFile()), asked);
+            assertFalse(Files.exists(desktop.resolve("index.html")));
+
+            // Subfolder: the site goes into desktop/schema-documentation
+            DocumentationView.folderPrompt = (folder, sub) -> DocumentationView.FolderChoice.SUBFOLDER;
+            generateHtml(xsd, desktop);
+            WaitForAsyncUtils.waitFor(60, TimeUnit.SECONDS, () -> view.getStatusText().startsWith("Generated")
+                    || view.getStatusText().startsWith("ERROR"));
+            assertTrue(view.getStatusText().startsWith("Generated"), view.getStatusText());
+            assertTrue(Files.isRegularFile(desktop.resolve("schema-documentation/index.html")));
+
+            // Write here: the site is added, the user's file stays
+            DocumentationView.folderPrompt = (folder, sub) -> DocumentationView.FolderChoice.WRITE_HERE;
+            generateHtml(xsd, desktop);
+            WaitForAsyncUtils.waitFor(60, TimeUnit.SECONDS, () -> Files.isRegularFile(desktop.resolve("index.html"))
+                    && !view.getStatusText().startsWith("Generating"));
+            assertTrue(view.getStatusText().startsWith("Generated"), view.getStatusText());
+            assertEquals("mine", Files.readString(desktop.resolve("letter.docx")));
+            assertTrue(Files.exists(desktop.resolve("schema-documentation/index.html")), "the earlier site stays");
+        } finally {
+            DocumentationView.folderPrompt = previous;
+        }
+    }
+
+    private void generateHtml(Path xsd, Path out) throws Exception {
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            view.generate(new DocumentationView.DocOptions(xsd.toFile(), out.toFile(), "HTML",
+                    XsdDocumentationService.MarkdownMode.ALL, false, false, true, true, false, false, false, false, "SVG",
+                    Set.of(), null, false, null, null));
+            return null;
+        });
+    }
+
     @Test
     void capturesTheFormOptions(@TempDir Path tmp) throws Exception {
         Path xsd = tmp.resolve("schema.xsd");

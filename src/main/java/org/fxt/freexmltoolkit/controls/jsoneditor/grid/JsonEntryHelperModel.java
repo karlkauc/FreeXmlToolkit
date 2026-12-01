@@ -95,6 +95,23 @@ public final class JsonEntryHelperModel {
         return path;
     }
 
+    /**
+     * @param node a model node
+     * @return the path a bound schema describes it at: its instance path, without the document's
+     *         index in a multi-document YAML file (each document is an instance of the schema)
+     */
+    public static List<Object> schemaPath(JsonNode node) {
+        List<Object> path = instancePath(node);
+        JsonNode top = node;
+        while (top != null && top.getParent() != null && !(top.getParent() instanceof JsonDocument)) {
+            top = top.getParent();
+        }
+        if (top != null && top.getParent() instanceof JsonDocument document && document.isDocumentStream() && !path.isEmpty()) {
+            return path.subList(1, path.size());
+        }
+        return path;
+    }
+
     // ==================== Lists ====================
 
     /** @return the declared properties of the selected value's object (present ones unavailable) */
@@ -112,7 +129,7 @@ public final class JsonEntryHelperModel {
         if (schema == null || focus.scalar() == null) {
             return List.of();
         }
-        SchemaView view = schema.at(instancePath(focus.scalar()), null);
+        SchemaView view = schema.at(schemaPath(focus.scalar()), null);
         String current = GSON.toJson(toGson(focus.scalar()));
         List<Entry> entries = new ArrayList<>();
         for (JsonElement value : view.allowedValues()) {
@@ -126,7 +143,7 @@ public final class JsonEntryHelperModel {
         if (schema == null || object == null) {
             return List.of();
         }
-        SchemaView view = schema.at(instancePath(object), null);
+        SchemaView view = schema.at(schemaPath(object), null);
         List<Entry> entries = new ArrayList<>();
         for (SchemaView.PropertyInfo property : view.properties().values()) {
             entries.add(new Entry(Kind.PROPERTY, property.name(), property.required(),
@@ -178,7 +195,7 @@ public final class JsonEntryHelperModel {
 
     /** The value a new property starts with: its const / single enum / default, else by type. */
     static JsonNode initialValue(JsonSchemaResolver schema, JsonObject object, String name) {
-        List<Object> path = new ArrayList<>(instancePath(object));
+        List<Object> path = new ArrayList<>(schemaPath(object));
         path.add(name);
         SchemaView view = schema != null ? schema.at(path, null) : SchemaView.UNKNOWN;
         JsonElement preset = view.constValue() != null ? view.constValue()

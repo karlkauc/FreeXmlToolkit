@@ -92,8 +92,10 @@ class InspectorXsdEditingTest {
     private void select(String marker, String kind) throws Exception {
         int caret = host.getActiveText().orElseThrow().indexOf(marker) + 2;
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.moveActiveCaretTo(caret));
+        // DOCUMENTATION shows for every model node, not for the read-only caret view of an unparsed text
         WaitForAsyncUtils.waitFor(8, TimeUnit.SECONDS, () -> kind.equals(inspector.getKindText())
-                && inspector.getHeaderSubtitleText().startsWith(kind));
+                && inspector.getHeaderSubtitleText().startsWith(kind)
+                && inspector.getVisibleSectionIds().contains("inspector-doc-section"));
         WaitForAsyncUtils.waitForFxEvents();
     }
 
@@ -122,6 +124,8 @@ class InspectorXsdEditingTest {
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> restriction.setSelected(true));
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> text().contains("block=\"extension restriction\""));
         assertStaysOn("item", "Element");
+        // only the changed attribute went into the text: layout, attribute order, no declaration added
+        assertEquals(XSD.replace("block=\"extension\"", "block=\"extension restriction\""), text());
     }
 
     /** After an edit (the text is written back) the pane still shows the edited node. */

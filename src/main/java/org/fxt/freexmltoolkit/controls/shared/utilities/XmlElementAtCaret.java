@@ -115,6 +115,47 @@ public final class XmlElementAtCaret {
         return Optional.of(new Range(current.start, current.end, current.startTagEnd));
     }
 
+    /**
+     * The child-element index path (from the root element) of the innermost element containing
+     * {@code caret}. A caret in the leading whitespace of a line counts as on the element that
+     * starts on that line, a caret in an end tag as in its element.
+     *
+     * @param xml   the document text
+     * @param caret a text offset
+     * @return the path (empty = the root element), or {@code null} outside the root element
+     */
+    public static java.util.List<Integer> pathAt(String xml, int caret) {
+        if (xml == null || xml.isEmpty()) {
+            return null;
+        }
+        int probe = Math.max(0, Math.min(caret, xml.length()));
+        int lineStart = xml.lastIndexOf('\n', probe - 1) + 1;
+        if (xml.substring(lineStart, probe).isBlank()) {
+            int first = probe;
+            while (first < xml.length() && (xml.charAt(first) == ' ' || xml.charAt(first) == '\t')) {
+                first++;
+            }
+            if (first < xml.length() && xml.charAt(first) == '<' && first + 1 < xml.length()
+                    && Character.isLetter(xml.charAt(first + 1))) {
+                probe = first;
+            }
+        }
+        El hit = null;
+        for (El el : scan(xml)) {
+            if (el.start <= probe && probe < el.end && (hit == null || el.start >= hit.start)) {
+                hit = el; // the scan lists elements in document order: a later containing one is deeper
+            }
+        }
+        if (hit == null) {
+            return null;
+        }
+        java.util.LinkedList<Integer> path = new java.util.LinkedList<>();
+        for (El el = hit; el.parent != null; el = el.parent) {
+            path.addFirst(el.parent.children.indexOf(el));
+        }
+        return path;
+    }
+
     // ---- scanning -----------------------------------------------------------
 
     private static final class El {
