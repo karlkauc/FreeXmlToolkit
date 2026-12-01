@@ -4183,6 +4183,7 @@ public class EditorHost extends BorderPane {
         CsvLiveCheck.install(this, tab);
         MarkdownLiveCheck.install(this, tab);
         TextLiveCheck.install(this, tab);
+        LogLiveCheck.install(this, tab);
         if (select) {
             tabPane.getSelectionModel().select(tab);
         }

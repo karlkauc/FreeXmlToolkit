@@ -16,7 +16,7 @@ import org.fxt.freexmltoolkit.service.text.TextIndex;
 import org.fxt.freexmltoolkit.service.text.TextLint;
 
 /**
- * The check while typing of a plain text file (no CSV or Markdown): a pause in typing checks the text
+ * The check while typing of a plain text file (no CSV, Markdown or log): a pause in typing checks the text
  * ({@link TextLint}: invisible characters, mixed line endings and indentation, duplicate keys of a
  * properties / ini / env file, invalid identifiers and dates) off the FX thread and lists the findings
  * in the PROBLEMS panel (source {@value #SOURCE}).
@@ -62,7 +62,8 @@ final class TextLiveCheck {
     /** Checks the tab while typing when it holds plain text (not CSV, not Markdown). */
     static void install(EditorHost host, EditorTab tab) {
         if (tab.document.getFileType() == EditorFileType.OTHER && !tab.markdown()
-                && !org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.isCsv(tab.document.getPath())) {
+                && !org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.isCsv(tab.document.getPath())
+                && !org.fxt.freexmltoolkit.service.text.LogFile.isLog(tab.document.getPath())) {
             new TextLiveCheck(host, tab);
         }
     }

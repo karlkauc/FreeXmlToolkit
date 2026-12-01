@@ -10,6 +10,12 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Properties pane for log files.** The pane reads log entries in the common formats - Log4j, Logback, Spring
+  Boot, java.util.logging, syslog, access logs and JSON lines - and shows the entry at the caret with its fields,
+  its exception with the cause chain, stack frames that open the source file, the entries with the same request
+  id or thread, the time since the entry before and durations named in the message. The log's errors and warnings
+  appear in PROBLEMS, grouped by message, and the overview jumps to the next error or the most frequent ones.
+  [More](inspector.md#log-files)
 - **Properties pane for text files.** For plain text the pane shows the character at the caret with its Unicode
   name (no-break spaces and other invisible characters become visible), the value there - a URL, a file path, an
   ISIN or LEI with its check digit, a date - with an action, the entry of a properties / ini / env file (key and

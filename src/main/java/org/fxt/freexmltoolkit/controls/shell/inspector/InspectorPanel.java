@@ -337,6 +337,10 @@ public class InspectorPanel extends VBox {
     private boolean textMode;
     /** The line of the key-value entry shown (found again for an edit), or -1. */
     private int textEntryLine = -1;
+    /** Whether the pane shows a log entry (or the log's overview). */
+    private boolean logMode;
+    /** Section order for a log. */
+    private List<Node> logOrder = List.of();
     /** Section order for a plain text document. */
     private List<Node> textOrder = List.of();
     /** Whether the pane shows an element (or the overview) of a Markdown document. */
@@ -1385,7 +1389,9 @@ public class InspectorPanel extends VBox {
             markdownKind = null;
             markdownStart = -1;
             textMode = false;
+            logMode = false;
             textEntryLine = -1;
+            docSection.setText(I18n.t("InspectorPanel.docSection.text"));
             csvRowIndex = -1;
             show(attrAddRow, true);
             attributesSection.setText(I18n.t("InspectorPanel.attributesSection.text"));
@@ -1416,6 +1422,8 @@ public class InspectorPanel extends VBox {
                 populateCsv();
             } else if (markdownDocument()) {
                 populateMarkdown();
+            } else if (logDocument()) {
+                populateLog();
             } else if (textDocument()) {
                 populateText();
             } else {
@@ -1611,6 +1619,11 @@ public class InspectorPanel extends VBox {
                 jsonSchemaSection, docSection));
         instanceOrder.stream().filter(n -> !txt.contains(n)).forEach(txt::add);
         textOrder = List.copyOf(txt);
+        // log: the entry, its exception, what is related, then the log
+        List<Node> lg = new ArrayList<>(List.of(displaySettingsSection, problemsSection, attributesSection, docSection, xsltSection,
+                jsonSchemaSection));
+        instanceOrder.stream().filter(n -> !lg.contains(n)).forEach(lg::add);
+        logOrder = List.copyOf(lg);
         for (Node n : fxmlOrder) {
             if (n instanceof TitledPane pane && pane.getId() != null) {
                 SectionState.restore(pane);
@@ -1622,7 +1635,7 @@ public class InspectorPanel extends VBox {
     private void orderSections(boolean instance) {
         boolean xslt = instance && currentXmlNode != null && (xsltDocument() || schematronDocument() || xprocDocument());
         List<Node> wanted = queryMode ? queryOrder : jsonSchemaMode ? jsonSchemaOrder : yamlMode ? yamlOrder : csvMode ? csvOrder
-                : markdownMode ? markdownOrder : textMode ? textOrder
+                : markdownMode ? markdownOrder : logMode ? logOrder : textMode ? textOrder
                 : xslt || htmlMode ? xsltOrder : instance ? instanceOrder : schemaOrder;
         if (!wanted.isEmpty() && !sectionsBox.getChildren().equals(wanted)) {
             sectionsBox.getChildren().setAll(wanted);
@@ -2693,6 +2706,266 @@ public class InspectorPanel extends VBox {
         }
     }
 
+    // ----- log documents ---------------------------------------------------------------------------
+
+    private boolean logDocument() {
+        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.OTHER
+                && org.fxt.freexmltoolkit.service.text.LogFile.isLog(d.getPath())).orElse(false);
+    }
+
+    /** Library frames, shown as a count. */
+    private static final List<String> LIBRARY_FRAMES = List.of("java.", "javax.", "jdk.", "sun.", "com.sun.", "kotlin.", "scala.",
+            "org.junit.", "org.springframework.", "org.apache.", "io.netty.", "reactor.", "org.hibernate.", "javafx.");
+
+    /** A slower duration than this (ms) is marked. */
+    private static final long SLOW_MS = 1000;
+
+    /**
+     * A log: the entry the caret's line belongs to - time, level, thread, logger, message, fields - its
+     * exception with causes and frames (opening the source when it is in the project or next to the
+     * log), the entries with the same id or thread, the time since the entry before and since the start,
+     * the next / previous error and warning; and the LOG overview with period, levels, the most frequent
+     * errors, loggers and threads and the longest pause.
+     */
+    private void populateLog() {
+        logMode = true;
+        nameField.setEditable(false);
+        for (HBox r : new HBox[]{typeRow, minRow, maxRow, useRow, formRow, nillableRow, abstractRow, fixedRow, substRow}) {
+            showRow(r, false);
+        }
+        show(docBox, false);
+        showXsdSections(false);
+        show(namespaceSection, false);
+        show(xpathLabel, false);
+        show(xpathBox, false);
+        show(attrAddRow, false);
+        show(xmlTextBox, false);
+        show(childContentHint, false);
+        show(jsonTypeRow, false);
+        nodeSection.setText(I18n.t("InspectorPanel.query-node-section"));
+        String text = editorHost.getActiveViewText().orElse("");
+        var doc = editorHost.getActiveDocument().orElseThrow();
+        java.nio.file.Path path = doc.getPath();
+        if (text.length() > 5 * 1024 * 1024) {
+            setHeader(path == null ? "Log" : path.getFileName().toString(), "Log", null, "bi-journal-text");
+            kindValue.setText("Log");
+            showValueSections(false);
+            return;
+        }
+        var log = org.fxt.freexmltoolkit.service.text.LogFile.of(text);
+        var lines = org.fxt.freexmltoolkit.service.text.TextIndex.of(text);
+        int caret = Math.min(editorHost.activeCaretProperty().get(), text.length());
+        int line = lines.lineOf(caret);
+        String position = I18n.t("InspectorPanel.text-position", line, lines.lines(), lines.columnOf(caret));
+        var entry = log.entryAt(line);
+        showLogOverview(log, line, path);
+        if (entry == null) {
+            setHeader(path == null ? "Log" : path.getFileName().toString(), position, null, "bi-journal-text");
+            kindValue.setText(position);
+            nameField.setText("Log");
+            showEmptyHint(I18n.t("InspectorPanel.hint.log"));
+            showValueSections(false);
+            return;
+        }
+        String title = entry.title().isBlank() ? I18n.t("InspectorPanel.log-entry") : entry.title();
+        setHeader(title, position, entry.timestamp(), "ERROR".equals(entry.level()) || "FATAL".equals(entry.level())
+                ? "bi-x-octagon" : "WARN".equals(entry.level()) ? "bi-exclamation-triangle" : "bi-journal-text");
+        kindValue.setText(position);
+        nameField.setText(title);
+        // ENTRY
+        attributesSection.setText(I18n.t("InspectorPanel.text-log-section"));
+        List<InspectorKeyValueList.Entry<String>> rows = new ArrayList<>();
+        java.util.function.BiConsumer<String, String> row = (key, value) -> {
+            if (value != null && !value.isBlank()) {
+                rows.add(new InspectorKeyValueList.Entry<>(key, I18n.or("InspectorPanel.log-field-" + key, key), value, true, null));
+            }
+        };
+        row.accept("time", entry.timestamp());
+        row.accept("level", entry.level());
+        row.accept("thread", entry.thread());
+        row.accept("logger", entry.logger());
+        row.accept("message", entry.message());
+        entry.fields().forEach(row);
+        if (entry.endLine() > entry.line()) {
+            row.accept("lines", I18n.t("InspectorPanel.log-lines", entry.line(), entry.endLine()));
+        }
+        xmlAttrList.setItems(rows);
+        show(xmlAttrBox, true);
+        show(missingAttrBox, false);
+        // EXCEPTION: the chain as text, the root cause last
+        if (!entry.failures().isEmpty()) {
+            docSection.setText(I18n.t("InspectorPanel.log-exception-section"));
+            StringBuilder chain = new StringBuilder();
+            for (int i = 0; i < entry.failures().size(); i++) {
+                var failure = entry.failures().get(i);
+                chain.append(i == 0 ? "" : "\n" + I18n.t("InspectorPanel.log-caused-by") + " ").append(failure.type())
+                        .append(failure.message() == null || failure.message().isBlank() ? "" : ": " + failure.message());
+            }
+            if (entry.failures().size() > 1) {
+                var root = entry.failures().get(entry.failures().size() - 1);
+                chain.append("\n\n").append(I18n.t("InspectorPanel.log-root-cause", root.type()));
+            }
+            showDescription(chain.toString());
+        }
+        // RELATED: frames, same id / thread, neighbours, times
+        xsltSection.setText(I18n.t("InspectorPanel.log-related-section"));
+        showLogFrames(entry, path);
+        for (String id : entry.ids()) {
+            var same = log.withId(id).stream().filter(e -> e != entry).toList();
+            xsltLinks(I18n.t("InspectorPanel.log-same-id", id), same.stream().limit(30)
+                    .map(e -> localLink(e.line(), logLabel(e))).toList(), false);
+        }
+        if (entry.thread() != null && log.withThread(entry.thread()).size() > 1) {
+            var thread = log.withThread(entry.thread());
+            int at = thread.indexOf(entry);
+            List<Link> links = new ArrayList<>();
+            if (at > 0) {
+                links.add(localLink(thread.get(at - 1).line(), I18n.t("InspectorPanel.log-before") + " " + logLabel(thread.get(at - 1))));
+            }
+            if (at >= 0 && at + 1 < thread.size()) {
+                links.add(localLink(thread.get(at + 1).line(), I18n.t("InspectorPanel.log-after") + " " + logLabel(thread.get(at + 1))));
+            }
+            xsltLinks(I18n.t("InspectorPanel.log-same-thread", entry.thread(), thread.size()), links, false);
+        }
+        var since = log.sincePrevious(entry);
+        if (since != null) {
+            xsltRow("InspectorPanel.log-since-previous", org.fxt.freexmltoolkit.service.text.LogFile.format(since));
+        }
+        var fromStart = log.sinceStart(entry);
+        if (fromStart != null) {
+            xsltRow("InspectorPanel.log-since-start", org.fxt.freexmltoolkit.service.text.LogFile.format(fromStart));
+        }
+        if (entry.durationMs() >= 0) {
+            xsltRow("InspectorPanel.log-duration", org.fxt.freexmltoolkit.service.text.LogFile.format(java.time.Duration.ofMillis(entry.durationMs()))
+                    + (entry.durationMs() >= SLOW_MS ? " · " + I18n.t("InspectorPanel.log-slow") : ""));
+        }
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+        showValueSections(true);
+        int first = entry.line();
+        int last = entry.endLine();
+        showProblems(editorHost.getActiveProblems().stream().filter(p -> "Log".equals(p.source())
+                && p.line() >= first && p.line() <= last).toList());
+    }
+
+    private static String logLabel(org.fxt.freexmltoolkit.service.text.LogFile.Entry e) {
+        String message = e.message() == null ? "" : e.message();
+        if (message.length() > 60) {
+            message = message.substring(0, 59) + "…";
+        }
+        return (e.level() == null ? "" : e.level() + " ") + message;
+    }
+
+    /** The frames of the entry's exceptions: own frames as links (to the source when found), library frames counted. */
+    private void showLogFrames(org.fxt.freexmltoolkit.service.text.LogFile.Entry entry, java.nio.file.Path path) {
+        if (entry.failures().isEmpty()) {
+            return;
+        }
+        List<java.nio.file.Path> roots = new ArrayList<>();
+        try {
+            org.fxt.freexmltoolkit.service.project.ProjectService.getInstance().current()
+                    .ifPresent(project -> roots.addAll(project.folders()));
+        } catch (RuntimeException e) {
+            // no project
+        }
+        if (path != null && path.toAbsolutePath().getParent() != null) {
+            java.nio.file.Path dir = path.toAbsolutePath().getParent();
+            roots.add(dir.getParent() != null ? dir.getParent() : dir);
+        }
+        List<Link> own = new ArrayList<>();
+        int library = 0;
+        for (var failure : entry.failures()) {
+            for (var frame : failure.frames()) {
+                boolean lib = LIBRARY_FRAMES.stream().anyMatch(frame.method()::startsWith);
+                if (lib) {
+                    library++;
+                    continue;
+                }
+                if (own.size() >= 15) {
+                    continue;
+                }
+                String label = frame.method() + (frame.line() > 0 ? " · " + frame.file() + ":" + frame.line() : "");
+                var source = org.fxt.freexmltoolkit.service.text.SourceFinder.find(frame, roots,
+                        () -> javafx.application.Platform.runLater(debounce::playFromStart));
+                own.add(source.isPresent() ? new Link(label, () -> editorHost.openFileAtLine(source.get(), Math.max(1, frame.line())))
+                        : localLink(frame.logLine(), label));
+            }
+        }
+        xsltLinks("InspectorPanel.log-frames", own, false);
+        if (library > 0) {
+            xsltRow("InspectorPanel.log-library-frames", Integer.toString(library));
+        }
+    }
+
+    /** LOG: period, entries per level, unread lines, the longest pause; chips to errors, warnings, frequent errors. */
+    private void showLogOverview(org.fxt.freexmltoolkit.service.text.LogFile log, int line, java.nio.file.Path path) {
+        jsonSchemaSection.setText(I18n.t("InspectorPanel.log-overview-section"));
+        jsonSchemaDoc.setText("");
+        show(jsonSchemaDoc, false);
+        List<InspectorKeyValueList.Entry<String>> rows = new ArrayList<>();
+        var entries = log.entries();
+        rows.add(new InspectorKeyValueList.Entry<>("entries", I18n.t("InspectorPanel.log-entries"), Integer.toString(entries.size()),
+                true, null));
+        if (!log.counts().isEmpty()) {
+            rows.add(new InspectorKeyValueList.Entry<>("levels", I18n.t("InspectorPanel.text-levels"),
+                    String.join(" · ", log.counts().entrySet().stream().map(e -> e.getKey() + " " + e.getValue()).toList()), true, null));
+        }
+        var timed = entries.stream().filter(e -> e.time() != null).toList();
+        if (timed.size() >= 2) {
+            var first = timed.get(0);
+            var last = timed.get(timed.size() - 1);
+            rows.add(new InspectorKeyValueList.Entry<>("period", I18n.t("InspectorPanel.text-period"),
+                    first.timestamp() + " … " + last.timestamp() + " (" + org.fxt.freexmltoolkit.service.text.LogFile.format(
+                            java.time.Duration.between(first.time(), last.time())) + ")", true, null));
+        }
+        var pause = log.longestPause();
+        if (pause != null) {
+            rows.add(new InspectorKeyValueList.Entry<>("pause", I18n.t("InspectorPanel.log-longest-pause"),
+                    I18n.t("InspectorPanel.log-pause-value", org.fxt.freexmltoolkit.service.text.LogFile.format(
+                            java.time.Duration.between(pause[0].time(), pause[1].time())), pause[1].line()), true, null));
+        }
+        var loggers = log.top(org.fxt.freexmltoolkit.service.text.LogFile.Entry::logger, 3);
+        if (!loggers.isEmpty()) {
+            rows.add(new InspectorKeyValueList.Entry<>("loggers", I18n.t("InspectorPanel.log-top-loggers"),
+                    String.join(" · ", loggers.stream().map(e -> e.getKey() + " " + e.getValue()).toList()), true, null));
+        }
+        var threads = log.top(org.fxt.freexmltoolkit.service.text.LogFile.Entry::thread, 3);
+        if (!threads.isEmpty()) {
+            rows.add(new InspectorKeyValueList.Entry<>("threads", I18n.t("InspectorPanel.log-top-threads"),
+                    String.join(" · ", threads.stream().map(e -> e.getKey() + " " + e.getValue()).toList()), true, null));
+        }
+        if (log.unparsed() > 0) {
+            rows.add(new InspectorKeyValueList.Entry<>("unparsed", I18n.t("InspectorPanel.log-unparsed"), Integer.toString(log.unparsed()),
+                    true, null));
+        }
+        jsonSchemaList.setItems(rows);
+        jsonSchemaList.setOnValueCommit(null);
+        jsonSchemaList.setOnDelete(null);
+        jsonKeywordChips.getChildren().clear();
+        logChip(I18n.t("InspectorPanel.log-previous-error"), log.previous("ERROR", line));
+        logChip(I18n.t("InspectorPanel.log-next-error"), log.next("ERROR", line));
+        logChip(I18n.t("InspectorPanel.log-next-warning"), log.next("WARN", line));
+        for (var group : log.errorGroups(5)) {
+            String label = group.getValue().size() + "× " + group.getKey();
+            logChip(label.length() > 70 ? label.substring(0, 69) + "…" : label, group.getValue().get(0));
+        }
+        jsonKeywordsLabel.setText(I18n.t("InspectorPanel.log-navigate"));
+        boolean chips = !jsonKeywordChips.getChildren().isEmpty();
+        show(jsonKeywordsLabel, chips);
+        show(jsonKeywordChips, chips);
+        show(jsonSchemaSection, true);
+    }
+
+    private void logChip(String label, org.fxt.freexmltoolkit.service.text.LogFile.Entry target) {
+        if (target == null) {
+            return;
+        }
+        Button chip = new Button(label);
+        chip.getStyleClass().add("fxt-inspector-chip");
+        chip.setTooltip(new javafx.scene.control.Tooltip(I18n.t("InspectorPanel.xslt-line", target.line())));
+        chip.setOnAction(e -> editorHost.goToLine(target.line(), 0));
+        jsonKeywordChips.getChildren().add(chip);
+    }
+
     // ----- plain text documents ------------------------------------------------------------------
 
     /** Whether the active document is plain text (not CSV, not Markdown). */
@@ -2775,8 +3048,6 @@ public class InspectorPanel extends VBox {
         var kind = org.fxt.freexmltoolkit.service.text.KeyValueFile.kindOf(path);
         if (kind != null) {
             showKeyValueEntry(org.fxt.freexmltoolkit.service.text.KeyValueFile.of(text, kind), line);
-        } else if (org.fxt.freexmltoolkit.service.text.LogFile.isLog(path)) {
-            showLogEntry(org.fxt.freexmltoolkit.service.text.LogFile.of(text), line);
         }
         showTextFile(index, doc, text, kind, line);
         showValueSections(true);
@@ -2873,29 +3144,7 @@ public class InspectorPanel extends VBox {
         }
     }
 
-    /** LOG ENTRY: the time and level of the entry the caret's line belongs to. */
-    private void showLogEntry(org.fxt.freexmltoolkit.service.text.LogFile log, int line) {
-        var entry = log.entryAt(line);
-        attributesSection.setText(I18n.t("InspectorPanel.text-log-section"));
-        if (entry == null) {
-            show(xmlAttrBox, false);
-            return;
-        }
-        List<InspectorKeyValueList.Entry<String>> rows = new ArrayList<>();
-        rows.add(new InspectorKeyValueList.Entry<>("time", I18n.t("InspectorPanel.text-time"), entry.timestamp(), true, null));
-        if (entry.level() != null) {
-            rows.add(new InspectorKeyValueList.Entry<>("level", I18n.t("InspectorPanel.text-level"), entry.level(), true, null));
-        }
-        if (entry.line() != line) {
-            rows.add(new InspectorKeyValueList.Entry<>("start", I18n.t("InspectorPanel.text-entry-start"),
-                    Integer.toString(entry.line()), true, null));
-        }
-        xmlAttrList.setItems(rows);
-        show(xmlAttrBox, true);
-        show(missingAttrBox, false);
-    }
-
-    /** FILE: encoding, line endings, indentation, numbers; the cleanups; "open as"; the log's levels or the keys' sections. */
+    /** FILE: encoding, line endings, indentation, numbers; the cleanups; "open as"; the sections of a key-value file. */
     private void showTextFile(org.fxt.freexmltoolkit.service.text.TextIndex index,
             org.fxt.freexmltoolkit.controls.shell.editor.OpenDocument doc, String text,
             org.fxt.freexmltoolkit.service.text.KeyValueFile.Kind kind, int line) {
@@ -2925,15 +3174,6 @@ public class InspectorPanel extends VBox {
         if (!index.invisibles().isEmpty() || index.trailingSpaceLines() > 0) {
             rows.add(new InspectorKeyValueList.Entry<>("invisible", I18n.t("InspectorPanel.text-invisibles"),
                     I18n.t("InspectorPanel.text-invisibles-value", index.invisibles().size(), index.trailingSpaceLines()), true, null));
-        }
-        if (org.fxt.freexmltoolkit.service.text.LogFile.isLog(doc.getPath())) {
-            var log = org.fxt.freexmltoolkit.service.text.LogFile.of(text);
-            if (!log.entries().isEmpty()) {
-                rows.add(new InspectorKeyValueList.Entry<>("levels", I18n.t("InspectorPanel.text-levels"),
-                        String.join(" · ", log.counts().entrySet().stream().map(e -> e.getKey() + " " + e.getValue()).toList()), true, null));
-                rows.add(new InspectorKeyValueList.Entry<>("period", I18n.t("InspectorPanel.text-period"),
-                        log.entries().get(0).timestamp() + " … " + log.entries().get(log.entries().size() - 1).timestamp(), true, null));
-            }
         }
         jsonSchemaList.setItems(rows);
         jsonSchemaList.setOnValueCommit(null);
@@ -2971,16 +3211,7 @@ public class InspectorPanel extends VBox {
             open.setOnAction(e -> editorHost.reopenActiveAs(target));
             jsonKeywordChips.getChildren().add(open);
         }
-        // the log's next error, the sections of a key-value file
-        if (org.fxt.freexmltoolkit.service.text.LogFile.isLog(doc.getPath())) {
-            var next = org.fxt.freexmltoolkit.service.text.LogFile.of(text).next("ERROR", line);
-            if (next != null) {
-                Button button = new Button(I18n.t("InspectorPanel.text-next-error", next.line()));
-                button.getStyleClass().add("fxt-inspector-chip");
-                button.setOnAction(e -> editorHost.goToLine(next.line(), 0));
-                jsonKeywordChips.getChildren().add(button);
-            }
-        }
+        // the sections of a key-value file
         if (kind != null) {
             for (var section : org.fxt.freexmltoolkit.service.text.KeyValueFile.of(text, kind).sections()) {
                 Button button = new Button("[" + section.name() + "]");

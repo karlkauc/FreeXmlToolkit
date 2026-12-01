@@ -681,19 +681,48 @@ PROBLEMS, CHARACTER, ENTRY, FILE, then POSITION.
   digit checked, look it up online), an IBAN, BIC, UUID, date (*no date* for 2024-02-30), number or
   colour code (with a swatch).
 - **ENTRY** - in a `.properties`, `.ini` / `.conf` / `.cfg` or `.env` file the entry of the line:
-  key and value, both editable (a properties value is shown with its `\u00e9` escapes resolved and
-  written back escaped), its `[section]`, and the other entries with the same key. In a `.log`
-  file the entry the line belongs to: its time and level.
+  key and value, both editable (a properties value is shown with its escapes resolved and written
+  back escaped), its `[section]`, and the other entries with the same key. Log files have a pane of
+  their own - see [Log Files](#log-files).
+
 - **FILE** - encoding (and BOM), line endings (mixed ones counted), indentation, lines, words and
   characters, the longest line, whether the file ends with a line break, hidden characters. The
   **ACTIONS** fix what they find, each as one undo step: line endings to LF or CRLF, spaces at line
   ends removed, invisible characters replaced, tabs ↔ spaces, a final line break added. **Open as
-  YAML / XML / JSON** opens a text whose content is that format with the matching support. In a log
-  the counts per level, the period and **Next error**; in an ini file its sections.
+  YAML / XML / JSON** opens a text whose content is that format with the matching support. In an
+  ini file its sections.
 - **PROBLEMS** - checked while typing (source *Text*): invisible characters (no-break and
   zero-width spaces, control characters, a byte order mark inside the text), mixed line endings,
   mixed indentation, keys set twice, identifiers with a wrong check digit, dates that do not exist.
   `text.liveCheck=false` switches the check off.
+
+## Log Files {#log-files}
+
+For a log (`.log`, `.log.1`, `.out`) the pane shows the entry the caret's line belongs to - its
+first line and the lines after it up to the next entry, so a stack trace belongs to its entry. The
+order is PROBLEMS, ENTRY, EXCEPTION, RELATED, LOG, then POSITION.
+
+- **Formats** - Log4j / Logback (`time [thread] LEVEL logger - message`, also with the level
+  first), Spring Boot, `java.util.logging` (two lines), syslog, Apache / Nginx access logs (the
+  level from the status: 5xx error, 4xx warning), **JSON lines** (one JSON object per line: `ts` /
+  `timestamp`, `level`, `logger`, `thread`, `msg` / `message` and every other field), and any line
+  starting with a time stamp.
+- **ENTRY** - time, level, thread, logger, message, the further fields, and the lines the entry
+  spans. The header names level and logger, with the time.
+- **EXCEPTION** - a Java exception in the entry: type and message, the *Caused by* chain and the
+  root cause.
+- **RELATED** - the stack frames of the application (library frames such as `java.`, `org.springframework.`
+  are counted only): each opens its source file at the line when the file is in the project's
+  folders or next to the log's folder (indexed in the background the first time), else the frame's
+  line in the log; the entries with the same id (`req=`, `traceId`, `requestId`, UUIDs …); the entry
+  before and after in the same thread; the time since the entry before and since the start; a
+  duration in the message (`1520 ms`, `3.2 s`), marked *slow* from one second.
+- **LOG** - entries, per level, period, the longest pause, the most frequent loggers and threads,
+  lines before the first entry; **GO TO** previous / next error, next warning, and the most frequent
+  errors - grouped with their numbers and ids left out (`3× Request failed req=<…> in <n> ms`).
+- **PROBLEMS** - every ERROR / FATAL entry is listed as an error, every WARN entry as a warning
+  (source *Log*); the rule is the grouped message, so **Group by rule** in the PROBLEMS panel gathers
+  the same error, and a click goes to it. `log.liveCheck=false` switches the list off.
 
 ## More XSD editing in the inspector {#inspector-xsd-properties}
 
