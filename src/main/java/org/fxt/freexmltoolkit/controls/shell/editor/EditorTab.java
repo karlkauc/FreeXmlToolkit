@@ -236,7 +236,9 @@ final class EditorTab extends Tab {
         // Overlay sits ABOVE contentStack (not inside it) so showOnly() — which toggles
         // visibility of every contentStack child — never touches the spinner.
         contentRoot = new javafx.scene.layout.StackPane(contentStack, loadingOverlay);
-        setContent(contentRoot);
+        // a frame around it: a bar about the document (LongLineBar) goes on top
+        contentFrame = new javafx.scene.layout.BorderPane(contentRoot);
+        setContent(contentFrame);
         loadDelay.setOnFinished(e -> {
             loadingOverlay.setVisible(true);
             loadingOverlay.setManaged(true);
@@ -3514,6 +3516,27 @@ final class EditorTab extends Tab {
 
     /** The tab's content: the views' stack, overlays above it (scroll markers, loading spinner). */
     private final javafx.scene.layout.StackPane contentRoot;
+
+    /** The tab's content: {@link #contentRoot}, with a bar about the document on top. */
+    private final javafx.scene.layout.BorderPane contentFrame;
+
+    /** Shows a bar above the document ({@code null} removes it). */
+    void showTopBar(javafx.scene.Node bar) {
+        contentFrame.setTop(bar);
+    }
+
+    /** @return the bar above the document, or {@code null} */
+    javafx.scene.Node topBar() {
+        return contentFrame.getTop();
+    }
+
+    /**
+     * Hides every view until the next view switch shows one: the text editor of a document with a
+     * very long line must not be laid out while its Tree view is being prepared ({@link LongLines}).
+     */
+    void hideViewsUntilShown() {
+        showOnly(null);
+    }
     /** Markers over the text view's scroll bar (bookmarks), created on first use. */
     private org.fxt.freexmltoolkit.controls.shared.ScrollMarkerStrip scrollMarkers;
 

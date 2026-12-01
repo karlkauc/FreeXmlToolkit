@@ -239,6 +239,8 @@ final class EditorFileSync {
         long fileSize = sizeOrUnknown(path); // here, not in the FX pulse below: a stat can stall
         // Also here: a linear scan of the text (XML family only, -1 otherwise)
         int elementCount = UsageEvents.elementCount(tab.document.getFileType().docKind(), content);
+        // And the longest line: one too long for the text editor opens the document in the Tree view
+        int longestLine = LongLines.longest(content);
         // And the editor document of a large file (paragraph split + tree), seconds on the FX thread
         var prepared = tab.view.prepareText(content);
         // Show the document as soon as it has been read. Schema detection below can take
@@ -275,6 +277,8 @@ final class EditorFileSync {
                 GridWarmup.start(); // the first switch to the Graphic view then skips class loading
             }
             host.bookmarks.textLoaded(tab, content);
+            // still in the pulse that set the text: the editor must not lay out a line that long once
+            host.openLongLineInTree(tab, longestLine);
             host.documentLoadedHandler.accept(tab.document, content);
             Runnable after = tab.afterLoad;
             tab.afterLoad = null;

@@ -573,6 +573,45 @@ public class EditorHost extends BorderPane {
     }
 
     /**
+     * Opens a just loaded document in the Tree view when a line is too long for the text editor
+     * ({@link LongLines}): laying that line out blocked the window for seconds on every pass. The text
+     * editor is hidden before it is laid out once; a {@link LongLineBar} offers to format the document
+     * (then the text shows) or to show the text as it is. Call on the FX thread, in the same pulse that
+     * set the text.
+     *
+     * @return whether the document was switched to the Tree view
+     */
+    boolean openLongLineInTree(EditorTab tab, int longestLine) {
+        if (!LongLines.opensInTree(longestLine) || tab.viewMode != ViewMode.TEXT || !tab.supportsView(ViewMode.TREE)) {
+            return false;
+        }
+        tab.hideViewsUntilShown();
+        if (tabPane.getSelectionModel().getSelectedItem() == tab) {
+            setActiveViewMode(ViewMode.TREE);
+        } else {
+            tab.setViewMode(ViewMode.TREE);
+        }
+        boolean canFormat = switch (tab.document.getFileType()) {
+            case XML, XSD, XSLT, SCHEMATRON, XPROC, JSON, YAML -> true;
+            default -> false;
+        };
+        tab.showTopBar(new LongLineBar(longestLine, canFormat,
+                () -> {
+                    tabPane.getSelectionModel().select(tab);
+                    formatActive().thenAccept(formatted -> {
+                        if (Boolean.TRUE.equals(formatted)) {
+                            setActiveViewMode(ViewMode.TEXT);
+                        }
+                    });
+                },
+                () -> {
+                    tabPane.getSelectionModel().select(tab);
+                    setActiveViewMode(ViewMode.TEXT);
+                }));
+        return true;
+    }
+
+    /**
      * Switches the tab showing {@code document} to the given view mode without
      * changing the tab selection (e.g. a transform result tab to Preview).
      */
