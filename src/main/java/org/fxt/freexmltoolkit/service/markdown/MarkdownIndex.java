@@ -10,7 +10,6 @@ import java.util.Map;
 import com.vladsch.flexmark.ast.BlockQuote;
 import com.vladsch.flexmark.ast.BulletListItem;
 import com.vladsch.flexmark.ast.FencedCodeBlock;
-import com.vladsch.flexmark.ast.Heading;
 import com.vladsch.flexmark.ast.HtmlBlock;
 import com.vladsch.flexmark.ast.HtmlInline;
 import com.vladsch.flexmark.ast.Image;
@@ -244,7 +243,7 @@ public final class MarkdownIndex {
             elements.add(new Element("task", task, start, end));
         } else if (node instanceof BulletListItem || node instanceof OrderedListItem) {
             elements.add(new Element("item", node.getChildChars().toString().trim(), start, end));
-        } else if (node instanceof YamlFrontMatterBlock block) {
+        } else if (node instanceof YamlFrontMatterBlock) {
             AbstractYamlFrontMatterVisitor visitor = new AbstractYamlFrontMatterVisitor();
             visitor.visit(node.getDocument());
             String raw = text.substring(start, end);

@@ -146,7 +146,7 @@ public final class KeyValueFile {
         for (int i = s.length() - 1; i >= 0 && s.charAt(i) == '\\'; i--) {
             n++;
         }
-        return n % 2 == 1;
+        return n % 2 != 0;
     }
 
     private static String unquote(String v) {

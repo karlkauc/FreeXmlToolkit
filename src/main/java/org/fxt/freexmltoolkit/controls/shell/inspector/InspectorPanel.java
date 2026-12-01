@@ -363,7 +363,7 @@ public class InspectorPanel extends VBox {
     /** Section order for a YAML document. */
     private List<Node> yamlOrder = List.of();
     /** Test hook: picks the JSON Schema a YAML document is bound to (null = the file chooser). */
-    static java.util.function.Function<javafx.stage.Window, java.io.File> yamlSchemaChooser;
+    static java.util.function.Function<javafx.stage.Window, java.io.File> yamlSchemaChooser = InspectorPanel::chooseYamlSchemaFile;
     /** Whether the pane shows a value of a JSON Schema document. */
     private boolean jsonSchemaMode;
     /** The path of the schema whose keywords the SCHEMA section shows (edits), or {@code null}. */
@@ -701,10 +701,9 @@ public class InspectorPanel extends VBox {
 
         xmlAttrList.setPlaceholderText(I18n.t("InspectorPanel.no-attributes"));
         xmlAttrList.setOnNameCommit((entry, name) -> {
-            if (!updating && !name.isBlank()) {
-                if (markdownMode || textMode) {
-                    return; // the keys of a Markdown element or a text entry are fixed
-                } else if (csvMode) {
+            // the keys of a Markdown element or a text entry are fixed: nothing to rename
+            if (!updating && !name.isBlank() && !markdownMode && !textMode) {
+                if (csvMode) {
                     renameCsvColumn(Integer.parseInt(entry.item()), name.trim());
                 } else if (htmlMode) {
                     htmlEdit(el -> org.fxt.freexmltoolkit.service.html.HtmlEdits.renameAttribute(el, entry.item(), name.trim()));
@@ -6230,16 +6229,18 @@ public class InspectorPanel extends VBox {
      * $schema=…} comment at the top (relative to the file), replacing one that is there; the binding
      * takes effect at once.
      */
+    /** Asks for the JSON Schema to bind to a YAML file. */
+    private static java.io.File chooseYamlSchemaFile(javafx.stage.Window owner) {
+        javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+        chooser.setTitle(I18n.t("InspectorPanel.yaml-bind-schema"));
+        chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("JSON Schema", "*.json"));
+        return chooser.showOpenDialog(owner);
+    }
+
     private void bindYamlSchema() {
-        java.io.File file;
-        if (yamlSchemaChooser != null) {
-            file = yamlSchemaChooser.apply(getScene() == null ? null : getScene().getWindow());
-        } else {
-            javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
-            chooser.setTitle(I18n.t("InspectorPanel.yaml-bind-schema"));
-            chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("JSON Schema", "*.json"));
-            file = chooser.showOpenDialog(getScene() == null ? null : getScene().getWindow());
-        }
+        java.util.function.Function<javafx.stage.Window, java.io.File> chooser =
+                yamlSchemaChooser != null ? yamlSchemaChooser : InspectorPanel::chooseYamlSchemaFile;
+        java.io.File file = chooser.apply(getScene() == null ? null : getScene().getWindow());
         if (file == null) {
             return;
         }

@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 
-import com.google.gson.JsonParser;
-
 import org.junit.jupiter.api.Test;
+
+import com.google.gson.JsonParser;
 
 /** {@link SchemaStructure}: roles of the values of a schema document, references, instance paths. */
 public class SchemaStructureTest {

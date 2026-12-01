@@ -5,10 +5,10 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
+import org.fxt.freexmltoolkit.i18n.I18n;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
-
-import org.fxt.freexmltoolkit.i18n.I18n;
 
 /**
  * Checks one scalar value against what a JSON Schema says about its place ({@link SchemaView}):

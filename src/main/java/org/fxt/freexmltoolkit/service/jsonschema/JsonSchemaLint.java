@@ -10,12 +10,12 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
+import org.fxt.freexmltoolkit.i18n.I18n;
+import org.fxt.freexmltoolkit.service.JsonService;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-
-import org.fxt.freexmltoolkit.i18n.I18n;
-import org.fxt.freexmltoolkit.service.JsonService;
 
 /**
  * The checks of a JSON Schema document: its meta-schema (offline), and what the meta-schema does

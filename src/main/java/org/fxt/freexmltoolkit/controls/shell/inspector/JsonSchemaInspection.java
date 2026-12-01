@@ -6,11 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-
 import org.fxt.freexmltoolkit.controls.shell.inspector.QueryInspection.Link;
 import org.fxt.freexmltoolkit.controls.shell.inspector.QueryInspection.Links;
 import org.fxt.freexmltoolkit.controls.shell.inspector.QueryInspection.Row;
@@ -22,6 +17,11 @@ import org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaResolver;
 import org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaSampleGenerator;
 import org.fxt.freexmltoolkit.service.jsonschema.SchemaStructure;
 import org.fxt.freexmltoolkit.util.JsonPointerLocator;
+
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 
 /**
  * What the Properties pane shows for a value of a JSON Schema document, without UI: the role of the
@@ -98,7 +98,7 @@ final class JsonSchemaInspection {
         JsonElement schemaValue = structure.at(schemaPath);
         JsonObject schema = schemaValue != null && schemaValue.isJsonObject() ? schemaValue.getAsJsonObject() : new JsonObject();
         String types = typesOf(schema);
-        Boolean required = requiredFlag(schemaPath, place);
+        Boolean required = requiredFlag(schemaPath, place).orElse(null);
         List<Keyword> keywords = keywords(schema);
         List<String> missing = missing(schema, types);
         String sample = schemaPath.isEmpty() || place.role() == SchemaStructure.Role.SCHEMA ? sample(schemaPath) : null;
@@ -177,25 +177,25 @@ final class JsonSchemaInspection {
         return text.toString();
     }
 
-    /** Whether the property schema at the path is in its parent's {@code required}; {@code null} for another schema. */
-    private Boolean requiredFlag(List<Object> schemaPath, SchemaStructure.Place place) {
+    /** Whether the property schema at the path is in its parent's {@code required}; empty for another schema. */
+    private java.util.Optional<Boolean> requiredFlag(List<Object> schemaPath, SchemaStructure.Place place) {
         if (!"property".equals(place.via()) || schemaPath.size() < 2) {
-            return null;
+            return java.util.Optional.empty();
         }
         JsonElement parent = structure.at(schemaPath.subList(0, schemaPath.size() - 2));
         if (parent == null || !parent.isJsonObject()) {
-            return null;
+            return java.util.Optional.empty();
         }
         JsonElement required = parent.getAsJsonObject().get("required");
         if (required == null || !required.isJsonArray()) {
-            return false;
+            return java.util.Optional.of(false);
         }
         for (JsonElement name : required.getAsJsonArray()) {
             if (name.isJsonPrimitive() && name.getAsString().equals(place.name())) {
-                return true;
+                return java.util.Optional.of(true);
             }
         }
-        return false;
+        return java.util.Optional.of(false);
     }
 
     /** The schema's keywords that hold simple values, as rows. */

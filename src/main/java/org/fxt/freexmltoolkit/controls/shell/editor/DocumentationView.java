@@ -39,8 +39,8 @@ import org.fxt.freexmltoolkit.controls.theme.DesignTokens;
 import org.fxt.freexmltoolkit.domain.PdfDocumentationConfig;
 import org.fxt.freexmltoolkit.domain.WordDocumentationConfig;
 import org.fxt.freexmltoolkit.i18n.I18n;
-import org.fxt.freexmltoolkit.service.TaskProgressListener;
 import org.fxt.freexmltoolkit.service.DocumentationOutputFolder;
+import org.fxt.freexmltoolkit.service.TaskProgressListener;
 import org.fxt.freexmltoolkit.service.XsdDocumentationService;
 
 /**

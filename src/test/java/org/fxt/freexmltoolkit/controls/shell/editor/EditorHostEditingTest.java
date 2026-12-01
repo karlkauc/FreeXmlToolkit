@@ -155,7 +155,11 @@ class EditorHostEditingTest {
     @Test
     void deleteKeyInTheTreeRemovesTheNodeAndSelectsTheNextOne(@TempDir Path tmp) throws Exception {
         openTreeAndSelect(tmp, "UniqueDocumentID");
-        var tree = (org.fxt.freexmltoolkit.controls.shell.schema.XsdTreeView) host.lookup(".fxt-xsd-tree");
+        // look the tree up on the FX thread: off it, Parent.lookup races the scene graph (IndexOutOfBounds)
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS,
+                () -> WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.lookup(".fxt-xsd-tree") != null));
+        var tree = WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> (org.fxt.freexmltoolkit.controls.shell.schema.XsdTreeView) host.lookup(".fxt-xsd-tree"));
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
             tree.requestFocus();
             javafx.event.Event.fireEvent(tree, new javafx.scene.input.KeyEvent(
