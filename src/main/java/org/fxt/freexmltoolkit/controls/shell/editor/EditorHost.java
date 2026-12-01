@@ -2989,6 +2989,28 @@ public class EditorHost extends BorderPane {
         return false;
     }
 
+    /** Opens the Spreadsheet Converter (set by the shell), or {@code null}. */
+    private Runnable spreadsheetConverterOpener;
+
+    /** @param opener opens the Spreadsheet Converter for the active document (the shell's Tools action) */
+    public void setSpreadsheetConverterOpener(Runnable opener) {
+        this.spreadsheetConverterOpener = opener;
+    }
+
+    /** Opens the Spreadsheet Converter for the active document (CSV ↔ XML / Excel), when the shell set it. */
+    public void openSpreadsheetConverter() {
+        if (spreadsheetConverterOpener != null) {
+            spreadsheetConverterOpener.run();
+        }
+    }
+
+    /** Checks the active CSV document again at once (its delimiter or header setting changed). */
+    public void recheckActiveCsv() {
+        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
+            CsvLiveCheck.recheck(et);
+        }
+    }
+
     /**
      * Runs a JSON command on the active document's model (Inspector edits of nodes other than the
      * selection, e.g. a schema's keywords or its {@code required} list) as one undo step.
@@ -4130,6 +4152,7 @@ public class EditorHost extends BorderPane {
         HtmlLiveCheck.install(this, tab);
         JsonSchemaLiveCheck.install(this, tab);
         YamlLiveCheck.install(this, tab);
+        CsvLiveCheck.install(this, tab);
         if (select) {
             tabPane.getSelectionModel().select(tab);
         }

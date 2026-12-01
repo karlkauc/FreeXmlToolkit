@@ -83,6 +83,7 @@ converted XML opens instead).
 | **XPath** | .xpath | Single-expression query editor, Run Query against a selectable target - see [Query Documents](../transform-query/query-console.md#query-documents-the-target-selector) |
 | **Schematron** | .sch, .schematron | Code editor + Visual Builder + Tester + Documentation Generator |
 | **JSON** | .json, .jsonc, .json5 | Text + tree + editable **grid** view (see [The Grid for JSON](../json-grid.md)), JSONPath queries, JSON Schema validation. The JSON/JSONC/JSON5 flavor is detected from the content, so comments and trailing commas are accepted in any of the three. |
+| **CSV** | .csv, .tsv | Text editing with the cell at the caret in the **Properties** pane (value, row, column profile, file settings), checked while typing - see [CSV Files](../../reference/inspector.md#csv-files); conversion to XML / Excel with the [Spreadsheet Converter](../convert.md#xmlexcelcsv-converter) |
 | **HTML** | .html, .htm, .xhtml | Rendered read-only **Preview** (the default view) + Text editing; also the format of HTML/XHTML transform results opened as editor tabs - see [HTML Preview](../../get-started/workspace-tour.md#html-preview) |
 
 ## Files Changed Outside the Editor {#external-changes}

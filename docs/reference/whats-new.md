@@ -10,6 +10,11 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Properties pane for CSV.** For a `.csv` / `.tsv` file the pane shows the cell at the caret instead of reading
+  the file as XML: its value and its row (both editable, quoted as needed), the column's profile (kind of values,
+  fill rate, range), and the file's delimiter and header row, which can be corrected. CSV files are checked while
+  typing - rows with the wrong number of fields, unclosed quotes, values that do not fit their column, invalid
+  dates and identifiers. [More](inspector.md#csv-files)
 - **Properties pane for YAML.** Files with several documents (`---`) are now checked document by document
   against their schema - before, the schema did not describe any value of such a file. A new **YAML** section
   shows how a value is written and read, anchors with their aliases, what a merge key (`<<`) inherits and

@@ -612,6 +612,36 @@ NODE.
   (the number 1.1), `1:30` (base 60 in 1.1), `2024-01-01` (a date in 1.1) - and anchors nobody
   uses. `yaml.liveCheck=false` switches the check off.
 
+## CSV Files {#csv-files}
+
+For a `.csv` or `.tsv` file the pane shows the cell at the caret. The file is read leniently after
+RFC 4180: the delimiter (`;` `,` tab `|`) and a header row are detected, fields may be quoted
+(`"a;b"`, `""` for a quote, line breaks inside). The order is PROBLEMS, VALUE, ROW, COLUMN, FILE,
+then POSITION.
+
+- **What it is** - the header names the column (from the header row, else *Column C*) and says
+  *Column C · Record 2* with the kind of values the column holds; on the header row *Column name ·
+  Column C*. POSITION names the cell (`C3`, as in a spreadsheet).
+- **VALUE** - the value as it reads (quotes removed). An edit is written back in place, in quotes
+  when it needs them (delimiter, quote, line break, spaces at an end); one undo step.
+- **ROW** - every column of the row as *letter · name = value*, each editable; a missing field is
+  marked and filled with the delimiters up to it when you enter a value, a field beyond the last
+  column is marked, and a value that does not fit its column carries a warning. On the header row
+  the list is the **column names**, and editing one renames the column.
+- **COLUMN** - the column's profile: the kind of its values (integer, decimal with point or comma,
+  date in one of four formats, true/false, ISIN, LEI, IBAN, text - at least 60 % of the filled
+  values decide), how many cells are filled, how many values differ, the range of numbers or dates,
+  examples, and a link to the column name.
+- **FILE** - delimiter and header row as detected - change them when the detection is wrong (for
+  this session; the check follows) - the quote character, BOM, line endings, the number of records
+  and columns, the columns as chips (kind and fill rate, a click goes to the column) and **Convert
+  to XML / Excel…** (the Spreadsheet Converter).
+- **PROBLEMS** - checked while typing (source *CSV*): an unclosed quote, a quote inside an unquoted
+  field, rows with another number of fields, empty or repeated column names, values that do not fit
+  their column (`7,99` among `12.50`, `31.01.2024` among ISO dates, a date that does not exist, an
+  ISIN / LEI / IBAN with a wrong check digit; at most 20 per column), spaces at the ends of a
+  field. `csv.liveCheck=false` switches the check off.
+
 ## More XSD editing in the inspector {#inspector-xsd-properties}
 
 When an XSD file is open, the **Properties** inspector (Ctrl+Shift+P) shows the selected schema

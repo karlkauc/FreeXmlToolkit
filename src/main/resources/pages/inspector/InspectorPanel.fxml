@@ -622,7 +622,7 @@
                                                     </children>
                                                 </VBox>
                                                 <!-- Add an attribute (name + value); delete is the trash button on a row -->
-                                                <HBox spacing="6" alignment="CENTER_LEFT">
+                                                <HBox fx:id="attrAddRow" spacing="6" alignment="CENTER_LEFT">
                                                     <children>
                                                         <TextField fx:id="attrNameField" id="inspector-xml-attr-name" promptText="%InspectorPanel.attrNameField.promptText" styleClass="fxt-inspector-edit, fxt-inspector-edit-boxed"/>
                                                         <TextField fx:id="attrValueField" id="inspector-xml-attr-value" promptText="%InspectorPanel.attrValueField.promptText" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit, fxt-inspector-edit-boxed"/>

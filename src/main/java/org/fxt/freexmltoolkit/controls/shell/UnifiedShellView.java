@@ -357,6 +357,7 @@ public class UnifiedShellView extends BorderPane {
         // Welcome/Dashboard tool cards switch activities (and "open-folder" → Explorer).
         editorHost.setWelcomeActionHandler(this::handleWelcomeAction);
         // Plugins hear about opened documents (FundsXML offers its extension once, UX plan 5.5).
+        editorHost.setSpreadsheetConverterOpener(() -> convertSpreadsheet(null));
         editorHost.setDocumentLoadedHandler((doc, content) -> {
             if (doc == validateWhenLoaded) {
                 validateWhenLoaded = null;

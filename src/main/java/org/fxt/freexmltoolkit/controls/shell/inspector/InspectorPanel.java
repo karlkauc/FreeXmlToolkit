@@ -128,6 +128,7 @@ public class InspectorPanel extends VBox {
     @FXML private Label cssValue;
     @FXML private Label cssKey;
     @FXML private CheckBox jsonRequiredCheck;
+    @FXML private HBox attrAddRow;
     @FXML private Label jsonKeywordsLabel;
     @FXML private javafx.scene.layout.FlowPane jsonKeywordChips;
     @FXML private Label jsonSampleLabel;
@@ -332,6 +333,14 @@ public class InspectorPanel extends VBox {
     private List<Node> queryOrder = List.of();
     /** Whether the pane shows a construct of an XQuery / XPath document. */
     private boolean queryMode;
+    /** Whether the pane shows a cell (or the file) of a CSV document. */
+    private boolean csvMode;
+    /** Start offset of the CSV field shown (found again in the current text for an edit), or -1. */
+    private int csvFieldStart = -1;
+    /** Row index (in the file) of the CSV field shown. */
+    private int csvRowIndex = -1;
+    /** Section order for a CSV document. */
+    private List<Node> csvOrder = List.of();
     /** Whether the pane shows a value (or the overview) of a YAML document. */
     private boolean yamlMode;
     /** Section order for a YAML document. */
@@ -664,7 +673,9 @@ public class InspectorPanel extends VBox {
         xmlAttrList.setPlaceholderText(I18n.t("InspectorPanel.no-attributes"));
         xmlAttrList.setOnNameCommit((entry, name) -> {
             if (!updating && !name.isBlank()) {
-                if (htmlMode) {
+                if (csvMode) {
+                    renameCsvColumn(Integer.parseInt(entry.item()), name.trim());
+                } else if (htmlMode) {
                     htmlEdit(el -> org.fxt.freexmltoolkit.service.html.HtmlEdits.renameAttribute(el, entry.item(), name.trim()));
                 } else {
                     editorHost.renameActiveXmlAttribute(entry.item(), name.trim());
@@ -677,7 +688,9 @@ public class InspectorPanel extends VBox {
             }
         });
         xmlAttrList.setOnDelete(entry -> {
-            if (htmlMode) {
+            if (csvMode) {
+                setCsvCell(csvRowIndex, Integer.parseInt(entry.item()), "");
+            } else if (htmlMode) {
                 htmlEdit(el -> org.fxt.freexmltoolkit.service.html.HtmlEdits.removeAttribute(htmlText(), el, entry.item()));
             } else {
                 editorHost.removeActiveXmlAttribute(entry.item());
@@ -698,7 +711,9 @@ public class InspectorPanel extends VBox {
 
     /** Sets an attribute of the element shown: in the XML model, or in the text of an HTML element. */
     private void setAttribute(String name, String value) {
-        if (htmlMode) {
+        if (csvMode) {
+            setCsvCell(csvRowIndex, Integer.parseInt(name), value);
+        } else if (htmlMode) {
             htmlEdit(el -> org.fxt.freexmltoolkit.service.html.HtmlEdits.setAttribute(htmlText(), el, name, value));
         } else {
             editorHost.setActiveXmlAttribute(name, value);
@@ -1149,7 +1164,7 @@ public class InspectorPanel extends VBox {
     /** Runs an edit only if it is a genuine user change (not a programmatic repopulate) on a node. */
     private void commit(Runnable edit) {
         if (!updating && (currentXsdNode != null || currentXmlNode != null || currentJsonNode != null
-                || htmlMode && htmlElementStart >= 0)) {
+                || htmlMode && htmlElementStart >= 0 || csvMode && csvFieldStart >= 0)) {
             edit.run();
         }
     }
@@ -1180,6 +1195,14 @@ public class InspectorPanel extends VBox {
         }
         if (messageMode && currentXmlNode instanceof XmlElement el) {
             commitMessage(el);
+            return;
+        }
+        if (csvMode) {
+            var csv = csvIndex();
+            var at = csv.at(csvFieldStart);
+            if (at != null) {
+                setCsvCell(at.row(), at.field(), xmlTextArea.getText() == null ? "" : xmlTextArea.getText());
+            }
             return;
         }
         if (htmlMode) {
@@ -1326,6 +1349,12 @@ public class InspectorPanel extends VBox {
             jsonSchemaMode = false;
             jsonSchemaPath = null;
             yamlMode = false;
+            csvMode = false;
+            csvFieldStart = -1;
+            csvRowIndex = -1;
+            show(attrAddRow, true);
+            attributesSection.setText(I18n.t("InspectorPanel.attributesSection.text"));
+            jsonKeywordsLabel.setText(I18n.t("InspectorPanel.jsonKeywordsLabel.text"));
             for (Node part : new Node[]{jsonRequiredCheck, jsonKeywordsLabel, jsonKeywordChips, jsonSampleLabel, jsonSampleValue}) {
                 show(part, false);
             }
@@ -1348,6 +1377,8 @@ public class InspectorPanel extends VBox {
                 populateQuery();
             } else if (htmlDocument()) {
                 populateHtml();
+            } else if (csvDocument()) {
+                populateCsv();
             } else {
                 populateCaret();
             }
@@ -1526,6 +1557,11 @@ public class InspectorPanel extends VBox {
                 xsltSection, structureSection, docSection));
         instanceOrder.stream().filter(n -> !yaml.contains(n)).forEach(yaml::add);
         yamlOrder = List.copyOf(yaml);
+        // CSV: the cell, its row and column, then the file
+        List<Node> csv = new ArrayList<>(List.of(displaySettingsSection, problemsSection, valueSection, attributesSection,
+                xsltSection, jsonSchemaSection, docSection));
+        instanceOrder.stream().filter(n -> !csv.contains(n)).forEach(csv::add);
+        csvOrder = List.copyOf(csv);
         for (Node n : fxmlOrder) {
             if (n instanceof TitledPane pane && pane.getId() != null) {
                 SectionState.restore(pane);
@@ -1536,7 +1572,7 @@ public class InspectorPanel extends VBox {
     /** Puts the sections in the order for instance (XML/JSON) nodes or schema nodes; no-op when unchanged. */
     private void orderSections(boolean instance) {
         boolean xslt = instance && currentXmlNode != null && (xsltDocument() || schematronDocument() || xprocDocument());
-        List<Node> wanted = queryMode ? queryOrder : jsonSchemaMode ? jsonSchemaOrder : yamlMode ? yamlOrder
+        List<Node> wanted = queryMode ? queryOrder : jsonSchemaMode ? jsonSchemaOrder : yamlMode ? yamlOrder : csvMode ? csvOrder
                 : xslt || htmlMode ? xsltOrder : instance ? instanceOrder : schemaOrder;
         if (!wanted.isEmpty() && !sectionsBox.getChildren().equals(wanted)) {
             sectionsBox.getChildren().setAll(wanted);
@@ -2604,6 +2640,236 @@ public class InspectorPanel extends VBox {
                 case QueryInspection.Links links -> xsltLinks(links.label(), links.links().stream().map(this::queryLink).toList(),
                         links.warn());
             }
+        }
+    }
+
+    // ----- CSV documents -------------------------------------------------------------------------
+
+    private boolean csvDocument() {
+        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.OTHER
+                && org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.isCsv(d.getPath())).orElse(false);
+    }
+
+    private java.nio.file.Path activePath() {
+        return editorHost.getActiveDocument().map(d -> d.getPath()).orElse(null);
+    }
+
+    private org.fxt.freexmltoolkit.service.csv.CsvIndex csvIndex() {
+        return org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.index(editorHost.getActiveViewText().orElse(""), activePath());
+    }
+
+    /**
+     * A CSV document: the cell at the caret - its value (edited and written back quoted as needed), the
+     * row as a list of column name and value (each editable; a header row renames columns), the column's
+     * profile (kind of values, fill rate, distinct values, range, examples), the problems of the cell and
+     * row - and the FILE section with delimiter and header (changeable), encoding, line endings, size, the
+     * columns and the conversion; NODE names the cell ({@code C3}).
+     */
+    private void populateCsv() {
+        csvMode = true;
+        nameField.setEditable(false);
+        for (HBox r : new HBox[]{typeRow, minRow, maxRow, useRow, formRow, nillableRow, abstractRow, fixedRow, substRow}) {
+            showRow(r, false);
+        }
+        show(docBox, false);
+        showXsdSections(false);
+        show(namespaceSection, false);
+        show(xpathLabel, false);
+        show(xpathBox, false);
+        nodeSection.setText(I18n.t("InspectorPanel.query-node-section"));
+        String text = editorHost.getActiveViewText().orElse("");
+        if (text.length() > 5 * 1024 * 1024) {
+            setHeader(PLACEHOLDER, "CSV", null, "bi-filetype-csv");
+            kindValue.setText("CSV");
+            showValueSections(false);
+            return;
+        }
+        var csv = csvIndex();
+        var profiles = org.fxt.freexmltoolkit.service.csv.CsvColumnProfile.all(csv);
+        showCsvFile(csv, profiles);
+        var at = csv.at(editorHost.activeCaretProperty().get());
+        if (at == null) {
+            var path = activePath();
+            setHeader(path == null ? "CSV" : path.getFileName().toString(), "CSV", null, "bi-filetype-csv");
+            kindValue.setText("CSV");
+            showEmptyHint(I18n.t("InspectorPanel.hint.csv"));
+            showValueSections(false);
+            return;
+        }
+        var row = csv.rows().get(at.row());
+        var field = row.fields().get(at.field());
+        csvFieldStart = field.start();
+        csvRowIndex = at.row();
+        boolean headerRow = csv.hasHeader() && at.row() == 0;
+        List<String> names = csv.columnNames();
+        String letter = org.fxt.freexmltoolkit.service.csv.CsvIndex.columnLetter(at.field());
+        String name = at.field() < names.size() && !names.get(at.field()).isEmpty() ? names.get(at.field())
+                : I18n.t("InspectorPanel.csv-column", letter);
+        var profile = at.field() < profiles.size() ? profiles.get(at.field()) : null;
+        int record = row.number() - (csv.hasHeader() ? 1 : 0);
+        String kind = headerRow ? I18n.t("InspectorPanel.csv-kind-name", letter)
+                : I18n.t("InspectorPanel.csv-kind-cell", letter, record);
+        String type = profile == null ? null : I18n.t("CsvValueType." + profile.type().name());
+        setHeader(name, kind, headerRow ? null : type, "bi-table");
+        kindValue.setText(kind);
+        nameField.setText(name);
+        String cell = org.fxt.freexmltoolkit.service.csv.CsvLint.cell(at.field(), at.row());
+        showValue(cssRow, cssValue, cell);
+        cssKey.setText(I18n.t("InspectorPanel.csv-cell"));
+        // VALUE: the cell's value as it reads (quotes removed)
+        xmlTextLabel.setText(I18n.t("InspectorPanel.value"));
+        show(xmlTextLabel, false);
+        xmlTextArea.setEditable(true);
+        xmlTextArea.setText(field.value());
+        show(xmlTextBox, true);
+        // ROW: every column of the row
+        attributesSection.setText(I18n.t(headerRow ? "InspectorPanel.csv-columns-section" : "InspectorPanel.csv-row-section"));
+        List<InspectorKeyValueList.Entry<String>> entries = new ArrayList<>();
+        int width = Math.max(names.size(), row.fields().size());
+        for (int i = 0; i < width; i++) {
+            String key = org.fxt.freexmltoolkit.service.csv.CsvIndex.columnLetter(i) + (i < names.size() && !names.get(i).isEmpty() && !headerRow ? " · " + names.get(i) : "");
+            boolean present = i < row.fields().size();
+            String warning = !present ? I18n.t("InspectorPanel.csv-missing-field")
+                    : i >= csv.columnCount() ? I18n.t("InspectorPanel.csv-extra-field") : null;
+            if (present && warning == null && !headerRow && i < profiles.size()) {
+                warning = profiles.get(i).problem(row.fields().get(i).value());
+            }
+            entries.add(new InspectorKeyValueList.Entry<>(Integer.toString(i), key, present ? row.fields().get(i).value() : "",
+                    false, i < profiles.size() && !headerRow ? I18n.t("CsvValueType." + profiles.get(i).type().name()) : null,
+                    null, List.of(), warning));
+        }
+        xmlAttrList.setItems(entries);
+        show(xmlAttrBox, true);
+        show(missingAttrBox, false);
+        show(attrAddRow, false);
+        showValueSections(true);
+        // COLUMN: the column's profile
+        xsltSection.setText(I18n.t("InspectorPanel.csv-column-section"));
+        if (profile != null) {
+            xsltRow("InspectorPanel.csv-type", I18n.t("CsvValueType." + profile.type().name()));
+            xsltRow("InspectorPanel.csv-filled", I18n.t("InspectorPanel.csv-filled-value", profile.filled(), profile.total(),
+                    profile.total() == 0 ? 0 : Math.round(profile.filled() * 100.0 / profile.total())));
+            xsltRow("InspectorPanel.csv-distinct", Integer.toString(profile.distinct()));
+            if (profile.min() != null) {
+                xsltRow("InspectorPanel.csv-range", profile.min() + " … " + profile.max());
+            }
+            if (!profile.examples().isEmpty()) {
+                xsltRow("InspectorPanel.csv-examples", String.join(" · ", profile.examples()));
+            }
+            if (csv.hasHeader() && !headerRow) {
+                var nameField0 = csv.rows().get(0).fields();
+                if (at.field() < nameField0.size()) {
+                    int offset = nameField0.get(at.field()).start();
+                    xsltLinks("InspectorPanel.csv-name-cell", List.of(localLinkAt(offset, letter + "1")), false);
+                }
+            }
+        }
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+        // PROBLEMS: the cell's and the row's
+        showProblems(editorHost.getActiveProblems().stream().filter(p -> "CSV".equals(p.source())
+                && (cell.equals(p.context()) || p.context() == null && p.line() == row.line())).toList());
+    }
+
+    /** A link that moves the caret to an offset of the active text. */
+    private Link localLinkAt(int offset, String what) {
+        return new Link(what, () -> editorHost.moveActiveCaretTo(offset + 1));
+    }
+
+    /** FILE: delimiter and header (changeable), quote, BOM, line endings, size, the columns as chips, the conversion. */
+    private void showCsvFile(org.fxt.freexmltoolkit.service.csv.CsvIndex csv, List<org.fxt.freexmltoolkit.service.csv.CsvColumnProfile> profiles) {
+        jsonSchemaSection.setText(I18n.t("InspectorPanel.csv-file-section"));
+        jsonSchemaDoc.setText("");
+        show(jsonSchemaDoc, false);
+        String yes = I18n.t("InspectorPanel.csv-yes");
+        String no = I18n.t("InspectorPanel.csv-no");
+        List<InspectorKeyValueList.Entry<String>> rows = new ArrayList<>();
+        rows.add(new InspectorKeyValueList.Entry<>("delimiter", I18n.t("InspectorPanel.csv-delimiter"),
+                org.fxt.freexmltoolkit.service.csv.CsvIndex.delimiterName(csv.delimiter()), false, I18n.t("InspectorPanel.csv-delimiter-tip"), null,
+                List.of(";", ",", "Tab", "|")));
+        rows.add(new InspectorKeyValueList.Entry<>("header", I18n.t("InspectorPanel.csv-header"), csv.hasHeader() ? yes : no,
+                false, I18n.t("InspectorPanel.csv-header-tip"), null, List.of(yes, no)));
+        rows.add(new InspectorKeyValueList.Entry<>("quote", I18n.t("InspectorPanel.csv-quote"), "\"", true, null));
+        rows.add(new InspectorKeyValueList.Entry<>("bom", "BOM", csv.bom() ? yes : no, true, I18n.t("InspectorPanel.csv-bom-tip")));
+        rows.add(new InspectorKeyValueList.Entry<>("eol", I18n.t("InspectorPanel.csv-line-endings"), csv.lineEnding(), true, null));
+        rows.add(new InspectorKeyValueList.Entry<>("records", I18n.t("InspectorPanel.csv-records"),
+                Integer.toString(csv.records().size()), true, null));
+        rows.add(new InspectorKeyValueList.Entry<>("columns", I18n.t("InspectorPanel.csv-columns"),
+                Integer.toString(csv.columnCount()), true, null));
+        jsonSchemaList.setItems(rows);
+        jsonSchemaList.setOnDelete(null);
+        jsonSchemaList.setOnValueCommit((entry, value) -> {
+            var path = activePath();
+            if ("delimiter".equals(entry.item())) {
+                org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.setDelimiter(path, "Tab".equals(value) ? '\t' : value.isEmpty() ? ';' : value.charAt(0));
+            } else if ("header".equals(entry.item())) {
+                org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.setHeader(path, yes.equals(value));
+            } else {
+                return;
+            }
+            editorHost.recheckActiveCsv();
+            debounce.playFromStart();
+        });
+        jsonKeywordChips.getChildren().clear();
+        var csvRows = csv.rows();
+        for (var profile : profiles) {
+            String label = org.fxt.freexmltoolkit.service.csv.CsvIndex.columnLetter(profile.index()) + (profile.name().isEmpty() ? "" : " " + profile.name()) + " · "
+                    + I18n.t("CsvValueType." + profile.type().name()) + " · "
+                    + (profile.total() == 0 ? 0 : Math.round(profile.filled() * 100.0 / profile.total())) + " %";
+            Button chip = new Button(label);
+            chip.getStyleClass().add("fxt-inspector-chip");
+            int column = profile.index();
+            chip.setOnAction(e -> {
+                for (var row : csvRows) {
+                    if (column < row.fields().size()) {
+                        editorHost.moveActiveCaretTo(row.fields().get(column).start() + 1);
+                        return;
+                    }
+                }
+            });
+            jsonKeywordChips.getChildren().add(chip);
+        }
+        Button convert = new Button(I18n.t("InspectorPanel.csv-convert"));
+        convert.getStyleClass().add("fxt-inspector-chip");
+        convert.setOnAction(e -> editorHost.openSpreadsheetConverter());
+        jsonKeywordChips.getChildren().add(convert);
+        jsonKeywordsLabel.setText(I18n.t("InspectorPanel.csv-columns-label"));
+        show(jsonKeywordsLabel, true);
+        show(jsonKeywordChips, true);
+        show(jsonSchemaSection, true);
+    }
+
+    /**
+     * Writes a cell of the active CSV text: the field encoded (quoted when needed) in place; a row
+     * missing the field gets the delimiters up to it.
+     */
+    private void setCsvCell(int rowIndex, int column, String value) {
+        var csv = csvIndex();
+        if (rowIndex < 0 || rowIndex >= csv.rows().size()) {
+            return;
+        }
+        var row = csv.rows().get(rowIndex);
+        String encoded = org.fxt.freexmltoolkit.service.csv.CsvIndex.encode(value, csv.delimiter());
+        boolean done;
+        if (column < row.fields().size()) {
+            var field = row.fields().get(column);
+            if (field.value().equals(value)) {
+                return;
+            }
+            done = editorHost.replaceActiveTextRegion(field.start(), field.end(), encoded);
+        } else {
+            String pad = String.valueOf(csv.delimiter()).repeat(column - row.fields().size() + 1);
+            done = editorHost.replaceActiveTextRegion(row.end(), row.end(), pad + encoded);
+        }
+        if (done) {
+            editorHost.recheckActiveCsv();
+            debounce.playFromStart();
+        }
+    }
+
+    /** Renames a column: the header row's field. */
+    private void renameCsvColumn(int column, String name) {
+        if (csvIndex().hasHeader()) {
+            setCsvCell(0, column, name);
         }
     }
 
