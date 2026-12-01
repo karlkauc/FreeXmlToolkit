@@ -3,7 +3,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Universal Toolkit for XML - User Documentation (XSD, XSLT, XQuery, Schematron, JSON, optional AI assistant and MCP server)">
+        <meta name="description" content="Create PDF from XML with XSL-FO and Apache FOP: preview, PDF/A, and external processors such as Antenna House and RenderX XEP.">
       
       
         <meta name="author" content="Karl Kauc">
@@ -62,7 +62,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FreeXmlToolkit">
 <meta property="og:title" content="PDF with XSL-FO - FreeXmlToolkit Docs">
-<meta property="og:description" content="Universal Toolkit for XML - User Documentation (XSD, XSLT, XQuery, Schematron, JSON, optional AI assistant and MCP server)">
+<meta property="og:description" content="Create PDF from XML with XSL-FO and Apache FOP: preview, PDF/A, and external processors such as Antenna House and RenderX XEP.">
 <meta property="og:url" content="https://www.freexmltoolkit.org/docs/guides/publish-pdf/">
 <meta property="og:image" content="https://www.freexmltoolkit.org/docs/img/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -96,7 +96,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#description-create-pdf-from-xml-with-xsl-fo-and-apache-fop-preview-pdfa-and-external-processors-such-as-antenna-house-and-renderx-xep" class="md-skip">
+        <a href="#pdf-generator-fop" class="md-skip">
           Skip to content
         </a>
       
@@ -2337,6 +2337,8 @@
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
       
       
+        
+      
       
         <label class="md-nav__link md-nav__link--active" for="__toc">
           
@@ -2379,6 +2381,8 @@
   
   
   
+    
+  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -2387,29 +2391,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
-  <a href="#description-create-pdf-from-xml-with-xsl-fo-and-apache-fop-preview-pdfa-and-external-processors-such-as-antenna-house-and-renderx-xep" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        description: Create PDF from XML with XSL-FO and Apache FOP: preview, PDF/A, and external processors such as Antenna House and RenderX XEP.
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#pdf-generator-fop" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        PDF Generator (FOP)
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="PDF Generator (FOP)">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
   <a href="#before-you-start" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2419,8 +2400,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#overview" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2447,8 +2428,8 @@
     </nav>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#the-pdf-fop-panel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2475,8 +2456,8 @@
     </nav>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#step-by-step-guide" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2569,8 +2550,8 @@
     </nav>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#favorites-integration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2580,8 +2561,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#features" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2591,8 +2572,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#xsl-fo-basics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2630,8 +2611,8 @@
     </nav>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#external-xsl-fo-processors" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2669,8 +2650,8 @@
     </nav>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#tips" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2680,8 +2661,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#troubleshooting" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2691,8 +2672,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#next-steps" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2700,11 +2681,6 @@
       
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -4455,7 +4431,7 @@
   <span class="md-ellipsis">
     
   
-    Whats new
+    What's New
   
 
     
@@ -4865,6 +4841,8 @@
   
   
   
+    
+  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -4873,29 +4851,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
-  <a href="#description-create-pdf-from-xml-with-xsl-fo-and-apache-fop-preview-pdfa-and-external-processors-such-as-antenna-house-and-renderx-xep" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        description: Create PDF from XML with XSL-FO and Apache FOP: preview, PDF/A, and external processors such as Antenna House and RenderX XEP.
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#pdf-generator-fop" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        PDF Generator (FOP)
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="PDF Generator (FOP)">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
   <a href="#before-you-start" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4905,8 +4860,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#overview" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4933,8 +4888,8 @@
     </nav>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#the-pdf-fop-panel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4961,8 +4916,8 @@
     </nav>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#step-by-step-guide" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5055,8 +5010,8 @@
     </nav>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#favorites-integration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5066,8 +5021,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#features" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5077,8 +5032,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#xsl-fo-basics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5116,8 +5071,8 @@
     </nav>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#external-xsl-fo-processors" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5155,8 +5110,8 @@
     </nav>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#tips" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5166,8 +5121,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#troubleshooting" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5177,8 +5132,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#next-steps" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5186,11 +5141,6 @@
       
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -5214,8 +5164,6 @@
   
 
 
-<hr>
-<h2 id="description-create-pdf-from-xml-with-xsl-fo-and-apache-fop-preview-pdfa-and-external-processors-such-as-antenna-house-and-renderx-xep">description: Create PDF from XML with XSL-FO and Apache FOP: preview, PDF/A, and external processors such as Antenna House and RenderX XEP.<a class="headerlink" href="#description-create-pdf-from-xml-with-xsl-fo-and-apache-fop-preview-pdfa-and-external-processors-such-as-antenna-house-and-renderx-xep" title="Permanent link">¶</a></h2>
 <h1 id="pdf-generator-fop">PDF Generator (FOP)<a class="headerlink" href="#pdf-generator-fop" title="Permanent link">¶</a></h1>
 <p>Create professional PDF documents from your XML files using Apache FOP (Formatting Objects Processor).</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">¶</a></h2>
@@ -5706,6 +5654,9 @@ policy, or hand out a processor list with <code>fop.processors</code> - see <a h
 
 
 
+
+  
+  
 
 
 

@@ -3,7 +3,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Universal Toolkit for XML - User Documentation (XSD, XSLT, XQuery, Schematron, JSON, optional AI assistant and MCP server)">
+        <meta name="description" content="Profile an XSLT stylesheet or an XQuery: time per template and function, call tree and flame graph.">
       
       
         <meta name="author" content="Karl Kauc">
@@ -62,7 +62,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FreeXmlToolkit">
 <meta property="og:title" content="Profile - FreeXmlToolkit Docs">
-<meta property="og:description" content="Universal Toolkit for XML - User Documentation (XSD, XSLT, XQuery, Schematron, JSON, optional AI assistant and MCP server)">
+<meta property="og:description" content="Profile an XSLT stylesheet or an XQuery: time per template and function, call tree and flame graph.">
 <meta property="og:url" content="https://www.freexmltoolkit.org/docs/guides/transform-query/profile/">
 <meta property="og:image" content="https://www.freexmltoolkit.org/docs/img/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -96,7 +96,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#description-profile-an-xslt-stylesheet-or-an-xquery-time-per-template-and-function-call-tree-and-flame-graph" class="md-skip">
+        <a href="#profile-a-transformation" class="md-skip">
           Skip to content
         </a>
       
@@ -2191,6 +2191,8 @@
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
       
       
+        
+      
       
         <label class="md-nav__link md-nav__link--active" for="__toc">
           
@@ -2233,6 +2235,8 @@
   
   
   
+    
+  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -2241,29 +2245,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
-  <a href="#description-profile-an-xslt-stylesheet-or-an-xquery-time-per-template-and-function-call-tree-and-flame-graph" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        description: Profile an XSLT stylesheet or an XQuery: time per template and function, call tree and flame graph.
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#profile-a-transformation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Profile a transformation
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Profile a transformation">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
   <a href="#before-you-start" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2273,8 +2254,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#profiling-an-xquery" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2284,8 +2265,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#performance-statistics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2295,8 +2276,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#next-steps" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2304,11 +2285,6 @@
       
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -4207,7 +4183,7 @@
   <span class="md-ellipsis">
     
   
-    Whats new
+    What's New
   
 
     
@@ -4617,6 +4593,8 @@
   
   
   
+    
+  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -4625,29 +4603,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
-  <a href="#description-profile-an-xslt-stylesheet-or-an-xquery-time-per-template-and-function-call-tree-and-flame-graph" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        description: Profile an XSLT stylesheet or an XQuery: time per template and function, call tree and flame graph.
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#profile-a-transformation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Profile a transformation
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Profile a transformation">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
   <a href="#before-you-start" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4657,8 +4612,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#profiling-an-xquery" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4668,8 +4623,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#performance-statistics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4679,8 +4634,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#next-steps" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4688,11 +4643,6 @@
       
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -4716,8 +4666,6 @@
   
 
 
-<hr>
-<h2 id="description-profile-an-xslt-stylesheet-or-an-xquery-time-per-template-and-function-call-tree-and-flame-graph">description: Profile an XSLT stylesheet or an XQuery: time per template and function, call tree and flame graph.<a class="headerlink" href="#description-profile-an-xslt-stylesheet-or-an-xquery-time-per-template-and-function-call-tree-and-flame-graph" title="Permanent link">¶</a></h2>
 <h1 id="profile-a-transformation">Profile a transformation<a class="headerlink" href="#profile-a-transformation" title="Permanent link">¶</a></h1>
 <p>Every run shows compact statistics in the OUTPUT panel's status line:
 <code>Transformed · N ms · M chars</code> — the <strong>execution time</strong> and the <strong>output size</strong>.</p>
@@ -4797,6 +4745,9 @@ the next run also opens a read-only Profile tool tab.</p>
 
 
 
+
+  
+  
 
 
 

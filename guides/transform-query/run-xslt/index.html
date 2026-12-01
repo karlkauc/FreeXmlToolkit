@@ -3,7 +3,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Universal Toolkit for XML - User Documentation (XSD, XSLT, XQuery, Schematron, JSON, optional AI assistant and MCP server)">
+        <meta name="description" content="Run XSLT 3.0 and XQuery 3.1 transformations with Saxon: parameters, live preview, scenarios and batch transformation.">
       
       
         <meta name="author" content="Karl Kauc">
@@ -62,7 +62,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FreeXmlToolkit">
 <meta property="og:title" content="Run a transformation - FreeXmlToolkit Docs">
-<meta property="og:description" content="Universal Toolkit for XML - User Documentation (XSD, XSLT, XQuery, Schematron, JSON, optional AI assistant and MCP server)">
+<meta property="og:description" content="Run XSLT 3.0 and XQuery 3.1 transformations with Saxon: parameters, live preview, scenarios and batch transformation.">
 <meta property="og:url" content="https://www.freexmltoolkit.org/docs/guides/transform-query/run-xslt/">
 <meta property="og:image" content="https://www.freexmltoolkit.org/docs/img/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -96,7 +96,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#description-run-xslt-30-and-xquery-31-transformations-with-saxon-parameters-live-preview-scenarios-and-batch-transformation" class="md-skip">
+        <a href="#run-a-transformation" class="md-skip">
           Skip to content
         </a>
       
@@ -2107,6 +2107,8 @@
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
       
       
+        
+      
       
         <label class="md-nav__link md-nav__link--active" for="__toc">
           
@@ -2149,6 +2151,8 @@
   
   
   
+    
+  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -2157,29 +2161,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
-  <a href="#description-run-xslt-30-and-xquery-31-transformations-with-saxon-parameters-live-preview-scenarios-and-batch-transformation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        description: Run XSLT 3.0 and XQuery 3.1 transformations with Saxon: parameters, live preview, scenarios and batch transformation.
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#run-a-transformation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Run a transformation
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Run a transformation">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
   <a href="#before-you-start" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2189,8 +2170,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#run-a-stylesheet" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2239,8 +2220,8 @@
     </nav>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#controls-at-a-glance" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2250,8 +2231,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#live-preview-and-watch-mode" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2261,8 +2242,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#using-xslt-parameters" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2300,8 +2281,8 @@
     </nav>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#output-format" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2311,8 +2292,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#multi-file-batch-processing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2322,8 +2303,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#tracing-and-messages" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2350,8 +2331,8 @@
     </nav>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#troubleshooting" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2361,8 +2342,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#next-steps" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2370,11 +2351,6 @@
       
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -4357,7 +4333,7 @@
   <span class="md-ellipsis">
     
   
-    Whats new
+    What's New
   
 
     
@@ -4767,6 +4743,8 @@
   
   
   
+    
+  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -4775,29 +4753,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
-  <a href="#description-run-xslt-30-and-xquery-31-transformations-with-saxon-parameters-live-preview-scenarios-and-batch-transformation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        description: Run XSLT 3.0 and XQuery 3.1 transformations with Saxon: parameters, live preview, scenarios and batch transformation.
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#run-a-transformation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Run a transformation
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Run a transformation">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
   <a href="#before-you-start" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4807,8 +4762,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#run-a-stylesheet" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4857,8 +4812,8 @@
     </nav>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#controls-at-a-glance" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4868,8 +4823,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#live-preview-and-watch-mode" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4879,8 +4834,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#using-xslt-parameters" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4918,8 +4873,8 @@
     </nav>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#output-format" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4929,8 +4884,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#multi-file-batch-processing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4940,8 +4895,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#tracing-and-messages" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4968,8 +4923,8 @@
     </nav>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#troubleshooting" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4979,8 +4934,8 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#next-steps" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4988,11 +4943,6 @@
       
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -5016,8 +4966,6 @@
   
 
 
-<hr>
-<h2 id="description-run-xslt-30-and-xquery-31-transformations-with-saxon-parameters-live-preview-scenarios-and-batch-transformation">description: Run XSLT 3.0 and XQuery 3.1 transformations with Saxon: parameters, live preview, scenarios and batch transformation.<a class="headerlink" href="#description-run-xslt-30-and-xquery-31-transformations-with-saxon-parameters-live-preview-scenarios-and-batch-transformation" title="Permanent link">¶</a></h2>
 <h1 id="run-a-transformation">Run a transformation<a class="headerlink" href="#run-a-transformation" title="Permanent link">¶</a></h1>
 <p>Pick a stylesheet and an input in the <strong>Transform</strong> panel, run it, and read the result in the
 <strong>OUTPUT</strong> panel below the editor. This page covers the everyday run, parameters, live preview and
@@ -5264,6 +5212,9 @@ shows the sequence of <strong>template matches</strong> and all <code>xsl:messag
 
 
 
+
+  
+  
 
 
 
