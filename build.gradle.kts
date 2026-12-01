@@ -35,7 +35,7 @@ plugins {
     jacoco
     pmd
     checkstyle
-    id("com.github.spotbugs") version "6.5.13"
+    id("com.github.spotbugs") version "6.5.15"
     id("com.diffplug.spotless") version "8.12.0"
     id("io.github.ben-manes.versions") version "0.67.0"
     // Software bill of materials (CycloneDX) for every release: ./gradlew cyclonedxBom
@@ -233,19 +233,19 @@ dependencies {
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    testImplementation("org.mockito:mockito-core:5.24.0")
-    testImplementation("org.mockito:mockito-junit-jupiter:5.24.0")
+    testImplementation("org.mockito:mockito-core:5.25.0")
+    testImplementation("org.mockito:mockito-junit-jupiter:5.25.0")
     testImplementation("org.testfx:testfx-core:4.0.18")
     testImplementation("org.testfx:testfx-junit5:4.0.18")
     testImplementation("org.testfx:openjfx-monocle:21.0.2")
     testImplementation("org.hamcrest:hamcrest:3.0")
 
-    implementation(platform("com.helger.schematron:ph-schematron-parent-pom:10.3.3"))
-    implementation("com.helger.schematron:ph-schematron-api:10.3.3")
+    implementation(platform("com.helger.schematron:ph-schematron-parent-pom:10.3.4"))
+    implementation("com.helger.schematron:ph-schematron-api:10.3.4")
     runtimeOnly("org.glassfish.jaxb:jaxb-runtime:4.0.9") // JAXB impl for ph-schematron's SVRL marshalling
-    implementation("com.helger.schematron:ph-schematron-xslt:10.3.3")
-    implementation("com.helger.schematron:ph-schematron-pure:10.3.3")
-    implementation("com.helger.schematron:ph-schematron-schxslt:10.3.3")
+    implementation("com.helger.schematron:ph-schematron-xslt:10.3.4")
+    implementation("com.helger.schematron:ph-schematron-pure:10.3.4")
+    implementation("com.helger.schematron:ph-schematron-schxslt:10.3.4")
 }
 
 // Java Toolchain Configuration - Use JDK with JavaFX included
