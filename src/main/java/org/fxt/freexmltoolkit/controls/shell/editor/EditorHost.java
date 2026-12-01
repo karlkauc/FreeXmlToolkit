@@ -3004,6 +3004,34 @@ public class EditorHost extends BorderPane {
         }
     }
 
+    /** @return the text selected in the active editor, or empty */
+    public Optional<String> getActiveSelectedText() {
+        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
+            String selected = et.view.getCodeArea().getSelectedText();
+            return selected == null || selected.isEmpty() ? Optional.empty() : Optional.of(selected);
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Opens the active plain-text document again as another file type (its content looks like XML,
+     * JSON …): a saved, unchanged file is closed and opened with that type; otherwise its text opens
+     * in a new tab of the type.
+     */
+    public void reopenActiveAs(EditorFileType type) {
+        if (!(tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) || type == null) {
+            return;
+        }
+        Path path = et.document.getPath();
+        if (path != null && !et.document.isDirty()) {
+            closeTabNow(et);
+            openFile(path, true, type);
+        } else {
+            String name = path == null ? "untitled" : path.getFileName().toString().replaceFirst("\\.[^.]*$", "");
+            openGeneratedDocument(et.text(), type, name + "." + type.extensions().get(0));
+        }
+    }
+
     /** Checks the active CSV document again at once (its delimiter or header setting changed). */
     public void recheckActiveCsv() {
         if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
@@ -4154,6 +4182,7 @@ public class EditorHost extends BorderPane {
         YamlLiveCheck.install(this, tab);
         CsvLiveCheck.install(this, tab);
         MarkdownLiveCheck.install(this, tab);
+        TextLiveCheck.install(this, tab);
         if (select) {
             tabPane.getSelectionModel().select(tab);
         }

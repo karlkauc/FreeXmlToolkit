@@ -10,6 +10,11 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Properties pane for text files.** For plain text the pane shows the character at the caret with its Unicode
+  name (no-break spaces and other invisible characters become visible), the value there - a URL, a file path, an
+  ISIN or LEI with its check digit, a date - with an action, the entry of a properties / ini / env file (key and
+  value editable, keys set twice) or of a log (time, level, next error), and the file's encoding, line endings and
+  indentation with one-click cleanups and "Open as YAML / XML / JSON". [More](inspector.md#text-files)
 - **Markdown: Preview and Properties pane.** Markdown files get a rendered **Preview** (tables, task lists, code,
   images), in which a click selects the element. The Properties pane shows the element at the caret - a heading,
   link, image, code block, table cell, task, the front matter - and edits its parts (level, anchor, link target,

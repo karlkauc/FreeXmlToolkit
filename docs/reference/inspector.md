@@ -667,6 +667,34 @@ PROBLEMS, ELEMENT, LINKS, VALUE, then POSITION with the section's anchor.
   anchors used twice, table rows with another number of cells, code fences never closed, front
   matter that is no valid YAML. `markdown.liveCheck=false` switches the check off.
 
+## Text Files {#text-files}
+
+For a plain text file - `.txt`, `.log`, `.properties`, `.ini`, `.conf`, `.env` or any other that
+is no XML, JSON, YAML, HTML, CSV or Markdown - the pane shows the place at the caret. The order is
+PROBLEMS, CHARACTER, ENTRY, FILE, then POSITION.
+
+- **What it is** - the header names the word at the caret and *Line 4 of 120 · Column 12*.
+- **CHARACTER** - the character at the caret with its code (`U+00A0`), Unicode name (*NO-BREAK
+  SPACE*) and kind, marked when it is invisible or easily mistaken; a selection's characters, words
+  and lines; a **value** recognised at the caret with what to do with it: a web address or e-mail
+  address (open), a file path (open the file or folder, or *no such file*), an ISIN or LEI (check
+  digit checked, look it up online), an IBAN, BIC, UUID, date (*no date* for 2024-02-30), number or
+  colour code (with a swatch).
+- **ENTRY** - in a `.properties`, `.ini` / `.conf` / `.cfg` or `.env` file the entry of the line:
+  key and value, both editable (a properties value is shown with its `\u00e9` escapes resolved and
+  written back escaped), its `[section]`, and the other entries with the same key. In a `.log`
+  file the entry the line belongs to: its time and level.
+- **FILE** - encoding (and BOM), line endings (mixed ones counted), indentation, lines, words and
+  characters, the longest line, whether the file ends with a line break, hidden characters. The
+  **ACTIONS** fix what they find, each as one undo step: line endings to LF or CRLF, spaces at line
+  ends removed, invisible characters replaced, tabs ↔ spaces, a final line break added. **Open as
+  YAML / XML / JSON** opens a text whose content is that format with the matching support. In a log
+  the counts per level, the period and **Next error**; in an ini file its sections.
+- **PROBLEMS** - checked while typing (source *Text*): invisible characters (no-break and
+  zero-width spaces, control characters, a byte order mark inside the text), mixed line endings,
+  mixed indentation, keys set twice, identifiers with a wrong check digit, dates that do not exist.
+  `text.liveCheck=false` switches the check off.
+
 ## More XSD editing in the inspector {#inspector-xsd-properties}
 
 When an XSD file is open, the **Properties** inspector (Ctrl+Shift+P) shows the selected schema
