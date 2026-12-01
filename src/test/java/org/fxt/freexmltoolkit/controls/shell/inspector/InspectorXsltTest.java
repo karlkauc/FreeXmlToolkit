@@ -86,6 +86,20 @@ class InspectorXsltTest {
         WaitForAsyncUtils.waitForFxEvents();
     }
 
+
+    /**
+     * Waits until the RELATED texts satisfy {@code ok}: they fill in after the node name (schema
+     * resolution, included modules), so a check right after the name is set races on slow CI runners.
+     */
+    private void expectXsltTexts(java.util.function.Predicate<List<String>> ok) throws Exception {
+        try {
+            WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS,
+                    () -> ok.test(WaitForAsyncUtils.waitForAsyncFx(2000, inspector::getXsltTexts)));
+        } catch (java.util.concurrent.TimeoutException e) {
+            org.junit.jupiter.api.Assertions.fail("RELATED texts: " + inspector.getXsltTexts());
+        }
+    }
+
     private static int lineOf(String marker) {
         return (int) XSL.substring(0, XSL.indexOf(marker)).chars().filter(c -> c == '\n').count() + 1;
     }
@@ -100,16 +114,12 @@ class InspectorXsltTest {
         List<String> ids = inspector.getVisibleSectionIds();
         assertTrue(ids.indexOf("inspector-attributes-section") < ids.indexOf("inspector-node-section"), ids.toString());
 
-        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> inspector.getXsltTexts().contains("2"));
-        List<String> texts = inspector.getXsltTexts();
-        assertTrue(texts.contains("list"), texts.toString());
-        assertTrue(texts.contains("Same pattern in the same mode (1)"), "the second order rule: " + texts);
-        assertTrue(texts.stream().anyMatch(t -> t.equals("match=\"order\" · line " + lineOf("<xsl:template match=\"order\" mode=\"list\">"))),
-                texts.toString());
+        String otherRule = "match=\"order\" · line " + lineOf("<xsl:template match=\"order\" mode=\"list\">");
+        expectXsltTexts(texts -> texts.contains("2") && texts.contains("list")
+                && texts.contains("Same pattern in the same mode (1)") && texts.contains(otherRule));
 
         select("<xsl:template name=\"footer\"", "xsl:template");
-        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> inspector.getXsltTexts().contains("Called by (2)"));
-        assertTrue(inspector.getXsltTexts().contains("call-template · common.xsl:2"), inspector.getXsltTexts().toString());
+        expectXsltTexts(texts -> texts.contains("Called by (2)") && texts.contains("call-template · common.xsl:2"));
 
         select("<xsl:param name=\"title\"", "xsl:param");
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> inspector.getXsltTexts().contains("Used by (1)"));
