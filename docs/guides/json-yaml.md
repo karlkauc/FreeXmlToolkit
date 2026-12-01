@@ -284,7 +284,10 @@ YAML files (`.yaml`, `.yml`) open in the same editor as JSON, with what YAML nee
     5. **Set Schema…** (or a JSON Schema dropped on the schema indicator in the status bar).
 
   A declared `$schema` id is looked up in the [Schema Library](design-schemas/schema-library.md) and catalogs
-  first, like JSON's. A file with several documents is validated as an array of them.
+  first, like JSON's. In a file with several documents (`---`) each document is checked against the
+  schema on its own; the problems name the document. The check runs while you type, together with
+  hints on values YAML reads differently than they look (`on`, `010`, `1.10` …) - see
+  [YAML Files](../reference/inspector.md#yaml-files).
 - **Completion from the schema** (Ctrl+Space, or typing `:`): the keys a mapping may still get
   (required ones first, each with its description and type), the allowed values of a key
   (`enum`, `const`, `default`, examples, `true`/`false`, `null`), and for a new sequence item

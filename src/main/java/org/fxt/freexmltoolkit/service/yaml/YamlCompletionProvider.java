@@ -51,8 +51,17 @@ public final class YamlCompletionProvider {
         if (context.kind() == YamlCaretContext.Kind.NONE) {
             return List.of();
         }
-        JsonElement instance = YamlDocument.parse(text).json();
-        SchemaView view = resolver.at(context.path(), instance);
+        YamlDocument document = YamlDocument.parse(text);
+        JsonElement instance = document.json();
+        List<Object> path = context.path();
+        boolean several = document.isValid() ? document.documentCount() > 1 : severalDocuments(text);
+        if (several && !path.isEmpty() && path.get(0) instanceof Integer index) {
+            // several documents: each one is an instance of the schema
+            instance = instance != null && instance.isJsonArray() && index < instance.getAsJsonArray().size()
+                    ? instance.getAsJsonArray().get(index) : null;
+            path = path.subList(1, path.size());
+        }
+        SchemaView view = resolver.at(path, instance);
         return switch (context.kind()) {
             case KEY -> keys(context, view);
             case VALUE -> values(context, view, needsSpace(text, context.replaceStart()));
@@ -65,6 +74,27 @@ public final class YamlCompletionProvider {
             }
             case NONE -> List.of();
         };
+    }
+
+    /**
+     * Whether a text (being typed, so maybe not valid) holds several documents: a {@code ---} line after
+     * content, or more than one {@code ---} line.
+     */
+    static boolean severalDocuments(String text) {
+        int markers = 0;
+        boolean content = false;
+        boolean contentBeforeFirst = false;
+        for (String line : text.split("\n", -1)) {
+            if (line.startsWith("---")) {
+                markers++;
+                if (markers == 1) {
+                    contentBeforeFirst = content;
+                }
+            } else if (!line.isBlank() && !line.startsWith("#") && !line.startsWith("%")) {
+                content = true;
+            }
+        }
+        return markers > 1 || markers == 1 && contentBeforeFirst;
     }
 
     /** Right after {@code key:} (completion opened by typing the colon) the value needs a space first. */

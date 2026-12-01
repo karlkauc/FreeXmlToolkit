@@ -332,6 +332,12 @@ public class InspectorPanel extends VBox {
     private List<Node> queryOrder = List.of();
     /** Whether the pane shows a construct of an XQuery / XPath document. */
     private boolean queryMode;
+    /** Whether the pane shows a value (or the overview) of a YAML document. */
+    private boolean yamlMode;
+    /** Section order for a YAML document. */
+    private List<Node> yamlOrder = List.of();
+    /** Test hook: picks the JSON Schema a YAML document is bound to (null = the file chooser). */
+    static java.util.function.Function<javafx.stage.Window, java.io.File> yamlSchemaChooser;
     /** Whether the pane shows a value of a JSON Schema document. */
     private boolean jsonSchemaMode;
     /** The path of the schema whose keywords the SCHEMA section shows (edits), or {@code null}. */
@@ -1223,6 +1229,22 @@ public class InspectorPanel extends VBox {
                 .findFirst().ifPresent(n -> ((Button) n).fire());
     }
 
+    /** Test seam: clicks the link of the connections section with that text. */
+    void clickXsltLinkForTest(String text) {
+        java.util.ArrayDeque<Node> todo = new java.util.ArrayDeque<>(xsltBox.getChildren());
+        while (!todo.isEmpty()) {
+            Node n = todo.pop();
+            if (n instanceof HBox row && row.getChildren().stream().anyMatch(c -> c instanceof Label l && l.getText().equals(text))
+                    && row.getOnMouseClicked() != null) {
+                row.getOnMouseClicked().handle(null);
+                return;
+            }
+            if (n instanceof javafx.scene.Parent p) {
+                todo.addAll(p.getChildrenUnmodifiable());
+            }
+        }
+    }
+
     /** Test seam: the SCHEMA rows of a JSON Schema document as "keyword=value". */
     List<String> getSchemaKeywordsForTest() {
         return jsonSchemaList.getItems().stream().map(e -> e.name() + "=" + e.value()).toList();
@@ -1303,6 +1325,7 @@ public class InspectorPanel extends VBox {
             htmlElementStart = -1;
             jsonSchemaMode = false;
             jsonSchemaPath = null;
+            yamlMode = false;
             for (Node part : new Node[]{jsonRequiredCheck, jsonKeywordsLabel, jsonKeywordChips, jsonSampleLabel, jsonSampleValue}) {
                 show(part, false);
             }
@@ -1498,6 +1521,11 @@ public class InspectorPanel extends VBox {
                 xsltSection, valueSection, docSection));
         instanceOrder.stream().filter(n -> !schemaDoc.contains(n)).forEach(schemaDoc::add);
         jsonSchemaOrder = List.copyOf(schemaDoc);
+        // YAML: the value and its schema, then what YAML says about it (anchors, merges, style)
+        List<Node> yaml = new ArrayList<>(List.of(displaySettingsSection, problemsSection, valueSection, jsonSchemaSection,
+                xsltSection, structureSection, docSection));
+        instanceOrder.stream().filter(n -> !yaml.contains(n)).forEach(yaml::add);
+        yamlOrder = List.copyOf(yaml);
         for (Node n : fxmlOrder) {
             if (n instanceof TitledPane pane && pane.getId() != null) {
                 SectionState.restore(pane);
@@ -1508,7 +1536,7 @@ public class InspectorPanel extends VBox {
     /** Puts the sections in the order for instance (XML/JSON) nodes or schema nodes; no-op when unchanged. */
     private void orderSections(boolean instance) {
         boolean xslt = instance && currentXmlNode != null && (xsltDocument() || schematronDocument() || xprocDocument());
-        List<Node> wanted = queryMode ? queryOrder : jsonSchemaMode ? jsonSchemaOrder
+        List<Node> wanted = queryMode ? queryOrder : jsonSchemaMode ? jsonSchemaOrder : yamlMode ? yamlOrder
                 : xslt || htmlMode ? xsltOrder : instance ? instanceOrder : schemaOrder;
         if (!wanted.isEmpty() && !sectionsBox.getChildren().equals(wanted)) {
             sectionsBox.getChildren().setAll(wanted);
@@ -4646,7 +4674,7 @@ public class InspectorPanel extends VBox {
         boolean keyEditable = node.getParent() instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonObject;
         boolean scalar = node instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive;
         var resolver = editorHost.getActiveJsonSchema().orElse(null);
-        var view = resolver == null ? null : resolver.at(jsonPath(node), null);
+        var view = resolver == null ? null : resolver.at(schemaPath(node), null);
         setHeader(blankToPlaceholder(key != null ? key : jsonLabel(node)), kind,
                 view != null && view.known() ? view.typeText() : null, "bi-braces");
         kindValue.setText(kind);
@@ -4688,7 +4716,244 @@ public class InspectorPanel extends VBox {
         if (resolver == null) {
             populateJsonSchemaDocument(node);
         }
+        if (editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.YAML).orElse(false)) {
+            populateYamlNode(node);
+        }
         updateDocSectionVisibility();
+    }
+
+    // ----- YAML documents ------------------------------------------------------------------------
+
+    /** The structure of the active YAML text, or {@code null} for a large one. */
+    private org.fxt.freexmltoolkit.service.yaml.YamlStructure yamlStructure() {
+        String text = editorHost.getActiveViewText().orElse("");
+        return text.length() > 2 * 1024 * 1024 ? null : org.fxt.freexmltoolkit.service.yaml.YamlStructure.of(text);
+    }
+
+    /**
+     * YAML section of a value: how it is written (style, chomping, tag) and read, its anchor and the
+     * aliases that use it or the anchor an alias refers to, what a mapping merges with {@code <<} (keys
+     * inherited, keys overridden), actions that change the style; its comment as DOCUMENTATION and its
+     * yq path in NODE.
+     */
+    private void populateYamlNode(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
+        var structure = yamlStructure();
+        if (structure == null) {
+            return;
+        }
+        yamlMode = true;
+        List<Object> path = jsonPath(node);
+        boolean several = structure.documents() > 1;
+        showValue(cssRow, cssValue, (several && !path.isEmpty() ? I18n.t("InspectorPanel.yaml-document", ((Integer) path.get(0)) + 1) + " " : "")
+                + org.fxt.freexmltoolkit.service.yaml.YamlStructure.yqPath(path, several));
+        cssKey.setText(I18n.t("InspectorPanel.yaml-yq-path"));
+        var info = structure.info(path);
+        xsltSection.setText("YAML");
+        if (info != null) {
+            if (info.style() != null) {
+                xsltRow("InspectorPanel.yaml-written-as", I18n.t("InspectorPanel.yaml-style-" + info.style())
+                        + (info.chomping() != null ? " · " + I18n.t("InspectorPanel.yaml-chomping-" + info.chomping()) : ""));
+            }
+            if ("plain".equals(info.style()) && info.readAs() != null) {
+                xsltRow("InspectorPanel.yaml-read-as", I18n.t("InspectorPanel.yaml-type-" + info.readAs()));
+            }
+            if (info.tag() != null) {
+                xsltRow("InspectorPanel.yaml-tag", info.tag());
+            }
+            if (info.anchor() != null) {
+                xsltRow("InspectorPanel.yaml-anchor", "&" + info.anchor());
+                xsltLinks("InspectorPanel.yaml-used-by", structure.aliasesOf(info.anchor()).stream()
+                        .map(a -> localLink(a.line(), "*" + a.anchor() + " · " + org.fxt.freexmltoolkit.service.yaml.YamlStructure.yqPath(a.path(), several))).toList(), false);
+            }
+            if (info.aliasOf() != null) {
+                var anchor = structure.anchors().get(info.aliasOf());
+                xsltLinks("InspectorPanel.yaml-alias-of", List.of(anchor == null ? new Link("&" + info.aliasOf(), null)
+                        : localLink(anchor.line(), "&" + info.aliasOf())), anchor == null);
+            }
+            if (!info.merges().isEmpty()) {
+                xsltLinks("InspectorPanel.yaml-merges", info.merges().stream().map(name -> {
+                    var anchor = structure.anchors().get(name);
+                    return anchor == null ? new Link("*" + name, null) : localLink(anchor.line(), "*" + name);
+                }).toList(), false);
+                List<Link> inherited = new ArrayList<>();
+                info.inherited().forEach((key, from) -> inherited.add(new Link(key + " ← *" + from, PLAIN)));
+                info.overridden().forEach((key, from) -> inherited.add(new Link(I18n.t("InspectorPanel.yaml-overrides", key, from), PLAIN)));
+                xsltLinks("InspectorPanel.yaml-merged-keys", inherited, false);
+            }
+            xsltRow("InspectorPanel.jsonPointer", path.isEmpty() ? "/" : org.fxt.freexmltoolkit.service.jsonschema.SchemaStructure.pointer(path));
+            yamlStyleActions(info);
+            if (info.comment() != null) {
+                showDescription(info.comment());
+            }
+        }
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+    }
+
+    /** Actions that rewrite how a scalar is written: quote, unquote, block text. */
+    private void yamlStyleActions(org.fxt.freexmltoolkit.service.yaml.YamlStructure.Info info) {
+        if (info.scalar() == null || info.valueStart() < 0 || info.valueEnd() <= info.valueStart() || info.aliasOf() != null
+                || info.tag() != null || info.anchor() != null) {
+            return;
+        }
+        String value = info.scalar();
+        List<Link> actions = new ArrayList<>();
+        if ("plain".equals(info.style()) && org.fxt.freexmltoolkit.service.yaml.YamlLint.hint(value, info.readAs()) != null) {
+            actions.add(new Link(I18n.t("InspectorPanel.yaml-action-quote"), () -> replaceYamlValue(info, quotedYaml(value))));
+        } else if (("single".equals(info.style()) || "double".equals(info.style())) && plainSafe(value)) {
+            actions.add(new Link(I18n.t("InspectorPanel.yaml-action-unquote"), () -> replaceYamlValue(info, value)));
+        }
+        if (value.contains("\n") && !"literal".equals(info.style())) {
+            actions.add(new Link(I18n.t("InspectorPanel.yaml-action-literal"), () -> replaceYamlValue(info, literalYaml(info, value))));
+        }
+        if (!actions.isEmpty()) {
+            xsltLinks("InspectorPanel.yaml-actions", actions, false);
+        }
+    }
+
+    /** {@code "text"} with backslashes, quotes and control characters escaped. */
+    static String quotedYaml(String value) {
+        StringBuilder out = new StringBuilder("\"");
+        for (char c : value.toCharArray()) {
+            switch (c) {
+                case '\\' -> out.append("\\\\");
+                case '"' -> out.append("\\\"");
+                case '\n' -> out.append("\\n");
+                case '\t' -> out.append("\\t");
+                default -> out.append(c);
+            }
+        }
+        return out.append('"').toString();
+    }
+
+    /** Whether a value can be written plain and is still read as the same text. */
+    static boolean plainSafe(String value) {
+        if (value.isEmpty() || !value.strip().equals(value) || value.contains("\n") || value.contains(": ") || value.contains(" #")
+                || "-?:,[]{}#&*!|>'\"%@`".indexOf(value.charAt(0)) >= 0 || value.endsWith(":")) {
+            return false;
+        }
+        var tag = new org.snakeyaml.engine.v2.schema.CoreSchema().getScalarResolver().resolve(value, true);
+        return org.snakeyaml.engine.v2.nodes.Tag.STR.equals(tag) && org.fxt.freexmltoolkit.service.yaml.YamlLint.hint(value, "string") == null;
+    }
+
+    /** A literal block ({@code |}) for a multi-line string, indented below its key. */
+    private String literalYaml(org.fxt.freexmltoolkit.service.yaml.YamlStructure.Info info, String value) {
+        String text = editorHost.getActiveViewText().orElse("");
+        int keyStart = info.keyStart() >= 0 ? info.keyStart() : info.valueStart();
+        int lineStart = text.lastIndexOf('\n', Math.max(0, keyStart - 1)) + 1;
+        int column = keyStart - lineStart;
+        String indent = " ".repeat(column + 2);
+        boolean trailing = value.endsWith("\n");
+        String body = trailing ? value.substring(0, value.length() - 1) : value;
+        StringBuilder out = new StringBuilder(trailing ? "|" : "|-");
+        for (String line : body.split("\n", -1)) {
+            out.append('\n').append(line.isEmpty() ? "" : indent + line);
+        }
+        return out.toString();
+    }
+
+    private void replaceYamlValue(org.fxt.freexmltoolkit.service.yaml.YamlStructure.Info info, String replacement) {
+        if (editorHost.replaceActiveTextRegion(info.valueStart(), info.valueEnd(), replacement)) {
+            debounce.playFromStart();
+        }
+    }
+
+    /**
+     * The overview of a YAML document (caret on a comment, a blank line or {@code ---}; the Tree without
+     * a selection): its documents with their top-level keys, the bound schema and how it was bound
+     * (with an action to bind one via a {@code yaml-language-server} comment), and the anchors.
+     */
+    private void populateYamlOverview() {
+        var structure = yamlStructure();
+        yamlMode = true;
+        xsltSection.setText("YAML");
+        if (structure != null) {
+            String text = editorHost.getActiveViewText().orElse("");
+            List<Link> documents = new ArrayList<>();
+            List<Integer> starts = documentLines(text);
+            for (int i = 0; i < structure.documentKeys().size(); i++) {
+                var keys = structure.documentKeys().get(i);
+                String label = I18n.t("InspectorPanel.yaml-document", i + 1) + (keys.isEmpty() ? ""
+                        : ": " + String.join(", ", keys.subList(0, Math.min(6, keys.size()))) + (keys.size() > 6 ? ", …" : ""));
+                documents.add(i < starts.size() ? localLink(starts.get(i), label) : new Link(label, PLAIN));
+            }
+            xsltLinks("InspectorPanel.yaml-documents", documents, false);
+        }
+        var schema = editorHost.activeSchemaProperty().get();
+        var source = editorHost.activeSchemaSourceProperty().get();
+        List<Link> schemaLinks = new ArrayList<>();
+        if (schema != null) {
+            schemaLinks.add(new Link(schema.getName() + " · " + I18n.t("InspectorPanel.yaml-source-" + source.name()),
+                    () -> editorHost.openFileAtLine(schema.toPath(), 1)));
+        }
+        schemaLinks.add(new Link(I18n.t(schema == null ? "InspectorPanel.yaml-bind-schema" : "InspectorPanel.yaml-change-schema"),
+                this::bindYamlSchema));
+        xsltLinks("InspectorPanel.yaml-schema", schemaLinks, false);
+        if (structure != null && !structure.anchorList().isEmpty()) {
+            xsltLinks("InspectorPanel.yaml-anchors", structure.anchorList().stream()
+                    .map(a -> localLink(a.line(), "&" + a.anchor() + " · " + I18n.t("InspectorPanel.js-uses",
+                            structure.aliasesOf(a.anchor()).size()))).toList(), false);
+        }
+        show(xsltSection, true);
+    }
+
+    /** The first line of each document (after {@code ---}, else 1). */
+    private static List<Integer> documentLines(String text) {
+        List<Integer> lines = new ArrayList<>();
+        String[] all = text.split("\n", -1);
+        boolean seenContent = false;
+        for (int i = 0; i < all.length; i++) {
+            if (all[i].startsWith("---")) {
+                lines.add(i + 1);
+                seenContent = true;
+            } else if (!seenContent && !all[i].isBlank() && !all[i].startsWith("#") && !all[i].startsWith("%")) {
+                lines.add(i + 1);
+                seenContent = true;
+            }
+        }
+        return lines;
+    }
+
+    /**
+     * Binds a JSON Schema to the YAML document the way editors share: a {@code # yaml-language-server:
+     * $schema=…} comment at the top (relative to the file), replacing one that is there; the binding
+     * takes effect at once.
+     */
+    private void bindYamlSchema() {
+        java.io.File file;
+        if (yamlSchemaChooser != null) {
+            file = yamlSchemaChooser.apply(getScene() == null ? null : getScene().getWindow());
+        } else {
+            javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+            chooser.setTitle(I18n.t("InspectorPanel.yaml-bind-schema"));
+            chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("JSON Schema", "*.json"));
+            file = chooser.showOpenDialog(getScene() == null ? null : getScene().getWindow());
+        }
+        if (file == null) {
+            return;
+        }
+        var doc = editorHost.getActiveDocument().orElse(null);
+        String location = file.toURI().toString();
+        if (doc != null && doc.getPath() != null) {
+            try {
+                location = doc.getPath().toAbsolutePath().getParent().relativize(file.toPath().toAbsolutePath()).toString()
+                        .replace('\\', '/');
+                if (!location.startsWith(".")) {
+                    location = "./" + location;
+                }
+            } catch (IllegalArgumentException e) {
+                // another drive: the absolute URI
+            }
+        }
+        String text = editorHost.getActiveViewText().orElse("");
+        String line = "# yaml-language-server: $schema=" + location;
+        var existing = java.util.regex.Pattern.compile("(?m)^#\\s*yaml-language-server:\\s*\\$schema=.*$").matcher(text);
+        if (existing.find()) {
+            editorHost.replaceActiveTextRegion(existing.start(), existing.end(), line);
+        } else {
+            editorHost.replaceActiveTextRegion(0, 0, line + "\n");
+        }
+        editorHost.setSchemaForActiveDocument(file);
+        debounce.playFromStart();
     }
 
     // ----- JSON Schema documents -----------------------------------------------------------------
@@ -5042,7 +5307,7 @@ public class InspectorPanel extends VBox {
             show(jsonSchemaSection, false);
             return;
         }
-        List<Object> path = jsonPath(node);
+        List<Object> path = schemaPath(node);
         boolean required = false;
         if (!path.isEmpty() && path.get(path.size() - 1) instanceof String key) {
             required = resolver.at(path.subList(0, path.size() - 1), null).required().contains(key);
@@ -5102,6 +5367,11 @@ public class InspectorPanel extends VBox {
         return rows;
     }
 
+    /** The path a bound schema describes a model node at (without a YAML document's index). */
+    static List<Object> schemaPath(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
+        return org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonEntryHelperModel.schemaPath(node);
+    }
+
     /** The instance path of a model node: keys of object members, indices of array items. */
     static List<Object> jsonPath(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
         return org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonEntryHelperModel.instancePath(node);
@@ -5119,6 +5389,15 @@ public class InspectorPanel extends VBox {
 
     /** {@code [i]} for array items, {@code $} for the root value (keys are shown directly). */
     private String jsonLabel(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
+        var parent = node.getParent();
+        if (parent != null && parent.getParent() instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonDocument document
+                && document.isDocumentStream()) {
+            return I18n.t("InspectorPanel.yaml-document", parent.indexOf(node) + 1); // a document of a YAML stream
+        }
+        if (node.getParent() instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonDocument document
+                && document.isDocumentStream()) {
+            return I18n.t("InspectorPanel.yaml-documents");
+        }
         return org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonGridAdapter.labelOf(node);
     }
 
@@ -5214,8 +5493,11 @@ public class InspectorPanel extends VBox {
             java.util.List<Object> path = text.length() > 1024 * 1024 ? null
                     : org.fxt.freexmltoolkit.service.yaml.YamlDocument.parse(text)
                             .pathAt(editorHost.activeCaretProperty().get());
-            if (path == null) {
-                showEmptyHint(org.fxt.freexmltoolkit.i18n.I18n.t("InspectorPanel.hint.caretOnKey"));
+            boolean textView = editorHost.activeViewModeProperty().get() == org.fxt.freexmltoolkit.controls.shell.editor.ViewMode.TEXT;
+            if (path == null || !textView) {
+                showEmptyHint(org.fxt.freexmltoolkit.i18n.I18n.t(textView ? "InspectorPanel.hint.caretOnKey" : "InspectorPanel.hint.selectNode"));
+                path = null;
+                populateYamlOverview();
             }
             String key = path != null && !path.isEmpty() && path.get(path.size() - 1) instanceof String k ? k : null;
             setHeader(key != null ? key : PLACEHOLDER, "YAML", null, "bi-filetype-yml");

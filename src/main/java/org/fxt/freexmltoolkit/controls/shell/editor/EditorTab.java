@@ -1541,6 +1541,9 @@ final class EditorTab extends Tab {
                         : problem.message());
             }
             ctx.loadDocumentFromString(yaml.json().toString());
+            if (yaml.documentCount() > 1 && ctx.getDocument() != null) {
+                ctx.getDocument().setDocumentStream(true); // each document is an instance of the schema
+            }
         } else {
             ctx.loadDocumentFromString(text);
         }

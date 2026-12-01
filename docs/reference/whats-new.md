@@ -10,6 +10,12 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Properties pane for YAML.** Files with several documents (`---`) are now checked document by document
+  against their schema - before, the schema did not describe any value of such a file. A new **YAML** section
+  shows how a value is written and read, anchors with their aliases, what a merge key (`<<`) inherits and
+  overrides, and quotes a value YAML would misread in one click; the overview binds a JSON Schema with a
+  `yaml-language-server` comment. YAML is checked while typing, with hints on `on`, `010`, `1.10` and similar
+  values. [More](inspector.md#yaml-files)
 - **Properties pane for JSON Schema.** In a schema document the pane shows what a value is - a property, a
   definition, a keyword - with the schema's keywords to edit and add, a **Required** switch, where a `$ref` points
   and who uses a definition, a sample value and the JSON Pointer. Schemas are checked while typing against their

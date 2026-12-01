@@ -80,7 +80,8 @@ public final class ValidationRunner {
     /**
      * Validates YAML: syntax (YAML 1.2, with line and column) and, optionally, the data against a
      * JSON Schema - the same validator as JSON, problems placed on the line of the key they concern.
-     * A file with several documents is validated as an array of them, like the conversions read it.
+     * A file with several documents: each document is validated against the schema on its own (the
+     * problems' pointers start with the document's index).
      *
      * @param yaml       the YAML content
      * @param jsonSchema the JSON Schema file, or {@code null} (syntax only)
@@ -96,14 +97,25 @@ public final class ValidationRunner {
             return problems;
         }
         if (jsonSchema != null) {
-            String json = org.fxt.freexmltoolkit.service.DataFormatConverter.writeJson(document.json(),
-                    org.fxt.freexmltoolkit.service.DataFormatConverter.Options.DEFAULTS.withIndent(0));
             var service = new org.fxt.freexmltoolkit.service.JsonService();
-            for (var error : service.validateAgainstSchemaDetailed(json, jsonSchema)) {
-                // no quick fixes: they are edits of JSON text
-                problems.add(new ValidationProblem("JSON Schema", "error",
-                        document.lineOf(error.instanceSegments()), error.message(),
-                        error.keyword(), error.instancePointer(), List.of()));
+            boolean several = document.documentCount() > 1 && document.json() != null && document.json().isJsonArray();
+            int count = several ? document.json().getAsJsonArray().size() : 1;
+            for (int i = 0; i < count; i++) {
+                com.google.gson.JsonElement instance = several ? document.json().getAsJsonArray().get(i) : document.json();
+                String json = org.fxt.freexmltoolkit.service.DataFormatConverter.writeJson(instance,
+                        org.fxt.freexmltoolkit.service.DataFormatConverter.Options.DEFAULTS.withIndent(0));
+                for (var error : service.validateAgainstSchemaDetailed(json, jsonSchema)) {
+                    List<Object> segments = new ArrayList<>();
+                    if (several) {
+                        segments.add(i);
+                    }
+                    segments.addAll(error.instanceSegments());
+                    String pointer = (several ? "/" + i : "") + error.instancePointer();
+                    String message = several ? I18n.t("ValidationRunner.yaml-document", i + 1, error.message()) : error.message();
+                    // no quick fixes: they are edits of JSON text
+                    problems.add(new ValidationProblem("JSON Schema", "error", document.lineOf(segments), message,
+                            error.keyword(), pointer, List.of()));
+                }
             }
         }
         return problems;

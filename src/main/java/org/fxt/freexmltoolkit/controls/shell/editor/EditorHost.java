@@ -4129,6 +4129,7 @@ public class EditorHost extends BorderPane {
         XProcLiveCheck.install(this, tab);
         HtmlLiveCheck.install(this, tab);
         JsonSchemaLiveCheck.install(this, tab);
+        YamlLiveCheck.install(this, tab);
         if (select) {
             tabPane.getSelectionModel().select(tab);
         }

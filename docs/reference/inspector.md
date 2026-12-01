@@ -582,6 +582,36 @@ The order is PROBLEMS, **SCHEMA**, **REFERENCES**, VALUE, DOCUMENTATION, NODE.
   2020-12, `items` as a list), unknown keywords (often typos). `jsonSchema.liveCheck=false`
   switches the check off.
 
+## YAML Files {#yaml-files}
+
+A YAML value is shown like a JSON value - VALUE, the bound schema's rules, the siblings - plus what
+YAML adds. The order is PROBLEMS, VALUE, JSON SCHEMA, **YAML**, CHILDREN & SIBLINGS, DOCUMENTATION,
+NODE.
+
+- **Several documents** - in a file with `---` each document is an instance of the schema on its
+  own: the schema rules, the value check, the value list and the siblings work in every document,
+  and problems name their document (*Document 2: must have a maximum value of 65535*).
+- **YAML** - how the value is written (plain, quoted, `|` literal or `>` folded block, with what
+  happens to the final line breaks) and how a plain value is **read** (text, integer, decimal number,
+  boolean, null); an explicit tag (`!Ref`); an **anchor** (`&defaults`) with the aliases that use it,
+  an **alias** with a link to its anchor; for a mapping with a merge key (`<<: *defaults`) what it
+  merges, the keys it inherits (`host ← *defaults`) and those it overrides. **Change how it is
+  written**: put a value YAML would misread in quotes, write a quoted text without quotes when
+  that reads the same, or write a multi-line text as a `|` block. The JSON Pointer of the value is
+  there too.
+- **DOCUMENTATION** - the comments above the key and after the value.
+- **NODE** - the value's yq path (`.db.pool`) next to its JSONPath.
+- **Overview** - on a comment, a blank line, `---`, or in the Tree / Graphic view without a
+  selection: the documents with their top-level keys, the bound JSON Schema and how it was found
+  (declared in the file, project, Schema Library …) with **Bind a JSON Schema…** - it writes the
+  `# yaml-language-server: $schema=…` comment (relative to the file) and binds it at once - and the
+  anchors with how often each is used.
+- **PROBLEMS** - checked while typing what Validate checks (syntax, each document against the
+  schema), plus hints (source *YAML*): values read differently than they look or than YAML 1.1
+  tools read them - `on`/`off`/`yes`/`no` (booleans in YAML 1.1), `010` (octal in 1.1), `1.10`
+  (the number 1.1), `1:30` (base 60 in 1.1), `2024-01-01` (a date in 1.1) - and anchors nobody
+  uses. `yaml.liveCheck=false` switches the check off.
+
 ## More XSD editing in the inspector {#inspector-xsd-properties}
 
 When an XSD file is open, the **Properties** inspector (Ctrl+Shift+P) shows the selected schema
