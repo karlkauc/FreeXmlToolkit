@@ -125,6 +125,10 @@ Values come from `const`, `default`, `enum` and `examples`, else from the type, 
 properties, the members of every `oneOf` branch are filled in, so such a sample may need a
 manual choice.
 
+In a **JSON Schema** document the inspector shows the schema's keywords to edit and add, whether a
+property is required, where a `$ref` points and who uses a definition; the schema is checked while
+you type - see [JSON Schema Files](../reference/inspector.md#json-schema-files).
+
 ### Hover Information
 
 When you hover over any element in the JSON editor, you'll see:

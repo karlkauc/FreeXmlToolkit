@@ -653,6 +653,28 @@ public class JsonService {
         return errors;
     }
 
+    /**
+     * Validates a JSON Schema document against the meta-schema of its draft. The meta-schemas of
+     * draft-07, 2019-09 and 2020-12 come with the validator, so nothing is downloaded.
+     *
+     * @param schemaJson    the schema document (JSON, JSONC or JSON5)
+     * @param metaSchemaUri the meta-schema's URI ({@code https://json-schema.org/draft/2020-12/schema} …)
+     * @return the violations, with their place in the schema document
+     */
+    public List<SchemaError> validateAgainstMetaSchema(String schemaJson, String metaSchemaUri) {
+        List<SchemaError> errors = new ArrayList<>();
+        try {
+            SchemaRegistry registry = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
+            Schema meta = registry.getSchema(SchemaLocation.of(metaSchemaUri));
+            for (Error error : meta.validate(JsonDialect.toStrictJson(schemaJson), InputFormat.JSON)) {
+                errors.add(toSchemaError(error));
+            }
+        } catch (Exception e) {
+            logger.debug("Meta-schema validation failed: {}", e.toString());
+        }
+        return errors;
+    }
+
     private static SchemaError toSchemaError(Error error) {
         List<Object> segments = new ArrayList<>();
         NodePath location = error.getInstanceLocation();

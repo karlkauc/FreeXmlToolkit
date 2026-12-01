@@ -2989,6 +2989,24 @@ public class EditorHost extends BorderPane {
         return false;
     }
 
+    /**
+     * Runs a JSON command on the active document's model (Inspector edits of nodes other than the
+     * selection, e.g. a schema's keywords or its {@code required} list) as one undo step.
+     *
+     * @return whether the command ran
+     */
+    public boolean executeActiveJsonCommand(org.fxt.freexmltoolkit.controls.jsoneditor.commands.JsonCommand command) {
+        if (command == null || !(tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)) {
+            return false;
+        }
+        var selected = et.currentJsonSelection;
+        boolean done = editActiveJson(node -> command);
+        if (done && selected != null && selected.getParent() != null) {
+            et.selectJsonNode(selected); // the text was re-rendered: keep the caret on the value the pane shows
+        }
+        return done;
+    }
+
     /** Renames the selected JSON object property (Inspector); rejects blank/duplicate keys. */
     public boolean renameActiveJsonKey(String newKey) {
         String key = newKey == null ? "" : newKey.trim();
@@ -4110,6 +4128,7 @@ public class EditorHost extends BorderPane {
         SchematronLiveCheck.install(this, tab);
         XProcLiveCheck.install(this, tab);
         HtmlLiveCheck.install(this, tab);
+        JsonSchemaLiveCheck.install(this, tab);
         if (select) {
             tabPane.getSelectionModel().select(tab);
         }

@@ -226,7 +226,7 @@
                                         </HBox>
                                         <HBox fx:id="cssRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row" visible="false" managed="false">
                                             <children>
-                                                <Label text="%InspectorPanel.cssSelector.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
+                                                <Label fx:id="cssKey" text="%InspectorPanel.cssSelector.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
                                                 <Label fx:id="cssValue" id="inspector-css-selector" text="—" wrapText="true" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-value, fxt-inspector-mono"/>
                                             </children>
                                         </HBox>
@@ -688,6 +688,12 @@
                                         <!-- Title and description of the place, as text (long descriptions read better than in a row) -->
                                         <Label fx:id="jsonSchemaDoc" id="inspector-json-schema-doc" wrapText="true" visible="false" managed="false" styleClass="fxt-inspector-doc-text"/>
                                         <InspectorKeyValueList fx:id="jsonSchemaList" id="inspector-json-schema"/>
+                                        <!-- In a JSON Schema document: required switch, keywords to add, a sample instance -->
+                                        <CheckBox fx:id="jsonRequiredCheck" id="inspector-json-required" onAction="#onJsonRequiredToggled" text="%InspectorPanel.jsonRequiredCheck.text" visible="false" managed="false" styleClass="fxt-inspector-check-box"/>
+                                        <Label fx:id="jsonKeywordsLabel" text="%InspectorPanel.jsonKeywordsLabel.text" visible="false" managed="false" styleClass="fxt-inspector-sublabel"/>
+                                        <FlowPane fx:id="jsonKeywordChips" id="inspector-json-keyword-chips" hgap="6" vgap="6" visible="false" managed="false"/>
+                                        <Label fx:id="jsonSampleLabel" text="%InspectorPanel.jsonSampleLabel.text" visible="false" managed="false" styleClass="fxt-inspector-sublabel"/>
+                                        <Label fx:id="jsonSampleValue" id="inspector-json-sample" wrapText="true" visible="false" managed="false" styleClass="fxt-inspector-codebox, fxt-inspector-xpath-text"/>
                                     </children>
                                 </VBox>
                             </content>

@@ -126,6 +126,12 @@ public class InspectorPanel extends VBox {
     @FXML private HBox xpathBox;
     @FXML private HBox cssRow;
     @FXML private Label cssValue;
+    @FXML private Label cssKey;
+    @FXML private CheckBox jsonRequiredCheck;
+    @FXML private Label jsonKeywordsLabel;
+    @FXML private javafx.scene.layout.FlowPane jsonKeywordChips;
+    @FXML private Label jsonSampleLabel;
+    @FXML private Label jsonSampleValue;
     @FXML private HBox namespaceRow;
     @FXML private Label namespaceValue;
     @FXML private HBox positionRow;
@@ -326,6 +332,12 @@ public class InspectorPanel extends VBox {
     private List<Node> queryOrder = List.of();
     /** Whether the pane shows a construct of an XQuery / XPath document. */
     private boolean queryMode;
+    /** Whether the pane shows a value of a JSON Schema document. */
+    private boolean jsonSchemaMode;
+    /** The path of the schema whose keywords the SCHEMA section shows (edits), or {@code null}. */
+    private List<Object> jsonSchemaPath;
+    /** Section order for a JSON Schema document. */
+    private List<Node> jsonSchemaOrder = List.of();
     /** Whether the pane shows an element of an HTML document (edits go to its text). */
     private boolean htmlMode;
     /** Start offset of the HTML element shown (found again in the current text for an edit), or -1. */
@@ -1211,6 +1223,43 @@ public class InspectorPanel extends VBox {
                 .findFirst().ifPresent(n -> ((Button) n).fire());
     }
 
+    /** Test seam: the SCHEMA rows of a JSON Schema document as "keyword=value". */
+    List<String> getSchemaKeywordsForTest() {
+        return jsonSchemaList.getItems().stream().map(e -> e.name() + "=" + e.value()).toList();
+    }
+
+    /** Test seam: the keyword chips of a JSON Schema document ("+ minLength"). */
+    List<String> getSchemaKeywordChipsForTest() {
+        return jsonKeywordChips.getChildren().stream().map(n -> ((Button) n).getText()).toList();
+    }
+
+    /** Test seam: clicks a keyword chip. */
+    void clickSchemaKeywordChipForTest(String chip) {
+        jsonKeywordChips.getChildren().stream().filter(n -> ((Button) n).getText().equals(chip)).findFirst()
+                .ifPresent(n -> ((Button) n).fire());
+    }
+
+    /** Test seam: commits a keyword value as the SCHEMA list does. */
+    void commitSchemaKeywordForTest(String keyword, String value) {
+        setSchemaKeyword(keyword, value);
+    }
+
+    /** Test seam: the required switch of a property schema, or {@code null} when it is not shown. */
+    Boolean getSchemaRequiredForTest() {
+        return jsonRequiredCheck.isVisible() ? jsonRequiredCheck.isSelected() : null;
+    }
+
+    /** Test seam: ticks / unticks the required switch as the user would. */
+    void toggleSchemaRequiredForTest() {
+        jsonRequiredCheck.setSelected(!jsonRequiredCheck.isSelected());
+        onJsonRequiredToggled();
+    }
+
+    /** Test seam: the sample instance shown, or {@code null}. */
+    String getSchemaSampleForTest() {
+        return jsonSampleValue.isVisible() ? jsonSampleValue.getText() : null;
+    }
+
     /** Test seam: commits the Name field as if Enter was pressed. */
     void commitNameForTest() {
         commit(this::commitName);
@@ -1252,6 +1301,15 @@ public class InspectorPanel extends VBox {
             queryMode = false;
             htmlMode = false;
             htmlElementStart = -1;
+            jsonSchemaMode = false;
+            jsonSchemaPath = null;
+            for (Node part : new Node[]{jsonRequiredCheck, jsonKeywordsLabel, jsonKeywordChips, jsonSampleLabel, jsonSampleValue}) {
+                show(part, false);
+            }
+            jsonSchemaList.setOnValueCommit(null);
+            jsonSchemaList.setOnDelete(null);
+            jsonSchemaSection.setText(I18n.t("InspectorPanel.jsonSchemaSection.text"));
+            cssKey.setText(I18n.t("InspectorPanel.cssSelector.text"));
             nodeSection.setText(I18n.t("InspectorPanel.node-xpath.text"));
             show(xpathLabel, true);
             show(xpathBox, true);
@@ -1435,6 +1493,11 @@ public class InspectorPanel extends VBox {
                 debugSection));
         instanceOrder.stream().filter(n -> !query.contains(n)).forEach(query::add);
         queryOrder = List.copyOf(query);
+        // JSON Schema: the schema's keywords, its references, then the value
+        List<Node> schemaDoc = new ArrayList<>(List.of(displaySettingsSection, problemsSection, jsonSchemaSection,
+                xsltSection, valueSection, docSection));
+        instanceOrder.stream().filter(n -> !schemaDoc.contains(n)).forEach(schemaDoc::add);
+        jsonSchemaOrder = List.copyOf(schemaDoc);
         for (Node n : fxmlOrder) {
             if (n instanceof TitledPane pane && pane.getId() != null) {
                 SectionState.restore(pane);
@@ -1445,7 +1508,8 @@ public class InspectorPanel extends VBox {
     /** Puts the sections in the order for instance (XML/JSON) nodes or schema nodes; no-op when unchanged. */
     private void orderSections(boolean instance) {
         boolean xslt = instance && currentXmlNode != null && (xsltDocument() || schematronDocument() || xprocDocument());
-        List<Node> wanted = queryMode ? queryOrder : xslt || htmlMode ? xsltOrder : instance ? instanceOrder : schemaOrder;
+        List<Node> wanted = queryMode ? queryOrder : jsonSchemaMode ? jsonSchemaOrder
+                : xslt || htmlMode ? xsltOrder : instance ? instanceOrder : schemaOrder;
         if (!wanted.isEmpty() && !sectionsBox.getChildren().equals(wanted)) {
             sectionsBox.getChildren().setAll(wanted);
         }
@@ -4621,7 +4685,239 @@ public class InspectorPanel extends VBox {
         showValueSections(true);
         showJsonSchema(view, node, resolver);
         fillJsonEntryHelpers(picked);
+        if (resolver == null) {
+            populateJsonSchemaDocument(node);
+        }
         updateDocSectionVisibility();
+    }
+
+    // ----- JSON Schema documents -----------------------------------------------------------------
+
+    /**
+     * A value of a JSON Schema document: its role (property, definition, keyword …), the schema's
+     * keywords as editable rows with suggestions, whether a property is required, references, a
+     * sample instance, the description and the JSON Pointer - or, on the root, the overview.
+     */
+    private void populateJsonSchemaDocument(org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode node) {
+        var doc = editorHost.getActiveDocument().orElse(null);
+        String text = editorHost.getActiveViewText().orElse("");
+        if (doc == null || doc.getFileType() != EditorFileType.JSON || text.length() > 2 * 1024 * 1024) {
+            return;
+        }
+        var service = new org.fxt.freexmltoolkit.service.JsonService();
+        if (!service.isJsonSchemaDocument(text)) {
+            return;
+        }
+        com.google.gson.JsonElement root;
+        try {
+            root = service.parseAuto(text);
+        } catch (RuntimeException e) {
+            return;
+        }
+        List<Object> path = jsonPath(node);
+        var result = JsonSchemaInspection.inspect(root, text, path, doc.getPath());
+        jsonSchemaMode = true;
+        jsonSchemaPath = result.schemaPath();
+        if (path.equals(result.schemaPath())) {
+            // a schema object: its keywords are the content - VALUE would only count them
+            show(childContentHint, false);
+            show(jsonTypeRow, false);
+            updateValueSections();
+        }
+        setHeader(result.name(), result.kind(), result.type(), result.overview() ? "bi-filetype-json" : "bi-braces");
+        kindValue.setText(result.kind());
+        if (!nameField.isEditable()) {
+            nameField.setText(result.name()); // an editable field holds the key the user renames
+        }
+        showValue(cssRow, cssValue, result.pointer());
+        cssKey.setText(I18n.t("InspectorPanel.jsonPointer"));
+        if (result.description() != null && !result.description().isBlank()) {
+            showDescription(result.description());
+        }
+        // SCHEMA: the keywords of the schema the value belongs to
+        if (result.schemaPath() != null) {
+            jsonSchemaSection.setText(I18n.t("InspectorPanel.js-schema-section"));
+            jsonSchemaDoc.setText("");
+            show(jsonSchemaDoc, false);
+            jsonSchemaList.setItems(result.keywords().stream().map(k -> new InspectorKeyValueList.Entry<>(k.name(), k.name(),
+                    k.value(), !k.editable(), k.description(), null, k.choices())).toList());
+            jsonSchemaList.setPlaceholderText(I18n.t("InspectorPanel.js-no-keywords"));
+            jsonSchemaList.setOnValueCommit((entry, value) -> setSchemaKeyword(entry.item(), value));
+            jsonSchemaList.setOnDelete(entry -> deleteSchemaKeyword(entry.item()));
+            jsonKeywordChips.getChildren().clear();
+            for (String keyword : result.missing()) {
+                Button chip = new Button("+ " + keyword);
+                chip.getStyleClass().add("fxt-inspector-chip");
+                org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.keyword(keyword)
+                        .ifPresent(k -> chip.setTooltip(new javafx.scene.control.Tooltip(k.description())));
+                chip.setOnAction(e -> addSchemaKeyword(keyword));
+                jsonKeywordChips.getChildren().add(chip);
+            }
+            show(jsonKeywordsLabel, !result.missing().isEmpty());
+            show(jsonKeywordChips, !result.missing().isEmpty());
+            jsonRequiredCheck.setSelected(Boolean.TRUE.equals(result.required()));
+            jsonRequiredCheck.setTooltip(new javafx.scene.control.Tooltip(I18n.t("InspectorPanel.js-required-tooltip")));
+            show(jsonRequiredCheck, result.required() != null);
+            jsonSampleValue.setText(result.sample() == null ? "" : result.sample());
+            show(jsonSampleLabel, result.sample() != null);
+            show(jsonSampleValue, result.sample() != null);
+            show(jsonSchemaSection, true);
+        }
+        xsltSection.setText(I18n.t("InspectorPanel.js-references-section"));
+        showItems(result.items());
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+    }
+
+    /** The model node at a JSON path of the active document (found from any node of it), or {@code null}. */
+    private org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode jsonModelAt(List<Object> path) {
+        var any = currentJsonNode;
+        if (any == null || path == null) {
+            return null;
+        }
+        var root = any;
+        while (root.getParent() != null && !(root.getParent() instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonDocument)) {
+            root = root.getParent();
+        }
+        var current = root;
+        for (Object segment : path) {
+            if (current instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonObject object) {
+                current = object.getProperty(String.valueOf(segment));
+            } else if (current instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonArray array
+                    && segment instanceof Integer index && index < array.getChildCount()) {
+                current = array.getChild(index);
+            } else {
+                return null;
+            }
+            if (current == null) {
+                return null;
+            }
+        }
+        return current;
+    }
+
+    private org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonObject schemaObject() {
+        return jsonModelAt(jsonSchemaPath) instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonObject object
+                ? object : null;
+    }
+
+    /**
+     * A keyword value from the text typed into the SCHEMA list: a string for text keywords, a number
+     * or boolean where the keyword wants one (refused otherwise), a list for "string, number" in
+     * {@code type}, and JSON for the others (text when it is no JSON).
+     */
+    static org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode schemaKeywordValue(String keyword, String text) {
+        String value = text == null ? "" : text.trim();
+        var kind = org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.keyword(keyword)
+                .map(org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.Keyword::kind).orElse(null);
+        if (kind == org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.Kind.STRING) {
+            return new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive(text == null ? "" : text);
+        }
+        if (kind == org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.Kind.NUMBER
+                || kind == org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.Kind.INTEGER) {
+            try {
+                java.math.BigDecimal number = new java.math.BigDecimal(value);
+                return new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive(
+                        number.scale() <= 0 ? (Number) number.toBigIntegerExact() : number);
+            } catch (ArithmeticException | NumberFormatException e) {
+                return null;
+            }
+        }
+        if (kind == org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.Kind.BOOLEAN) {
+            return value.equals("true") || value.equals("false")
+                    ? new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive(Boolean.valueOf(value)) : null;
+        }
+        if (kind == org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.Kind.TYPE && !value.startsWith("[")) {
+            String[] names = value.split("\\s*[,|]\\s*");
+            if (names.length == 1) {
+                return new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive(names[0]);
+            }
+            var array = new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonArray();
+            for (String name : names) {
+                array.addChild(new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive(name));
+            }
+            return array;
+        }
+        try {
+            return org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNodeFactory.fromGsonElement(
+                    com.google.gson.JsonParser.parseString(value.isEmpty() ? "\"\"" : value));
+        } catch (RuntimeException e) {
+            return new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive(text);
+        }
+    }
+
+    /** Sets (or adds) a keyword of the shown schema. */
+    private void setSchemaKeyword(String keyword, String text) {
+        var schema = schemaObject();
+        var value = schemaKeywordValue(keyword, text);
+        if (schema == null || value == null) {
+            return;
+        }
+        var existing = schema.getProperty(keyword);
+        if (existing != null && existing.serialize().equals(value.serialize())) {
+            return;
+        }
+        editorHost.executeActiveJsonCommand(existing != null
+                ? new org.fxt.freexmltoolkit.controls.jsoneditor.commands.ReplaceNodeCommand(existing, value)
+                : new org.fxt.freexmltoolkit.controls.jsoneditor.commands.AddPropertyCommand(schema, keyword, value, -1));
+    }
+
+    private void deleteSchemaKeyword(String keyword) {
+        var schema = schemaObject();
+        var existing = schema == null ? null : schema.getProperty(keyword);
+        if (existing != null) {
+            editorHost.executeActiveJsonCommand(new org.fxt.freexmltoolkit.controls.jsoneditor.commands.DeleteNodeCommand(existing));
+        }
+    }
+
+    /** Adds a keyword with a starting value that fits it. */
+    private void addSchemaKeyword(String keyword) {
+        var kind = org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.keyword(keyword)
+                .map(org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaKeywords.Keyword::kind).orElse(null);
+        String initial = kind == null ? "\"\"" : switch (kind) {
+            case NUMBER, INTEGER -> "0";
+            case BOOLEAN -> keyword.equals("uniqueItems") ? "true" : "false";
+            case TYPE -> "string";
+            case ARRAY, STRING_ARRAY -> "[]";
+            case SCHEMA -> keyword.equals("additionalProperties") ? "false" : "{}";
+            case SCHEMA_MAP, OBJECT, SCHEMA_OR_ARRAY -> "{}";
+            case SCHEMA_ARRAY -> "[]";
+            default -> "";
+        };
+        setSchemaKeyword(keyword, initial);
+    }
+
+    /** Ticks / unticks a property in its parent schema's {@code required}. */
+    @FXML
+    public void onJsonRequiredToggled() {
+        if (updating || jsonSchemaPath == null || jsonSchemaPath.size() < 2) {
+            return;
+        }
+        String name = String.valueOf(jsonSchemaPath.get(jsonSchemaPath.size() - 1));
+        var parent = jsonModelAt(jsonSchemaPath.subList(0, jsonSchemaPath.size() - 2));
+        if (!(parent instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonObject owner)) {
+            return;
+        }
+        var required = owner.getProperty("required");
+        boolean on = jsonRequiredCheck.isSelected();
+        if (on) {
+            var item = new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive(name);
+            if (required instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonArray array) {
+                editorHost.executeActiveJsonCommand(new org.fxt.freexmltoolkit.controls.jsoneditor.commands.AddArrayItemCommand(
+                        array, array.getChildCount(), item));
+            } else if (required == null) {
+                var array = new org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonArray();
+                array.addChild(item);
+                editorHost.executeActiveJsonCommand(new org.fxt.freexmltoolkit.controls.jsoneditor.commands.AddPropertyCommand(
+                        owner, "required", array, -1));
+            }
+        } else if (required instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonArray array) {
+            for (var child : array.getChildren()) {
+                if (child instanceof org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive p && name.equals(String.valueOf(p.getValue()))) {
+                    editorHost.executeActiveJsonCommand(new org.fxt.freexmltoolkit.controls.jsoneditor.commands.DeleteNodeCommand(child));
+                    break;
+                }
+            }
+        }
     }
 
     /** "String", "Object", … for a JSON node type. */

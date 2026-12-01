@@ -551,6 +551,37 @@ is one undo step (Ctrl+Z) and is written back into the text immediately. Deletin
 duplicating nodes is done in the grid's right-click context menu - see
 [The Grid for JSON](../guides/json-grid.md).
 
+## JSON Schema Files {#json-schema-files}
+
+When a JSON document is a JSON Schema (it declares a json-schema.org `$schema`, or has `$defs` /
+`definitions`, or `type` with `properties`), the pane reads it as a schema instead of plain JSON.
+The order is PROBLEMS, **SCHEMA**, **REFERENCES**, VALUE, DOCUMENTATION, NODE.
+
+- **What it is** - the header names the role of the value: *Root schema*, *Property · required*,
+  *Definition*, *Items*, *anyOf branch* … with its type, or *Keyword of id* / *Value in required
+  of Schema* for a keyword and its data. DOCUMENTATION shows the keyword's meaning (with a note when
+  the schema's draft does not have it), or the schema's title and description.
+- **SCHEMA** - the keywords of the schema the value belongs to (draft-07, 2019-09, 2020-12):
+  change a value in place (`type` and `format` from a list, numbers and booleans checked, `"string,
+  null"` becomes a type list, JSON for `enum` / `examples`), delete one, or add one with the chips
+  under **ADD KEYWORD** - those that fit the schema's type (`pattern`, `minLength`, `format` for a
+  string; `minimum` for a number; `items`, `minItems` for an array …). **Required** adds or removes
+  a property in its parent schema's `required`. **EXAMPLE** shows a sample value of the schema,
+  made by the sample generator. Each edit is one undo step.
+- **REFERENCES** - `$ref` → its target (a missing one is marked, a file next to the schema opens);
+  a definition → **Used by**, every `$ref` that points to it; a property → where it is listed in
+  `required`; a name in `required` → the property, or that there is none.
+- **Overview** on the root: draft, `$id`, the properties (`*` = required, with their type) and the
+  definitions with how often each is used, all as links.
+- **NODE** - also the **JSON Pointer** of the value (`#/$defs/item`), ready for a `$ref`.
+- **PROBLEMS** - checked while typing (source *JSON Schema check*): against the draft's meta-schema
+  (offline - the meta-schemas come with the application), plus what the meta-schema does not say:
+  a `$ref` without target, a `required` name without property, a `default` / `const` / `examples`
+  value that breaks its own schema, a `pattern` that does not compile, contradicting limits
+  (`minLength` > `maxLength`), unused definitions, keywords of another draft (`definitions` in
+  2020-12, `items` as a list), unknown keywords (often typos). `jsonSchema.liveCheck=false`
+  switches the check off.
+
 ## More XSD editing in the inspector {#inspector-xsd-properties}
 
 When an XSD file is open, the **Properties** inspector (Ctrl+Shift+P) shows the selected schema
