@@ -10,6 +10,12 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Markdown: Preview and Properties pane.** Markdown files get a rendered **Preview** (tables, task lists, code,
+  images), in which a click selects the element. The Properties pane shows the element at the caret - a heading,
+  link, image, code block, table cell, task, the front matter - and edits its parts (level, anchor, link target,
+  language, alignment, done mark) in place; it shows where links point and offers the outline. Markdown is checked
+  while typing: missing files and anchors, images without alternative text, undefined references, skipped heading
+  levels and more. [More](inspector.md#markdown-files)
 - **Properties pane for CSV.** For a `.csv` / `.tsv` file the pane shows the cell at the caret instead of reading
   the file as XML: its value and its row (both editable, quoted as needed), the column's profile (kind of values,
   fill rate, range), and the file's delimiter and header row, which can be corrected. CSV files are checked while

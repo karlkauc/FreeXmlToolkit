@@ -333,6 +333,13 @@ public class InspectorPanel extends VBox {
     private List<Node> queryOrder = List.of();
     /** Whether the pane shows a construct of an XQuery / XPath document. */
     private boolean queryMode;
+    /** Whether the pane shows an element (or the overview) of a Markdown document. */
+    private boolean markdownMode;
+    /** Kind and start offset of the Markdown element shown (found again for an edit). */
+    private String markdownKind;
+    private int markdownStart = -1;
+    /** Section order for a Markdown document. */
+    private List<Node> markdownOrder = List.of();
     /** Whether the pane shows a cell (or the file) of a CSV document. */
     private boolean csvMode;
     /** Start offset of the CSV field shown (found again in the current text for an edit), or -1. */
@@ -673,7 +680,9 @@ public class InspectorPanel extends VBox {
         xmlAttrList.setPlaceholderText(I18n.t("InspectorPanel.no-attributes"));
         xmlAttrList.setOnNameCommit((entry, name) -> {
             if (!updating && !name.isBlank()) {
-                if (csvMode) {
+                if (markdownMode) {
+                    return; // the keys of a Markdown element are fixed
+                } else if (csvMode) {
                     renameCsvColumn(Integer.parseInt(entry.item()), name.trim());
                 } else if (htmlMode) {
                     htmlEdit(el -> org.fxt.freexmltoolkit.service.html.HtmlEdits.renameAttribute(el, entry.item(), name.trim()));
@@ -688,7 +697,9 @@ public class InspectorPanel extends VBox {
             }
         });
         xmlAttrList.setOnDelete(entry -> {
-            if (csvMode) {
+            if (markdownMode) {
+                markdownEdit(entry.item(), "");
+            } else if (csvMode) {
                 setCsvCell(csvRowIndex, Integer.parseInt(entry.item()), "");
             } else if (htmlMode) {
                 htmlEdit(el -> org.fxt.freexmltoolkit.service.html.HtmlEdits.removeAttribute(htmlText(), el, entry.item()));
@@ -711,7 +722,9 @@ public class InspectorPanel extends VBox {
 
     /** Sets an attribute of the element shown: in the XML model, or in the text of an HTML element. */
     private void setAttribute(String name, String value) {
-        if (csvMode) {
+        if (markdownMode) {
+            markdownEdit(name, value);
+        } else if (csvMode) {
             setCsvCell(csvRowIndex, Integer.parseInt(name), value);
         } else if (htmlMode) {
             htmlEdit(el -> org.fxt.freexmltoolkit.service.html.HtmlEdits.setAttribute(htmlText(), el, name, value));
@@ -1164,7 +1177,8 @@ public class InspectorPanel extends VBox {
     /** Runs an edit only if it is a genuine user change (not a programmatic repopulate) on a node. */
     private void commit(Runnable edit) {
         if (!updating && (currentXsdNode != null || currentXmlNode != null || currentJsonNode != null
-                || htmlMode && htmlElementStart >= 0 || csvMode && csvFieldStart >= 0)) {
+                || htmlMode && htmlElementStart >= 0 || csvMode && csvFieldStart >= 0
+                || markdownMode && markdownStart >= 0)) {
             edit.run();
         }
     }
@@ -1195,6 +1209,12 @@ public class InspectorPanel extends VBox {
         }
         if (messageMode && currentXmlNode instanceof XmlElement el) {
             commitMessage(el);
+            return;
+        }
+        if (markdownMode) {
+            if (xmlTextArea.isEditable()) {
+                markdownEdit("content", xmlTextArea.getText() == null ? "" : xmlTextArea.getText());
+            }
             return;
         }
         if (csvMode) {
@@ -1351,6 +1371,9 @@ public class InspectorPanel extends VBox {
             yamlMode = false;
             csvMode = false;
             csvFieldStart = -1;
+            markdownMode = false;
+            markdownKind = null;
+            markdownStart = -1;
             csvRowIndex = -1;
             show(attrAddRow, true);
             attributesSection.setText(I18n.t("InspectorPanel.attributesSection.text"));
@@ -1379,6 +1402,8 @@ public class InspectorPanel extends VBox {
                 populateHtml();
             } else if (csvDocument()) {
                 populateCsv();
+            } else if (markdownDocument()) {
+                populateMarkdown();
             } else {
                 populateCaret();
             }
@@ -1562,6 +1587,11 @@ public class InspectorPanel extends VBox {
                 xsltSection, jsonSchemaSection, docSection));
         instanceOrder.stream().filter(n -> !csv.contains(n)).forEach(csv::add);
         csvOrder = List.copyOf(csv);
+        // Markdown: the element's properties, where it points, then its content
+        List<Node> md = new ArrayList<>(List.of(displaySettingsSection, problemsSection, attributesSection, xsltSection,
+                valueSection, docSection));
+        instanceOrder.stream().filter(n -> !md.contains(n)).forEach(md::add);
+        markdownOrder = List.copyOf(md);
         for (Node n : fxmlOrder) {
             if (n instanceof TitledPane pane && pane.getId() != null) {
                 SectionState.restore(pane);
@@ -1573,6 +1603,7 @@ public class InspectorPanel extends VBox {
     private void orderSections(boolean instance) {
         boolean xslt = instance && currentXmlNode != null && (xsltDocument() || schematronDocument() || xprocDocument());
         List<Node> wanted = queryMode ? queryOrder : jsonSchemaMode ? jsonSchemaOrder : yamlMode ? yamlOrder : csvMode ? csvOrder
+                : markdownMode ? markdownOrder
                 : xslt || htmlMode ? xsltOrder : instance ? instanceOrder : schemaOrder;
         if (!wanted.isEmpty() && !sectionsBox.getChildren().equals(wanted)) {
             sectionsBox.getChildren().setAll(wanted);
@@ -2642,6 +2673,356 @@ public class InspectorPanel extends VBox {
             }
         }
     }
+
+    // ----- Markdown documents --------------------------------------------------------------------
+
+    private boolean markdownDocument() {
+        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.OTHER
+                && org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.isMarkdown(d.getPath())).orElse(false);
+    }
+
+    private static final List<String> CODE_LANGUAGES = List.of("java", "xml", "json", "yaml", "xquery", "xslt", "bash",
+            "shell", "python", "javascript", "typescript", "sql", "html", "css", "kotlin", "text");
+
+    /**
+     * A Markdown document (Text and Preview): the element at the caret - a heading, a link or image, a
+     * reference definition, a code block, a table cell, a task, the front matter - with its properties
+     * to edit (in the text, one undo step each), where it points or who points to it, a code block's
+     * content in VALUE, the section path; elsewhere the outline of the document and its numbers.
+     */
+    private void populateMarkdown() {
+        markdownMode = true;
+        nameField.setEditable(false);
+        for (HBox r : new HBox[]{typeRow, minRow, maxRow, useRow, formRow, nillableRow, abstractRow, fixedRow, substRow}) {
+            showRow(r, false);
+        }
+        show(docBox, false);
+        showXsdSections(false);
+        show(namespaceSection, false);
+        show(xpathLabel, false);
+        show(xpathBox, false);
+        show(attrAddRow, false);
+        show(xmlTextBox, false);
+        show(childContentHint, false);
+        show(jsonTypeRow, false);
+        nodeSection.setText(I18n.t("InspectorPanel.query-node-section"));
+        String text = editorHost.getActiveViewText().orElse("");
+        if (text.length() > 4 * 1024 * 1024) {
+            setHeader(PLACEHOLDER, "Markdown", null, "bi-markdown");
+            kindValue.setText("Markdown");
+            showValueSections(false);
+            return;
+        }
+        var index = org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.of(text);
+        int caret = editorHost.activeCaretProperty().get();
+        var element = index.at(caret);
+        // the section path: the headings above, as links
+        var path = index.sectionPath(caret);
+        java.util.LinkedList<Ancestor> chain = new java.util.LinkedList<>();
+        for (var heading : path) {
+            boolean self = element != null && element.item() instanceof org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Heading h && h.start() == heading.start();
+            if (!self) {
+                chain.add(new Ancestor(heading.text(), () -> editorHost.moveActiveCaretTo(heading.start() + 1)));
+            }
+        }
+        fillAncestors(chain);
+        showValue(cssRow, cssValue, path.isEmpty() ? null : "#" + path.get(path.size() - 1).id());
+        cssKey.setText(I18n.t("InspectorPanel.md-section"));
+        xsltSection.setText(I18n.t("InspectorPanel.md-links-section"));
+        attributesSection.setText(I18n.t("InspectorPanel.md-element-section"));
+        if (element == null) {
+            markdownOverview(index);
+            return;
+        }
+        markdownKind = element.kind();
+        markdownStart = element.start();
+        List<InspectorKeyValueList.Entry<String>> entries = new ArrayList<>();
+        String name;
+        String kind;
+        String type = null;
+        String icon = "bi-markdown";
+        switch (element.item()) {
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Heading h -> {
+                name = h.text();
+                kind = I18n.t("InspectorPanel.md-heading", h.level());
+                type = "#" + h.id();
+                icon = h.level() == 1 ? "bi-type-h1" : h.level() == 2 ? "bi-type-h2" : "bi-type-h3";
+                entries.add(entry("level", I18n.t("InspectorPanel.md-level"), Integer.toString(h.level()), !h.atx(),
+                        List.of("1", "2", "3", "4", "5", "6")));
+                entries.add(entry("text", I18n.t("InspectorPanel.md-text"), h.text(), false, List.of()));
+                entries.add(entry("id", I18n.t("InspectorPanel.md-anchor"), h.id(), false, List.of()));
+                List<Link> from = index.links().stream().filter(l -> ("#" + h.id()).equals(index.urlOf(l)))
+                        .map(l -> localLink(l.line(), l.text())).toList();
+                xsltLinks("InspectorPanel.md-linked-from", from, false);
+            }
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.LinkInfo l -> {
+                name = l.text().isBlank() ? PLACEHOLDER : l.text();
+                kind = I18n.t(l.image() ? (l.reference() != null ? "InspectorPanel.md-image-ref" : "InspectorPanel.md-image")
+                        : l.reference() != null ? "InspectorPanel.md-link-ref" : "InspectorPanel.md-link");
+                String url = index.urlOf(l);
+                type = url;
+                icon = l.image() ? "bi-image" : "bi-link-45deg";
+                entries.add(entry("text", I18n.t(l.image() ? "InspectorPanel.md-alt" : "InspectorPanel.md-text"), l.text(), false,
+                        List.of()));
+                entries.add(entry("url", I18n.t(l.image() ? "InspectorPanel.md-source" : "InspectorPanel.md-target"),
+                        url == null ? "" : url, l.reference() != null && index.reference(l.reference()) == null, List.of()));
+                if (l.reference() == null) {
+                    entries.add(entry("title", I18n.t("InspectorPanel.md-title"), l.title() == null ? "" : l.title(), false,
+                            List.of()));
+                } else {
+                    entries.add(entry("reference", I18n.t("InspectorPanel.md-reference"), l.reference(), true, List.of()));
+                    var definition = index.reference(l.reference());
+                    xsltLinks("InspectorPanel.md-definition", List.of(definition == null
+                            ? new Link(I18n.t("MarkdownLint.undefined-reference", l.reference()), null)
+                            : localLink(definition.line(), "[" + definition.label() + "]: " + definition.url())), definition == null);
+                }
+                if (url != null && !url.isBlank()) {
+                    xsltLinks("InspectorPanel.md-points-to", List.of(markdownTarget(index, url)), false);
+                }
+            }
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.ReferenceInfo r -> {
+                name = "[" + r.label() + "]";
+                kind = I18n.t("InspectorPanel.md-definition-kind");
+                type = r.url();
+                entries.add(entry("label", I18n.t("InspectorPanel.md-reference"), r.label(), true, List.of()));
+                entries.add(entry("url", I18n.t("InspectorPanel.md-target"), r.url(), false, List.of()));
+                xsltLinks("InspectorPanel.md-used-by", index.usesOf(r).stream().map(u -> localLink(u.line(), u.text())).toList(),
+                        false);
+                xsltLinks("InspectorPanel.md-points-to", List.of(markdownTarget(index, r.url())), false);
+            }
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.CodeBlock c -> {
+                name = c.language() == null ? I18n.t("InspectorPanel.md-code") : c.language();
+                kind = I18n.t("InspectorPanel.md-code");
+                icon = "bi-code-square";
+                if (c.fenced()) {
+                    List<String> languages = new ArrayList<>(CODE_LANGUAGES);
+                    if (c.language() != null && !languages.contains(c.language())) {
+                        languages.add(0, c.language());
+                    }
+                    entries.add(entry("language", I18n.t("InspectorPanel.md-language"), c.language() == null ? "" : c.language(),
+                            false, languages));
+                }
+                xmlTextArea.setEditable(c.contentSpan().present());
+                xmlTextArea.setText(c.content().endsWith("\n") ? c.content().substring(0, c.content().length() - 1) : c.content());
+                xmlTextLabel.setText(I18n.t("InspectorPanel.md-code"));
+                show(xmlTextLabel, true);
+                show(xmlTextBox, true);
+            }
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Cell c -> {
+                name = c.value().isEmpty() ? PLACEHOLDER : c.value();
+                kind = I18n.t("InspectorPanel.md-cell", c.row() == 0 ? I18n.t("InspectorPanel.md-header-row")
+                        : Integer.toString(c.row()), c.column() + 1);
+                icon = "bi-table";
+                entries.add(entry("value", I18n.t("InspectorPanel.md-value"), c.value(), !c.contentSpan().present(), List.of()));
+                entries.add(entry("align", I18n.t("InspectorPanel.md-align"), c.alignment(), false,
+                        List.of("left", "center", "right", "none")));
+            }
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Task t -> {
+                name = t.text().replaceFirst("^\\[[ xX]\\]\\s*", "");
+                kind = I18n.t(t.done() ? "InspectorPanel.md-task-done" : "InspectorPanel.md-task-open");
+                icon = t.done() ? "bi-check-square" : "bi-square";
+                entries.add(entry("done", I18n.t("InspectorPanel.md-done"), Boolean.toString(t.done()), t.markOffset() < 0,
+                        List.of("true", "false")));
+            }
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.FrontMatter f -> {
+                name = I18n.t("InspectorPanel.md-front-matter");
+                kind = "YAML";
+                f.data().forEach((key, values) -> entries.add(entry("fm:" + key, key, String.join(", ", values),
+                        values.size() != 1, List.of())));
+            }
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Table t -> {
+                name = I18n.t("InspectorPanel.md-table");
+                kind = I18n.t("InspectorPanel.md-table-size", t.columns(), Math.max(0, t.rows().size() - 1));
+                icon = "bi-table";
+            }
+            default -> {
+                name = I18n.t("InspectorPanel.md-kind-" + element.kind());
+                kind = "Markdown";
+                if (element.item() instanceof String content && !content.isBlank()) {
+                    xmlTextArea.setEditable(false);
+                    xmlTextArea.setText(content.length() > 2000 ? content.substring(0, 2000) + "…" : content);
+                    xmlTextLabel.setText(I18n.t("InspectorPanel.md-content"));
+                    show(xmlTextLabel, true);
+                    show(xmlTextBox, true);
+                }
+            }
+        }
+        setHeader(name, kind, type, icon);
+        kindValue.setText(kind);
+        nameField.setText(name);
+        xmlAttrList.setItems(entries);
+        show(xmlAttrBox, !entries.isEmpty());
+        show(missingAttrBox, false);
+        showValueSections(true);
+        show(xsltSection, !xsltBox.getChildren().isEmpty());
+        int first = index.lineOf(element.start());
+        int last = index.lineOf(Math.max(element.start(), element.end() - 1));
+        int startColumn = index.columnOf(element.start());
+        int endColumn = index.columnOf(Math.max(element.start(), element.end() - 1));
+        boolean oneLine = first == last;
+        // a finding with a column belongs to the element only where it starts inside it (two links on a line)
+        showProblems(editorHost.getActiveProblems().stream().filter(p -> "Markdown".equals(p.source())
+                && p.line() >= first && p.line() <= last
+                && (p.column() <= 0 || !oneLine || p.column() >= startColumn && p.column() <= endColumn)).toList());
+    }
+
+    private static InspectorKeyValueList.Entry<String> entry(String item, String name, String value, boolean readOnly,
+            List<String> choices) {
+        return new InspectorKeyValueList.Entry<>(item, name, value, readOnly, null, null, choices);
+    }
+
+    /** Where a URL of the document points: a heading here, a file (at its heading), a web address, or nothing. */
+    private Link markdownTarget(org.fxt.freexmltoolkit.service.markdown.MarkdownIndex index, String url) {
+        var doc = editorHost.getActiveDocument().orElse(null);
+        java.nio.file.Path dir = doc == null || doc.getPath() == null ? null : doc.getPath().toAbsolutePath().getParent();
+        String problem = org.fxt.freexmltoolkit.service.markdown.MarkdownLint.targetProblem(index, url, dir, org.fxt.freexmltoolkit.service.markdown.MarkdownLint::readSmall);
+        if (problem != null) {
+            return new Link(problem, null);
+        }
+        String target = url.trim();
+        if (target.matches("(?i)[a-z][a-z0-9+.-]*:.*")) {
+            return new Link(target, () -> {
+                try {
+                    org.fxt.freexmltoolkit.util.DesktopActions.browse(java.net.URI.create(target), e -> { });
+                } catch (IllegalArgumentException e) {
+                    // not a URI
+                }
+            });
+        }
+        int hash = target.indexOf('#');
+        String file = hash < 0 ? target : target.substring(0, hash);
+        String anchor = hash < 0 ? null : target.substring(hash + 1);
+        if (file.isEmpty() && anchor != null) {
+            var heading = index.heading(anchor);
+            return heading == null ? new Link(target, PLAIN) : localLink(heading.line(), heading.text());
+        }
+        if (dir == null) {
+            return new Link(target, PLAIN);
+        }
+        java.nio.file.Path path = dir.resolve(file).normalize();
+        int line = 1;
+        if (anchor != null && org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.isMarkdown(path)) {
+            String other = org.fxt.freexmltoolkit.service.markdown.MarkdownLint.readSmall(path);
+            var heading = other == null ? null : org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.of(other).heading(anchor);
+            line = heading == null ? 1 : heading.line();
+        }
+        int at = line;
+        return new Link(target, () -> editorHost.openFileAtLine(path, at));
+    }
+
+    /** The outline (headings as links), the front matter, and the document's numbers. */
+    private void markdownOverview(org.fxt.freexmltoolkit.service.markdown.MarkdownIndex index) {
+        var doc = editorHost.getActiveDocument().orElse(null);
+        String fileName = doc == null || doc.getPath() == null ? "Markdown" : doc.getPath().getFileName().toString();
+        setHeader(fileName, "Markdown", null, "bi-markdown");
+        nameField.setText(fileName);
+        kindValue.setText("Markdown");
+        showEmptyHint(I18n.t("InspectorPanel.hint.markdown"));
+        xsltSection.setText(I18n.t("InspectorPanel.md-outline-section"));
+        xsltLinks("InspectorPanel.md-outline", index.headings().stream()
+                .map(h -> localLink(h.line(), "  ".repeat(h.level() - 1) + h.text())).toList(), false);
+        if (index.frontMatter() != null) {
+            index.frontMatter().data().forEach((key, values) -> xsltRow(key, String.join(", ", values)));
+        }
+        long images = index.links().stream().filter(l -> l.image()).count();
+        xsltRow("InspectorPanel.md-words", I18n.t("InspectorPanel.md-words-value", index.words(),
+                Math.max(1, Math.round(index.words() / 200.0))));
+        xsltRow("InspectorPanel.md-counts", I18n.t("InspectorPanel.md-counts-value", index.links().size() - images, images,
+                index.tables().size(), index.codeBlocks().size()));
+        show(xsltSection, true);
+        showValueSections(false);
+    }
+
+    /**
+     * Applies an edit of a property of the Markdown element shown: the text is read again, the element
+     * found at its start, and the part replaced (one undo step).
+     */
+    private void markdownEdit(String key, String value) {
+        if (markdownStart < 0 || markdownKind == null) {
+            return;
+        }
+        String text = editorHost.getActiveViewText().orElse("");
+        var index = org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.of(text);
+        var element = index.at(markdownStart + 1);
+        if (element == null || !element.kind().equals(markdownKind) || element.start() != markdownStart) {
+            return;
+        }
+        org.fxt.freexmltoolkit.service.xmledit.TextEdit edit = switch (element.item()) {
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Heading h -> switch (key) {
+                case "level" -> h.atx() && value.matches("[1-6]") ? new org.fxt.freexmltoolkit.service.xmledit.TextEdit(
+                        h.start(), h.start() + h.level(), "#".repeat(Integer.parseInt(value))) : null;
+                case "text" -> span(h.textSpan(), value);
+                case "id" -> h.idSpan().present() ? span(h.idSpan(), value)
+                        : value.isBlank() || !h.textSpan().present() ? null
+                        : new org.fxt.freexmltoolkit.service.xmledit.TextEdit(h.textSpan().end(), h.textSpan().end(),
+                        " {#" + value + "}");
+                default -> null;
+            };
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.LinkInfo l -> switch (key) {
+                case "text" -> span(l.textSpan(), value);
+                case "url" -> {
+                    if (l.reference() != null) {
+                        var definition = index.reference(l.reference());
+                        yield definition == null ? null : span(definition.urlSpan(), value);
+                    }
+                    yield span(l.urlSpan(), value);
+                }
+                case "title" -> l.titleSpan().present() ? span(l.titleSpan(), value)
+                        : value.isBlank() ? null : new org.fxt.freexmltoolkit.service.xmledit.TextEdit(l.end() - 1, l.end() - 1,
+                        " \"" + value.replace("\"", "\\\"") + "\"");
+                default -> null;
+            };
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.ReferenceInfo r -> "url".equals(key) ? span(r.urlSpan(), value) : null;
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.CodeBlock c -> switch (key) {
+                case "language" -> c.infoSpan().present() && c.infoSpan().end() > c.infoSpan().start() ? span(c.infoSpan(), value)
+                        : c.fenceEnd() >= 0 ? new org.fxt.freexmltoolkit.service.xmledit.TextEdit(c.fenceEnd(), c.fenceEnd(), value)
+                        : null;
+                case "content" -> c.contentSpan().present() ? new org.fxt.freexmltoolkit.service.xmledit.TextEdit(
+                        c.contentSpan().start(), c.contentSpan().end(), value.endsWith("\n") ? value : value + "\n") : null;
+                default -> null;
+            };
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Task t -> "done".equals(key) && t.markOffset() >= 0
+                    ? new org.fxt.freexmltoolkit.service.xmledit.TextEdit(t.markOffset(), t.markOffset() + 1,
+                    "true".equals(value) ? "x" : " ") : null;
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Cell c -> switch (key) {
+                case "value" -> span(c.contentSpan(), value.replace("|", "\\|"));
+                case "align" -> {
+                    var table = index.tables().stream().filter(t -> t.start() <= c.start() && c.end() <= t.end()).findFirst()
+                            .orElse(null);
+                    if (table == null || c.column() >= table.separators().size()) {
+                        yield null;
+                    }
+                    var separator = table.separators().get(c.column());
+                    String dashes = "-".repeat(Math.max(1, separator.end() - separator.start() - 2));
+                    String marker = switch (value) {
+                        case "left" -> ":" + dashes + "-";
+                        case "right" -> "-" + dashes + ":";
+                        case "center" -> ":" + dashes + ":";
+                        default -> "-" + dashes + "-";
+                    };
+                    yield span(separator, marker);
+                }
+                default -> null;
+            };
+            case org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.FrontMatter f -> {
+                if (!key.startsWith("fm:")) {
+                    yield null;
+                }
+                var line = java.util.regex.Pattern.compile("(?m)^" + java.util.regex.Pattern.quote(key.substring(3))
+                        + ":[ \\t]*(.*)$").matcher(text).region(f.start(), f.end());
+                yield line.find() ? new org.fxt.freexmltoolkit.service.xmledit.TextEdit(line.start(1), line.end(1), value) : null;
+            }
+            default -> null;
+        };
+        if (edit != null && editorHost.replaceActiveTextRegion(edit.start(), edit.end(), edit.replacement())) {
+            debounce.playFromStart();
+        }
+    }
+
+    private static org.fxt.freexmltoolkit.service.xmledit.TextEdit span(org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.Span span, String value) {
+        return span.present() ? new org.fxt.freexmltoolkit.service.xmledit.TextEdit(span.start(), span.end(), value) : null;
+    }
+
 
     // ----- CSV documents -------------------------------------------------------------------------
 

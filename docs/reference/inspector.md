@@ -642,6 +642,31 @@ then POSITION.
   ISIN / LEI / IBAN with a wrong check digit; at most 20 per column), spaces at the ends of a
   field. `csv.liveCheck=false` switches the check off.
 
+## Markdown Files {#markdown-files}
+
+For a `.md` or `.markdown` file the pane shows the Markdown element at the caret - in the Text view,
+or the block clicked in the **Preview** (the rendered Markdown, a view mode of its own). The order is
+PROBLEMS, ELEMENT, LINKS, VALUE, then POSITION with the section's anchor.
+
+- **What it is** - *Heading 2 · #setup*, *Link · other.md#part*, *Image*, *Reference link*,
+  *Reference definition*, *Code block*, *Table cell · row 1, column 2*, *Task · open*, *Front
+  matter*; the path above names the headings the element is under, as links.
+- **ELEMENT** - its properties, each changed in the text (one undo step, the rest stays as
+  written): a heading's level (`#` headings), text and anchor (`{#id}` added or changed); a link's
+  text, target and title, an image's alternative text, source and title (for a reference link the
+  definition's URL); a code block's language; a task's done mark; a table cell's value and its
+  column's alignment; the front matter's values. A code block's code is in **VALUE**.
+- **LINKS** - where a link points (a heading of this file, another file at its heading, a web
+  address - each opens - or why it does not exist), a reference link's definition, who uses a
+  definition, which links point to a heading.
+- **Outline** - on a blank line: the headings as indented links, the front matter, the number of
+  words (with the reading time) and of links, images, tables and code blocks.
+- **PROBLEMS** - checked while typing (source *Markdown*): links and images to files that do not
+  exist, anchors no heading has (also in a linked Markdown file), images without alternative text,
+  references not defined or not used, skipped heading levels, more than one level-1 heading,
+  anchors used twice, table rows with another number of cells, code fences never closed, front
+  matter that is no valid YAML. `markdown.liveCheck=false` switches the check off.
+
 ## More XSD editing in the inspector {#inspector-xsd-properties}
 
 When an XSD file is open, the **Properties** inspector (Ctrl+Shift+P) shows the selected schema

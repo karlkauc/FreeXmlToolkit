@@ -1878,7 +1878,7 @@ public class EditorHost extends BorderPane {
                 button.setSelected(mode == active);
                 button.setDisable(!hasDoc || !activeSupportsView(mode));
                 if (mode == ViewMode.PREVIEW || mode == ViewMode.OVERVIEW) {
-                    // Preview exists for HTML only, Overview for XSD only: hide the segment instead
+                    // Preview exists for HTML and Markdown only, Overview for XSD only: hide the segment instead
                     // of showing it permanently disabled for every other document.
                     boolean shown = hasDoc && activeSupportsView(mode);
                     button.setVisible(shown);
@@ -4153,6 +4153,7 @@ public class EditorHost extends BorderPane {
         JsonSchemaLiveCheck.install(this, tab);
         YamlLiveCheck.install(this, tab);
         CsvLiveCheck.install(this, tab);
+        MarkdownLiveCheck.install(this, tab);
         if (select) {
             tabPane.getSelectionModel().select(tab);
         }

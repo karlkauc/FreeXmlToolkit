@@ -271,7 +271,7 @@ final class EditorTab extends Tab {
     boolean supportsView(ViewMode mode) {
         return switch (mode) {
             case TEXT -> true;
-            case PREVIEW -> document.getFileType() == EditorFileType.HTML;
+            case PREVIEW -> document.getFileType() == EditorFileType.HTML || markdown();
             case OVERVIEW -> document.getFileType() == EditorFileType.XSD;
             case TREE -> switch (document.getFileType()) {
                 // Query documents are not XML — the DOM tree view cannot parse them.
@@ -3303,6 +3303,21 @@ final class EditorTab extends Tab {
 
     /** Moves the caret to the element of the text that a clicked preview node belongs to. */
     void selectPreviewElement(org.w3c.dom.Node node) {
+        if (markdown()) {
+            // the rendered Markdown carries each block's source range (md-pos="start-end")
+            for (org.w3c.dom.Node current = node; current != null; current = current.getParentNode()) {
+                if (current instanceof org.w3c.dom.Element element && element.hasAttribute(
+                        org.fxt.freexmltoolkit.service.markdown.MarkdownPreview.POSITION_ATTRIBUTE)) {
+                    int start = org.fxt.freexmltoolkit.service.markdown.MarkdownPreview.startOf(element.getAttribute(
+                            org.fxt.freexmltoolkit.service.markdown.MarkdownPreview.POSITION_ATTRIBUTE));
+                    if (start >= 0) {
+                        view.getCodeArea().moveTo(Math.min(start + 1, view.getCodeArea().getLength()));
+                    }
+                    return;
+                }
+            }
+            return;
+        }
         java.util.List<Integer> path = previewBodyPath(node);
         if (path == null) {
             return;
@@ -3360,10 +3375,10 @@ final class EditorTab extends Tab {
                 I18n.t("EditorTab.open-in-browser"), I18n.t("EditorTab.open-in-browser-failed"), String.valueOf(e.getMessage()));
         try {
             java.nio.file.Path file = document.getPath();
-            if (file == null || document.isDirty()) {
+            if (file == null || document.isDirty() || markdown()) {
                 file = java.nio.file.Files.createTempFile("fxt-preview-", ".html");
                 file.toFile().deleteOnExit();
-                java.nio.file.Files.writeString(file, view.getText(), java.nio.charset.StandardCharsets.UTF_8);
+                java.nio.file.Files.writeString(file, previewPage(view.getText()), java.nio.charset.StandardCharsets.UTF_8);
             }
             org.fxt.freexmltoolkit.util.DesktopActions.browse(file.toUri(), failed);
         } catch (java.io.IOException | RuntimeException e) {
@@ -3372,10 +3387,25 @@ final class EditorTab extends Tab {
     }
 
     /** Re-renders the preview if the text changed since it was last rendered. */
+    /** @return whether this document is Markdown (plain text named {@code .md} / {@code .markdown}) */
+    boolean markdown() {
+        return document.getFileType() == EditorFileType.OTHER
+                && org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.isMarkdown(document.getPath());
+    }
+
+    /** @return what the preview shows for a text: the HTML itself, or rendered Markdown */
+    private String previewPage(String text) {
+        if (!markdown()) {
+            return text;
+        }
+        java.nio.file.Path dir = document.getPath() == null ? null : document.getPath().toAbsolutePath().getParent();
+        return org.fxt.freexmltoolkit.service.markdown.MarkdownPreview.render(text, dir);
+    }
+
     private void refreshHtmlPreview() {
         String text = view.getText();
         if (!java.util.Objects.equals(text, lastPreviewedText)) {
-            htmlPreviewUpdater.accept(text);
+            htmlPreviewUpdater.accept(previewPage(text));
             lastPreviewedText = text;
         }
     }
