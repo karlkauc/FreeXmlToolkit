@@ -128,7 +128,7 @@ class SchemaEditFromXmlTest {
                 inspector.getDeclarationText());
         assertNull(schemaDocument(), "nothing is opened just by looking");
 
-        Spinner<?> max = (Spinner<?>) inspector.lookup("#inspector-max");
+        Spinner<?> max = (Spinner<?>) inspector.sectionNodeForTest("inspector-max");
         assertTrue(max.isVisible());
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> ((Spinner<Integer>) max).getValueFactory().setValue(5));
 

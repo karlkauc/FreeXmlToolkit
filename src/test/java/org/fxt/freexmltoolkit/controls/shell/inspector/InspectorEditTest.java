@@ -85,7 +85,7 @@ class InspectorEditTest {
     void editingMaxOccursRoundTripsToText(@TempDir Path tmp) throws Exception {
         selectInTree("child", tmp.resolve("schema.xsd"));
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
-            Spinner<Integer> max = (Spinner<Integer>) inspector.lookup("#inspector-max");
+            Spinner<Integer> max = (Spinner<Integer>) inspector.sectionNodeForTest("inspector-max");
             max.getValueFactory().setValue(5);
             return null;
         });
@@ -102,8 +102,8 @@ class InspectorEditTest {
         // debounced, so assert on the combined condition rather than a transient snapshot).
         WaitForAsyncUtils.waitFor(4, TimeUnit.SECONDS,
                 () -> "child".equals(inspector.getNodeNameText())
-                        && !((ComboBox<?>) inspector.lookup("#inspector-use")).isVisible());
-        assertFalse(((ComboBox<?>) inspector.lookup("#inspector-use")).isVisible(),
+                        && !((ComboBox<?>) inspector.sectionNodeForTest("inspector-use")).isVisible());
+        assertFalse(((ComboBox<?>) inspector.sectionNodeForTest("inspector-use")).isVisible(),
                 "Use must be hidden for elements");
 
         XsdNode attr = WaitForAsyncUtils.waitForAsyncFx(2000, () -> find(host.getActiveSchemaRoot().orElseThrow(), "id"));
@@ -114,8 +114,8 @@ class InspectorEditTest {
         // Wait for the attribute selection to settle into "Use visible" (name + visibility together).
         WaitForAsyncUtils.waitFor(4, TimeUnit.SECONDS,
                 () -> "id".equals(inspector.getNodeNameText())
-                        && ((ComboBox<?>) inspector.lookup("#inspector-use")).isVisible());
-        assertTrue(((ComboBox<?>) inspector.lookup("#inspector-use")).isVisible(),
+                        && ((ComboBox<?>) inspector.sectionNodeForTest("inspector-use")).isVisible());
+        assertTrue(((ComboBox<?>) inspector.sectionNodeForTest("inspector-use")).isVisible(),
                 "Use must be visible for attributes");
     }
 
@@ -123,7 +123,7 @@ class InspectorEditTest {
     void changingTypeViaPickerRoundTripsToText(FxRobot robot, @TempDir Path tmp) throws Exception {
         selectInTree("child", tmp.resolve("schema.xsd"));
         WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS, () -> "xs:string".equals(inspector.getTypeText()));
-        TypePickerField picker = (TypePickerField) inspector.lookup("#inspector-type");
+        TypePickerField picker = (TypePickerField) inspector.sectionNodeForTest("inspector-type");
         assertNotNull(picker, "the inspector's Type row is a TypePickerField");
         robot.clickOn(picker.getEditor());
         robot.push(KeyCode.CONTROL, KeyCode.A);
@@ -140,7 +140,7 @@ class InspectorEditTest {
     @Test
     void pickerOffersSchemaTypesWithExplanation(@TempDir Path tmp) throws Exception {
         selectInTree("child", tmp.resolve("schema.xsd"));
-        TypePickerField picker = (TypePickerField) inspector.lookup("#inspector-type");
+        TypePickerField picker = (TypePickerField) inspector.sectionNodeForTest("inspector-type");
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
             picker.showPopup();
             return null;

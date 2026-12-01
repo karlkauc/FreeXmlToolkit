@@ -65,7 +65,7 @@ class InspectorJsonSchemaTest {
             return null;
         });
         WaitForAsyncUtils.waitFor(4, TimeUnit.SECONDS, () -> "status".equals(inspector.getNodeNameText()));
-        var list = WaitForAsyncUtils.waitForAsyncFx(2000, () -> (InspectorKeyValueList<?>) inspector.lookup("#inspector-json-schema"));
+        var list = WaitForAsyncUtils.waitForAsyncFx(2000, () -> (InspectorKeyValueList<?>) inspector.sectionNodeForTest("inspector-json-schema"));
         assertNotNull(list);
         assertTrue(list.isVisible() || list.getParent() != null);
         String shown = WaitForAsyncUtils.waitForAsyncFx(2000, () -> String.join("|",

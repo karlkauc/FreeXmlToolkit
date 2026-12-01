@@ -10,6 +10,9 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **The Properties pane opens faster.** Sections a document type does not use are only built into the window when
+  they are first needed; the pane starts with about a sixth of its former elements, which matters most on slow
+  computers.
 - **Properties pane for log files.** The pane reads log entries in the common formats - Log4j, Logback, Spring
   Boot, java.util.logging, syslog, access logs and JSON lines - and shows the entry at the caret with its fields,
   its exception with the cause chain, stack frames that open the source file, the entries with the same request

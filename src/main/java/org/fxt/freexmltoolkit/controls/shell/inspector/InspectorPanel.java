@@ -444,6 +444,8 @@ public class InspectorPanel extends VBox {
                 (javafx.collections.ListChangeListener<org.fxt.freexmltoolkit.controls.shell.editor.ValidationProblem>)
                         c -> debounce.playFromStart());
         refresh();
+        // after the first refresh: it decides which sections the empty state shows
+        deferHiddenSectionContent();
     }
 
     // ----- wiring of the FXML-defined sections ------------------------------
@@ -548,6 +550,16 @@ public class InspectorPanel extends VBox {
         for (Node n : lookupAll(".titled-pane")) {
             if (n instanceof TitledPane pane) {
                 pane.setExpanded(expanded);
+            }
+        }
+        // also inside the content of sections not shown yet (outside the scene graph)
+        for (Node n : sectionsBox.getChildren()) {
+            if (n instanceof TitledPane section && section.getContent() == null && sectionContent(section) != null) {
+                for (Node inner : sectionContent(section).lookupAll(".titled-pane")) {
+                    if (inner instanceof TitledPane pane) {
+                        pane.setExpanded(expanded);
+                    }
+                }
             }
         }
     }
@@ -1463,8 +1475,9 @@ public class InspectorPanel extends VBox {
         for (TitledPane section : new TitledPane[]{namespaceSection, typeFacetsSection, cardUseSection,
                 contentSection, constraintsSection, advancedSection, schemaSection, definitionSection,
                 xsdValueSection, derivationSection}) {
-            if (section.getContent() != null) {
-                section.getContent().setDisable(locked);
+            Node content = sectionContent(section);
+            if (content != null) {
+                content.setDisable(locked);
             }
         }
         docBox.setDisable(locked);
@@ -2187,13 +2200,62 @@ public class InspectorPanel extends VBox {
             if (id.equals(n.getId())) {
                 return n;
             }
-            if (n instanceof TitledPane pane && pane.getContent() != null) {
-                todo.add(pane.getContent());
+            if (n instanceof TitledPane pane && sectionContent(pane) != null) {
+                todo.add(sectionContent(pane));
             } else if (n instanceof javafx.scene.Parent parent) {
                 todo.addAll(parent.getChildrenUnmodifiable());
             }
         }
         return null;
+    }
+
+    /** Node property holding the content of a section that has not been shown yet. */
+    private static final String DEFERRED_CONTENT = "fxt.inspector.deferredContent";
+
+    /**
+     * Keeps the content of every section that is hidden now out of the scene graph until the
+     * section is shown for the first time. Most sections serve one kind of document (XSD, XSLT,
+     * JSON Schema, CSV, logs …); in the scene graph each costs CSS and layout passes although it
+     * is hidden - on a slow computer several seconds when the inspector first appears. The
+     * controls themselves exist from the start and are filled as usual while they wait.
+     */
+    private void deferHiddenSectionContent() {
+        for (Node n : sectionsBox.getChildren()) {
+            if (!(n instanceof TitledPane pane) || pane.isVisible() || pane.getContent() == null) {
+                continue;
+            }
+            pane.getProperties().put(DEFERRED_CONTENT, pane.getContent());
+            pane.setContent(null);
+            pane.visibleProperty().addListener(new javafx.beans.value.ChangeListener<>() {
+                @Override
+                public void changed(javafx.beans.value.ObservableValue<? extends Boolean> obs, Boolean was, Boolean now) {
+                    if (now) {
+                        pane.visibleProperty().removeListener(this);
+                        pane.setContent((Node) pane.getProperties().remove(DEFERRED_CONTENT));
+                    }
+                }
+            });
+        }
+    }
+
+    /** @return the content of a section, also while it waits for its first showing */
+    private static Node sectionContent(TitledPane pane) {
+        Object deferred = pane.getProperties().get(DEFERRED_CONTENT);
+        return deferred instanceof Node node ? node : pane.getContent();
+    }
+
+    /** @return the number of nodes the inspector has in the scene graph (tests) */
+    int sceneGraphNodeCount() {
+        java.util.ArrayDeque<Node> todo = new java.util.ArrayDeque<>(List.of(this));
+        int count = 0;
+        while (!todo.isEmpty()) {
+            Node n = todo.pop();
+            count++;
+            if (n instanceof javafx.scene.Parent parent) {
+                todo.addAll(parent.getChildrenUnmodifiable());
+            }
+        }
+        return count;
     }
 
     /** @return the labels of the DEFINITION rows (tests) */

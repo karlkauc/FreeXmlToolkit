@@ -102,6 +102,8 @@ class StructuralEditRulesShellTest {
     }
 
     private void typeInPicker(FxRobot robot, String type) throws Exception {
+        // the section joins the scene graph when it is first shown
+        WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS, () -> inspector.lookup("#inspector-type") != null);
         TypePickerField picker = (TypePickerField) inspector.lookup("#inspector-type");
         robot.clickOn(picker.getEditor());
         robot.push(KeyCode.CONTROL, KeyCode.A);
@@ -129,6 +131,8 @@ class StructuralEditRulesShellTest {
         assertTrue(asked.getFirst().reason().contains("sequence of 2 elements"), asked.getFirst().reason());
         WaitForAsyncUtils.sleep(300, TimeUnit.MILLISECONDS);
         assertEquals(before, text(), "cancelled: the schema is unchanged");
+        // the section joins the scene graph when it is first shown
+        WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS, () -> inspector.lookup("#inspector-type") != null);
         TypePickerField picker = (TypePickerField) inspector.lookup("#inspector-type");
         WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS, () -> picker.getEditor().getText().isEmpty());
     }

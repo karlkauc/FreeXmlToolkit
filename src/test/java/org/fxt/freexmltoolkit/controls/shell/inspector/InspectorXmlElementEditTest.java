@@ -70,9 +70,9 @@ class InspectorXmlElementEditTest {
 
         // Add an attribute via the inspector's Add row.
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
-            ((TextField) inspector.lookup("#inspector-xml-attr-name")).setText("lang");
-            ((TextField) inspector.lookup("#inspector-xml-attr-value")).setText("en");
-            ((Button) inspector.lookup("#inspector-xml-attr-add")).fire();
+            ((TextField) inspector.sectionNodeForTest("inspector-xml-attr-name")).setText("lang");
+            ((TextField) inspector.sectionNodeForTest("inspector-xml-attr-value")).setText("en");
+            ((Button) inspector.sectionNodeForTest("inspector-xml-attr-add")).fire();
             return null;
         });
         WaitForAsyncUtils.waitFor(4, TimeUnit.SECONDS,
