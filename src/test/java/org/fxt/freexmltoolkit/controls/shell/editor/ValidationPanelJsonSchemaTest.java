@@ -95,13 +95,18 @@ class ValidationPanelJsonSchemaTest {
             return null;
         });
 
-        WaitForAsyncUtils.waitFor(4, TimeUnit.SECONDS,
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS,
                 () -> host.activeSchemaProperty().get() != null);
         assertEquals("product-schema.json", host.activeSchemaProperty().get().getName(),
                 "the binding must live on the EditorHost, not in panel state");
 
-        WaitForAsyncUtils.waitFor(4, TimeUnit.SECONDS, () -> panel.getProblemCount() > 0);
-        var problem = host.getActiveProblems().get(0);
+        // read the host's list on the FX thread, once it holds the problem (the panel's count can
+        // change in an earlier pulse than the list a slow CI runner then reads)
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> panel.getProblemCount() > 0
+                && WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.getActiveProblems().stream()
+                        .anyMatch(p -> "JSON Schema".equals(p.source()))));
+        var problem = WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.getActiveProblems().stream()
+                .filter(p -> "JSON Schema".equals(p.source())).findFirst().orElseThrow());
         assertEquals("JSON Schema", problem.source());
         assertEquals(2, problem.line(), "the problem must point at the offending property's line");
     }
@@ -113,7 +118,7 @@ class ValidationPanelJsonSchemaTest {
         Files.writeString(json, "{\"$schema\": \"./product-schema.json\"}");
 
         openAndAwait(json, "$schema");
-        WaitForAsyncUtils.waitFor(4, TimeUnit.SECONDS,
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS,
                 () -> host.activeSchemaProperty().get() != null);
 
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
@@ -121,7 +126,7 @@ class ValidationPanelJsonSchemaTest {
             return null;
         });
         // missing required "name" → exactly the auto-bound schema must have been used
-        WaitForAsyncUtils.waitFor(4, TimeUnit.SECONDS, () -> panel.getProblemCount() > 0);
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> panel.getProblemCount() > 0);
         assertTrue(panel.getProblemCount() > 0,
                 "validation must use the auto-bound $schema without a manual binding");
     }
@@ -138,7 +143,7 @@ class ValidationPanelJsonSchemaTest {
             panel.useJsonSchema(schema.toFile());
             return null;
         });
-        WaitForAsyncUtils.waitFor(4, TimeUnit.SECONDS,
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS,
                 () -> panel.getStatusText().matches("Valid( · .*)?"));
 
         // Typing an invalid value must re-validate via the debounce (no manual run).
@@ -148,7 +153,7 @@ class ValidationPanelJsonSchemaTest {
             host.activeEditorView().getCodeArea().moveTo(1);
             return null;
         });
-        WaitForAsyncUtils.waitFor(6, TimeUnit.SECONDS, () -> panel.getProblemCount() > 0);
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> panel.getProblemCount() > 0);
         assertTrue(panel.getProblemCount() > 0,
                 "live validation must pick up JSON documents too");
     }

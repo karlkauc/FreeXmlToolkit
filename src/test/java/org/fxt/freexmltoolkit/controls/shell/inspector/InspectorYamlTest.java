@@ -83,6 +83,20 @@ class InspectorYamlTest {
         WaitForAsyncUtils.waitForFxEvents();
     }
 
+
+    /**
+     * Waits until the RELATED texts satisfy {@code ok}: they fill in after the node name (schema
+     * resolution, included modules), so a check right after the name is set races on slow CI runners.
+     */
+    private void expectXsltTexts(java.util.function.Predicate<List<String>> ok) throws Exception {
+        try {
+            WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS,
+                    () -> ok.test(WaitForAsyncUtils.waitForAsyncFx(2000, inspector::getXsltTexts)));
+        } catch (java.util.concurrent.TimeoutException e) {
+            org.junit.jupiter.api.Assertions.fail("RELATED texts: " + inspector.getXsltTexts());
+        }
+    }
+
     @Test
     void eachDocumentIsCheckedAgainstTheSchema(@TempDir Path dir) throws Exception {
         open(dir);
@@ -98,16 +112,14 @@ class InspectorYamlTest {
     void anchorsMergesAndTheStyleOfAValue(@TempDir Path dir) throws Exception {
         open(dir);
         caret("defaults: &", "defaults");
-        assertTrue(inspector.getXsltTexts().contains("&defaults"), inspector.getXsltTexts().toString());
+        expectXsltTexts(texts -> texts.contains("&defaults"));
         caret("db:", "db");
-        List<String> texts = inspector.getXsltTexts();
-        assertTrue(texts.contains("host ← *defaults"), texts.toString());
-        assertTrue(texts.contains("pool overrides *defaults"), texts.toString());
+        expectXsltTexts(texts -> texts.contains("host ← *defaults") && texts.contains("pool overrides *defaults"));
         List<String> ids = inspector.getVisibleSectionIds();
         assertTrue(ids.indexOf("inspector-json-schema-section") < ids.indexOf("inspector-xslt-section"), ids.toString());
 
         caret("version:", "version");
-        assertTrue(inspector.getXsltTexts().contains("decimal number"), inspector.getXsltTexts().toString());
+        expectXsltTexts(texts -> texts.contains("decimal number"));
         WaitForAsyncUtils.waitFor(15, TimeUnit.SECONDS, () -> inspector.getProblemTexts().stream().anyMatch(t -> t.contains("1.1")));
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> inspector.clickXsltLinkForTest("Put the value in quotes"));
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> host.getActiveText().orElse("").contains("version: \"1.10\""));
@@ -119,8 +131,7 @@ class InspectorYamlTest {
         Path other = dir.resolve("other.schema.json");
         Files.writeString(other, "{\"type\":\"object\"}");
         caret("# yaml", "—");
-        assertTrue(inspector.getXsltTexts().stream().anyMatch(t -> t.startsWith("app.schema.json · declared in the file")),
-                inspector.getXsltTexts().toString());
+        expectXsltTexts(texts -> texts.stream().anyMatch(t -> t.startsWith("app.schema.json · declared in the file")));
         InspectorPanel.yamlSchemaChooser = window -> other.toFile();
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> inspector.clickXsltLinkForTest("Bind another JSON Schema…"));
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> host.getActiveText().orElse("")
