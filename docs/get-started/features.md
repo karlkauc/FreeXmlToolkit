@@ -1,5 +1,5 @@
 ---
-description: Everything FreeXmlToolkit can do: XML and JSON editing, XSD design, validation, XSLT and XQuery with debugger and profiler, PDF, signatures, compare, conversion, command line and industry plugins.
+description: "Everything FreeXmlToolkit can do: XML and JSON editing, XSD design, validation, XSLT and XQuery with debugger and profiler, PDF, signatures, compare, conversion, command line and industry plugins."
 ---
 
 # What FreeXmlToolkit can do

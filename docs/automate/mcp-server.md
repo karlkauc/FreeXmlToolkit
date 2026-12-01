@@ -1,5 +1,5 @@
 ---
-description: The MCP server gives AI agents XML tools: validation, XPath, XQuery, XSLT, XSpec, Schematron, schema outlines and comparison - read-only, inside the folders you name.
+description: "The MCP server gives AI agents XML tools: validation, XPath, XQuery, XSLT, XSpec, Schematron, schema outlines and comparison - read-only, inside the folders you name."
 ---
 
 # MCP Server (AI agents)

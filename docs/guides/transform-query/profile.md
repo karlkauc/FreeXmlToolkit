@@ -1,5 +1,5 @@
 ---
-description: Profile an XSLT stylesheet or an XQuery: time per template and function, call tree and flame graph.
+description: "Profile an XSLT stylesheet or an XQuery: time per template and function, call tree and flame graph."
 ---
 
 # Profile a transformation

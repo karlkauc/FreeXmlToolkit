@@ -1,5 +1,5 @@
 ---
-description: fxt-cli: validate, transform, query, compare, convert, sign and encrypt XML from the command line and in build pipelines.
+description: "fxt-cli: validate, transform, query, compare, convert, sign and encrypt XML from the command line and in build pipelines."
 ---
 
 # Command Line (fxt-cli)

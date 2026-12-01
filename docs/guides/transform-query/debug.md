@@ -1,5 +1,5 @@
 ---
-description: Debug XSLT, XQuery and Schematron: conditional breakpoints, logpoints, stepping, variables, watches, call stack, coverage and Explain Match.
+description: "Debug XSLT, XQuery and Schematron: conditional breakpoints, logpoints, stepping, variables, watches, call stack, coverage and Explain Match."
 ---
 
 # Debugger (XSLT, XQuery, Schematron)

@@ -1,5 +1,5 @@
 ---
-description: Answers and troubleshooting: starting the application, large files and memory, network and proxy, schemas, settings, updates.
+description: "Answers and troubleshooting: starting the application, large files and memory, network and proxy, schemas, settings, updates."
 ---
 
 # FAQ & Troubleshooting

@@ -1,5 +1,5 @@
 ---
-description: Open XML files of several gigabytes in the Large File Viewer: text, structure, statistics, validation, and editing a part of the file.
+description: "Open XML files of several gigabytes in the Large File Viewer: text, structure, statistics, validation, and editing a part of the file."
 ---
 
 # Large File Viewer
