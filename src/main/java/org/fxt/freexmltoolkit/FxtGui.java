@@ -519,10 +519,12 @@ public class FxtGui extends Application {
      * Loading happens in the background to improve startup time.
      */
     /**
-     * Reads the WebKit native library once in the background, some seconds after startup. The first
-     * WebView (HTML preview, transform output) loads it on the FX thread; cold, and with the virus
-     * scanner inspecting tens of MB, that froze the UI for up to 11 s on Windows. Afterwards the file
-     * is in the OS cache and already scanned.
+     * Reads the WebKit native library once in the background, some seconds after startup, and on
+     * macOS maps it too. The first WebView (HTML preview, transform output) loads it on the FX thread;
+     * cold, and with the virus scanner inspecting tens of MB, that froze the UI for up to 11 s on
+     * Windows. Afterwards the file is in the OS cache and already scanned. Reading is enough on
+     * Windows; on macOS the cost is in dlopen (code-signature registration, Rosetta), so
+     * {@link org.fxt.freexmltoolkit.app.WebKitPreload} maps the library on this thread.
      */
     private static void warmUpWebKitLibrary() {
         Thread warmUp = new Thread(() -> {
@@ -538,6 +540,8 @@ public class FxtGui extends Application {
                         logger.debug("WebKit library warmed up: {}", library);
                     }
                 }
+                // macOS: reading fills the cache, the dlopen (signature registration, Rosetta) is the cost
+                org.fxt.freexmltoolkit.app.WebKitPreload.preload();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             } catch (Exception e) {

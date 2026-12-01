@@ -75,6 +75,12 @@
             <AppenderRef ref="Console"/>
             <AppenderRef ref="MyFile"/>
         </Logger>
+        <!-- macOS: one line per start ("WebKit library preloaded in N ms"), shows the background
+             dlopen of the WebKit library ran and how long a first HTML preview would have frozen -->
+        <Logger name="org.fxt.freexmltoolkit.app.WebKitPreload" level="INFO" additivity="false">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="MyFile"/>
+        </Logger>
         <Logger name="org.fxt.freexmltoolkit.app.SingleInstance" level="INFO" additivity="false">
             <AppenderRef ref="Console"/>
             <AppenderRef ref="MyFile"/>

@@ -16,6 +16,10 @@ running is shown under **Help → About FreeXmlToolkit**.
   other files you are asked to use a new subfolder or to write into the folder, keeping its files; the
   command line refuses such a folder unless `--allow-non-empty` is given.
   [More](../guides/design-schemas/documentation.md)
+- **Fixed: the first HTML preview on macOS no longer freezes the window.** Opening the first HTML preview
+  (transform output, HTML or Markdown preview) loaded the WebKit library while the window waited: about two
+  seconds on an Intel Mac, half a minute in one reported case. The library is now loaded in the background
+  shortly after the start.
 - **Clear Temp Folder asks first and deletes only FreeXmlToolkit's own files.** It used to delete every
   file directly in the temp folder, also those of other programs. Clearing the cache no longer follows a
   link to a folder elsewhere.
