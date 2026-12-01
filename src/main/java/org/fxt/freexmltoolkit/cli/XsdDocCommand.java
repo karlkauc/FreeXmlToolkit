@@ -36,7 +36,10 @@ import picocli.CommandLine.Spec;
                         + "documentation texts (all or some languages, Markdown rendered) and a data dictionary.",
                 "The format follows the extension of --output (.pdf, .docx) unless --format is given; "
                         + "otherwise an HTML site is written into the folder --output. Options of another "
-                        + "format are ignored with a warning."
+                        + "format are ignored with a warning.",
+                "An HTML folder must be empty or hold an earlier documentation: its files from the last "
+                        + "run are replaced, nothing else is deleted. A folder with other files is refused "
+                        + "unless --allow-non-empty is given (they are kept)."
         },
         sortOptions = false,
         footer = {
@@ -311,6 +314,10 @@ final class XsdDocCommand implements Callable<Integer> {
 
         @Option(names = "--favicon", paramLabel = "FILE", description = "Favicon of the site (.ico, .png, .svg).")
         Path favicon;
+
+        @Option(names = "--allow-non-empty",
+                description = "Write into a folder that holds other files; they are kept, files of the same name are replaced.")
+        boolean allowNonEmpty;
     }
 
     static final class Document {
@@ -438,7 +445,8 @@ final class XsdDocCommand implements Callable<Integer> {
     }
 
     /** Options that only one or two formats use, with the formats they apply to. */
-    private static final String[] HTML_ONLY = {"--fallback-language", "--svg-overview", "--metadata", "--favicon"};
+    private static final String[] HTML_ONLY = {"--fallback-language", "--svg-overview", "--metadata", "--favicon",
+            "--allow-non-empty"};
     private static final String[] DOCUMENT_ONLY = {"--page-size", "--landscape", "--cover-page", "--toc",
             "--data-dictionary", "--schema-diagram", "--element-diagrams", "--element-reference", "--source-code"};
     private static final String[] PDF_ONLY = {"--color-scheme", "--watermark", "--page-numbers",
@@ -468,7 +476,15 @@ final class XsdDocCommand implements Callable<Integer> {
         boolean quiet = parent != null && parent.quiet;
         TaskProgressListener progress = parent != null && parent.verbose ? this::printProgress : null;
         File out = output.toAbsolutePath().toFile();
-        DocumentationRunner.generate(schema, out, options, progress);
+        try {
+            DocumentationRunner.generate(schema, out, options, progress);
+        } catch (org.fxt.freexmltoolkit.service.DocumentationOutputFolder.FolderNotEmptyException e) {
+            commandLine.getErr().println(e.getMessage());
+            commandLine.getErr().println("Choose an empty or new folder (e.g. -o "
+                    + org.fxt.freexmltoolkit.service.DocumentationOutputFolder.subfolderFor(out.toPath(), schema.getName())
+                    + "), or add --allow-non-empty to write there and keep its files.");
+            return ExitCodes.USAGE;
+        }
         if (!quiet) {
             File written = target == DocFormat.HTML ? new File(out, "index.html") : out;
             commandLine.getErr().println("Wrote " + written.getPath());
@@ -520,6 +536,7 @@ final class XsdDocCommand implements Callable<Integer> {
                 .constraintTargets(d.constraintTargets)
                 .svgOverview(h.svgOverview)
                 .metadata(h.metadata)
+                .allowNonEmptyFolder(h.allowNonEmpty)
                 .favicon(h.favicon == null ? null : h.favicon.toAbsolutePath().toFile())
                 .pageSize(doc.pageSize.size)
                 .landscape(doc.landscape)

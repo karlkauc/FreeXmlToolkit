@@ -10,6 +10,15 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Fixed: generating the HTML documentation deleted everything in the chosen folder.** Up to 3.6.0 the
+  generator emptied the output folder first - choosing the desktop deleted the files on it. Now it deletes
+  only what an earlier documentation run wrote there (listed in `.fxt-documentation`). For a folder with
+  other files you are asked to use a new subfolder or to write into the folder, keeping its files; the
+  command line refuses such a folder unless `--allow-non-empty` is given.
+  [More](../guides/design-schemas/documentation.md)
+- **Clear Temp Folder asks first and deletes only FreeXmlToolkit's own files.** It used to delete every
+  file directly in the temp folder, also those of other programs. Clearing the cache no longer follows a
+  link to a folder elsewhere.
 - **The Properties pane opens faster.** Sections a document type does not use are only built into the window when
   they are first needed; the pane starts with about a sixth of its former elements, which matters most on slow
   computers.

@@ -53,6 +53,12 @@ switched off with their `--no-` form (`--no-toc`). An option of another format t
 one (`--watermark` for an HTML site) is ignored with a warning, so one script can share its
 options between formats. `--verbose` prints the generation steps.
 
+The HTML folder must be empty, new or hold an earlier documentation: a run replaces the files the
+previous run wrote (listed in the folder's `.fxt-documentation` file) and deletes nothing else. A
+folder with other files is refused with exit code 2 and a suggested subfolder; `--allow-non-empty`
+writes there anyway, keeping its files (a file with the name of a documentation file, such as
+`index.html`, is replaced).
+
 | Option | Meaning | Default |
 |---|---|---|
 | `-o`, `--output PATH` | Output folder (HTML) or file (PDF, Word) | — |
@@ -87,6 +93,7 @@ options between formats. `--verbose` prints the generation steps.
 | `--[no-]svg-overview` | Page with the diagram of the whole schema | on |
 | `--[no-]metadata` | Generator, date and schema metadata | on |
 | `--favicon FILE` | Favicon of the site (`.ico`, `.png`, `.svg`) | |
+| `--allow-non-empty` | Write into a folder that holds other files; they are kept, files of the same name are replaced | |
 
 **PDF and Word**
 

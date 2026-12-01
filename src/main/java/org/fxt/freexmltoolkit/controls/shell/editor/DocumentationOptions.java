@@ -37,6 +37,8 @@ public final class DocumentationOptions {
 
     private boolean svgOverview = true;
     private boolean metadata = true;
+    /** HTML: write into a folder that holds other files (they are kept; files of the same name are replaced). */
+    private boolean allowNonEmptyFolder;
     private File favicon;
 
     private final PdfDocumentationConfig pdf = new PdfDocumentationConfig();
@@ -176,6 +178,15 @@ public final class DocumentationOptions {
 
     public boolean metadata() {
         return metadata;
+    }
+
+    public DocumentationOptions allowNonEmptyFolder(boolean value) {
+        this.allowNonEmptyFolder = value;
+        return this;
+    }
+
+    public boolean allowNonEmptyFolder() {
+        return allowNonEmptyFolder;
     }
 
     public DocumentationOptions metadata(boolean value) {

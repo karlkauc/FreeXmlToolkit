@@ -47,7 +47,7 @@ public class NetTest {
         }
         String body = String.valueOf(result.resultBody());
         String lower = body.toLowerCase(java.util.Locale.ROOT);
-        if (body.contains("9999") || lower.contains("proxy") || lower.contains("connection refused")) {
+        if (body.contains("9999") || lower.contains("proxy") || lower.contains("refused")) {
             fail("The direct connection went through the proxy: " + status + " " + body);
         }
         Assumptions.abort("github.com did not answer (" + status + "): "
@@ -117,7 +117,10 @@ public class NetTest {
 
             assertNotNull(result, "Connection result should not be null.");
             assertTrue(result.httpStatus() <= 0, "Expected a failed connection status (0 or less).");
-            assertTrue(result.resultBody().toLowerCase().contains("connection refused"), "Expected error message to indicate a connection failure.");
+            // the message is the readable reason since NetworkErrors ("the server refused the connection."),
+            // older JDK texts say "Connection refused"
+            String body = result.resultBody().toLowerCase(java.util.Locale.ROOT);
+            assertTrue(body.contains("refused"), "Expected error message to indicate a refused connection: " + body);
             System.out.println("Connection attempt with manual proxy failed as expected: " + result.resultBody());
         }
 

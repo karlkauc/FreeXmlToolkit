@@ -1210,7 +1210,16 @@ public class SettingsPanel extends VBox {
 
     @FXML
     public void onClearTemp() {
-        clearInBackground(this::clearTempFolder, "SettingsPanel.clearedFiles");
+        String folder = ServiceRegistry.get(PropertiesService.class).getTempFolder();
+        if (folder == null || folder.isBlank()) {
+            return;
+        }
+        FolderUsage own = tempFolderUsage();
+        if (org.fxt.freexmltoolkit.util.DialogHelper.showConfirmation(I18n.t("SettingsPanel.clear-temp"),
+                I18n.t("SettingsPanel.clear-temp-header"),
+                I18n.t("SettingsPanel.clear-temp-content", new File(folder).getAbsolutePath(), own.files()))) {
+            clearInBackground(this::clearTempFolder, "SettingsPanel.clearedFiles");
+        }
     }
 
     @FXML
@@ -1275,14 +1284,38 @@ public class SettingsPanel extends VBox {
         return String.format(java.util.Locale.ROOT, "%.1f %s", value, units[unit]);
     }
 
-    /** Files directly inside the effective temp folder: what {@link #clearTempFolder()} deletes. */
+    /** The app's own files in the effective temp folder: what {@link #clearTempFolder()} deletes. */
     private static FolderUsage tempFolderUsage() {
         try {
             String folder = ServiceRegistry.get(PropertiesService.class).getTempFolder();
-            return folder == null || folder.isBlank() ? FolderUsage.NONE : usageOf(new File(folder), false);
+            return folder == null || folder.isBlank() ? FolderUsage.NONE : ownTempUsage(new File(folder));
         } catch (RuntimeException e) {
             return FolderUsage.NONE;
         }
+    }
+
+    /** Counts the files of the app's own entries in {@code dir}: what {@link #deleteOwnTempEntries} deletes. */
+    static FolderUsage ownTempUsage(File dir) {
+        File[] entries = dir.isDirectory() ? dir.listFiles() : null;
+        if (entries == null) {
+            return FolderUsage.NONE;
+        }
+        int files = 0;
+        long bytes = 0;
+        for (File entry : entries) {
+            if (!ownTempEntry(entry.getName())) {
+                continue;
+            }
+            if (entry.isDirectory() && !java.nio.file.Files.isSymbolicLink(entry.toPath())) {
+                FolderUsage inner = usageOf(entry, true);
+                files += inner.files();
+                bytes += inner.bytes();
+            } else if (entry.isFile()) {
+                files++;
+                bytes += entry.length();
+            }
+        }
+        return new FolderUsage(files, bytes);
     }
 
     /**
@@ -1849,7 +1882,8 @@ public class SettingsPanel extends VBox {
         }
         int deleted = 0;
         for (File file : files) {
-            if (file.isDirectory()) {
+            // a link to a folder is deleted as a link: never empty what it points to
+            if (file.isDirectory() && !java.nio.file.Files.isSymbolicLink(file.toPath())) {
                 deleted += deleteContents(file);
                 file.delete();
             } else if (file.delete()) {
@@ -1859,28 +1893,50 @@ public class SettingsPanel extends VBox {
         return deleted;
     }
 
-    /** Deletes the files directly inside the effective temp folder. @return the number deleted. */
+    /**
+     * Name prefixes of what the app writes into the temp folder ({@code Files.createTempFile/Directory}).
+     * The temp folder is shared with every other program: only these entries are the app's to delete.
+     */
+    static final java.util.List<String> OWN_TEMP_PREFIXES = java.util.List.of("fxt-", "xsd-word-images-", "xsd-pdf-images-", "xsd-diagram-");
+
+    /** @return whether a temp folder entry is one the app wrote */
+    static boolean ownTempEntry(String name) {
+        return OWN_TEMP_PREFIXES.stream().anyMatch(name::startsWith);
+    }
+
+    /**
+     * Deletes the app's own entries in the effective temp folder - files and folders whose names start
+     * with {@link #OWN_TEMP_PREFIXES} - and nothing else (until 3.6.0 every file directly in the folder,
+     * also other programs'). @return the number of files deleted.
+     */
     public int clearTempFolder() {
         try {
             String folder = ServiceRegistry.get(PropertiesService.class).getTempFolder();
-            if (folder == null || folder.isBlank()) {
-                return 0;
-            }
-            File dir = new File(folder);
-            File[] files = dir.isDirectory() ? dir.listFiles() : null;
-            if (files == null) {
-                return 0;
-            }
-            int deleted = 0;
-            for (File file : files) {
-                if (file.isFile() && file.delete()) {
-                    deleted++;
-                }
-            }
-            return deleted;
+            return folder == null || folder.isBlank() ? 0 : deleteOwnTempEntries(new File(folder));
         } catch (Throwable t) {
             return 0;
         }
+    }
+
+    /** @return the number of files deleted from the app's own entries in {@code dir} */
+    static int deleteOwnTempEntries(File dir) {
+        File[] entries = dir.isDirectory() ? dir.listFiles() : null;
+        if (entries == null) {
+            return 0;
+        }
+        int deleted = 0;
+        for (File entry : entries) {
+            if (!ownTempEntry(entry.getName())) {
+                continue;
+            }
+            if (entry.isDirectory() && !java.nio.file.Files.isSymbolicLink(entry.toPath())) {
+                deleted += deleteContents(entry);
+                entry.delete();
+            } else if (entry.delete()) {
+                deleted++;
+            }
+        }
+        return deleted;
     }
 
     // ----- grid table colours ---------------------------------------------------
