@@ -10,6 +10,11 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Properties pane for HTML.** The pane reads an HTML page the way a browser does and shows the element at the
+  caret - or the one clicked in the Preview - with its attributes (edited in the text, nothing else changes), its
+  text, what its links point to, who refers to its id, the CSS rules that match it, and a page overview with the
+  heading outline. HTML pages are checked while typing: parse errors, duplicate ids, broken anchors, missing files
+  and images without `alt` appear in PROBLEMS. [More](inspector.md#html-files)
 - **Properties pane for XQuery.** In a query document the pane now shows the construct at the caret instead of
   reading the query as XML: variables with where they are used, functions with callers and calls, built-in
   functions with their description and signatures, keywords, imports and namespaces, and a module overview.

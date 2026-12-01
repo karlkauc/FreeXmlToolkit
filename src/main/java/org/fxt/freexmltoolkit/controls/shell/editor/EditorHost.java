@@ -3488,6 +3488,24 @@ public class EditorHost extends BorderPane {
         };
     }
 
+    /**
+     * Test seam: acts as a click in the active tab's HTML preview on the element with the id.
+     *
+     * @return whether the preview shows a page with such an element
+     */
+    public boolean clickActivePreviewElement(String id) {
+        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        if (!(tab instanceof EditorTab et) || et.previewDocument() == null) {
+            return false;
+        }
+        org.w3c.dom.Element element = et.previewDocument().getElementById(id);
+        if (element == null) {
+            return false;
+        }
+        et.selectPreviewElement(element.getFirstChild() != null ? element.getFirstChild() : element);
+        return true;
+    }
+
     /** Test seam: the text the active tab's HTML preview last rendered, or {@code null}. */
     String activePreviewedTextForTest() {
         Tab tab = tabPane.getSelectionModel().getSelectedItem();
@@ -4091,6 +4109,7 @@ public class EditorHost extends BorderPane {
         XsltLiveCheck.install(this, tab, debugSupport::openStylesheetTexts);
         SchematronLiveCheck.install(this, tab);
         XProcLiveCheck.install(this, tab);
+        HtmlLiveCheck.install(this, tab);
         if (select) {
             tabPane.getSelectionModel().select(tab);
         }

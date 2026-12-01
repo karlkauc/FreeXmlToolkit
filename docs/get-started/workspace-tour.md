@@ -215,6 +215,9 @@ would show it:
 - **Editing happens in the Text view.** Switch to **Text** to change the markup, then
   switch back to **Preview** - it re-renders your current editor text, including unsaved
   changes.
+- **Click an element in the Preview** to select it: the **Properties** pane shows it (its
+  attributes, text, links and CSS rules - see [HTML Files](../reference/inspector.md#html-files)),
+  and the Text view's caret is in its start tag when you switch.
 - **Tree and Graphic are disabled for HTML documents**, because HTML output is often not
   well-formed XML.
 - **Transform results render here too.** The OUTPUT panel's **Open result as editor tab**

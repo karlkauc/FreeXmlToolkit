@@ -3231,6 +3231,12 @@ final class EditorTab extends Tab {
         try {
             // no JavaScript, no remote content unless allowed in Settings (SafeWebView)
             javafx.scene.web.WebView webView = org.fxt.freexmltoolkit.controls.shell.SafeWebView.create();
+            htmlPreviewEngine = webView.getEngine();
+            webView.getEngine().getLoadWorker().stateProperty().addListener((obs, was, state) -> {
+                if (state == javafx.concurrent.Worker.State.SUCCEEDED) {
+                    installPreviewClicks(webView.getEngine().getDocument());
+                }
+            });
             htmlPreviewUpdater = content -> {
                 showLargePreviewHint(content);
                 org.fxt.freexmltoolkit.controls.shell.SafeWebView.load(webView, content);
@@ -3261,6 +3267,74 @@ final class EditorTab extends Tab {
             htmlPreviewNode = fallback;
         }
         contentStack.getChildren().add(htmlPreviewNode);
+    }
+
+    /** The preview's engine, or {@code null} (no preview yet, or no javafx.scene.web). */
+    private javafx.scene.web.WebEngine htmlPreviewEngine;
+
+    /** @return the page shown in the preview, or {@code null} */
+    org.w3c.dom.Document previewDocument() {
+        return htmlPreviewEngine == null ? null : htmlPreviewEngine.getDocument();
+    }
+
+    /** The preview's click listener (held here: the page keeps only a weak reference). */
+    private org.w3c.dom.events.EventListener previewClickListener;
+
+    /**
+     * A click in the preview selects the element in the text: its position among the elements below
+     * {@code <body>} is looked up in the text as the browser reads it ({@link org.fxt.freexmltoolkit.service.html.HtmlIndex}),
+     * and the caret moves into its start tag - so the Properties pane shows it. Works without
+     * JavaScript (a DOM listener of the preview).
+     */
+    private void installPreviewClicks(org.w3c.dom.Document page) {
+        if (!(page instanceof org.w3c.dom.events.EventTarget target)) {
+            return;
+        }
+        previewClickListener = event -> {
+            if (event.getTarget() instanceof org.w3c.dom.Node node) {
+                selectPreviewElement(node);
+            }
+        };
+        target.addEventListener("click", previewClickListener, false);
+    }
+
+    /** Moves the caret to the element of the text that a clicked preview node belongs to. */
+    void selectPreviewElement(org.w3c.dom.Node node) {
+        java.util.List<Integer> path = previewBodyPath(node);
+        if (path == null) {
+            return;
+        }
+        String text = view.getText();
+        if (text == null || text.length() > org.fxt.freexmltoolkit.service.html.HtmlIndex.MAX_CHARS) {
+            return;
+        }
+        var element = org.fxt.freexmltoolkit.service.html.HtmlIndex.of(text).byBodyPath(path);
+        if (element != null && org.fxt.freexmltoolkit.service.html.HtmlIndex.written(element)) {
+            view.getCodeArea().moveTo(Math.min(element.sourceRange().startPos() + 1, view.getCodeArea().getLength()));
+        }
+    }
+
+    /** @return the element indices from {@code <body>} down to the node's element, or {@code null} outside the body */
+    static java.util.List<Integer> previewBodyPath(org.w3c.dom.Node node) {
+        org.w3c.dom.Node current = node;
+        while (current != null && current.getNodeType() != org.w3c.dom.Node.ELEMENT_NODE) {
+            current = current.getParentNode();
+        }
+        java.util.LinkedList<Integer> path = new java.util.LinkedList<>();
+        while (current instanceof org.w3c.dom.Element element) {
+            if ("body".equalsIgnoreCase(element.getTagName())) {
+                return path;
+            }
+            int index = 0;
+            for (org.w3c.dom.Node sibling = element.getPreviousSibling(); sibling != null; sibling = sibling.getPreviousSibling()) {
+                if (sibling.getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
+                    index++;
+                }
+            }
+            path.addFirst(index);
+            current = element.getParentNode();
+        }
+        return null;
     }
 
     /** Shows the "open in the browser" bar above the preview of a large document. */

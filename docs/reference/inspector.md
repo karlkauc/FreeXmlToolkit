@@ -359,6 +359,40 @@ The order is PROBLEMS, **XQUERY** (XPATH for an XPath file), DOCUMENTATION, DEBU
   marks in the editor stay.
 - **DEBUG** - the breakpoint of the line (on, enabled, condition), as for XSLT.
 
+## HTML Files {#html-files}
+
+For an HTML page (`.html`, `.htm`, `.xhtml`) the pane shows the element at the caret the way a
+browser reads the page: `<br>`, `<img>`, `<meta>` have no content, a `<p>` or `<td>` ends where the
+browser ends it, and the `<tbody>` the browser adds is in the path. In the **Preview** a click on an
+element selects it. The order is PROBLEMS, ATTRIBUTES, **HTML**, VALUE, DOCUMENTATION, NODE.
+
+- **What it is** - the header names the element and what it is (*Heading 1*, *Image*, *Data
+  cell*) with its id and classes; DOCUMENTATION describes it, and each attribute has its
+  description as tooltip.
+- **ATTRIBUTES** - change, rename, delete and add attributes; keyword values (`target`, `rel`,
+  `loading`, `type` …) come as a drop-down, obsolete presentational attributes (`align`,
+  `bgcolor` …) are marked. **DECLARED, NOT SET** offers the element's attributes as chips, those it
+  should have first (`*`: `alt` on `img`, `lang` on `html`, `href` on `a`, `type` on `button` …).
+  The page is never re-serialized: each change edits the start tag in the text - the quotes and
+  everything else stay as written, one undo step.
+- **VALUE** - the text of an element that holds only text, edited in place (`<`, `&` escaped).
+- **HTML** - the connections, each a link:
+  - **Links to** - what `href`, `src`, `action`, `poster` point to: `#id` jumps to the element, a
+    local file opens, a web address opens in the browser; a missing target is marked;
+  - **Refers to** - the ids named by `for`, `list`, `headers`, `aria-labelledby` …;
+  - **Referenced by** - the elements pointing at this element's id, and other elements with the
+    same id (an error) or the same classes;
+  - **CSS rules** - the rules of the page's `<style>` elements and of local style sheets that
+    match the element (pseudo-classes such as `:hover` count as matching), with their line.
+- **Page overview** - on `<html>`, `<head>` or outside any element: title, language, character
+  set, viewport and description, the style sheets and scripts, the outline of the headings
+  h1–h6, and how many images (without `alt`), links and forms the page has.
+- **NODE** - the element's CSS selector and its XPath (`/html/body/table/tbody/tr/td[2]`).
+- **PROBLEMS** - checked while typing and listed in the PROBLEMS panel (source *HTML*): the
+  parser's errors, duplicate ids, links to an id or a local file that does not exist, references to
+  missing ids, images without `alt`, skipped heading levels, obsolete elements and attributes, a
+  page without `lang` or `<title>`. `html.liveCheck=false` switches the check off.
+
 ## XSD Files
 
 When an XSD (schema) file is open, the Properties sidebar shows the selected schema node and

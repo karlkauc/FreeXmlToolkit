@@ -21,11 +21,23 @@ import org.fxt.freexmltoolkit.service.standards.XPathVersion;
  */
 final class QueryInspection {
 
-    /** A link: to a line of the document ({@code line > 0}), to a file, or nothing (a warning). */
-    record Link(String text, int line, Path file) {
+    /**
+     * A link: to a line of the document ({@code line > 0}, no file), to a file (at {@code line} when
+     * given), to a web address, or nothing (a warning).
+     */
+    record Link(String text, int line, Path file, String url) {
+
+        Link(String text, int line, Path file) {
+            this(text, line, file, null);
+        }
 
         boolean actionable() {
-            return line > 0 || file != null;
+            return line > 0 || file != null || url != null;
+        }
+
+        /** @return whether it marks something missing (shown with a warning icon); {@code line -1} is plain text */
+        boolean missing() {
+            return !actionable() && line == 0;
         }
     }
 
