@@ -4757,6 +4757,11 @@ the extension of <code>-o</code> (<code>.pdf</code>, <code>.docx</code>, otherwi
 switched off with their <code>--no-</code> form (<code>--no-toc</code>). An option of another format than the chosen
 one (<code>--watermark</code> for an HTML site) is ignored with a warning, so one script can share its
 options between formats. <code>--verbose</code> prints the generation steps.</p>
+<p>The HTML folder must be empty, new or hold an earlier documentation: a run replaces the files the
+previous run wrote (listed in the folder's <code>.fxt-documentation</code> file) and deletes nothing else. A
+folder with other files is refused with exit code 2 and a suggested subfolder; <code>--allow-non-empty</code>
+writes there anyway, keeping its files (a file with the name of a documentation file, such as
+<code>index.html</code>, is replaced).</p>
 <table>
 <thead>
 <tr>
@@ -4885,6 +4890,11 @@ options between formats. <code>--verbose</code> prints the generation steps.</p>
 <tr>
 <td><code>--favicon FILE</code></td>
 <td>Favicon of the site (<code>.ico</code>, <code>.png</code>, <code>.svg</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>--allow-non-empty</code></td>
+<td>Write into a folder that holds other files; they are kept, files of the same name are replaced</td>
 <td></td>
 </tr>
 </tbody>
