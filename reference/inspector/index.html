@@ -4062,6 +4062,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#log-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Log Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inspector-xsd-properties" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4995,6 +5006,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#log-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Log Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inspector-xsd-properties" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5783,20 +5805,51 @@ PROBLEMS, CHARACTER, ENTRY, FILE, then POSITION.</p>
   address (open), a file path (open the file or folder, or <em>no such file</em>), an ISIN or LEI (check
   digit checked, look it up online), an IBAN, BIC, UUID, date (<em>no date</em> for 2024-02-30), number or
   colour code (with a swatch).</li>
-<li><strong>ENTRY</strong> - in a <code>.properties</code>, <code>.ini</code> / <code>.conf</code> / <code>.cfg</code> or <code>.env</code> file the entry of the line:
-  key and value, both editable (a properties value is shown with its <code>\u00e9</code> escapes resolved and
-  written back escaped), its <code>[section]</code>, and the other entries with the same key. In a <code>.log</code>
-  file the entry the line belongs to: its time and level.</li>
-<li><strong>FILE</strong> - encoding (and BOM), line endings (mixed ones counted), indentation, lines, words and
+<li>
+<p><strong>ENTRY</strong> - in a <code>.properties</code>, <code>.ini</code> / <code>.conf</code> / <code>.cfg</code> or <code>.env</code> file the entry of the line:
+  key and value, both editable (a properties value is shown with its escapes resolved and written
+  back escaped), its <code>[section]</code>, and the other entries with the same key. Log files have a pane of
+  their own - see <a href="#log-files">Log Files</a>.</p>
+</li>
+<li>
+<p><strong>FILE</strong> - encoding (and BOM), line endings (mixed ones counted), indentation, lines, words and
   characters, the longest line, whether the file ends with a line break, hidden characters. The
   <strong>ACTIONS</strong> fix what they find, each as one undo step: line endings to LF or CRLF, spaces at line
   ends removed, invisible characters replaced, tabs ↔ spaces, a final line break added. <strong>Open as
-  YAML / XML / JSON</strong> opens a text whose content is that format with the matching support. In a log
-  the counts per level, the period and <strong>Next error</strong>; in an ini file its sections.</li>
+  YAML / XML / JSON</strong> opens a text whose content is that format with the matching support. In an
+  ini file its sections.</p>
+</li>
 <li><strong>PROBLEMS</strong> - checked while typing (source <em>Text</em>): invisible characters (no-break and
   zero-width spaces, control characters, a byte order mark inside the text), mixed line endings,
   mixed indentation, keys set twice, identifiers with a wrong check digit, dates that do not exist.
   <code>text.liveCheck=false</code> switches the check off.</li>
+</ul>
+<h2 id="log-files">Log Files<a class="headerlink" href="#log-files" title="Permanent link">¶</a></h2>
+<p>For a log (<code>.log</code>, <code>.log.1</code>, <code>.out</code>) the pane shows the entry the caret's line belongs to - its
+first line and the lines after it up to the next entry, so a stack trace belongs to its entry. The
+order is PROBLEMS, ENTRY, EXCEPTION, RELATED, LOG, then POSITION.</p>
+<ul>
+<li><strong>Formats</strong> - Log4j / Logback (<code>time [thread] LEVEL logger - message</code>, also with the level
+  first), Spring Boot, <code>java.util.logging</code> (two lines), syslog, Apache / Nginx access logs (the
+  level from the status: 5xx error, 4xx warning), <strong>JSON lines</strong> (one JSON object per line: <code>ts</code> /
+  <code>timestamp</code>, <code>level</code>, <code>logger</code>, <code>thread</code>, <code>msg</code> / <code>message</code> and every other field), and any line
+  starting with a time stamp.</li>
+<li><strong>ENTRY</strong> - time, level, thread, logger, message, the further fields, and the lines the entry
+  spans. The header names level and logger, with the time.</li>
+<li><strong>EXCEPTION</strong> - a Java exception in the entry: type and message, the <em>Caused by</em> chain and the
+  root cause.</li>
+<li><strong>RELATED</strong> - the stack frames of the application (library frames such as <code>java.</code>, <code>org.springframework.</code>
+  are counted only): each opens its source file at the line when the file is in the project's
+  folders or next to the log's folder (indexed in the background the first time), else the frame's
+  line in the log; the entries with the same id (<code>req=</code>, <code>traceId</code>, <code>requestId</code>, UUIDs …); the entry
+  before and after in the same thread; the time since the entry before and since the start; a
+  duration in the message (<code>1520 ms</code>, <code>3.2 s</code>), marked <em>slow</em> from one second.</li>
+<li><strong>LOG</strong> - entries, per level, period, the longest pause, the most frequent loggers and threads,
+  lines before the first entry; <strong>GO TO</strong> previous / next error, next warning, and the most frequent
+  errors - grouped with their numbers and ids left out (<code>3× Request failed req=&lt;…&gt; in &lt;n&gt; ms</code>).</li>
+<li><strong>PROBLEMS</strong> - every ERROR / FATAL entry is listed as an error, every WARN entry as a warning
+  (source <em>Log</em>); the rule is the grouped message, so <strong>Group by rule</strong> in the PROBLEMS panel gathers
+  the same error, and a click goes to it. <code>log.liveCheck=false</code> switches the list off.</li>
 </ul>
 <h2 id="inspector-xsd-properties">More XSD editing in the inspector<a class="headerlink" href="#inspector-xsd-properties" title="Permanent link">¶</a></h2>
 <p>When an XSD file is open, the <strong>Properties</strong> inspector (Ctrl+Shift+P) shows the selected schema
