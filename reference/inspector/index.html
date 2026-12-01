@@ -4051,6 +4051,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#text-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Text Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inspector-xsd-properties" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4973,6 +4984,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#text-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Text Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inspector-xsd-properties" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5748,6 +5770,33 @@ PROBLEMS, ELEMENT, LINKS, VALUE, then POSITION with the section's anchor.</p>
   references not defined or not used, skipped heading levels, more than one level-1 heading,
   anchors used twice, table rows with another number of cells, code fences never closed, front
   matter that is no valid YAML. <code>markdown.liveCheck=false</code> switches the check off.</li>
+</ul>
+<h2 id="text-files">Text Files<a class="headerlink" href="#text-files" title="Permanent link">¶</a></h2>
+<p>For a plain text file - <code>.txt</code>, <code>.log</code>, <code>.properties</code>, <code>.ini</code>, <code>.conf</code>, <code>.env</code> or any other that
+is no XML, JSON, YAML, HTML, CSV or Markdown - the pane shows the place at the caret. The order is
+PROBLEMS, CHARACTER, ENTRY, FILE, then POSITION.</p>
+<ul>
+<li><strong>What it is</strong> - the header names the word at the caret and <em>Line 4 of 120 · Column 12</em>.</li>
+<li><strong>CHARACTER</strong> - the character at the caret with its code (<code>U+00A0</code>), Unicode name (<em>NO-BREAK
+  SPACE</em>) and kind, marked when it is invisible or easily mistaken; a selection's characters, words
+  and lines; a <strong>value</strong> recognised at the caret with what to do with it: a web address or e-mail
+  address (open), a file path (open the file or folder, or <em>no such file</em>), an ISIN or LEI (check
+  digit checked, look it up online), an IBAN, BIC, UUID, date (<em>no date</em> for 2024-02-30), number or
+  colour code (with a swatch).</li>
+<li><strong>ENTRY</strong> - in a <code>.properties</code>, <code>.ini</code> / <code>.conf</code> / <code>.cfg</code> or <code>.env</code> file the entry of the line:
+  key and value, both editable (a properties value is shown with its <code>\u00e9</code> escapes resolved and
+  written back escaped), its <code>[section]</code>, and the other entries with the same key. In a <code>.log</code>
+  file the entry the line belongs to: its time and level.</li>
+<li><strong>FILE</strong> - encoding (and BOM), line endings (mixed ones counted), indentation, lines, words and
+  characters, the longest line, whether the file ends with a line break, hidden characters. The
+  <strong>ACTIONS</strong> fix what they find, each as one undo step: line endings to LF or CRLF, spaces at line
+  ends removed, invisible characters replaced, tabs ↔ spaces, a final line break added. <strong>Open as
+  YAML / XML / JSON</strong> opens a text whose content is that format with the matching support. In a log
+  the counts per level, the period and <strong>Next error</strong>; in an ini file its sections.</li>
+<li><strong>PROBLEMS</strong> - checked while typing (source <em>Text</em>): invisible characters (no-break and
+  zero-width spaces, control characters, a byte order mark inside the text), mixed line endings,
+  mixed indentation, keys set twice, identifiers with a wrong check digit, dates that do not exist.
+  <code>text.liveCheck=false</code> switches the check off.</li>
 </ul>
 <h2 id="inspector-xsd-properties">More XSD editing in the inspector<a class="headerlink" href="#inspector-xsd-properties" title="Permanent link">¶</a></h2>
 <p>When an XSD file is open, the <strong>Properties</strong> inspector (Ctrl+Shift+P) shows the selected schema
