@@ -4007,6 +4007,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#json-schema-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JSON Schema Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inspector-xsd-properties" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4885,6 +4896,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#json-schema-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JSON Schema Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inspector-xsd-properties" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5549,6 +5571,36 @@ SIBLINGS, then NODE &amp; XPATH.</p>
 is one undo step (Ctrl+Z) and is written back into the text immediately. Deleting, moving or
 duplicating nodes is done in the grid's right-click context menu - see
 <a href="../../guides/json-grid/">The Grid for JSON</a>.</p>
+<h2 id="json-schema-files">JSON Schema Files<a class="headerlink" href="#json-schema-files" title="Permanent link">¶</a></h2>
+<p>When a JSON document is a JSON Schema (it declares a json-schema.org <code>$schema</code>, or has <code>$defs</code> /
+<code>definitions</code>, or <code>type</code> with <code>properties</code>), the pane reads it as a schema instead of plain JSON.
+The order is PROBLEMS, <strong>SCHEMA</strong>, <strong>REFERENCES</strong>, VALUE, DOCUMENTATION, NODE.</p>
+<ul>
+<li><strong>What it is</strong> - the header names the role of the value: <em>Root schema</em>, <em>Property · required</em>,
+  <em>Definition</em>, <em>Items</em>, <em>anyOf branch</em> … with its type, or <em>Keyword of id</em> / <em>Value in required
+  of Schema</em> for a keyword and its data. DOCUMENTATION shows the keyword's meaning (with a note when
+  the schema's draft does not have it), or the schema's title and description.</li>
+<li><strong>SCHEMA</strong> - the keywords of the schema the value belongs to (draft-07, 2019-09, 2020-12):
+  change a value in place (<code>type</code> and <code>format</code> from a list, numbers and booleans checked, <code>"string,
+  null"</code> becomes a type list, JSON for <code>enum</code> / <code>examples</code>), delete one, or add one with the chips
+  under <strong>ADD KEYWORD</strong> - those that fit the schema's type (<code>pattern</code>, <code>minLength</code>, <code>format</code> for a
+  string; <code>minimum</code> for a number; <code>items</code>, <code>minItems</code> for an array …). <strong>Required</strong> adds or removes
+  a property in its parent schema's <code>required</code>. <strong>EXAMPLE</strong> shows a sample value of the schema,
+  made by the sample generator. Each edit is one undo step.</li>
+<li><strong>REFERENCES</strong> - <code>$ref</code> → its target (a missing one is marked, a file next to the schema opens);
+  a definition → <strong>Used by</strong>, every <code>$ref</code> that points to it; a property → where it is listed in
+  <code>required</code>; a name in <code>required</code> → the property, or that there is none.</li>
+<li><strong>Overview</strong> on the root: draft, <code>$id</code>, the properties (<code>*</code> = required, with their type) and the
+  definitions with how often each is used, all as links.</li>
+<li><strong>NODE</strong> - also the <strong>JSON Pointer</strong> of the value (<code>#/$defs/item</code>), ready for a <code>$ref</code>.</li>
+<li><strong>PROBLEMS</strong> - checked while typing (source <em>JSON Schema check</em>): against the draft's meta-schema
+  (offline - the meta-schemas come with the application), plus what the meta-schema does not say:
+  a <code>$ref</code> without target, a <code>required</code> name without property, a <code>default</code> / <code>const</code> / <code>examples</code>
+  value that breaks its own schema, a <code>pattern</code> that does not compile, contradicting limits
+  (<code>minLength</code> &gt; <code>maxLength</code>), unused definitions, keywords of another draft (<code>definitions</code> in
+  2020-12, <code>items</code> as a list), unknown keywords (often typos). <code>jsonSchema.liveCheck=false</code>
+  switches the check off.</li>
+</ul>
 <h2 id="inspector-xsd-properties">More XSD editing in the inspector<a class="headerlink" href="#inspector-xsd-properties" title="Permanent link">¶</a></h2>
 <p>When an XSD file is open, the <strong>Properties</strong> inspector (Ctrl+Shift+P) shows the selected schema
 node. In addition to name, type, cardinality, facets, and constraints, you can now:</p>

@@ -5383,6 +5383,9 @@ Values come from <code>const</code>, <code>default</code>, <code>enum</code> and
 <code>multipleOf</code>, <code>minLength</code> and <code>minItems</code>. Recursive schemas stop after 8 levels; with all
 properties, the members of every <code>oneOf</code> branch are filled in, so such a sample may need a
 manual choice.</p>
+<p>In a <strong>JSON Schema</strong> document the inspector shows the schema's keywords to edit and add, whether a
+property is required, where a <code>$ref</code> points and who uses a definition; the schema is checked while
+you type - see <a href="../../reference/inspector/#json-schema-files">JSON Schema Files</a>.</p>
 <h3 id="hover-information">Hover Information<a class="headerlink" href="#hover-information" title="Permanent link">¶</a></h3>
 <p>When you hover over any element in the JSON editor, you'll see:
 - <strong>JSONPath</strong> - The full path to the current element (e.g., <code>$.store.book[0].title</code>)
