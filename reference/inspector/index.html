@@ -3946,6 +3946,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#html-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTML Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xsd-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4813,6 +4824,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#html-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTML Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#xsd-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5306,6 +5328,39 @@ The order is PROBLEMS, <strong>XQUERY</strong> (XPATH for an XPath file), DOCUME
   differs from the one the query runs as. <code>xquery.liveCheck=false</code> switches the list off; the wavy
   marks in the editor stay.</li>
 <li><strong>DEBUG</strong> - the breakpoint of the line (on, enabled, condition), as for XSLT.</li>
+</ul>
+<h2 id="html-files">HTML Files<a class="headerlink" href="#html-files" title="Permanent link">¶</a></h2>
+<p>For an HTML page (<code>.html</code>, <code>.htm</code>, <code>.xhtml</code>) the pane shows the element at the caret the way a
+browser reads the page: <code>&lt;br&gt;</code>, <code>&lt;img&gt;</code>, <code>&lt;meta&gt;</code> have no content, a <code>&lt;p&gt;</code> or <code>&lt;td&gt;</code> ends where the
+browser ends it, and the <code>&lt;tbody&gt;</code> the browser adds is in the path. In the <strong>Preview</strong> a click on an
+element selects it. The order is PROBLEMS, ATTRIBUTES, <strong>HTML</strong>, VALUE, DOCUMENTATION, NODE.</p>
+<ul>
+<li><strong>What it is</strong> - the header names the element and what it is (<em>Heading 1</em>, <em>Image</em>, <em>Data
+  cell</em>) with its id and classes; DOCUMENTATION describes it, and each attribute has its
+  description as tooltip.</li>
+<li><strong>ATTRIBUTES</strong> - change, rename, delete and add attributes; keyword values (<code>target</code>, <code>rel</code>,
+  <code>loading</code>, <code>type</code> …) come as a drop-down, obsolete presentational attributes (<code>align</code>,
+  <code>bgcolor</code> …) are marked. <strong>DECLARED, NOT SET</strong> offers the element's attributes as chips, those it
+  should have first (<code>*</code>: <code>alt</code> on <code>img</code>, <code>lang</code> on <code>html</code>, <code>href</code> on <code>a</code>, <code>type</code> on <code>button</code> …).
+  The page is never re-serialized: each change edits the start tag in the text - the quotes and
+  everything else stay as written, one undo step.</li>
+<li><strong>VALUE</strong> - the text of an element that holds only text, edited in place (<code>&lt;</code>, <code>&amp;</code> escaped).</li>
+<li><strong>HTML</strong> - the connections, each a link:</li>
+<li><strong>Links to</strong> - what <code>href</code>, <code>src</code>, <code>action</code>, <code>poster</code> point to: <code>#id</code> jumps to the element, a
+    local file opens, a web address opens in the browser; a missing target is marked;</li>
+<li><strong>Refers to</strong> - the ids named by <code>for</code>, <code>list</code>, <code>headers</code>, <code>aria-labelledby</code> …;</li>
+<li><strong>Referenced by</strong> - the elements pointing at this element's id, and other elements with the
+    same id (an error) or the same classes;</li>
+<li><strong>CSS rules</strong> - the rules of the page's <code>&lt;style&gt;</code> elements and of local style sheets that
+    match the element (pseudo-classes such as <code>:hover</code> count as matching), with their line.</li>
+<li><strong>Page overview</strong> - on <code>&lt;html&gt;</code>, <code>&lt;head&gt;</code> or outside any element: title, language, character
+  set, viewport and description, the style sheets and scripts, the outline of the headings
+  h1–h6, and how many images (without <code>alt</code>), links and forms the page has.</li>
+<li><strong>NODE</strong> - the element's CSS selector and its XPath (<code>/html/body/table/tbody/tr/td[2]</code>).</li>
+<li><strong>PROBLEMS</strong> - checked while typing and listed in the PROBLEMS panel (source <em>HTML</em>): the
+  parser's errors, duplicate ids, links to an id or a local file that does not exist, references to
+  missing ids, images without <code>alt</code>, skipped heading levels, obsolete elements and attributes, a
+  page without <code>lang</code> or <code>&lt;title&gt;</code>. <code>html.liveCheck=false</code> switches the check off.</li>
 </ul>
 <h2 id="xsd-files">XSD Files<a class="headerlink" href="#xsd-files" title="Permanent link">¶</a></h2>
 <p>When an XSD (schema) file is open, the Properties sidebar shows the selected schema node and

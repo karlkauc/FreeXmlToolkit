@@ -4731,6 +4731,11 @@
 running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
+<li><strong>Properties pane for HTML.</strong> The pane reads an HTML page the way a browser does and shows the element at the
+  caret - or the one clicked in the Preview - with its attributes (edited in the text, nothing else changes), its
+  text, what its links point to, who refers to its id, the CSS rules that match it, and a page overview with the
+  heading outline. HTML pages are checked while typing: parse errors, duplicate ids, broken anchors, missing files
+  and images without <code>alt</code> appear in PROBLEMS. <a href="../inspector/#html-files">More</a></li>
 <li><strong>Properties pane for XQuery.</strong> In a query document the pane now shows the construct at the caret instead of
   reading the query as XML: variables with where they are used, functions with callers and calls, built-in
   functions with their description and signatures, keywords, imports and namespaces, and a module overview.
