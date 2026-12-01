@@ -8,7 +8,7 @@ The highlights of each release. The complete notes and all downloads are on the
 [GitHub Releases page](https://github.com/karlkauc/FreeXmlToolkit/releases); the version you are
 running is shown under **Help → About FreeXmlToolkit**.
 
-## Unreleased
+## 3.7.0 (2026-12-01)
 
 - **Fixed: generating the HTML documentation deleted everything in the chosen folder.** Up to 3.6.0 the
   generator emptied the output folder first - choosing the desktop deleted the files on it. Now it deletes

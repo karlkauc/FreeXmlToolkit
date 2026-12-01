@@ -34,8 +34,10 @@ class XsltLiveCheckTest {
         stage.show();
     }
 
-    private boolean xsltProblems() {
-        return host.getActiveProblems().stream().anyMatch(p -> XsltLiveCheck.SOURCE.equals(p.source()));
+    /** Read on the FX thread: the live check replaces the list there (off it, a read can race: CME on CI). */
+    private boolean xsltProblems() throws Exception {
+        return WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> host.getActiveProblems().stream().anyMatch(p -> XsltLiveCheck.SOURCE.equals(p.source())));
     }
 
     @Test
@@ -49,8 +51,8 @@ class XsltLiveCheckTest {
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.openFile(file));
         WaitForAsyncUtils.waitFor(6, TimeUnit.SECONDS, this::xsltProblems);
 
-        var problem = host.getActiveProblems().stream().filter(p -> XsltLiveCheck.SOURCE.equals(p.source()))
-                .findFirst().orElseThrow();
+        var problem = WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.getActiveProblems().stream()
+                .filter(p -> XsltLiveCheck.SOURCE.equals(p.source())).findFirst().orElseThrow());
         assertEquals("XPST0017", problem.ruleId());
         assertEquals(2, problem.line());
         assertEquals("error", problem.severity());
