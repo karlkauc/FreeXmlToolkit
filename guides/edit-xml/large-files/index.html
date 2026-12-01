@@ -4873,6 +4873,11 @@ want to look at, search, analyse or change a part of a large file.</p>
   <strong>Open in Editor</strong> or <strong>Cancel</strong>. A file too large for the editor's memory limit (see
   <a href="../../../reference/settings/#memory">Memory and large files</a>) offers only the viewer.</li>
 <li><strong>File → Open in Large File Viewer…</strong> opens any file in the viewer, whatever its size.</li>
+<li><strong>A file on one line:</strong> an XML, JSON or YAML file with a line of 50,000 characters or more - a
+  minified document - opens in the <strong>Tree</strong> view, because the text editor needs seconds to lay out
+  such a line. A bar above it offers <strong>Format</strong> (pretty-prints the document as one undo step, then
+  shows the text), <strong>Show as Text</strong> (the text as it is, slow) and <strong>Close</strong>. Start the application
+  with <code>-Dfxt.longLineTree=false</code> to open such files in the text view as before.</li>
 </ul>
 <p>The tab is named <code>&lt;file&gt; (viewer)</code>. While the file is read for the first time, a progress bar
 shows how far it is (a 1 GB file takes a few seconds on an SSD); <strong>Cancel</strong> stops it. The bar above
