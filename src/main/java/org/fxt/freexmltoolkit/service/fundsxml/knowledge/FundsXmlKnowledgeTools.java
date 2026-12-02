@@ -326,7 +326,9 @@ public final class FundsXmlKnowledgeTools {
                     + "number as in the template (TPT \"12\", EMT \"00096\", EET \"20040\"); version: the template "
                     + "version, e.g. \"4.3\", \"8\", \"1.1.3\" (default: the newest in the schema). Or give path to "
                     + "list the datapoints of an element. EET indicators are documented only as code ranges of a "
-                    + "group element: those come back as within_ranges." + CONTEXT;
+                    + "group element: those come back as within_ranges. Where the core data can feed a datapoint "
+                    + "(TPT so far), core_sources names those elements and how to convert, and a core path lists "
+                    + "the datapoints it feeds as feeds_datapoints." + CONTEXT;
         }
 
         @Override

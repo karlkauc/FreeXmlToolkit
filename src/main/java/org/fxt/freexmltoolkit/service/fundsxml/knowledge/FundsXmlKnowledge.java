@@ -82,6 +82,10 @@ public final class FundsXmlKnowledge {
     private final List<JsonObject> fields = new ArrayList<>();
     private final Map<String, List<JsonObject>> fieldsAt = new HashMap<>();
     private final List<JsonObject> templates = new ArrayList<>();
+    /** Curated core sources of template datapoints, by template + lower-case code and by core path. */
+    private final Map<String, List<JsonObject>> sourcesOf = new HashMap<>();
+    private final Map<String, List<JsonObject>> derivedFrom = new HashMap<>();
+    private final Map<String, Set<String>> codesOf = new HashMap<>();
     private final List<IndexEntry> index = new ArrayList<>();
     private final Map<String, Double> idf = new HashMap<>();
     private final double idfMax;
@@ -110,6 +114,22 @@ public final class FundsXmlKnowledge {
             fieldsAt.computeIfAbsent(str(field, "path"), k -> new ArrayList<>()).add(field);
         }
         pack.getAsJsonArray("templates").forEach(t -> templates.add(t.getAsJsonObject()));
+        for (JsonObject f : fields) {
+            codesOf.computeIfAbsent(str(f, "template") + "\u0000" + str(f, "version"), k -> new HashSet<>())
+                    .add(str(f, "code").toLowerCase(Locale.ROOT));
+        }
+        if (pack.has("sources")) {
+            for (JsonElement e : pack.getAsJsonArray("sources")) {
+                JsonObject s = e.getAsJsonObject();
+                for (JsonElement c : s.getAsJsonArray("codes")) {
+                    sourcesOf.computeIfAbsent(str(s, "template") + "\u0000" + c.getAsString().toLowerCase(Locale.ROOT),
+                            k -> new ArrayList<>()).add(s);
+                }
+                for (JsonElement p : s.getAsJsonArray("paths")) {
+                    derivedFrom.computeIfAbsent(p.getAsString(), k -> new ArrayList<>()).add(s);
+                }
+            }
+        }
         // search index per declaration: name words, documentation words (en, de), and word rarity
         Map<String, Integer> df = new HashMap<>();
         for (Map.Entry<String, JsonElement> entry : elements.entrySet()) {
@@ -745,6 +765,29 @@ public final class FundsXmlKnowledge {
         return out;
     }
 
+    /** A datapoint with the core elements it can be generated from. */
+    private JsonObject withSources(JsonObject f) {
+        JsonObject out = field(f);
+        String code = str(f, "code").toLowerCase(Locale.ROOT);
+        List<JsonObject> found = sourcesOf.getOrDefault(str(f, "template") + "\u0000" + code, List.of());
+        if (found.isEmpty() && code.matches("a\\d+[a-z]?") && !codesOf.getOrDefault(str(f, "template") + "\u0000"
+                + str(f, "version"), Set.of()).contains(code.substring(1))) {
+            // TPT up to V7 writes A46 for 46
+            found = sourcesOf.getOrDefault(str(f, "template") + "\u0000" + code.substring(1), List.of());
+        }
+        if (!found.isEmpty()) {
+            JsonArray sources = new JsonArray();
+            for (JsonObject s : found) {
+                JsonObject one = new JsonObject();
+                one.add("paths", s.get("paths"));
+                one.addProperty("how", str(s, "how"));
+                sources.add(one);
+            }
+            out.add("core_sources", sources);
+        }
+        return out;
+    }
+
     String templateId(String template) {
         String key = template.strip().toLowerCase(Locale.ROOT).replace(" ", "").replace("_", "");
         if (TEMPLATE_ALIASES.containsKey(key)) {
@@ -788,10 +831,23 @@ public final class FundsXmlKnowledge {
             List<JsonObject> points = hits.stream()
                     .filter(f -> template == null || template.isBlank() || Objects.equals(str(f, "template"), tid))
                     .map(this::field).toList();
-            out.addProperty("found", !points.isEmpty());
+            JsonArray derived = new JsonArray();
+            for (JsonObject s : derivedFrom.getOrDefault(full, List.of())) {
+                if (template == null || template.isBlank() || Objects.equals(str(s, "template"), tid)) {
+                    JsonObject one = new JsonObject();
+                    one.addProperty("template", str(s, "template"));
+                    one.add("codes", s.get("codes"));
+                    one.addProperty("how", str(s, "how"));
+                    derived.add(one);
+                }
+            }
+            out.addProperty("found", !points.isEmpty() || !derived.isEmpty());
             out.addProperty("schema_version", version);
             out.addProperty("path", full);
             out.add("datapoints", toJson(points));
+            if (!derived.isEmpty()) {
+                out.add("feeds_datapoints", derived);
+            }
             return out;
         }
         if (template == null || template.isBlank()) {
@@ -854,7 +910,7 @@ public final class FundsXmlKnowledge {
         out.addProperty("code", c);
         out.addProperty("schema_version", version);
         out.addProperty("found", !exact.isEmpty() || !ranges.isEmpty());
-        out.add("datapoints", toJson(exact.stream().map(this::field).toList()));
+        out.add("datapoints", toJson(exact.stream().map(this::withSources).toList()));
         if (!ranges.isEmpty()) {
             out.add("within_ranges", toJson(ranges.subList(0, Math.min(5, ranges.size())).stream().map(this::field)
                     .toList()));
