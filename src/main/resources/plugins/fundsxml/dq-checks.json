@@ -1,6 +1,6 @@
 {
   "comment": "FundsXML 4 data-quality checks (XQuery 3.1). Each check returns one text per finding; none = passed. The prolog is put in front of every check. severity: error | warning | info (a hint). xpath: an XPath 3.1 expression without the prolog that selects the nodes the check reports (Query Console, documentation). Developed and tested against the fundsxml/examples repository.",
-  "prolog": "declare function local:isin-ok($s as xs:string) as xs:boolean {\n  matches($s, '^[A-Z]{2}[A-Z0-9]{9}[0-9]$') and (\n    let $digits := string-join(for $c in string-to-codepoints(substring($s, 1, 11))\n                               return if ($c ge 65) then string($c - 55) else codepoints-to-string($c), '')\n    let $rev := reverse(string-to-codepoints($digits) ! (. - 48))\n    let $sum := sum(for $i in 1 to count($rev) return\n                      if ($i mod 2 = 1) then (let $x := $rev[$i] * 2 return if ($x gt 9) then $x - 9 else $x) else $rev[$i])\n    return (10 - $sum mod 10) mod 10 = xs:integer(substring($s, 12, 1)))\n};\ndeclare function local:lei-ok($s as xs:string) as xs:boolean {\n  matches($s, '^[A-Z0-9]{18}[0-9]{2}$') and\n  xs:integer(string-join(for $c in string-to-codepoints($s)\n                         return if ($c ge 65) then string($c - 55) else codepoints-to-string($c), '')) mod 97 = 1\n};\n(: Where a node is: the UniqueID of its position, asset or transaction, else its path :)\ndeclare function local:where($n as node()) as xs:string {\n  let $owner := $n/ancestor-or-self::*[UniqueID or TransactionID][1]\n  return if ($owner) then local-name($owner) || ' ' || ($owner/UniqueID, $owner/TransactionID)[1]\n         else string-join($n/ancestor-or-self::* ! local-name(), '/')\n};\ndeclare function local:fund($n as node()) as xs:string {\n  let $f := $n/ancestor-or-self::Fund[1]\n  return 'Fund ' || ($f/Names/OfficialName, $f/Identifiers/LEI, '?')[1]\n};\ndeclare function local:dec($s) as xs:decimal? { if ($s castable as xs:decimal) then xs:decimal($s) else () };\n(: The node a portfolio, its weights and values belong to: share class, segment, subfund or fund :)\ndeclare function local:owner-node($n as node()) as element()? {\n  $n/ancestor-or-self::*[self::ShareClass or self::Segment or self::Subfund or self::Fund][1]\n};\ndeclare function local:owner($n as node()) as xs:string {\n  let $o := local:owner-node($n)\n  return if (empty($o)) then '?'\n         else if ($o/self::Fund) then local:fund($o)\n         else (if ($o/self::ShareClass) then 'Share class ' else if ($o/self::Segment) then 'Segment ' else 'Subfund ')\n              || ($o/Identifiers/ISIN, $o/Names/OfficialName, $o/Identifiers/LEI, '?')[1]\n};\ndeclare function local:owner-ccy($n as node()) as xs:string {\n  string((local:owner-node($n)/Currency, $n/ancestor::Fund[1]/Currency)[1])\n};\n",
+  "prolog": "declare function local:isin-ok($s as xs:string) as xs:boolean {\n  matches($s, '^[A-Z]{2}[A-Z0-9]{9}[0-9]$') and (\n    let $digits := string-join(for $c in string-to-codepoints(substring($s, 1, 11))\n                               return if ($c ge 65) then string($c - 55) else codepoints-to-string($c), '')\n    let $rev := reverse(string-to-codepoints($digits) ! (. - 48))\n    let $sum := sum(for $i in 1 to count($rev) return\n                      if ($i mod 2 = 1) then (let $x := $rev[$i] * 2 return if ($x gt 9) then $x - 9 else $x) else $rev[$i])\n    return (10 - $sum mod 10) mod 10 = xs:integer(substring($s, 12, 1)))\n};\ndeclare function local:lei-ok($s as xs:string) as xs:boolean {\n  matches($s, '^[A-Z0-9]{18}[0-9]{2}$') and\n  xs:integer(string-join(for $c in string-to-codepoints($s)\n                         return if ($c ge 65) then string($c - 55) else codepoints-to-string($c), '')) mod 97 = 1\n};\n(: Where a node is: the UniqueID of its position, asset or transaction, else its path :)\ndeclare function local:where($n as node()) as xs:string {\n  let $owner := $n/ancestor-or-self::*[UniqueID or TransactionID][1]\n  return if ($owner) then local-name($owner) || ' ' || ($owner/UniqueID, $owner/TransactionID)[1]\n         else string-join($n/ancestor-or-self::* ! local-name(), '/')\n};\ndeclare function local:fund($n as node()) as xs:string {\n  let $f := $n/ancestor-or-self::Fund[1]\n  return 'Fund ' || ($f/Names/OfficialName, $f/Identifiers/LEI, '?')[1]\n};\ndeclare function local:dec($s) as xs:decimal? { if ($s castable as xs:decimal) then xs:decimal($s) else () };\n(: The node a portfolio, its weights and values belong to: share class, segment, subfund or fund :)\ndeclare function local:owner-node($n as node()) as element()? {\n  $n/ancestor-or-self::*[self::ShareClass or self::Segment or self::Subfund or self::Fund][1]\n};\ndeclare function local:owner($n as node()) as xs:string {\n  let $o := local:owner-node($n)\n  return if (empty($o)) then '?'\n         else if ($o/self::Fund) then local:fund($o)\n         else (if ($o/self::ShareClass) then 'Share class ' else if ($o/self::Segment) then 'Segment ' else 'Subfund ')\n              || ($o/Identifiers/ISIN, $o/Names/OfficialName, $o/Identifiers/LEI, '?')[1]\n};\ndeclare function local:owner-ccy($n as node()) as xs:string {\n  string((local:owner-node($n)/Currency, $n/ancestor::Fund[1]/Currency)[1])\n};\n\n(: AssetType codes and the AssetDetails / position details element of each :)\ndeclare variable $local:asset-types := ('EQ','BO','SC','WA','CE','OP','FU','FX','SW','RP','FT','CM','AC','FE','RE','RT','LO','RI','CO','PE','CP','IX','CR');\ndeclare variable $local:detail-names := ('Equity','Bond','ShareClass','Warrant','Certificate','Option','Future','FXForward','Swap','Repo','FixedTimeDeposit','CallMoney','Account','Fee','RealEstate','REIT','Loan','Right','Commodity','PrivateEquity','CommercialPaper','Index','Crypto');\ndeclare function local:details($type) as xs:string {\n  let $i := index-of($local:asset-types, string($type))[1]\n  return if (exists($i)) then $local:detail-names[$i] else ''\n};\n",
   "checks": [
     {
       "key": "control-data",
@@ -387,6 +387,70 @@
       "query": "for $p in //Portfolios/Portfolio/Positions/Position/Bond/Price/Amount[exists(local:dec(.))][local:dec(.) le 0 or local:dec(.) gt 250]\nreturn local:at($p, 'Position ' || $p/ancestor::Position[1]/UniqueID || ': bond price ' || $p || ' ' || $p/@ccy || ' is not plausible')"
     },
     {
+      "key": "asset-type-code",
+      "severity": "error",
+      "name": "DQ: Asset types are known codes",
+      "description": "Every AssetType is one of the codes of the schema documentation (EQ, BO, SC, WA, CE, OP, FU, FX, SW, RP, FT, CM, AC, FE, RE, RT, LO, RI, CO, PE, CP, IX, CR); the schema only checks the length.",
+      "xpath": "/FundsXML4/AssetMasterData/Asset/AssetType[not(. = ('EQ','BO','SC','WA','CE','OP','FU','FX','SW','RP','FT','CM','AC','FE','RE','RT','LO','RI','CO','PE','CP','IX','CR'))]",
+      "query": "for $t in /FundsXML4/AssetMasterData/Asset/AssetType[not(. = $local:asset-types)]\nreturn local:at($t, 'Asset ' || $t/../UniqueID || ' (' || $t/../Name || '): AssetType ' || $t || ' is no known code')"
+    },
+    {
+      "key": "asset-details-type",
+      "severity": "error",
+      "name": "DQ: Asset details match the asset type",
+      "description": "The child of AssetDetails is the one of the AssetType: Equity for EQ, Bond for BO, ShareClass for SC, Future for FU, Account for AC ...",
+      "xpath": "/FundsXML4/AssetMasterData/Asset/AssetDetails/*[let $types := ('EQ','BO','SC','WA','CE','OP','FU','FX','SW','RP','FT','CM','AC','FE','RE','RT','LO','RI','CO','PE','CP','IX','CR'), $names := ('Equity','Bond','ShareClass','Warrant','Certificate','Option','Future','FXForward','Swap','Repo','FixedTimeDeposit','CallMoney','Account','Fee','RealEstate','REIT','Loan','Right','Commodity','PrivateEquity','CommercialPaper','Index','Crypto'), $i := index-of($types, string(../../AssetType))[1] return exists($i) and local-name() ne $names[$i]]",
+      "query": "for $a in /FundsXML4/AssetMasterData/Asset\nlet $want := local:details($a/AssetType)\nfor $d in $a/AssetDetails/*[local-name() ne $want]\nwhere $want ne ''\nreturn local:at($d, 'Asset ' || $a/UniqueID || ' (' || $a/Name || ', ' || $a/AssetType || ') has details ' || local-name($d) || ', expected ' || $want)"
+    },
+    {
+      "key": "position-details-type",
+      "severity": "warning",
+      "name": "DQ: Position details match the asset type",
+      "description": "The type-specific child of a position (Equity, Bond, Future ...) is the one of its asset's AssetType in AssetMasterData.",
+      "xpath": "//Portfolios/Portfolio/Positions/Position/*[let $types := ('EQ','BO','SC','WA','CE','OP','FU','FX','SW','RP','FT','CM','AC','FE','RE','RT','LO','RI','CO','PE','CP','IX','CR'), $names := ('Equity','Bond','ShareClass','Warrant','Certificate','Option','Future','FXForward','Swap','Repo','FixedTimeDeposit','CallMoney','Account','Fee','RealEstate','REIT','Loan','Right','Commodity','PrivateEquity','CommercialPaper','Index','Crypto'), $pos := .., $i := index-of($types, string((/FundsXML4/AssetMasterData/Asset[UniqueID = $pos/UniqueID])[1]/AssetType))[1] return exists($i) and local-name() = $names and local-name() ne $names[$i]]",
+      "query": "let $types := map:merge(for $a in /FundsXML4/AssetMasterData/Asset[AssetType]\n                        return map { string($a/UniqueID): string($a/AssetType) },\n                        map { 'duplicates': 'use-first' })\nfor $pos in //Portfolios/Portfolio/Positions/Position\nlet $type := $types(string($pos/UniqueID))\nlet $want := local:details($type)\nfor $d in $pos/*[local-name() = $local:detail-names][local-name() ne $want]\nwhere $want ne ''\nreturn local:at($d, 'Position ' || $pos/UniqueID || ' has details ' || local-name($d) || ', its asset is ' || $type || ' (' || $want || ')')"
+    },
+    {
+      "key": "ccy-flags",
+      "severity": "warning",
+      "name": "DQ: Currency flags match the currency",
+      "description": "An amount marked isFundCcy is in the currency of its fund, one marked isSubfundCcy in that of its subfund and one marked isShareClassCcy in that of its share class.",
+      "xpath": "//Amount[(@isFundCcy = ('true','1') and ancestor::Fund[1]/Currency and @ccy ne string(ancestor::Fund[1]/Currency)) or (@isSubfundCcy = ('true','1') and ancestor::Subfund[Currency][1] and @ccy ne string(ancestor::Subfund[Currency][1]/Currency)) or (@isShareClassCcy = ('true','1') and ancestor::ShareClass[Currency][1] and @ccy ne string(ancestor::ShareClass[Currency][1]/Currency))]",
+      "query": "for $amt in //Amount[@isFundCcy or @isSubfundCcy or @isShareClassCcy]\nfor $check in (['isFundCcy', $amt/ancestor::Fund[1], 'fund'], ['isSubfundCcy', $amt/ancestor::Subfund[Currency][1], 'subfund'],\n               ['isShareClassCcy', $amt/ancestor::ShareClass[Currency][1], 'share class'])\nlet $ccy := string($check(2)/Currency)\nwhere $amt/@*[local-name() = $check(1)] = ('true', '1') and $ccy ne '' and string($amt/@ccy) ne $ccy\nreturn local:at($amt, local:where($amt) || ': amount marked ' || $check(1) || ' is in ' || $amt/@ccy || ', the ' || $check(3) || ' currency is ' || $ccy)"
+    },
+    {
+      "key": "single-fund-flag",
+      "severity": "error",
+      "name": "DQ: SingleFundFlag matches the structure",
+      "description": "A fund with SingleFundFlag true has SingleFund and no Subfunds; one with false has Subfunds and no SingleFund.",
+      "xpath": "/FundsXML4/Funds/Fund[(SingleFundFlag = ('true','1') and Subfunds) or (SingleFundFlag = ('false','0') and SingleFund)]",
+      "query": "for $f in /FundsXML4/Funds/Fund[SingleFundFlag = ('true', '1', 'false', '0')]\nlet $single := $f/SingleFundFlag = ('true', '1')\nlet $wrong := if ($single) then $f/Subfunds else $f/SingleFund\nwhere exists($wrong)\nreturn local:at($f/SingleFundFlag, local:fund($f) || ': SingleFundFlag is ' || $f/SingleFundFlag || ' but the fund has ' || local-name($wrong[1]))"
+    },
+    {
+      "key": "share-class-inception",
+      "severity": "warning",
+      "name": "DQ: Share classes start after their fund",
+      "description": "A share class's InceptionDate is not before the InceptionDate of its fund.",
+      "xpath": "//ShareClasses/ShareClass[InceptionDate castable as xs:date][let $fd := ancestor::Fund[1]/FundStaticData/InceptionDate[. castable as xs:date] return exists($fd) and xs:date(InceptionDate) lt xs:date($fd)]",
+      "query": "for $sc in //ShareClasses/ShareClass[InceptionDate castable as xs:date]\nlet $fd := $sc/ancestor::Fund[1]/FundStaticData/InceptionDate[. castable as xs:date]\nwhere exists($fd) and xs:date($sc/InceptionDate) lt xs:date($fd)\nreturn local:at($sc/InceptionDate, local:owner($sc) || ': InceptionDate ' || $sc/InceptionDate || ' is before the fund''s ' || $fd)"
+    },
+    {
+      "key": "distribution-dates",
+      "severity": "warning",
+      "name": "DQ: Distributions are paid after ex and record date",
+      "description": "A distribution's ExDate and RecordDate are not after its PaymentDate.",
+      "xpath": "//Distributions/Distribution[PaymentDate castable as xs:date]/(ExDate, RecordDate)[. castable as xs:date][xs:date(.) gt xs:date(../PaymentDate)]",
+      "query": "for $d in //Distributions/Distribution[PaymentDate castable as xs:date]\nfor $e in $d/(ExDate, RecordDate)[. castable as xs:date][xs:date(.) gt xs:date($d/PaymentDate)]\nreturn local:at($e, local:owner($d) || ': distribution ' || local-name($e) || ' ' || $e || ' is after the PaymentDate ' || $d/PaymentDate)"
+    },
+    {
+      "key": "fee-range",
+      "severity": "error",
+      "name": "DQ: Fee minimum not above maximum",
+      "description": "A fee's Minimum is not greater than its Maximum.",
+      "xpath": "//Fees/Fee[Minimum castable as xs:decimal and Maximum castable as xs:decimal][xs:decimal(Minimum) gt xs:decimal(Maximum)]",
+      "query": "for $f in //Fees/Fee[exists(local:dec(Minimum)) and exists(local:dec(Maximum))]\nwhere local:dec($f/Minimum) gt local:dec($f/Maximum)\nreturn local:at($f/Minimum, local:owner($f) || ': fee ' || $f/Type || ' has Minimum ' || $f/Minimum || ' above Maximum ' || $f/Maximum)"
+    },
+    {
       "key": "fund-identifiers",
       "severity": "info",
       "name": "DQ: Funds have a LEI, share classes an ISIN",
@@ -433,6 +497,22 @@
       "description": "Hint: the latest portfolio of a fund, share class, segment or subfund is more than 31 days older than the ContentDate.",
       "xpath": "//Portfolios[/FundsXML4/ControlData/ContentDate castable as xs:date][Portfolio/NavDate[. castable as xs:date]][xs:date(/FundsXML4/ControlData/ContentDate) - max(Portfolio/NavDate[. castable as xs:date] ! xs:date(.)) gt xs:dayTimeDuration('P31D')]",
       "query": "let $content := /FundsXML4/ControlData/ContentDate[. castable as xs:date] ! xs:date(.)\nwhere exists($content)\nreturn for $ps in //Portfolios[Portfolio/NavDate[. castable as xs:date]]\n       let $latest := max($ps/Portfolio/NavDate[. castable as xs:date] ! xs:date(.))\n       where $content - $latest gt xs:dayTimeDuration('P31D')\n       return local:at(($ps/Portfolio[NavDate = string($latest)], $ps)[1], local:owner($ps) || ': the latest portfolio is of ' || $latest || ', ' || days-from-duration($content - $latest) || ' days before the ContentDate')"
+    },
+    {
+      "key": "coupon-data",
+      "severity": "info",
+      "name": "DQ: Coupons are complete",
+      "description": "Hint: a bond with a fixed coupon gives its interest rate, one with a floating coupon its reference rate (BaseIndex).",
+      "xpath": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond[(Coupon/Type = 'fix' and empty((Coupon/InterestRate, InterestRate))) or (Coupon/Type = 'float' and empty(Coupon/BaseIndex/*))]",
+      "query": "for $b in /FundsXML4/AssetMasterData/Asset/AssetDetails/Bond[Coupon/Type]\nlet $a := $b/../..\nlet $t := string($b/Coupon/Type)\nreturn (\n  if ($t = 'fix' and empty(($b/Coupon/InterestRate, $b/InterestRate))) then local:at($b/Coupon, 'Asset ' || $a/UniqueID || ' (' || $a/Name || '): fixed coupon without an interest rate') else (),\n  if ($t = 'float' and empty($b/Coupon/BaseIndex/*)) then local:at($b/Coupon, 'Asset ' || $a/UniqueID || ' (' || $a/Name || '): floating coupon without a reference rate (BaseIndex)') else ())"
+    },
+    {
+      "key": "position-holding-details",
+      "severity": "info",
+      "name": "DQ: Security positions give their quantity",
+      "description": "Hint: positions in equities, bonds, fund shares, warrants, certificates, options and futures carry their details (units, nominal or contracts), not only a value.",
+      "xpath": "//Portfolios/Portfolio/Positions/Position[let $pos := . return (/FundsXML4/AssetMasterData/Asset[UniqueID = $pos/UniqueID])[1]/AssetType = ('EQ','BO','SC','WA','CE','OP','FU')][not(Equity or Bond or ShareClass or Warrant or Certificate or Option or Future)]",
+      "query": "let $types := map:merge(for $a in /FundsXML4/AssetMasterData/Asset[AssetType = ('EQ', 'BO', 'SC', 'WA', 'CE', 'OP', 'FU')]\n                        return map { string($a/UniqueID): string($a/AssetType) },\n                        map { 'duplicates': 'use-first' })\nfor $pos in //Portfolios/Portfolio/Positions/Position\nlet $type := $types(string($pos/UniqueID))\nwhere exists($type) and empty($pos/*[local-name() = local:details($type)])\nreturn local:at($pos, 'Position ' || $pos/UniqueID || ' (' || $type || ') has no ' || local:details($type) || ' details')"
     }
   ],
   "snippets": [

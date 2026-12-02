@@ -160,8 +160,8 @@ version in the panel binds an unbound document at once; an already bound one fol
 ## Data-Quality Checks
 
 **Run Data Quality Checks** in the FundsXML side panel checks the active FundsXML document with
-54 XQuery checks and opens a report (severity, passed / findings / hints / not run, with every finding). While it
-runs, the panel shows *Check 5 of 54: …* with a bar and **Cancel** (stops between two checks); downloads, validation,
+64 XQuery checks and opens a report (severity, passed / findings / hints / not run, with every finding). While it
+runs, the panel shows *Check 5 of 64: …* with a bar and **Cancel** (stops between two checks); downloads, validation,
 grid setup, documentation and **Check Identifiers Online** show their progress the same way.
 
 Every check has a **severity**: *error* — the data cannot be right (an asset listed twice, a bond that matures before
@@ -243,6 +243,23 @@ required elements and attributes) are not repeated.
 | No transactions after the content date | warning | No transaction is entered after the ContentDate. |
 | No duplicate transactions | error | A portfolio lists every transaction (TransactionID) once; cancellations (CancellationFlag) are not counted. |
 
+**Structure and asset types**
+
+The schema checks each element on its own; these checks look at elements together: the asset type against the
+asset details and the position details, currency flags against the currency of the fund, share class or subfund,
+the SingleFundFlag against the fund's structure.
+
+| Check | Severity | What it looks at |
+|---|---|---|
+| Asset types are known codes | error | Every AssetType is one of the codes of the schema documentation (EQ, BO, SC, WA, CE, OP, FU, FX, SW, RP, FT, CM, AC, FE, RE, RT, LO, RI, CO, PE, CP, IX, CR); the schema only checks the length. |
+| Asset details match the asset type | error | The child of AssetDetails is the one of the AssetType: Equity for EQ, Bond for BO, ShareClass for SC, Future for FU, Account for AC ... |
+| Position details match the asset type | warning | The type-specific child of a position (Equity, Bond, Future ...) is the one of its asset's AssetType in AssetMasterData. |
+| Currency flags match the currency | warning | An amount marked isFundCcy is in the currency of its fund, one marked isSubfundCcy in that of its subfund and one marked isShareClassCcy in that of its share class. |
+| SingleFundFlag matches the structure | error | A fund with SingleFundFlag true has SingleFund and no Subfunds; one with false has Subfunds and no SingleFund. |
+| Share classes start after their fund | warning | A share class's InceptionDate is not before the InceptionDate of its fund. |
+| Distributions are paid after ex and record date | warning | A distribution's ExDate and RecordDate are not after its PaymentDate. |
+| Fee minimum not above maximum | error | A fee's Minimum is not greater than its Maximum. |
+
 **Hints**
 
 | Check | Severity | What it looks at |
@@ -253,6 +270,8 @@ required elements and attributes) are not repeated.
 | Derivative positions have exposures | info | Positions in futures, options, swaps and FX forwards give their exposure (Exposures). |
 | Positions with a value | info | Positions whose every TotalValue amount is 0 (closed positions that are still reported). |
 | Recent portfolios | info | The latest portfolio of a fund, share class, segment or subfund is more than 31 days older than the ContentDate. |
+| Coupons are complete | info | a bond with a fixed coupon gives its interest rate, one with a floating coupon its reference rate (BaseIndex). |
+| Security positions give their quantity | info | positions in equities, bonds, fund shares, warrants, certificates, options and futures carry their details (units, nominal or contracts), not only a value. |
 
 ??? note "The XPath of every check"
 
@@ -581,6 +600,66 @@ required elements and attributes) are not repeated.
 
     ```xpath
     //Portfolios[/FundsXML4/ControlData/ContentDate castable as xs:date][Portfolio/NavDate[. castable as xs:date]][xs:date(/FundsXML4/ControlData/ContentDate) - max(Portfolio/NavDate[. castable as xs:date] ! xs:date(.)) gt xs:dayTimeDuration('P31D')]
+    ```
+
+    **Asset types are known codes** (`asset-type-code`, error)
+
+    ```xpath
+    /FundsXML4/AssetMasterData/Asset/AssetType[not(. = ('EQ','BO','SC','WA','CE','OP','FU','FX','SW','RP','FT','CM','AC','FE','RE','RT','LO','RI','CO','PE','CP','IX','CR'))]
+    ```
+
+    **Asset details match the asset type** (`asset-details-type`, error)
+
+    ```xpath
+    /FundsXML4/AssetMasterData/Asset/AssetDetails/*[let $types := ('EQ','BO','SC','WA','CE','OP','FU','FX','SW','RP','FT','CM','AC','FE','RE','RT','LO','RI','CO','PE','CP','IX','CR'), $names := ('Equity','Bond','ShareClass','Warrant','Certificate','Option','Future','FXForward','Swap','Repo','FixedTimeDeposit','CallMoney','Account','Fee','RealEstate','REIT','Loan','Right','Commodity','PrivateEquity','CommercialPaper','Index','Crypto'), $i := index-of($types, string(../../AssetType))[1] return exists($i) and local-name() ne $names[$i]]
+    ```
+
+    **Position details match the asset type** (`position-details-type`, warning)
+
+    ```xpath
+    //Portfolios/Portfolio/Positions/Position/*[let $types := ('EQ','BO','SC','WA','CE','OP','FU','FX','SW','RP','FT','CM','AC','FE','RE','RT','LO','RI','CO','PE','CP','IX','CR'), $names := ('Equity','Bond','ShareClass','Warrant','Certificate','Option','Future','FXForward','Swap','Repo','FixedTimeDeposit','CallMoney','Account','Fee','RealEstate','REIT','Loan','Right','Commodity','PrivateEquity','CommercialPaper','Index','Crypto'), $pos := .., $i := index-of($types, string((/FundsXML4/AssetMasterData/Asset[UniqueID = $pos/UniqueID])[1]/AssetType))[1] return exists($i) and local-name() = $names and local-name() ne $names[$i]]
+    ```
+
+    **Currency flags match the currency** (`ccy-flags`, warning)
+
+    ```xpath
+    //Amount[(@isFundCcy = ('true','1') and ancestor::Fund[1]/Currency and @ccy ne string(ancestor::Fund[1]/Currency)) or (@isSubfundCcy = ('true','1') and ancestor::Subfund[Currency][1] and @ccy ne string(ancestor::Subfund[Currency][1]/Currency)) or (@isShareClassCcy = ('true','1') and ancestor::ShareClass[Currency][1] and @ccy ne string(ancestor::ShareClass[Currency][1]/Currency))]
+    ```
+
+    **SingleFundFlag matches the structure** (`single-fund-flag`, error)
+
+    ```xpath
+    /FundsXML4/Funds/Fund[(SingleFundFlag = ('true','1') and Subfunds) or (SingleFundFlag = ('false','0') and SingleFund)]
+    ```
+
+    **Share classes start after their fund** (`share-class-inception`, warning)
+
+    ```xpath
+    //ShareClasses/ShareClass[InceptionDate castable as xs:date][let $fd := ancestor::Fund[1]/FundStaticData/InceptionDate[. castable as xs:date] return exists($fd) and xs:date(InceptionDate) lt xs:date($fd)]
+    ```
+
+    **Distributions are paid after ex and record date** (`distribution-dates`, warning)
+
+    ```xpath
+    //Distributions/Distribution[PaymentDate castable as xs:date]/(ExDate, RecordDate)[. castable as xs:date][xs:date(.) gt xs:date(../PaymentDate)]
+    ```
+
+    **Fee minimum not above maximum** (`fee-range`, error)
+
+    ```xpath
+    //Fees/Fee[Minimum castable as xs:decimal and Maximum castable as xs:decimal][xs:decimal(Minimum) gt xs:decimal(Maximum)]
+    ```
+
+    **Coupons are complete** (`coupon-data`, info)
+
+    ```xpath
+    /FundsXML4/AssetMasterData/Asset/AssetDetails/Bond[(Coupon/Type = 'fix' and empty((Coupon/InterestRate, InterestRate))) or (Coupon/Type = 'float' and empty(Coupon/BaseIndex/*))]
+    ```
+
+    **Security positions give their quantity** (`position-holding-details`, info)
+
+    ```xpath
+    //Portfolios/Portfolio/Positions/Position[let $pos := . return (/FundsXML4/AssetMasterData/Asset[UniqueID = $pos/UniqueID])[1]/AssetType = ('EQ','BO','SC','WA','CE','OP','FU')][not(Equity or Bond or ShareClass or Warrant or Certificate or Option or Future)]
     ```
 
 The checks also run with every validation of a FundsXML document while the extension is on; their

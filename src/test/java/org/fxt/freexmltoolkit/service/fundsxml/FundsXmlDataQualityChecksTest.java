@@ -224,6 +224,31 @@ class FundsXmlDataQualityChecksTest {
                 new Case("bond-price-range", x -> x.replace(P2_EQUITY,
                         "<Bond><Nominal>1000000</Nominal><Price><Amount ccy=\"EUR\">300</Amount></Price><MarketValue><Amount ccy=\"EUR\">3000000</Amount></MarketValue></Bond>"),
                         "Position P2: bond price 300 EUR is not plausible"),
+                // core structure
+                new Case("asset-type-code", x -> x.replace("<Name>DEUTSCHE BANK AG</Name><AssetType>EQ</AssetType>",
+                        "<Name>DEUTSCHE BANK AG</Name><AssetType>XX</AssetType>"),
+                        "Asset P2 (DEUTSCHE BANK AG): AssetType XX is no known code"),
+                new Case("asset-details-type", x -> withAsset(x,
+                        "<Asset><UniqueID>B2</UniqueID><Currency>EUR</Currency><Name>MISTYPED</Name><AssetType>EQ</AssetType><AssetDetails><Bond><MaturityDate>2030-01-01</MaturityDate></Bond></AssetDetails></Asset>"),
+                        "Asset B2 (MISTYPED, EQ) has details Bond, expected Equity"),
+                new Case("position-details-type", x -> x.replace(P2_EQUITY, "<Bond><Nominal>4000000</Nominal></Bond>"),
+                        "Position P2 has details Bond, its asset is EQ (Equity)"),
+                new Case("ccy-flags", x -> x.replace(P1_VALUE,
+                        "<TotalValue><Amount ccy=\"EUR\">6000000.00</Amount><Amount ccy=\"USD\" isFundCcy=\"true\">7000000.00</Amount></TotalValue>"),
+                        "Position P1: amount marked isFundCcy is in USD, the fund currency is EUR"),
+                new Case("single-fund-flag", classes(a -> a).andThen(x -> x.replace("<SingleFundFlag>true</SingleFundFlag>",
+                        "<SingleFundFlag>false</SingleFundFlag>"))::apply,
+                        "Fund Test Fund: SingleFundFlag is false but the fund has SingleFund"),
+                new Case("share-class-inception", classes(a -> a.replace("<Currency>EUR</Currency>",
+                        "<Currency>EUR</Currency><InceptionDate>2019-01-01</InceptionDate>")).andThen(x -> x.replace("<FundDynamicData>",
+                        "<FundStaticData><InceptionDate>2020-01-01</InceptionDate></FundStaticData><FundDynamicData>"))::apply,
+                        "Share class AT0000A0K2G5: InceptionDate 2019-01-01 is before the fund's 2020-01-01"),
+                new Case("distribution-dates", classes(a -> a.replace("<Portfolios>",
+                        "<Distributions><Distribution><ExDate>2025-10-05</ExDate><PaymentDate>2025-10-03</PaymentDate></Distribution></Distributions><Portfolios>")),
+                        "Share class AT0000A0K2G5: distribution ExDate 2025-10-05 is after the PaymentDate 2025-10-03"),
+                new Case("fee-range", classes(a -> a.replace("<Portfolios>",
+                        "<Fees><Fee><Type>Management fee</Type><PayReceive>P</PayReceive><Minimum>2</Minimum><Maximum>1.5</Maximum></Fee></Fees><Portfolios>")),
+                        "Share class AT0000A0K2G5: fee Management fee has Minimum 2 above Maximum 1.5"),
                 // hints
                 new Case("fund-identifiers", x -> x.replace("<Identifiers><LEI>529900T8BM49AURSDO55</LEI></Identifiers>", ""),
                         "Fund Test Fund has no LEI"),
@@ -240,7 +265,12 @@ class FundsXmlDataQualityChecksTest {
                         </Positions>"""),
                         "Position P3 has a value of 0"),
                 new Case("stale-navdate", x -> x.replace("<ContentDate>2025-10-01</ContentDate>", "<ContentDate>2025-12-01</ContentDate>"),
-                        "Fund Test Fund: the latest portfolio is of 2025-10-01, 61 days before the ContentDate"));
+                        "Fund Test Fund: the latest portfolio is of 2025-10-01, 61 days before the ContentDate"),
+                new Case("coupon-data", x -> withAsset(x,
+                        "<Asset><UniqueID>B3</UniqueID><Currency>EUR</Currency><Name>FLOATER</Name><AssetType>BO</AssetType><AssetDetails><Bond><Coupon><Type>float</Type></Coupon></Bond></AssetDetails></Asset>"),
+                        "Asset B3 (FLOATER): floating coupon without a reference rate (BaseIndex)"),
+                new Case("position-holding-details", x -> x.replace(P2_EQUITY, ""),
+                        "Position P2 (EQ) has no Equity details"));
     }
 
     @TestFactory
@@ -296,6 +326,7 @@ class FundsXmlDataQualityChecksTest {
                         + "<MarketValue><Amount ccy=\"EUR\">6000000.00</Amount></MarketValue></Equity>")
                 .replace(P2_EQUITY, "<Bond><Nominal>4000000</Nominal><Price><Amount ccy=\"EUR\">100.2</Amount></Price>"
                         + "<MarketValue><Amount ccy=\"EUR\">4000000.00</Amount></MarketValue></Bond>")
+                .replace("<Name>DEUTSCHE BANK AG</Name><AssetType>EQ</AssetType>", "<Name>DEUTSCHE BANK AG</Name><AssetType>BO</AssetType>")
                 .replace(P1_VALUE, P1_VALUE + "<FXRates><FXRate fromCcy=\"EUR\" mulDiv=\"M\" toCcy=\"EUR\">1</FXRate></FXRates>")
                 // a cancelled copy of a transaction is no duplicate
                 .replace("</Transactions>", TRANSACTION + "<CancellationFlag>true</CancellationFlag></Transaction>\n</Transactions>");
@@ -366,7 +397,7 @@ class FundsXmlDataQualityChecksTest {
         var hint = results.stream().filter(r -> r.check().key.equals("fund-identifiers")).findFirst().orElseThrow();
         assertFalse(hint.passed());
         String html = FundsXmlDataQuality.htmlReport(results, "fund.xml");
-        assertTrue(html.contains("54 checks · all passed · 1 with hints") && html.contains("1 hint<"), html);
+        assertTrue(html.contains("64 checks · all passed · 1 with hints") && html.contains("1 hint<"), html);
         assertTrue(html.contains("<th>Severity</th>") && html.contains("<td class=\"sev\">info</td>"), html);
     }
 }

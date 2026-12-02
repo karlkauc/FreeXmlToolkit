@@ -65,7 +65,7 @@ class FundsXmlDataQualityTest {
     void cleanDocument() throws Exception {
         String xml = fixture();
         assertTrue(FundsXmlDataQuality.isFundsXml(xml));
-        assertEquals(54, FundsXmlDataQuality.checks().size());
+        assertEquals(64, FundsXmlDataQuality.checks().size());
         assertEquals(Map.of(), findings(xml));
     }
 
@@ -133,8 +133,8 @@ class FundsXmlDataQualityTest {
     @DisplayName("the report lists every check; the snippets are registered with the fundsxml tag")
     void reportAndSnippets() throws Exception {
         String html = FundsXmlDataQuality.htmlReport(FundsXmlDataQuality.run(fixture()), "fund.xml");
-        assertTrue(html.contains("54 checks · all passed") && html.contains("ISIN check digits"), html);
-        assertEquals(63, FundsXmlDataQuality.checks().size() + FundsXmlDataQuality.snippets().size());
+        assertTrue(html.contains("64 checks · all passed") && html.contains("ISIN check digits"), html);
+        assertEquals(73, FundsXmlDataQuality.checks().size() + FundsXmlDataQuality.snippets().size());
         assertTrue(FundsXmlDataQuality.snippets().stream().allMatch(s -> s.query != null && !s.query.isBlank()));
     }
 
