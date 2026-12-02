@@ -6007,7 +6007,7 @@ sections:</p>
 <p>On Windows the path is typically <code>C:\Users\&lt;you&gt;\.freeXmlToolkit\fundsxml\</code>. On macOS and Linux it is <code>/Users/&lt;you&gt;/.freeXmlToolkit/fundsxml/</code> or <code>/home/&lt;you&gt;/.freeXmlToolkit/fundsxml/</code>.</p>
 <hr>
 <h2 id="schema-knowledge-for-ai-agents">Schema Knowledge for AI Agents<a class="headerlink" href="#schema-knowledge-for-ai-agents" title="Permanent link">¶</a></h2>
-<p>While the extension is on, <a href="../../automate/mcp-server/"><code>fxt-cli mcp</code></a> offers seven more tools to AI agents such as
+<p>While the extension is on, <a href="../../automate/mcp-server/"><code>fxt-cli mcp</code></a> offers eight more tools to AI agents such as
 Claude Code. They answer from the published schema of one version - by default the active one - so an agent
 looks up where a value goes instead of guessing:</p>
 <table>
@@ -6041,6 +6041,10 @@ looks up where a value goes instead of guessing:</p>
 <tr>
 <td><code>fundsxml_changes</code></td>
 <td>What did a schema version add, what has been added since 4.2.9, what is deprecated and what replaces it?</td>
+</tr>
+<tr>
+<td><code>fundsxml_coverage</code></td>
+<td>How completely does this document fill its EMT, EET, TPT or EPT? Datapoints filled, empty or missing, required gaps first. Reads the document you name (inside the allowed folders) or its text.</td>
 </tr>
 <tr>
 <td><code>fundsxml_skeleton</code></td>

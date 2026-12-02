@@ -4704,10 +4704,11 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <li>
 <p><strong>FundsXML schema knowledge for AI agents.</strong> With the FundsXML extension on, <code>fxt-cli mcp</code> offers
   <code>fundsxml_find_element</code>, <code>fundsxml_describe</code>, <code>fundsxml_map_field</code>, <code>fundsxml_overview</code>,
-  <code>fundsxml_modelling_guide</code>, <code>fundsxml_changes</code> and <code>fundsxml_skeleton</code>: where a value goes, what is allowed at a
-  path, which element carries a TPT, EMT, EET or EPT datapoint, how FundsXML models references and look-through,
-  what a version changed, and a validated minimal document to start from - from the published schema of the
-  active version. Plugins can add such tools too (<code>PluginContext.addAiTool</code>).
+  <code>fundsxml_modelling_guide</code>, <code>fundsxml_changes</code>, <code>fundsxml_skeleton</code> and <code>fundsxml_coverage</code>: where a value goes,
+  what is allowed at a path, which element carries a TPT, EMT, EET or EPT datapoint, how FundsXML models references
+  and look-through, what a version changed, a validated minimal document to start from, and which template
+  datapoints a document fills - from the published schema of the active version. Plugins can add such tools too
+  (<code>PluginContext.addAiTool</code>; documents are read by the application through <code>documentInputs()</code>).
   <a href="../../industry/fundsxml/#schema-knowledge-for-ai-agents">More</a></p>
 </li>
 <li>
