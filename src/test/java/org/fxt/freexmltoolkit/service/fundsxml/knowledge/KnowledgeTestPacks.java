@@ -7,7 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.zip.GZIPOutputStream;
 
-/** A tiny knowledge pack (three elements, one TPT datapoint) for tests that need no real one. */
+/** A tiny knowledge pack (three elements, one TPT datapoint, one rule) for tests that need no real one. */
 final class KnowledgeTestPacks {
 
     private KnowledgeTestPacks() {
@@ -31,7 +31,13 @@ final class KnowledgeTestPacks {
                  "recursive_paths": [],
                  "fields": [{"template": "TPT", "version": "8.0", "kind": "field", "code": "1", "label": "Content date",
                              "path": "/FundsXML4/ControlData/ContentDate"}],
-                 "changes": {"since": {"4.2.12": ["ControlDataType/ContentDate"]}, "changelog": {}}}
+                 "changes": {"since": {"4.2.12": {"elements": ["ControlDataType/ContentDate"], "types": []}},
+                             "deprecated": {"elements": [], "types": []},
+                             "changelog": [{"version": "4.2.12", "status": "unreleased",
+                                            "sections": {"Added": ["ContentDate"]}}]},
+                 "rules": [{"id": "document-structure", "title": "Document structure", "keywords": ["root"],
+                            "text": "Every document starts with `/FundsXML4/ControlData`.\n",
+                            "paths": ["/FundsXML4/ControlData"]}]}
                 """.formatted(version);
     }
 

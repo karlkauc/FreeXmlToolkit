@@ -123,5 +123,77 @@
       },
       "additionalProperties": false
     }
+  },
+  {
+    "name": "fundsxml_modelling_guide",
+    "read_only": true,
+    "description": "How FundsXML models what the element documentation alone does not explain: document structure, single fund vs umbrella, references (UniqueID/IDREF, benchmark keyref), amounts and currencies, look-through of target funds, core data vs regulatory templates, versions and @deprecated. Give a topic id or a few words in English or German; without topic the list of topics. Read the matching rule before designing a document or a schema change. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version, and read no documents.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string",
+          "description": "A topic id (e.g. look-through) or a few words."
+        },
+        "schema_version": {
+          "type": "string",
+          "description": "FundsXML schema version, e.g. 4.2.11 (default: the active FundsXML schema version; fundsxml_overview lists the installed ones)."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "fundsxml_changes",
+    "read_only": true,
+    "description": "What changed in the FundsXML schema: the elements added in one version (default: the newest), or in all versions after 'since' (e.g. since \"4.2.9\"), with their paths and the CHANGELOG sections, plus the deprecated elements and what replaces them. Use it before upgrading documents or mappings. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version, and read no documents.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "description": "The schema version whose additions to list, e.g. 4.2.11."
+        },
+        "since": {
+          "type": "string",
+          "description": "List the additions of every version after this one."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Most elements listed per version (1-500).",
+          "default": 60,
+          "minimum": 1,
+          "maximum": 500
+        },
+        "schema_version": {
+          "type": "string",
+          "description": "FundsXML schema version, e.g. 4.2.11 (default: the active FundsXML schema version; fundsxml_overview lists the installed ones)."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "fundsxml_skeleton",
+    "read_only": true,
+    "description": "A minimal FundsXML document to start from, validated: the required elements, plus every element on the way to each path in 'include' (full paths or unique tails, e.g. /FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3, ShareClass/Prices/Price/NavPrice, or /FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position together with /FundsXML4/AssetMasterData/Asset) and their required children. Choices follow the include paths. Values are placeholders of the right type (listed in 'values'); 'validation' is the result against the installed FundsXML schema of that version. Replace the values, then validate again. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version, and read no documents.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "include": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "An element path from /FundsXML4, or a unique tail of one."
+          },
+          "description": "The paths the document must contain."
+        },
+        "schema_version": {
+          "type": "string",
+          "description": "FundsXML schema version, e.g. 4.2.11 (default: the active FundsXML schema version; fundsxml_overview lists the installed ones)."
+        }
+      },
+      "additionalProperties": false
+    }
   }
 ]

@@ -17,7 +17,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 /**
  * The Java lookups answer exactly as {@code lookup.py} of github.com/fundsxml/knowledge. The expected answers
  * ({@code fundsxml/knowledge-parity.json}) were produced by the Python lookups on the pack named in the file;
- * run with {@code FXT_FUNDSXML_KNOWLEDGE_PACK=<that pack>}. Regenerate both after changing either side.
+ * run with {@code FXT_FUNDSXML_KNOWLEDGE_PACK=<that pack>}. Regenerate the file after changing either side, with
+ * {@code scripts/parity.py <pack> --calls <this file>} of that repo.
  */
 @EnabledIfEnvironmentVariable(named = "FXT_FUNDSXML_KNOWLEDGE_PACK", matches = ".+")
 class FundsXmlKnowledgeParityTest {
@@ -35,6 +36,13 @@ class FundsXmlKnowledgeParityTest {
                 case "find" -> k.findElement(s(a, "query"), s(a, "lang"), s(a, "under"), a.get("limit").getAsInt());
                 case "describe" -> k.describe(s(a, "path"), s(a, "attribute"), s(a, "lang"));
                 case "map" -> k.mapField(s(a, "template"), s(a, "code"), s(a, "version"), s(a, "path"));
+                case "guide" -> k.guide(s(a, "topic"));
+                case "changes" -> k.changes(s(a, "version"), s(a, "since"), a.get("limit").getAsInt());
+                case "skeleton" -> {
+                    List<String> include = new ArrayList<>();
+                    a.getAsJsonArray("include").forEach(x -> include.add(x.getAsString()));
+                    yield k.skeleton(include);
+                }
                 default -> k.overview();
             };
             if (!actual.equals(call.get("result"))) {

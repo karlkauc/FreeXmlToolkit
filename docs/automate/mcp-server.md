@@ -130,8 +130,10 @@ Administrators can switch the server off for all users with the machine-wide pol
 ## Tools of extensions
 
 Extensions add their own tools, named after the extension. With the [FundsXML extension](../industry/fundsxml.md)
-on, these four answer questions about the FundsXML schema from its knowledge pack (no document is read):
-`fundsxml_overview`, `fundsxml_find_element`, `fundsxml_describe`, `fundsxml_map_field`; see
+on, seven tools answer from the knowledge pack of the FundsXML schema (no document is read):
+`fundsxml_overview`, `fundsxml_find_element`, `fundsxml_describe`, `fundsxml_map_field`,
+`fundsxml_modelling_guide`, `fundsxml_changes`, and `fundsxml_skeleton`, which also validates the document it
+generates; see
 [Schema knowledge for AI agents](../industry/fundsxml.md#schema-knowledge-for-ai-agents). `--list-tools` shows the
 tools of the extensions that are on; `--tools` selects them like the built-in ones.
 

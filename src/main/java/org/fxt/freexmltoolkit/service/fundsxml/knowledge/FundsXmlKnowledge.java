@@ -874,4 +874,550 @@ public final class FundsXmlKnowledge {
         }
         return out;
     }
+
+    // -------------------------------------------------------------------- guide
+
+    /** A curated modelling rule by id or by words; without topic the list of topics. */
+    public JsonObject guide(String topic) {
+        List<JsonObject> rules = new ArrayList<>();
+        arr(pack, "rules").forEach(r -> rules.add(r.getAsJsonObject()));
+        JsonArray topics = new JsonArray();
+        for (JsonObject r : rules) {
+            JsonObject t = new JsonObject();
+            t.addProperty("id", str(r, "id"));
+            t.addProperty("title", str(r, "title"));
+            topics.add(t);
+        }
+        JsonObject out = new JsonObject();
+        if (rules.isEmpty()) {
+            out.addProperty("found", false);
+            out.addProperty("schema_version", version);
+            out.add("topics", topics);
+            out.addProperty("message", "this knowledge pack carries no modelling rules; a newer pack does");
+            return out;
+        }
+        if (topic == null || topic.isBlank()) {
+            out.addProperty("schema_version", version);
+            out.add("topics", topics);
+            out.addProperty("message", "give topic (an id or a few words) to read a rule");
+            return out;
+        }
+        String key = topic.strip().toLowerCase(Locale.ROOT);
+        JsonObject hit = rules.stream().filter(r -> key.equals(str(r, "id"))).findFirst().orElse(null);
+        List<String> seeAlso = new ArrayList<>();
+        if (hit == null) {
+            List<String> ws = words(topic).stream().filter(w -> !STOPWORDS.contains(w)).toList();
+            List<String> qWords = ws.isEmpty() ? words(topic) : ws;
+            record RuleScore(int score, String id) {
+            }
+            List<RuleScore> scored = new ArrayList<>();
+            for (JsonObject r : rules) {
+                Set<String> kw = new HashSet<>();
+                arr(r, "keywords").forEach(k -> kw.addAll(words(k.getAsString())));
+                Set<String> title = new HashSet<>(words(str(r, "title")));
+                Set<String> body = new HashSet<>(words(str(r, "text")));
+                int score = 0;
+                for (String w : qWords) {
+                    score += kw.contains(w) ? 3 : title.contains(w) ? 2 : body.contains(w) ? 1 : 0;
+                }
+                if (score > 0) {
+                    scored.add(new RuleScore(score, str(r, "id")));
+                }
+            }
+            scored.sort(Comparator.comparingInt((RuleScore s) -> -s.score()).thenComparing(RuleScore::id));
+            if (scored.isEmpty()) {
+                out.addProperty("found", false);
+                out.addProperty("schema_version", version);
+                out.addProperty("topic", topic);
+                out.add("topics", topics);
+                return out;
+            }
+            String best = scored.get(0).id();
+            hit = rules.stream().filter(r -> best.equals(str(r, "id"))).findFirst().orElseThrow();
+            scored.subList(1, Math.min(4, scored.size())).forEach(s -> seeAlso.add(s.id()));
+        }
+        out.addProperty("found", true);
+        out.addProperty("schema_version", version);
+        out.addProperty("id", str(hit, "id"));
+        out.addProperty("title", str(hit, "title"));
+        out.addProperty("text", str(hit, "text"));
+        if (truthy(hit, "missing_paths")) {
+            out.add("missing_paths", hit.get("missing_paths"));
+            out.addProperty("note", "these paths of the rule do not exist in schema version " + version);
+        }
+        put(out, "see_also", seeAlso);
+        return out;
+    }
+
+    // ------------------------------------------------------------------ changes
+
+    private static String stripV(String v) {
+        return v.strip().replaceFirst("^[vV]+", "");
+    }
+
+    /** Elements added in one schema version (default: the newest), or in all versions after {@code since}. */
+    public JsonObject changes(String changeVersion, String since, int limit) {
+        int max = Math.max(1, Math.min(limit, 500));
+        JsonObject index = obj(obj(pack, "changes"), "since");
+        List<String> versions = new ArrayList<>(index.keySet());
+        List<String> selected;
+        if (since != null && !since.isBlank()) {
+            String s = stripV(since);
+            selected = versions.stream().filter(v -> compareVersions(v, s) > 0).toList();
+        } else if (changeVersion != null && !changeVersion.isBlank()) {
+            String v = stripV(changeVersion);
+            if (!index.has(v)) {
+                JsonObject err = new JsonObject();
+                err.addProperty("error", "no elements are marked @since " + changeVersion);
+                err.add("versions", toJson(versions));
+                return err;
+            }
+            selected = List.of(v);
+        } else {
+            selected = versions.isEmpty() ? List.of() : List.of(versions.get(versions.size() - 1));
+        }
+        Map<String, JsonObject> changelog = new HashMap<>();
+        arr(obj(pack, "changes"), "changelog").forEach(c -> changelog.put(str(c.getAsJsonObject(), "version"),
+                c.getAsJsonObject()));
+        JsonArray outVersions = new JsonArray();
+        for (String v : selected) {
+            List<JsonObject> added = new ArrayList<>();
+            for (JsonElement d : arr(obj(index, v), "elements")) {
+                String decl = d.getAsString();
+                if (!pathsOf.containsKey(decl)) {
+                    continue;
+                }
+                JsonObject e = element(decl);
+                JsonObject a = new JsonObject();
+                a.addProperty("name", str(e, "name"));
+                a.addProperty("path", shortestPath(decl));
+                if (truthy(e, "doc")) {
+                    put(a, "doc", doc(e, "en", 160));
+                }
+                added.add(a);
+            }
+            added.sort(Comparator.comparing(a -> str(a, "path")));
+            JsonObject entry = new JsonObject();
+            entry.addProperty("version", v);
+            entry.addProperty("elements_total", added.size());
+            entry.add("elements", toJson(added.subList(0, Math.min(max, added.size()))));
+            entry.addProperty("types_total", arr(obj(index, v), "types").size());
+            JsonObject c = changelog.get(v);
+            if (c != null) {
+                entry.add("changelog", c.get("sections"));
+                if (truthy(c, "status")) {
+                    entry.addProperty("status", str(c, "status"));
+                }
+            }
+            outVersions.add(entry);
+        }
+        List<JsonObject> deprecated = new ArrayList<>();
+        for (JsonElement d : arr(obj(obj(pack, "changes"), "deprecated"), "elements")) {
+            String decl = d.getAsString();
+            if (pathsOf.containsKey(decl)) {
+                JsonElement message = element(decl).get("deprecated");
+                JsonObject o = new JsonObject();
+                o.addProperty("path", shortestPath(decl));
+                if (message != null && message.isJsonPrimitive() && message.getAsJsonPrimitive().isString()) {
+                    o.addProperty("message", message.getAsString());
+                }
+                deprecated.add(o);
+            }
+        }
+        deprecated.sort(Comparator.comparing(o -> str(o, "path")));
+        JsonObject out = new JsonObject();
+        out.addProperty("schema_version", version);
+        out.add("versions_with_new_elements", toJson(versions));
+        out.add("changes", outVersions);
+        out.add("deprecated", toJson(deprecated));
+        return out;
+    }
+
+    // ----------------------------------------------------------------- skeleton
+
+    private static final Map<String, String> KNOWN_VALUES = Map.of("ISOCurrencyCodeType", "EUR",
+            "ISOCountryCodeType", "AT", "ISOLanguageCodeType", "en");
+    private static final Map<String, String> BUILTIN_VALUES = Map.ofEntries(
+            Map.entry("xs:date", "2025-12-31"), Map.entry("xs:dateTime", "2025-12-31T00:00:00"),
+            Map.entry("xs:time", "00:00:00"), Map.entry("xs:gYear", "2025"), Map.entry("xs:gYearMonth", "2025-12"),
+            Map.entry("xs:boolean", "true"), Map.entry("xs:anyURI", "https://example.com"),
+            Map.entry("xs:language", "en"), Map.entry("xs:duration", "P1D"), Map.entry("xs:base64Binary", "AA=="),
+            Map.entry("xs:hexBinary", "00"));
+    private static final Set<String> INTEGER_TYPES = Set.of("xs:integer", "xs:int", "xs:long", "xs:short",
+            "xs:byte", "xs:nonNegativeInteger", "xs:positiveInteger", "xs:unsignedInt", "xs:unsignedLong",
+            "xs:unsignedShort", "xs:unsignedByte");
+    private static final Set<String> DECIMAL_TYPES = Set.of("xs:decimal", "xs:double", "xs:float");
+
+    private static final class SkeletonState {
+        int ids;
+        final List<JsonObject> values = new ArrayList<>();
+        final List<String> notes = new ArrayList<>();
+
+        void value(String path, String value, String reason) {
+            JsonObject v = new JsonObject();
+            v.addProperty("path", path);
+            v.addProperty("value", value);
+            v.addProperty("reason", reason);
+            values.add(v);
+        }
+    }
+
+    /**
+     * A minimal document: the required elements, plus the elements on the way to each {@code include} path and
+     * their required children. Values are placeholders that fit the types; the result is a draft to validate.
+     */
+    public JsonObject skeleton(List<String> include) {
+        List<String> targets = new ArrayList<>();
+        JsonArray problems = new JsonArray();
+        for (String p : include == null ? List.<String>of() : include) {
+            List<String> m = resolve(p);
+            JsonObject problem = new JsonObject();
+            problem.addProperty("path", p);
+            if (m.isEmpty()) {
+                problem.addProperty("error", "not found");
+                problems.add(problem);
+            } else if (m.size() > 1 && m.stream().map(byPath::get).distinct().count() > 1) {
+                problem.addProperty("error", "ambiguous");
+                problem.add("candidates", toJson(m.subList(0, Math.min(10, m.size()))));
+                problems.add(problem);
+            } else {
+                targets.add(m.size() == 1 ? m.get(0) : shortestPath(byPath.get(m.get(0)).get(0)));
+            }
+        }
+        JsonObject out = new JsonObject();
+        if (!problems.isEmpty()) {
+            out.addProperty("error", "some include paths cannot be used");
+            out.add("problems", problems);
+            return out;
+        }
+        SkeletonState state = new SkeletonState();
+        List<String> lines = new ArrayList<>();
+        emit(ROOT, "FundsXML4", targets, 0, lines, state);
+        boolean referencesAssets = state.values.stream().anyMatch(v -> str(v, "reason").contains("IDREF"));
+        if (referencesAssets && targets.stream().noneMatch(t -> t.startsWith(ROOT + "/AssetMasterData"))) {
+            state.notes.add("the document references assets (IDREF); include /FundsXML4/AssetMasterData/Asset so "
+                    + "that the references resolve");
+        }
+        out.addProperty("schema_version", version);
+        out.add("include", toJson(targets));
+        out.addProperty("xml", String.join("\n", lines) + "\n");
+        out.addProperty("values_total", state.values.size());
+        out.add("values", toJson(state.values.subList(0, Math.min(200, state.values.size()))));
+        out.add("notes", toJson(state.notes));
+        out.addProperty("message", "every value is a placeholder of the right type: replace them, then validate");
+        return out;
+    }
+
+    private static boolean onTarget(List<String> targets, String path) {
+        return targets.stream().anyMatch(x -> x.equals(path) || x.startsWith(path + "/"));
+    }
+
+    private void emit(String path, String decl, List<String> targets, int depth, List<String> lines,
+                      SkeletonState state) {
+        JsonObject e = element(decl);
+        String etype = Objects.requireNonNullElse(str(e, "type"), "");
+        JsonObject t = Objects.requireNonNullElse(type(etype), new JsonObject());
+        String indent = "  ".repeat(depth);
+        StringBuilder attrs = new StringBuilder();
+        for (JsonElement ae : arr(t, "attributes")) {
+            JsonObject a = ae.getAsJsonObject();
+            if ("required".equals(str(a, "use"))) {
+                String v = value(str(a, "type"), path + "/@" + str(a, "name"), state);
+                attrs.append(' ').append(str(a, "name")).append("=\"").append(xmlEscape(v, true)).append('"');
+            }
+        }
+        String name = str(e, "name");
+        boolean simple = etype.startsWith("xs:") || "simple".equals(str(t, "kind"));
+        if (simple || truthy(t, "text")) {
+            String v;
+            if (name.equals("SingleFundFlag")) {
+                String parent = path.substring(0, path.lastIndexOf('/'));
+                v = targets.stream().anyMatch(x -> x.startsWith(parent + "/Subfunds")) ? "false" : "true";
+                state.value(path, v, "follows the SingleFund/Subfunds choice");
+            } else {
+                v = value(simple ? etype : str(t, "text"), path, state);
+            }
+            lines.add(indent + "<" + name + attrs + ">" + xmlEscape(v, false) + "</" + name + ">");
+            return;
+        }
+        List<String[]> children = new ArrayList<>();
+        Map<List<String>, String> decided = new HashMap<>();
+        for (JsonElement ce0 : arr(t, "children")) {
+            String c = ce0.getAsString();
+            JsonObject ce = element(c);
+            String cname = str(ce, "name");
+            String cpath = path + "/" + cname;
+            if (!byPath.containsKey(cpath)) {
+                continue;
+            }
+            int min = ce.get("min").getAsInt();
+            if (truthy(ce, "choice")) {
+                List<String> group = new ArrayList<>();
+                arr(ce, "choice").forEach(g -> group.add(g.getAsString()));
+                if (!decided.containsKey(group)) {
+                    String picked = group.stream().filter(n -> onTarget(targets, path + "/" + n)).findFirst()
+                            .orElse(null);
+                    if (picked == null && min >= 1) {
+                        picked = group.get(0);
+                    }
+                    decided.put(group, picked);
+                }
+                if (!cname.equals(decided.get(group))) {
+                    continue;
+                }
+            } else if (!(min >= 1 || onTarget(targets, cpath))) {
+                continue;
+            }
+            if (recursive.contains(cpath) || depth > 40) {
+                state.notes.add(cpath + " repeats an ancestor and was left out");
+                continue;
+            }
+            children.add(new String[] {cpath, c});
+        }
+        if (children.isEmpty()) {
+            lines.add(indent + "<" + name + attrs + "/>");
+            return;
+        }
+        lines.add(indent + "<" + name + attrs + ">");
+        for (String[] child : children) {
+            emit(child[0], child[1], targets, depth + 1, lines, state);
+        }
+        lines.add(indent + "</" + name + ">");
+    }
+
+    private record Resolved(String base, JsonObject facets, JsonArray enumeration) {
+    }
+
+    /** Built-in base, merged facets (the derived type wins) and enumeration of a simple type. */
+    private Resolved resolved(String typeName) {
+        JsonObject facets = new JsonObject();
+        JsonArray enumeration = new JsonArray();
+        String name = typeName;
+        int seen = 0;
+        while (name != null && !name.isEmpty() && !name.startsWith("xs:") && seen < 20) {
+            JsonObject t = Objects.requireNonNullElse(type(name), new JsonObject());
+            JsonObject f = obj(t, "facets");
+            if (f != null) {
+                for (Map.Entry<String, JsonElement> x : f.entrySet()) {
+                    if (!facets.has(x.getKey())) {
+                        facets.add(x.getKey(), x.getValue());
+                    }
+                }
+            }
+            if (enumeration.isEmpty() && truthy(t, "enumeration")) {
+                enumeration = t.getAsJsonArray("enumeration");
+            }
+            if (truthy(t, "union")) {
+                name = t.getAsJsonArray("union").get(0).getAsString();
+            } else {
+                String base = str(t, "base");
+                name = base != null && !base.isEmpty() ? base : str(t, "builtin_base");
+            }
+            seen++;
+        }
+        return new Resolved(name == null || name.isEmpty() ? "xs:string" : name, facets, enumeration);
+    }
+
+    private String value(String typeName, String path, SkeletonState state) {
+        String typ = typeName == null ? "xs:string" : typeName;
+        String v;
+        String reason;
+        if (KNOWN_VALUES.containsKey(typ)) {
+            v = KNOWN_VALUES.get(typ);
+            reason = "example code";
+        } else {
+            Resolved r = resolved(typ);
+            String base = r.base();
+            JsonArray patterns = arr(r.facets(), "pattern");
+            String sample = patterns.isEmpty() ? null : sampleFromPattern(patterns.get(0).getAsString());
+            if (!r.enumeration().isEmpty()) {
+                v = str(r.enumeration().get(0).getAsJsonObject(), "value");
+                reason = "first of " + r.enumeration().size() + " codes";
+            } else if (base.equals("xs:ID")) {
+                state.ids++;
+                v = "ID_" + state.ids;
+                reason = "xs:ID, unique in the document";
+            } else if (base.equals("xs:IDREF") || base.equals("xs:IDREFS")) {
+                v = "ID_1";
+                reason = "IDREF to an xs:ID such as /FundsXML4/AssetMasterData/Asset/UniqueID";
+            } else if (sample != null) {
+                v = sample;
+                reason = "matches the pattern";
+            } else if (BUILTIN_VALUES.containsKey(base)) {
+                v = BUILTIN_VALUES.get(base);
+                reason = base;
+            } else if (INTEGER_TYPES.contains(base) || DECIMAL_TYPES.contains(base)) {
+                v = number(base, r.facets());
+                reason = base;
+            } else {
+                v = "TODO";
+                reason = "text";
+                Integer n = facetInt(r.facets(), "length", "minLength");
+                if (n != null && n > v.length()) {
+                    v = v + "X".repeat(n - v.length());
+                }
+                Integer m = facetInt(r.facets(), "length", "maxLength");
+                if (m != null && m < v.length()) {
+                    v = v.substring(0, m);
+                }
+            }
+        }
+        state.value(path, v, reason);
+        return v;
+    }
+
+    /** The first of the facets that is present and not 0 (as Python's {@code a or b}). */
+    private static Integer facetInt(JsonObject facets, String first, String second) {
+        for (String k : List.of(first, second)) {
+            JsonElement e = facets.get(k);
+            if (e != null && !e.isJsonNull()) {
+                int n = new java.math.BigDecimal(e.getAsString()).intValue();
+                if (n != 0) {
+                    return n;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String number(String base, JsonObject facets) {
+        try {
+            if (facets.has("minInclusive")) {
+                return new java.math.BigDecimal(facets.get("minInclusive").getAsString()).toPlainString();
+            }
+            if (facets.has("minExclusive")) {
+                return new java.math.BigDecimal(facets.get("minExclusive").getAsString())
+                        .add(java.math.BigDecimal.ONE).toPlainString();
+            }
+        } catch (NumberFormatException e) {
+            // fall through to the default
+        }
+        return base.equals("xs:positiveInteger") ? "1" : "0";
+    }
+
+    private static String xmlEscape(String text, boolean attribute) {
+        String t = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return attribute ? t.replace("\"", "&quot;") : t;
+    }
+
+    /** A short string matching a simple XSD pattern (first alternative, minimum repetitions), or null. */
+    static String sampleFromPattern(String pattern) {
+        try {
+            PatternSampler s = new PatternSampler(pattern);
+            String sample = s.alternation();
+            if (s.pos != pattern.length()) {
+                return null;
+            }
+            return Pattern.compile(pattern).matcher(sample).matches() ? sample : null;
+        } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
+            return null;
+        }
+    }
+
+    private static final class PatternSampler {
+        private final String p;
+        int pos;
+
+        PatternSampler(String pattern) {
+            this.p = pattern;
+        }
+
+        String alternation() {
+            String first = sequence();
+            while (pos < p.length() && p.charAt(pos) == '|') {
+                pos++;
+                sequence(); // parsed and dropped: the first alternative is used
+            }
+            return first;
+        }
+
+        String sequence() {
+            StringBuilder out = new StringBuilder();
+            while (pos < p.length() && p.charAt(pos) != '|' && p.charAt(pos) != ')') {
+                String a = atom();
+                out.append(a.repeat(quantifier()));
+            }
+            return out.toString();
+        }
+
+        private static String escape(char c) {
+            return switch (c) {
+                case 'd' -> "0";
+                case 'w' -> "a";
+                case 's' -> " ";
+                default -> String.valueOf(c);
+            };
+        }
+
+        String atom() {
+            char ch = p.charAt(pos);
+            if (ch == '(') {
+                pos++;
+                String inner = alternation();
+                if (pos >= p.length() || p.charAt(pos) != ')') {
+                    throw new IllegalArgumentException("unbalanced group");
+                }
+                pos++;
+                return inner;
+            }
+            if (ch == '[') {
+                int end = pos + 1;
+                if (end < p.length() && p.charAt(end) == '^') {
+                    throw new IllegalArgumentException("negated class");
+                }
+                String first = null;
+                while (end < p.length() && p.charAt(end) != ']') {
+                    String c;
+                    if (p.charAt(end) == '\\') {
+                        c = escape(p.charAt(end + 1));
+                        end += 2;
+                    } else {
+                        c = String.valueOf(p.charAt(end));
+                        end++;
+                    }
+                    first = first == null ? c : first;
+                }
+                if (end >= p.length() || first == null) {
+                    throw new IllegalArgumentException("bad class");
+                }
+                pos = end + 1;
+                return first;
+            }
+            if (ch == '\\') {
+                char c = p.charAt(pos + 1);
+                pos += 2;
+                return escape(c);
+            }
+            if ("{}?*+".indexOf(ch) >= 0) {
+                throw new IllegalArgumentException("misplaced quantifier");
+            }
+            pos++;
+            return ch == '.' ? "X" : String.valueOf(ch);
+        }
+
+        int quantifier() {
+            if (pos >= p.length()) {
+                return 1;
+            }
+            char ch = p.charAt(pos);
+            if (ch == '?' || ch == '*') {
+                pos++;
+                return 0;
+            }
+            if (ch == '+') {
+                pos++;
+                return 1;
+            }
+            if (ch == '{') {
+                int end = p.indexOf('}', pos);
+                if (end < 0) {
+                    throw new IllegalArgumentException("unclosed quantifier");
+                }
+                int n = Integer.parseInt(p.substring(pos + 1, end).split(",", -1)[0]);
+                pos = end + 1;
+                return n;
+            }
+            return 1;
+        }
+    }
 }

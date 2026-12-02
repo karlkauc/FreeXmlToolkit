@@ -16,7 +16,8 @@ import org.fxt.freexmltoolkit.plugin.PluginAiTool;
 
 /**
  * The FundsXML schema knowledge as tools for AI agents ({@code fxt-cli mcp}): overview, find an element by
- * meaning, describe a path, map a FinDatEx datapoint. They answer from the knowledge pack of one schema
+ * meaning, describe a path, map a FinDatEx datapoint, modelling rules, changes between versions and a validated
+ * skeleton document. They answer from the knowledge pack of one schema
  * version ({@link FundsXmlKnowledgeStore}), by default the active FundsXML schema version. Read-only; the
  * packs are downloaded with the FundsXML content, never by a tool.
  */
@@ -32,6 +33,7 @@ public final class FundsXmlKnowledgeTools {
     private final FundsXmlKnowledgeStore store;
     private final Supplier<String> activeSchemaVersion;
     private final BooleanSupplier enabled;
+    private final FundsXmlSkeletonCheck.Check skeletonCheck;
 
     /**
      * @param activeSchemaVersion the FundsXML schema version chosen in the application, or {@code null}
@@ -39,13 +41,22 @@ public final class FundsXmlKnowledgeTools {
      */
     public FundsXmlKnowledgeTools(FundsXmlKnowledgeStore store, Supplier<String> activeSchemaVersion,
                                   BooleanSupplier enabled) {
+        this(store, activeSchemaVersion, enabled,
+                FundsXmlSkeletonCheck.against(store.dir().resolveSibling("schema")));
+    }
+
+    /** @param skeletonCheck validates what {@code fundsxml_skeleton} generates */
+    public FundsXmlKnowledgeTools(FundsXmlKnowledgeStore store, Supplier<String> activeSchemaVersion,
+                                  BooleanSupplier enabled, FundsXmlSkeletonCheck.Check skeletonCheck) {
         this.store = store;
         this.activeSchemaVersion = activeSchemaVersion;
         this.enabled = enabled;
+        this.skeletonCheck = skeletonCheck;
     }
 
     public List<PluginAiTool> tools() {
-        return List.of(new Overview(), new Find(), new Describe(), new MapField());
+        return List.of(new Overview(), new Find(), new Describe(), new MapField(), new Guide(), new Changes(),
+                new Skeleton());
     }
 
     // ------------------------------------------------------------------- base
@@ -122,6 +133,17 @@ public final class FundsXmlKnowledgeTools {
             }
             String s = e.getAsString().strip();
             return s.isEmpty() ? Optional.empty() : Optional.of(s);
+        }
+
+        int integer(JsonObject args, String name, int fallback) {
+            if (!args.has(name) || args.get(name).isJsonNull()) {
+                return fallback;
+            }
+            try {
+                return args.get(name).getAsInt();
+            } catch (RuntimeException e) {
+                throw new IllegalArgumentException(name + " must be an integer");
+            }
         }
 
         String lang(JsonObject args) {
@@ -320,6 +342,138 @@ public final class FundsXmlKnowledgeTools {
         JsonObject run(FundsXmlKnowledge knowledge, JsonObject args) {
             return knowledge.mapField(string(args, "template").orElse(null), string(args, "code").orElse(null),
                     string(args, "version").orElse(null), string(args, "path").orElse(null));
+        }
+    }
+
+    final class Guide extends Tool {
+        Guide() {
+            super("topic", "schema_version");
+        }
+
+        @Override
+        public String name() {
+            return "fundsxml_modelling_guide";
+        }
+
+        @Override
+        public String description() {
+            return "How FundsXML models what the element documentation alone does not explain: document structure, "
+                    + "single fund vs umbrella, references (UniqueID/IDREF, benchmark keyref), amounts and currencies, "
+                    + "look-through of target funds, core data vs regulatory templates, versions and @deprecated. "
+                    + "Give a topic id or a few words in English or German; without topic the list of topics. Read "
+                    + "the matching rule before designing a document or a schema change." + CONTEXT;
+        }
+
+        @Override
+        public String inputSchema() {
+            return schema(List.of(),
+                    "topic", prop("string", "A topic id (e.g. look-through) or a few words."),
+                    "schema_version", prop("string", VERSION_DOC));
+        }
+
+        @Override
+        JsonObject run(FundsXmlKnowledge knowledge, JsonObject args) {
+            return knowledge.guide(string(args, "topic").orElse(null));
+        }
+    }
+
+    final class Changes extends Tool {
+        Changes() {
+            super("version", "since", "limit", "schema_version");
+        }
+
+        @Override
+        public String name() {
+            return "fundsxml_changes";
+        }
+
+        @Override
+        public String description() {
+            return "What changed in the FundsXML schema: the elements added in one version (default: the newest), or "
+                    + "in all versions after 'since' (e.g. since \"4.2.9\"), with their paths and the CHANGELOG "
+                    + "sections, plus the deprecated elements and what replaces them. Use it before upgrading "
+                    + "documents or mappings." + CONTEXT;
+        }
+
+        @Override
+        public String inputSchema() {
+            JsonObject limit = prop("integer", "Most elements listed per version (1-500).");
+            limit.addProperty("default", 60);
+            limit.addProperty("minimum", 1);
+            limit.addProperty("maximum", 500);
+            return schema(List.of(),
+                    "version", prop("string", "The schema version whose additions to list, e.g. 4.2.11."),
+                    "since", prop("string", "List the additions of every version after this one."),
+                    "limit", limit,
+                    "schema_version", prop("string", VERSION_DOC));
+        }
+
+        @Override
+        JsonObject run(FundsXmlKnowledge knowledge, JsonObject args) {
+            return knowledge.changes(string(args, "version").orElse(null), string(args, "since").orElse(null),
+                    integer(args, "limit", 60));
+        }
+    }
+
+    final class Skeleton extends Tool {
+        Skeleton() {
+            super("include", "schema_version");
+        }
+
+        @Override
+        public String name() {
+            return "fundsxml_skeleton";
+        }
+
+        @Override
+        public String description() {
+            return "A minimal FundsXML document to start from, validated: the required elements, plus every element "
+                    + "on the way to each path in 'include' (full paths or unique tails, e.g. "
+                    + "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3, ShareClass/Prices/Price/NavPrice, or "
+                    + "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position together with "
+                    + "/FundsXML4/AssetMasterData/Asset) and their required children. Choices follow the include "
+                    + "paths. Values are placeholders of the right type (listed in 'values'); 'validation' is the "
+                    + "result against the installed FundsXML schema of that version. Replace the values, then "
+                    + "validate again." + CONTEXT;
+        }
+
+        @Override
+        public String inputSchema() {
+            JsonObject include = new JsonObject();
+            include.addProperty("type", "array");
+            include.add("items", prop("string", "An element path from /FundsXML4, or a unique tail of one."));
+            include.addProperty("description", "The paths the document must contain.");
+            return schema(List.of(),
+                    "include", include,
+                    "schema_version", prop("string", VERSION_DOC));
+        }
+
+        @Override
+        JsonObject run(FundsXmlKnowledge knowledge, JsonObject args) {
+            List<String> include = new java.util.ArrayList<>();
+            JsonElement e = args.get("include");
+            if (e != null && !e.isJsonNull()) {
+                if (!e.isJsonArray()) {
+                    throw new IllegalArgumentException("include must be an array of paths");
+                }
+                for (JsonElement x : e.getAsJsonArray()) {
+                    if (!x.isJsonPrimitive()) {
+                        throw new IllegalArgumentException("include must be an array of paths");
+                    }
+                    include.add(x.getAsString());
+                }
+            }
+            JsonObject out = knowledge.skeleton(include);
+            if (!out.has("error")) {
+                JsonObject check;
+                try {
+                    check = skeletonCheck.validate(knowledge.version(), out.get("xml").getAsString());
+                } catch (RuntimeException ex) {
+                    check = FundsXmlSkeletonCheck.notValidated("validation failed: " + ex.getMessage());
+                }
+                out.add("validation", check);
+            }
+            return out;
         }
     }
 }

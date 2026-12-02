@@ -2588,6 +2588,2047 @@
      "4.2.12"
     ]
    }
+  },
+  {
+   "call": "guide",
+   "args": {
+    "topic": null
+   },
+   "result": {
+    "schema_version": "4.2.12-unreleased",
+    "topics": [
+     {
+      "id": "amounts-currencies",
+      "title": "Amounts and currencies"
+     },
+     {
+      "id": "core-and-templates",
+      "title": "Core data and regulatory templates"
+     },
+     {
+      "id": "document-structure",
+      "title": "Document structure"
+     },
+     {
+      "id": "fund-hierarchy",
+      "title": "Single fund or umbrella with subfunds"
+     },
+     {
+      "id": "look-through",
+      "title": "Look-through of target funds"
+     },
+     {
+      "id": "references",
+      "title": "References between blocks (ID/IDREF, key/keyref)"
+     },
+     {
+      "id": "versions",
+      "title": "Schema versions, @since and @deprecated"
+     }
+    ],
+    "message": "give topic (an id or a few words) to read a rule"
+   }
+  },
+  {
+   "call": "guide",
+   "args": {
+    "topic": "look-through"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12-unreleased",
+    "id": "look-through",
+    "title": "Look-through of target funds",
+    "text": "FundsXML models look-through through the fund hierarchy, not with a field on each position that names the fund it\ncame from:\n\n1. The holding fund has a position in the target fund: the asset is a share class (`AssetType` `SC`, details in\n   `/FundsXML4/AssetMasterData/Asset/AssetDetails/ShareClass`), the position's details are in\n   `/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/ShareClass`.\n2. The target fund is delivered as a fund of its own (another `/FundsXML4/Funds/Fund`) with its own portfolio.\n3. Where the decomposed holdings are wanted directly, `/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/PositionsDecomposed`\n   holds them: the share class holdings replaced by the scaled-down positions of the target fund, with\n   `/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/PositionsDecomposed/LookThroughLevels` (required)\n   and `/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/PositionsDecomposed/LookThroughLimit`.\n\nTemplate fields that name the source portfolio of a look-through line (such as TPT \"original portfolio\") are derived\nfrom this hierarchy by the converter; do not add a per-position source-fund element for them.\n"
+   }
+  },
+  {
+   "call": "guide",
+   "args": {
+    "topic": "Dachfonds Durchschau"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12-unreleased",
+    "id": "look-through",
+    "title": "Look-through of target funds",
+    "text": "FundsXML models look-through through the fund hierarchy, not with a field on each position that names the fund it\ncame from:\n\n1. The holding fund has a position in the target fund: the asset is a share class (`AssetType` `SC`, details in\n   `/FundsXML4/AssetMasterData/Asset/AssetDetails/ShareClass`), the position's details are in\n   `/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/ShareClass`.\n2. The target fund is delivered as a fund of its own (another `/FundsXML4/Funds/Fund`) with its own portfolio.\n3. Where the decomposed holdings are wanted directly, `/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/PositionsDecomposed`\n   holds them: the share class holdings replaced by the scaled-down positions of the target fund, with\n   `/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/PositionsDecomposed/LookThroughLevels` (required)\n   and `/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/PositionsDecomposed/LookThroughLimit`.\n\nTemplate fields that name the source portfolio of a look-through line (such as TPT \"original portfolio\") are derived\nfrom this hierarchy by the converter; do not add a per-position source-fund element for them.\n"
+   }
+  },
+  {
+   "call": "guide",
+   "args": {
+    "topic": "Währung Betrag"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12-unreleased",
+    "id": "amounts-currencies",
+    "title": "Amounts and currencies",
+    "text": "Monetary values are containers of one or more `Amount` elements, one per currency, each with the attribute `ccy`\n(ISO 4217, three upper-case letters):\n\n```xml\n<TotalNetAssetValue>\n  <Amount ccy=\"EUR\" isFundCcy=\"true\">100000000.00</Amount>\n  <Amount ccy=\"USD\">108500000.00</Amount>\n</TotalNetAssetValue>\n```\n\nTwo types are used:\n\n- `AmountType` - `Amount` carries only `ccy` (for example\n  `/FundsXML4/AssetMasterData/Asset/AssetDetails/Future/InitialMarginPerContract`).\n- `FundAmountType` - `Amount` carries `ccy` and the flags `isFundCcy`, `isSubfundCcy` and `isShareClassCcy`\n  that mark which amount is in the fund's, subfund's or share class's currency (for example\n  `/FundsXML4/Funds/Fund/FundDynamicData/TotalAssetValues/TotalAssetValue/TotalNetAssetValue` and\n  `/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/TotalValue`).\n\nThe fund's own currency is `/FundsXML4/Funds/Fund/Currency`; an asset's currency is\n`/FundsXML4/AssetMasterData/Asset/Currency`. Describe the element to see which type it has.\n"
+   }
+  },
+  {
+   "call": "guide",
+   "args": {
+    "topic": "where does the ISIN of a position go"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12-unreleased",
+    "id": "references",
+    "title": "References between blocks (ID/IDREF, key/keyref)",
+    "text": "Positions, transactions and earnings do not repeat the security's master data; they point to an asset:\n\n| From | To | Constraint |\n|---|---|---|\n| `/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/UniqueID` | `/FundsXML4/AssetMasterData/Asset/UniqueID` | xs:IDREF → xs:ID |\n| `/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Transactions/Transaction/AssetUniqueID` | `/FundsXML4/AssetMasterData/Asset/UniqueID` | xs:IDREF → xs:ID |\n| `/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Earnings/Earning/AssetUniqueID` | `/FundsXML4/AssetMasterData/Asset/UniqueID` | xs:IDREF → xs:ID |\n| `/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/BenchmarkID` | `/FundsXML4/Funds/Fund/FundStaticData/Benchmarks/Benchmark/BenchmarkID` | keyref `benchmarkDynamicRef` → key `benchmarkID` (on `Fund`) |\n\nAn asset's `UniqueID` is unique in the whole document (xs:ID: it must start with a letter or `_`, so use\n`ASSET_AT0000A0XXXX` rather than a bare ISIN). The security identifiers themselves are in\n`/FundsXML4/AssetMasterData/Asset/Identifiers` (ISIN, LEI, …); a position can repeat them in\n`/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Identifiers`, but the link is `UniqueID`.\nA document with positions therefore also needs `AssetMasterData`, or the IDREFs do not resolve.\n",
+    "see_also": [
+     "look-through",
+     "amounts-currencies",
+     "core-and-templates"
+    ]
+   }
+  },
+  {
+   "call": "guide",
+   "args": {
+    "topic": "xyzzy"
+   },
+   "result": {
+    "found": false,
+    "schema_version": "4.2.12-unreleased",
+    "topic": "xyzzy",
+    "topics": [
+     {
+      "id": "amounts-currencies",
+      "title": "Amounts and currencies"
+     },
+     {
+      "id": "core-and-templates",
+      "title": "Core data and regulatory templates"
+     },
+     {
+      "id": "document-structure",
+      "title": "Document structure"
+     },
+     {
+      "id": "fund-hierarchy",
+      "title": "Single fund or umbrella with subfunds"
+     },
+     {
+      "id": "look-through",
+      "title": "Look-through of target funds"
+     },
+     {
+      "id": "references",
+      "title": "References between blocks (ID/IDREF, key/keyref)"
+     },
+     {
+      "id": "versions",
+      "title": "Schema versions, @since and @deprecated"
+     }
+    ]
+   }
+  },
+  {
+   "call": "changes",
+   "args": {
+    "version": null,
+    "since": null,
+    "limit": 60
+   },
+   "result": {
+    "schema_version": "4.2.12-unreleased",
+    "versions_with_new_elements": [
+     "4.1.7",
+     "4.1.8",
+     "4.1.9",
+     "4.2.0",
+     "4.2.1",
+     "4.2.2",
+     "4.2.3",
+     "4.2.4",
+     "4.2.5",
+     "4.2.6",
+     "4.2.7",
+     "4.2.8",
+     "4.2.9",
+     "4.2.10",
+     "4.2.11",
+     "4.2.12"
+    ],
+    "changes": [
+     {
+      "version": "4.2.12",
+      "elements_total": 57,
+      "elements": [
+       {
+        "name": "BailIn",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/BailIn",
+        "doc": "Treatment of the bond under a resolution (bail-in) regime NotAssessed = not assessed Statutory = the issuer is subject to a resolution regime and the bond is b…"
+       },
+       {
+        "name": "UnderlyingUniqueID",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/ConvertibleBond/UnderlyingUniqueID",
+        "doc": "Reference to the UniqueID of the asset (AssetMasterData/Asset) into which the bond can be converted. Via this asset the master data of the underlying (name, cu…"
+       },
+       {
+        "name": "CapRate",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/Coupon/CapRate",
+        "doc": "Upper limit of a variable coupon in percent per annum (cap)"
+       },
+       {
+        "name": "FloorRate",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/Coupon/FloorRate",
+        "doc": "Lower limit of a variable coupon in percent per annum (floor)"
+       },
+       {
+        "name": "CoveredBondFlag",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/CoveredBondFlag",
+        "doc": "Indicates whether the bond is a covered bond, i.e. secured by a cover pool of mortgage or public sector assets under a special legal framework (Directive (EU)…"
+       },
+       {
+        "name": "ExpectedMaturityDate",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/ExpectedMaturityDate",
+        "doc": "Expected maturity date taking into account expected prepayments or the expected exercise of call or extension options, e.g. for asset-backed securities; Maturi…"
+       },
+       {
+        "name": "NominalValuePerPiece",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/NominalValuePerPiece",
+        "doc": "Nominal (face) value of one piece of the bond. To be delivered if the instrument is listed in pieces (ListingUnit = P); the total nominal of a position is the…"
+       },
+       {
+        "name": "PaymentInKind",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/PaymentInKind",
+        "doc": "Payment-in-kind (PIK) feature of the bond: interest is not or not exclusively paid in cash"
+       },
+       {
+        "name": "Rate",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/PaymentInKind/Rate",
+        "doc": "Interest rate paid in kind, in percent per annum; the cash interest rate is delivered in Coupon/InterestRate"
+       },
+       {
+        "name": "Settlement",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/PaymentInKind/Settlement",
+        "doc": "Settlement of the interest paid in kind Capitalised = the interest is added to the outstanding nominal and paid with the redemption amount AdditionalSecurities…"
+       },
+       {
+        "name": "Type",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/PaymentInKind/Type",
+        "doc": "Type of the PIK feature None = no PIK feature Full = all interest is paid in kind, there is no cash coupon Partial = interest is paid partly in cash and partly…"
+       },
+       {
+        "name": "SecuritisationCategory",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/SecuritisationCategory",
+        "doc": "Securitisation category of the bond according to Delegated Regulation (EU) 2015/35. To be delivered for securitisation positions and for structured or collater…"
+       },
+       {
+        "name": "Seniority",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/Seniority",
+        "doc": "Ranking of the bond in the insolvency or resolution of the issuer SeniorSecured = senior, secured by collateral or a statutory preferential claim (e.g. covered…"
+       },
+       {
+        "name": "NominalValuePerPiece",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/CommercialPaper/NominalValuePerPiece",
+        "doc": "Nominal (face) value of one piece of the CP/CD. To be delivered if the instrument is listed in pieces (ListingUnit = P); the total nominal of a position is the…"
+       },
+       {
+        "name": "SecuritisationCategory",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/CommercialPaper/SecuritisationCategory",
+        "doc": "Securitisation category of the commercial paper according to Delegated Regulation (EU) 2015/35. To be delivered for securitisation positions and for structured…"
+       },
+       {
+        "name": "InitialMarginPerContract",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Future/InitialMarginPerContract",
+        "doc": "Initial margin requirement per contract as set by the exchange or clearing house"
+       },
+       {
+        "name": "MaintenanceMarginPerContract",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Future/MaintenanceMarginPerContract",
+        "doc": "Maintenance margin requirement per contract as set by the exchange or clearing house"
+       },
+       {
+        "name": "CreditQualityStep",
+        "path": "/FundsXML4/AssetMasterData/Asset/CreditQualityStep",
+        "doc": "Credit quality step of the asset derived from the external ratings according to the ECAI mapping (0 to 6, 9 = no rating available)"
+       },
+       {
+        "name": "InfrastructureInvestmentKind",
+        "path": "/FundsXML4/AssetMasterData/Asset/InfrastructureInvestmentKind",
+        "doc": "Kind of infrastructure investment: Project (infrastructure project entity) or Corporate (infrastructure corporate) as defined in Art. 1 (55a) and (55b) of Dele…"
+       },
+       {
+        "name": "LegislativeProgrammeEligibility",
+        "path": "/FundsXML4/AssetMasterData/Asset/LegislativeProgrammeEligibility",
+        "doc": "Assessment whether the equity qualifies for an investment under a legislative programme with reduced capital charge under Art. 173 of Delegated Regulation (EU)…"
+       },
+       {
+        "name": "LongTermEquityEligibility",
+        "path": "/FundsXML4/AssetMasterData/Asset/LongTermEquityEligibility",
+        "doc": "Assessment whether the holding (fund or equity held through a dedicated fund) qualifies for the long-term equity investment treatment under Art. 171a and 171d…"
+       },
+       {
+        "name": "Type1EquityEligibility",
+        "path": "/FundsXML4/AssetMasterData/Asset/Type1EquityEligibility",
+        "doc": "Assessment whether the holding (unlisted equity, participation or fund) qualifies for the treatment as type 1 equity within a qualifying unlisted equity portfo…"
+       },
+       {
+        "name": "BondFloor",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Bond/BondFloor",
+        "doc": "Bond floor of a convertible bond: lowest value of the convertible, i.e. its value without the conversion right, at the current issuer spread"
+       },
+       {
+        "name": "OptionPremium",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Bond/OptionPremium",
+        "doc": "Premium of the embedded conversion option of a convertible bond"
+       },
+       {
+        "name": "DerivativePurpose",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/DerivativePurpose",
+        "doc": "Purpose of a derivative position: Hedging (risk mitigation), EfficientPortfolioManagement (EPM, no hedging purpose) or Investment"
+       },
+       {
+        "name": "InitialMargin",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Future/InitialMargin",
+        "doc": "Initial margin deposited for this futures position as of the valuation date"
+       },
+       {
+        "name": "MaintenanceMargin",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Future/MaintenanceMargin",
+        "doc": "Maintenance margin: minimum margin level for this position; falling below it triggers a margin call"
+       },
+       {
+        "name": "PlaceOfDeposit",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/PlaceOfDeposit",
+        "doc": "Country of the place of deposit (custody) of the position"
+       },
+       {
+        "name": "SystematicRollFlag",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/SystematicRollFlag",
+        "doc": "Indicates whether the derivative position is systematically rolled before maturity as part of an ongoing risk mitigation programme"
+       },
+       {
+        "name": "ValuationMethod",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/ValuationMethod",
+        "doc": "Method used to value the position: QuotedPriceSameAsset (quoted market price in active markets for the same asset), QuotedPriceSimilarAsset (quoted market pric…"
+       },
+       {
+        "name": "LiquidityManagement",
+        "path": "/FundsXML4/Funds/Fund/FundStaticData/LiquidityManagement",
+        "doc": "Liquidity management tools selected for this fund or subfund. At least two tools other than suspension and side pockets have to be selected. Calibration and ac…"
+       },
+       {
+        "name": "LongTermEquityEligibility",
+        "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/LongTermEquityEligibility",
+        "doc": "Self-assessment of the fund whether an investment in this share class qualifies for the long-term equity investment treatment under Art. 171a and 171d of Deleg…"
+       },
+       {
+        "name": "NoticePeriodMonths",
+        "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/RedemptionRestrictions/NoticePeriodMonths",
+        "doc": "Number of months by which a redemption has to be announced in advance. Standing feature of the share class laid down in law or in the fund rules. Not to be use…"
+       },
+       {
+        "name": "RedemptionAllowance",
+        "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/RedemptionRestrictions/RedemptionAllowance",
+        "doc": "Amount an investor may redeem per period without observing the minimum holding period and the notice period. Repeatable, because the amount can depend on when…"
+       },
+       {
+        "name": "LiquidityManagement",
+        "path": "/FundsXML4/Funds/Fund/Subfunds/Subfund/SubfundStaticData/LiquidityManagement",
+        "doc": "Liquidity management tools selected for this fund or subfund. At least two tools other than suspension and side pockets have to be selected. Calibration and ac…"
+       },
+       {
+        "name": "ProducesClientFacingDisclosuresUK",
+        "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_2/FinancialInstrument/AdditionalInformationUK2/ProducesClientFacingDisclosuresUK",
+        "doc": "10060: \"Y - Yes, there is a CFD I - There is an intention to produce a CFD N - No, there is no intention to produce a CFD\""
+       },
+       {
+        "name": "OtherSpecificInvestmentNeed",
+        "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_2/FinancialInstrument/TargetMarket/ClientObjectives/OtherSpecificInvestmentNeed",
+        "doc": "05115: No, Islamic banking or Other N...No, I... Islamic banking or O... Other"
+       },
+       {
+        "name": "ProducesClientFacingDisclosuresUK",
+        "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/AdditionalInformationUK2/ProducesClientFacingDisclosuresUK",
+        "doc": "10060: \"Y - Yes, there is a CFD I - There is an intention to produce a CFD N - No, there is no intention to produce a CFD\""
+       },
+       {
+        "name": "OtherSpecificInvestmentNeed",
+        "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/ClientObjectives/OtherSpecificInvestmentNeed",
+        "doc": "05115: No, Islamic banking or Other N...No, I... Islamic banking or O... Other"
+       },
+       {
+        "name": "PRIIPsKIDs",
+        "path": "/FundsXML4/RegulatoryReportings/DirectReporting/PRIIPsKIDs",
+        "doc": "Machine-readable PRIIPs key information documents (KID) according to Regulation (EU) No 1286/2014 and Delegated Regulation (EU) 2017/653 as amended. Includes t…"
+       },
+       {
+        "name": "TripartiteTemplateSolvencyII_V8",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8",
+        "doc": "Special enriched inventory for Solvency II. This XML implementation is compatible with the \"Tripartite Template\". According to FinDatEx Version 8.0 Tripartite…"
+       },
+       {
+        "name": "LTEIFundEligibility",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/AdditionalInformation/LTEIFundEligibility",
+        "doc": "150_LTEI_Fund_Eligibility 0 – Not assessed 1- Eligible 2- Not eligible"
+       },
+       {
+        "name": "LegislativeProgramInvestment",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/AdditionalInformation/LegislativeProgramInvestment",
+        "doc": "151_Legislative_program_investment 0 – Not assessed 1- Eligible 2- Not eligible"
+       },
+       {
+        "name": "EconomicSectorNACE",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/CreditRiskData/EconomicSectorNACE",
+        "doc": "148_Economic_sector_NACE Latest version of NACE codification in force"
+       },
+       {
+        "name": "IssuerIdentificationCode",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/CreditRiskData/InstrumentIssuer/IssuerIdentificationCode",
+        "doc": "47_Issuer_identification_code Alphanumeric (max 20)"
+       },
+       {
+        "name": "TypeOfIdentificationCodeForIssuer",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/CreditRiskData/InstrumentIssuer/TypeOfIdentificationCodeForIssuer",
+        "doc": "48_Type_of_identification_code_for_issuer 1 - Legal Entity Identifier (LEI) 2 - other external Identifier (for example European VAT number or countrycode +Nati…"
+       },
+       {
+        "name": "IdentificationOfTheGroup",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/CreditRiskData/IssuerGroup/IdentificationOfTheGroup",
+        "doc": "50_Identification_of_the_group Alphanumeric (max 20)"
+       },
+       {
+        "name": "TypeOfIdentificationCodeForIssuerGroup",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/CreditRiskData/IssuerGroup/TypeOfIdentificationCodeForIssuerGroup",
+        "doc": "51_Type_of_identification_code_for_issuer_group 1 - Legal Entity Identifier (LEI) 2 - other external Identifier (for example European VAT number or countrycode…"
+       },
+       {
+        "name": "Convertible",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/DerivativeOrConvertible/OptionCharacteristics/Convertible",
+        "doc": "Only for Convertible bond. For pricing using shock modelling."
+       },
+       {
+        "name": "BondFloor",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/DerivativeOrConvertible/OptionCharacteristics/Convertible/BondFloor",
+        "doc": "127_Bond_floor_(convertible_instrument_only) number with floating decimal"
+       },
+       {
+        "name": "OptionPremium",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/DerivativeOrConvertible/OptionCharacteristics/Convertible/OptionPremium",
+        "doc": "128_Option_premium_(convertible_instrument_only) number with floating decimal"
+       },
+       {
+        "name": "IssuerIdentificationCodeOfTheUnderlyingAsset",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/DerivativeOrConvertible/UnderlyingInstrument/CreditRiskData/InstrumentIssuer/IssuerIdentificationCodeOfTheUnderlyingAsset",
+        "doc": "81_Issuer_identification_code_of_the_underlying_asset Alphanumeric (max 20)"
+       },
+       {
+        "name": "TypeOfIssuerIdentificationCodeOfTheUnderlyingAsset",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/DerivativeOrConvertible/UnderlyingInstrument/CreditRiskData/InstrumentIssuer/TypeOfIssuerIdentificationCodeOfTheUnderlyingAsset",
+        "doc": "82_Type_of_issuer_identification_code_of_the_underlying_asset 1 - Legal Entity Identifier (LEI) 2 - other external Identifier (for example European VAT number…"
+       },
+       {
+        "name": "IdentificationOfTheGroupOfTheUnderlyingAsset",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/DerivativeOrConvertible/UnderlyingInstrument/CreditRiskData/IssuerGroup/IdentificationOfTheGroupOfTheUnderlyingAsset",
+        "doc": "84_Identification_of_the_group_of_the_underlying_asset Alphanumeric (max 20)"
+       },
+       {
+        "name": "TypeOfTheGroupIdentificationCodeOfTheUnderlyingAsset",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/DerivativeOrConvertible/UnderlyingInstrument/CreditRiskData/IssuerGroup/TypeOfTheGroupIdentificationCodeOfTheUnderlyingAsset",
+        "doc": "85_Type_of_the_group_identification_code_of_the_underlying_asset 1 - Legal Entity Identifier (LEI) 2 - other external Identifier (for example European VAT numb…"
+       },
+       {
+        "name": "InterestRateReferenceIdentification",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/InterestRateInstrumentCharacteristics/VariableRate/InterestRateReferenceIdentification",
+        "doc": "34_Interest_rate_reference_identification Example : EUR006M"
+       },
+       {
+        "name": "Securitisation",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/Securitisation",
+        "doc": "56_Securitisation alpha (max 2) \"a\" refers to the fact that the asset managers have not assessed the eligibility of a treatment of the securitisation positions…"
+       }
+      ],
+      "types_total": 54,
+      "changelog": {
+       "Added": "Initial and maintenance margin for futures. All new elements are optional, so existing documents remain valid.\n\nPosition level (`FundsXML4_PortfolioData.xsd`), type `FundAmountType`:\n\n- `Position/Future/InitialMargin` – initial margin deposited for the futures position as of the valuation date\n- `Position/Future/MaintenanceMargin` – minimum margin level for the position; falling below it triggers a margin call\n\nAsset master data (`FundsXML4_AssetMasterData.xsd`), type `AmountType`:\n\n- `Asset/AssetDetails/Future/InitialMarginPerContract` – initial margin requirement per contract as set by the exchange or clearing house\n- `Asset/AssetDetails/Future/MaintenanceMarginPerContract` – maintenance margin requirement per contract as set by the exchange or clearing house\n\nIn `Position/Future` the new elements are placed between `BookRate` and `VariationMarginDaily`; in the asset master data they follow `InitialMarginMethod`.\n\nAdditional predefined classification systems for companies (`FundsXML4_Core.xsd`). New values of `CompanyListedClassificationType`, usable in `CompanyType/OtherClassification/@ListedType` (issuer, counterparty, management company, custodian, ...):\n\n- `ÖNACE 2025` – Austrian version of NACE Rev. 2.1\n- `ISIC Rev 4`, `ISIC Rev 5` – UN International Standard Industrial Classification\n- `NAICS` – North American Industry Classification System\n- `GICS`, `ICB`, `BICS`, `TRBC` – commercial industry classifications (MSCI / S&P, FTSE Russell, Bloomberg, LSEG)\n- `ESA 2010` – institutional sector code according to ESA 2010, e.g. `S.11`, `S.122`\n- `ISO 20275 ELF` – Entity Legal Form code as maintained by GLEIF\n\nNominal value per piece for bonds and commercial papers listed in pieces (`FundsXML4_AssetMasterData.xsd`), type `AmountType`, optional:\n\n- `Asset/AssetDetails/Bond/NominalValuePerPiece` – nominal (face) value of one piece of the bond\n- `Asset/AssetDetails/CommercialPaper/NominalValuePerPiece` – nominal (face) value of one piece of the CP/CD\n\nTo be delivered if `ListingUnit` is `P` (pieces). `Position/Bond/Nominal` resp. `Position/CommercialPaper/Nominal` then holds the number of pieces, and the total nominal of the position is the number of pieces multiplied by the nominal value per piece. In both types the new element follows `ListingUnit`.\n\nCredit, securitisation and convertible bond characteristics in the asset master and portfolio data. They are regular core elements without TPT codes. Their values are at least as granular as the Solvency II Tripartite Template, so TPT V7 and V8 can be generated from them; the mapping is documented in `docs/REGULATORY_REPORTING.md`. All new elements are optional.\n\nAsset master data (`FundsXML4_AssetMasterData.xsd`):\n\n- `Asset/AssetDetails/Bond/SecuritisationCategory` and `Asset/AssetDetails/CommercialPaper/SecuritisationCategory` – securitisation category under Delegated Regulation (EU) 2015/35 (element and type deliberately carry no Solvency II prefix, as the core schema is regulation-neutral), new type `SecuritisationCategoryType` with the values `NotAssessed`, `STSSenior`, `STSNonSenior`, `Resecuritisation`, `NonSTSSenior`, `NonSTSNonSenior`, `NonSTSOther`, `TransitionalArt178a1`, `TransitionalArt178a3`, `TransitionalArt178a4`, `GuaranteedEIBEIF`, `NotASecuritisation`\n- `Asset/AssetDetails/Bond/ExpectedMaturityDate` – expected maturity taking prepayments and option exercise into account; follows `MaturityDate`\n- `Asset/AssetDetails/Bond/Seniority` – ranking in insolvency or resolution: `SeniorSecured`, `SeniorUnsecured`, `SeniorNonPreferred`, `Subordinated`, `Tier2`, `AdditionalTier1`\n- `Asset/AssetDetails/Bond/BailIn` – treatment under a resolution regime: `NotAssessed`, `Statutory`, `Contractual`, `Excluded`, `NotApplicable`\n- `Asset/AssetDetails/Bond/PaymentInKind` – payment-in-kind feature with `Type` (`None`, `Full`, `Partial`, `Toggle`), `Settlement` (`Capitalised`, `AdditionalSecurities`) and `Rate`\n\nIn `BondType` the category, `Seniority`, `BailIn` and `PaymentInKind` follow `Tranche`; in `CommercialPaperType` the category follows `IsAssetBacked`.\n\nCompany type (`FundsXML4_Core.xsd`), new value of `CompanyType/Type`:\n\n- `Financial vehicle corporations engaged in securitisation transactions` – ESA 2010 sector S.125\n\nRisk codes (`FundsXML4_PortfolioData.xsd`), new values of `RiskCode/ListedCode`:\n\n- `CONVEXITY`, `CREDIT SENSITIVITY`, `CREDIT SENSITIVITY TO EXPECTED MATURITY`, `MODIFIED DURATION TO EXPECTED MATURITY`, `Z-SPREAD`\n\nConvertible bonds:\n\n- `Asset/AssetDetails/Bond/ConvertibleBond/UnderlyingUniqueID` (`FundsXML4_AssetMasterData.xsd`, `xs:IDREF`) – reference to the asset into which the bond can be converted, giving access to the master data of the underlying (name, currency, issuer). Follows `Underlying`, which keeps holding the identifiers only\n- `Position/Bond/BondFloor` and `Position/Bond/OptionPremium` (`FundsXML4_PortfolioData.xsd`, `FundAmountType`) – bond floor and premium of the embedded conversion option. Both follow `CollateralValue`\n\nSolvency II TPT V8 (`FundsXML4_RegulatoryReporting_SolvencyII.xsd`):\n\n- `RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8` (type `TripartiteTemplateSolvencyIIType_V8`) – Tripartite Template version 8.0 according to the official FinDatEx version of 2026-10-08 (post consultation; draft of 2026-07-07), published unchanged on 2026-10-28 together with the technical annex. December 2026 production uses V7, V8 is mandatory from the end-of-March 2027 production. Against V7, 20 datapoints are removed, issuer identification accepts non-LEI codes, the securitisation category `e` is split into `e1`, `e2` and `e3`, and the datapoints 150 and 151 are new\n- `SIIPositionType_V8`: `DerivativeOrConvertible/OptionCharacteristics/Convertible` with `BondFloor` (TPT 127) and `OptionPremium` (TPT 128), both `xs:decimal` and optional – bond floor and option premium of convertible instruments, named as in the earlier versions (`SIIPositionType`, `_V6`, `_V7`) and in the FundsXML XPath column of the FinDatEx template. Follows `ExerciseType`\n\nMachine-readable PRIIPs key information document (KID) with ESAP metadata (`FundsXML4_RegulatoryReporting_PRIIPsKID.xsd`, new module). One `PRIIPsKID` per fund or group of share classes with the content sections of Delegated Regulation (EU) 2017/653 (general information, product description, risks and return with summary risk indicator and performance scenarios, costs over time and composition of costs, holding period, complaints, other relevant information) and the metadata for the submission to the European single access point (ESAP) according to Implementing Regulation (EU) 2025/1338. All new nodes are optional, so existing documents remain valid.\n\n- `RegulatoryReportings/DirectReporting/PRIIPsKIDs/PRIIPsKID` – container in the direct (B2B) reporting block, placed after `KIIDs`; `DocumentID` is unique within `PRIIPsKIDs` (`xs:unique`)\n- `ControlData/ModuleUsage/Module/Name` – new value `RegulatoryReporting_PRIIPsKID`\n- `FundsXML4_RegulatoryReporting_PRIIPsKID_No.xsd` – stub to exclude the module\n\nNew core types (`FundsXML4_Core.xsd`) introduced for reuse by the KID module. The existing anonymous definitions now reference them; the allowed values are unchanged:\n\n- `EarningUseType` (`D`, `P`, `R`) – used by `ShareClassTypeType/EarningUse` and `PRIIPsKID/GeneralInformation/ShareClasses/ShareClass/EarningUse`\n- `SFDRProductTypeType` (`0`, `6`, `8`, `9`) – used by `FundStaticData/SFDRProductType` and `PRIIPsKID/ProductDescription/Objectives/SFDRProductType`\n- `Text140Type`, `Text5000Type` – additional lengths of the text type family\n\nValue constraints in the KID module: holding periods (`PRIIPsKID_PeriodType`) are positive with exactly one unit (`P[1-9][0-9]*[YMD]`, e.g. `P5Y`, `P18M`), returns (`PRIIPsKID_ReturnPercentageType`) cannot be below `-100`, cost rates and cost impacts (`PRIIPsKID_CostPercentageType`) cannot be negative, and a share class must carry at least one identifier (`xs:assert` on `PRIIPsKID_ShareClassType`).\n\nFurther source elements for datapoints of the Solvency II Tripartite Template (TPT V8), named without reference to the template; the TPT mapping is documented in `docs/REGULATORY_REPORTING.md`. All new elements are optional.\n\nCore types (`FundsXML4_Core.xsd`):\n\n- `CreditQualityStepType` – credit quality step `0` to `6`, `9` = no rating available\n- `EligibilityAssessmentType` – `NotAssessed`, `Eligible`, `NotEligible`\n\nAsset master data (`FundsXML4_AssetMasterData.xsd`):\n\n- `Asset/AssetDetails/Bond/Coupon/Type` – new value `inflation` for inflation-linked bonds (TPT 32)\n- `Asset/AssetDetails/Bond/Coupon/CapRate` and `FloorRate` – cap and floor of a variable coupon in percent per annum; follow `OffsetBPS` (TPT 42)\n- `Asset/AssetDetails/Bond/CoveredBondFlag` – covered bond (Pfandbrief, Directive (EU) 2019/2162); follows `GuaranteeType` (TPT 55)\n- `Asset/InfrastructureInvestmentKind` (`Project`, `Corporate`), `Asset/Type1EquityEligibility`, `Asset/LongTermEquityEligibility`, `Asset/LegislativeProgrammeEligibility` – assessments under Art. 1 (55a/55b), 168a, 171a/171d and 173 of Delegated Regulation (EU) 2015/35; follow `InfrastructureInvestmentType` (TPT 132, 134, 150, 151)\n- `Asset/CreditQualityStep` (`CreditQualityStepType`) – follows `Ratings` (TPT 59, 89)\n\nShare class (`FundsXML4_ShareClassData.xsd`):\n\n- `ShareClass/LongTermEquityEligibility` – self-assessment of the fund for the long-term equity investment treatment; follows `PEA_EligibleFlag` (TPT 150 for holders of the fund)\n\nPortfolio data (`FundsXML4_PortfolioData.xsd`), `Position` before `CustomAttributes`:\n\n- `DerivativePurpose` (`Hedging`, `EfficientPortfolioManagement`, `Investment`) and `SystematicRollFlag` (TPT 65)\n- `PlaceOfDeposit` – country of the place of deposit (TPT 107)\n- `ValuationMethod` (`QuotedPriceSameAsset`, `QuotedPriceSimilarAsset`, `AlternativeValuation`, `AdjustedEquityMethod`, `IFRSEquityMethod`, `Other`) (TPT 110)\n\nTPT 95 (original portfolio of look-through positions) needs no element: FundsXML keeps the fund hierarchy (investee fund as position of type `ShareClass` with its own `Funds/Fund` block, or `Portfolio/PositionsDecomposed`).\n\nLiquidity management tools (`FundsXML4_FundStaticData.xsd`), optional:\n\n- `FundStaticData/LiquidityManagement` and `SubfundStaticData/LiquidityManagement` – liquidity management tools selected for the fund or subfund, one `Tool` per selected tool (`SUSPENSION`, `REDEMPTION_GATE`, `NOTICE_PERIOD_EXTENSION`, `REDEMPTION_FEE`, `SWING_PRICING`, `DUAL_PRICING`, `ANTI_DILUTION_LEVY`, `REDEMPTION_IN_KIND`, `SIDE_POCKETS`); at least two tools other than suspension and side pockets have to be selected\n\nRedemption restrictions of the share class (`FundsXML4_ShareClassData.xsd`), `ShareClass/RedemptionRestrictions`, optional:\n\n- `NoticePeriodMonths` – number of months by which a redemption has to be announced, as a standing feature of the share class (not a notice period extended as a liquidity management tool)\n- `RedemptionAllowance` – amount an investor may redeem per period (`CALENDAR_MONTH`, `CALENDAR_HALF_YEAR`, `CALENDAR_YEAR`) without observing the minimum holding period and the notice period; repeatable, optionally limited to units acquired in a date range (`AppliesToUnitsAcquiredFrom` / `To`) and to a validity period (`ValidFrom` / `ValidTo`)\n\nEMT V4.2 and V4.3 (`FundsXML4_RegulatoryReporting_EMT.xsd`):\n\n- `TargetMarket/ClientObjectives/OtherSpecificInvestmentNeed` (05115) – `N` (no), `I` (Islamic banking) or `O` (other)\n- `AdditionalInformationUK2/ProducesClientFacingDisclosuresUK` (10060) – see Changed\n",
+       "Fixed": "- TPT V7 and V8, `Redemption/PIK` (TPT 146): contradicting facets `minInclusive=1` / `maxInclusive=2` removed. The values `0` (no PIK), `3` and `4` of the enumeration were rejected before\n- TPT V6, V7 `LookThroughIdentifier` and V8 `OriginalPortfolioIdentification` (TPT 95): type changed from `ISINType` to `xs:string`, as the datapoint allows \"ISIN or CUSIP or any other identification\"\n- `TripartiteTemplateSolvencyII_V8`: `@since` corrected to 4.2.12, and the non-English documentation named version 7.0 and its date\n- TPT `DerivativeOrConvertible/OptionCharacteristics/ConversionRatio` (V4, V6, V7) and `ConversionFactor` (V8), TPT 62: now optional. The datapoint applies to convertible bonds (CIC 22) only, but the element was mandatory, so an option with `CallPutType`, `StrikePrice` or `ExerciseType` could not be delivered without a dummy value\n- TPT V8 aligned with the published FinDatEx template (2026-10-28): `QRTPortfolioInformation/FundIssuer/FundIssuerCode` (115) and `FundIssuerGroup/FundIssuerGroupCode` (119) are `LEICodeType`, as the technical annex requires LEIs for 115, 119 and 140; `PortfolioName` (3), `IssuerName` (46), `NameOfTheGroupOfTheIssuer` (49), `NameOfTheUnderlyingAsset` (70), `IssuerNameOfTheUnderlyingAsset` (80) and `NameOfTheGroupOfTheIssuerOfTheUnderlyingAsset` (83) are limited to 255 characters; `QRTPositionInformation/PlaceOfDeposit` (107) is an `ISOCountryCodeType`\n- `ControlData/Version`: enumeration value `4.2.12` added, so that documents using the elements introduced in this version can declare it\n",
+       "Changed": "- EMT V4.2 and V4.3, `AdditionalInformationUK2/OtherSpecificInvestmentNeed` renamed to `ProducesClientFacingDisclosuresUK`: the element carries datapoint 10060 (client-facing disclosures produced: `Y`, `I`, `N`), not the specific investment need, which is now `TargetMarket/ClientObjectives/OtherSpecificInvestmentNeed` (05115). The old name remains valid as a deprecated alternative in an `xs:choice`, so existing documents stay valid; one of the two names may be used, not both. It will be removed in a future version\n\n- Documentation only, no structural change:\n  - EET fields 80020 to 80050 (four template versions) and 20170: the English documentation contained Spanish text; English wording restored, and the Spanish text of 20170 moved to its own slot\n  - `AssetMasterData`: the French, Dutch, Czech, Hungarian, Danish, Polish and Swedish documentation of `AssetDetails/Loan`, `AssetDetails/Right`, `Ratings/Rating`, `RealEstateCompany`, `Yields`, `Coupon/Type`, `Coupon/PaymentFrequency`, `Coupon/BaseIndex`, `Redemption/Frequency`, `ConvertibleBond/ConversionRatio` and `ConvertibleBond/ContractSize` repeated the Spanish or a placeholder text and is now translated; a few Spanish and Italian texts of these elements were corrected as well\n  - Missing documentation languages completed: every annotation with an English text now carries all eleven languages (1,973 texts added in `RegulatoryReporting_SolvencyII`, `PortfolioData`, `FundStaticData`, `RegulatoryReporting_EET`, `ShareClassData`, `AssetMasterData`, `RegulatoryReporting_EMT`, `AssetMgmtCompDynData` and `CountrySpecificData_DE`). 164 of them were taken over from identical English texts elsewhere in the schema, the others are new machine translations that have not been reviewed by native speakers\n  - Mixed-language documentation corrected: 1,425 texts that contained English, Spanish, Dutch or German fragments in another language slot, or the untranslated English text, were rewritten in the slot's language (all modules, mainly `RegulatoryReporting_EET`, `_EMT`, `_SolvencyII`, `_PRIIPS`, `AssetMasterData` and `TransactionData`); 18 of them are English slots that contained German, French or Spanish text. Machine-corrected, not reviewed by native speakers\n  - Datapoint identifiers restored in 547 translated texts of EET, EFT and PRIIPS (e.g. `10000_Hersteller_Name` back to `10000_Manufacturer_Name`); the identifier had been translated along with the description\n  - TPT V7 `Securitisation/Securitised` (TPT 56): range corrected to a–j and the meaning of the codes added (English and German)\n  - TPT V8, wording of the post-consultation template: `IssuerIdentificationCode` (47), `IdentificationOfTheGroup` (50), `IssuerIdentificationCodeOfTheUnderlyingAsset` (81) and `IdentificationOfTheGroupOfTheUnderlyingAsset` (84) are alphanumeric with up to 20 characters; `GroupingCodeForMultipleLegInstruments` (16) is alphanumeric with up to 255 characters, its text had been copied from the contract size datapoint\n  - TPT V8 `Securitisation`: codification is up to two characters (`e1`, `e2`, `e3`); `TPTVersion` names V8.0 as consultation draft instead of a date placeholder\n  - `AssetTypeType`: `SC` is the share class (formerly fund), not \"Structured Credit\"\n  - Spanish text in the English and German documentation replaced for `AssetDetails/Loan`, `AssetDetails/Right`, `Ratings/Rating`, `RealEstateCompany`, `Yields`, and in `Bond` and `CommercialPaper` for `Coupon/Type`, `Coupon/PaymentFrequency`, `Coupon/BaseIndex` and (Bond) `Redemption/Frequency`\n  - `Bond/Tranche` described as the number of the issue tranche; Dutch text of `Tranche` and `Securitized` was Spanish\n\n- Documentation of `ConvertibleBond/ConversionPrice` and `ConversionRatio` made precise in English and German (price per share resp. number of shares per bond); the English text of `ConvertibleBond/ContractSize` was German. No structural change\n\n- German documentation of `ListingUnit` in `BondType` and `CommercialPaperType` corrected: the value for pieces is `P` (text said `S`). No structural change\n\n- German documentation of `Commodity/ListingUnit` corrected: the values are `P` (pieces) and `U` (units); the text described `S` and `N`. No structural change\n\n- `CompanyType/OtherClassification`:\n  - Documentation corrected: the element holds classifications, not identifiers (text had been copied from `OtherID`)\n  - `ListedType=\"SIC\"` is now documented as the US Standard Industrial Classification 1987; UK SIC 2007 is to be delivered via `FreeType`\n  - Attribute `FreeType` is now of type `Text64Type` (was untyped). **Potentially restricting:** free type names longer than 64 characters are no longer valid\n\n- Documentation of `Position/Future/VariationMarginDaily` and `Position/Future/VariationMarginOverall` made precise (no structural change):\n  - `VariationMarginDaily` – variation margin of the valuation date, i.e. the daily mark-to-market settlement since the previous valuation date\n  - `VariationMarginOverall` – cumulative variation margin since the position was opened\n  - Sign convention for both: positive = received by the fund, negative = paid\n  - Missing French and Dutch documentation added\n",
+       "Example": "```xml\n<Position>\n  <UniqueID>ID_FUT_1</UniqueID>\n  ...\n  <Future>\n    <Contracts>10</Contracts>\n    <InitialMargin>\n      <Amount ccy=\"EUR\" isFundCcy=\"true\">32000.00</Amount>\n    </InitialMargin>\n    <MaintenanceMargin>\n      <Amount ccy=\"EUR\" isFundCcy=\"true\">29000.00</Amount>\n    </MaintenanceMargin>\n    <VariationMarginDaily>\n      <Amount ccy=\"EUR\" isFundCcy=\"true\">-1250.00</Amount>\n    </VariationMarginDaily>\n    <VariationMarginOverall>\n      <Amount ccy=\"EUR\" isFundCcy=\"true\">4800.00</Amount>\n    </VariationMarginOverall>\n  </Future>\n</Position>\n```\n\n```xml\n<Issuer>\n  <Identifiers>\n    <LEI>529900T8BM49AURSDO55</LEI>\n  </Identifiers>\n  <Name>Test AG</Name>\n  <OtherClassification ListedType=\"GICS\">45102010</OtherClassification>\n  <OtherClassification ListedType=\"ESA 2010\">S.11</OtherClassification>\n  <OtherClassification ListedType=\"ISO 20275 ELF\">AXSB</OtherClassification>\n  <OtherClassification FreeType=\"UK SIC 2007\">62012</OtherClassification>\n</Issuer>\n```\n\n```xml\n<Asset>\n  <UniqueID>ID_BOND_1</UniqueID>\n  ...\n  <AssetDetails>\n    <Bond>\n      <ConvertibleFlag>false</ConvertibleFlag>\n      <ListingUnit>P</ListingUnit>\n      <NominalValuePerPiece>\n        <Amount ccy=\"EUR\">1000.00</Amount>\n      </NominalValuePerPiece>\n      <MaturityDate>2031-06-30</MaturityDate>\n    </Bond>\n  </AssetDetails>\n</Asset>\n```\n"
+      },
+      "status": "Unreleased"
+     }
+    ],
+    "deprecated": [
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.0"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.1"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.2"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMIR",
+      "message": "will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT",
+      "message": "will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V3",
+      "message": "will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_2/FinancialInstrument/AdditionalInformationUK2/OtherSpecificInvestmentNeed",
+      "message": "renamed to ProducesClientFacingDisclosuresUK (datapoint 10060); will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/AdditionalInformationUK2/OtherSpecificInvestmentNeed",
+      "message": "renamed to ProducesClientFacingDisclosuresUK (datapoint 10060); will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/KIIDs",
+      "message": "will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/PRIIPS"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII",
+      "message": "old version. do not use any more. use {@link /FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V7} instead"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V6",
+      "message": "old version. do not use any more. use {@link /FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V7} instead"
+     }
+    ]
+   }
+  },
+  {
+   "call": "changes",
+   "args": {
+    "version": null,
+    "since": "4.2.9",
+    "limit": 5
+   },
+   "result": {
+    "schema_version": "4.2.12-unreleased",
+    "versions_with_new_elements": [
+     "4.1.7",
+     "4.1.8",
+     "4.1.9",
+     "4.2.0",
+     "4.2.1",
+     "4.2.2",
+     "4.2.3",
+     "4.2.4",
+     "4.2.5",
+     "4.2.6",
+     "4.2.7",
+     "4.2.8",
+     "4.2.9",
+     "4.2.10",
+     "4.2.11",
+     "4.2.12"
+    ],
+    "changes": [
+     {
+      "version": "4.2.10",
+      "elements_total": 9,
+      "elements": [
+       {
+        "name": "AccountType",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Account/AccountType"
+       },
+       {
+        "name": "OtherIncomeNonSecurities",
+        "path": "/FundsXML4/Funds/Fund/CountrySpecificData/AT/OeNB/OtherIncomeNonSecurities",
+        "doc": "Other income from non-securities assets (interest income from deposits, GmbH distributions, etc.)"
+       },
+       {
+        "name": "Expense",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Transactions/Transaction/Expenses/Expense",
+        "doc": "Transaction Cost"
+       },
+       {
+        "name": "EMT_V4_3",
+        "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3",
+        "doc": "According to FinDatEx MiFID TEMPLATE - EMT V4.3 as of 2026-01-15"
+       },
+       {
+        "name": "UCITSOngoingCharges",
+        "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/PRIIPS_V20/EPTV2/CountrySpecificData/UK/UCITSOngoingCharges",
+        "doc": "08180-See UCITS definition as a % of NAV of the portfolio, the funds or the share class / per annum"
+       }
+      ],
+      "types_total": 0
+     },
+     {
+      "version": "4.2.11",
+      "elements_total": 29,
+      "elements": [
+       {
+        "name": "DayCountConvention",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/DayCountConvention",
+        "doc": "Day count convention for interest calculation"
+       },
+       {
+        "name": "CCP",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/CCP",
+        "doc": "Central Counterparty details (e.g., Eurex Clearing, LCH) - if CCP cleared"
+       },
+       {
+        "name": "CCPCleared",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/CCPCleared",
+        "doc": "True if the repo is cleared through a Central Counterparty (CCP)"
+       },
+       {
+        "name": "CollateralBasketID",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/CollateralBasketID",
+        "doc": "Identifier of the eligible collateral basket (for GC repos)"
+       },
+       {
+        "name": "GeneralCollateralFlag",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/GeneralCollateralFlag",
+        "doc": "True if General Collateral (GC) repo where any eligible security can be delivered, False if Special repo with specific collateral"
+       }
+      ],
+      "types_total": 0
+     },
+     {
+      "version": "4.2.12",
+      "elements_total": 57,
+      "elements": [
+       {
+        "name": "BailIn",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/BailIn",
+        "doc": "Treatment of the bond under a resolution (bail-in) regime NotAssessed = not assessed Statutory = the issuer is subject to a resolution regime and the bond is b…"
+       },
+       {
+        "name": "UnderlyingUniqueID",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/ConvertibleBond/UnderlyingUniqueID",
+        "doc": "Reference to the UniqueID of the asset (AssetMasterData/Asset) into which the bond can be converted. Via this asset the master data of the underlying (name, cu…"
+       },
+       {
+        "name": "CapRate",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/Coupon/CapRate",
+        "doc": "Upper limit of a variable coupon in percent per annum (cap)"
+       },
+       {
+        "name": "FloorRate",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/Coupon/FloorRate",
+        "doc": "Lower limit of a variable coupon in percent per annum (floor)"
+       },
+       {
+        "name": "CoveredBondFlag",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/CoveredBondFlag",
+        "doc": "Indicates whether the bond is a covered bond, i.e. secured by a cover pool of mortgage or public sector assets under a special legal framework (Directive (EU)…"
+       }
+      ],
+      "types_total": 54,
+      "changelog": {
+       "Added": "Initial and maintenance margin for futures. All new elements are optional, so existing documents remain valid.\n\nPosition level (`FundsXML4_PortfolioData.xsd`), type `FundAmountType`:\n\n- `Position/Future/InitialMargin` – initial margin deposited for the futures position as of the valuation date\n- `Position/Future/MaintenanceMargin` – minimum margin level for the position; falling below it triggers a margin call\n\nAsset master data (`FundsXML4_AssetMasterData.xsd`), type `AmountType`:\n\n- `Asset/AssetDetails/Future/InitialMarginPerContract` – initial margin requirement per contract as set by the exchange or clearing house\n- `Asset/AssetDetails/Future/MaintenanceMarginPerContract` – maintenance margin requirement per contract as set by the exchange or clearing house\n\nIn `Position/Future` the new elements are placed between `BookRate` and `VariationMarginDaily`; in the asset master data they follow `InitialMarginMethod`.\n\nAdditional predefined classification systems for companies (`FundsXML4_Core.xsd`). New values of `CompanyListedClassificationType`, usable in `CompanyType/OtherClassification/@ListedType` (issuer, counterparty, management company, custodian, ...):\n\n- `ÖNACE 2025` – Austrian version of NACE Rev. 2.1\n- `ISIC Rev 4`, `ISIC Rev 5` – UN International Standard Industrial Classification\n- `NAICS` – North American Industry Classification System\n- `GICS`, `ICB`, `BICS`, `TRBC` – commercial industry classifications (MSCI / S&P, FTSE Russell, Bloomberg, LSEG)\n- `ESA 2010` – institutional sector code according to ESA 2010, e.g. `S.11`, `S.122`\n- `ISO 20275 ELF` – Entity Legal Form code as maintained by GLEIF\n\nNominal value per piece for bonds and commercial papers listed in pieces (`FundsXML4_AssetMasterData.xsd`), type `AmountType`, optional:\n\n- `Asset/AssetDetails/Bond/NominalValuePerPiece` – nominal (face) value of one piece of the bond\n- `Asset/AssetDetails/CommercialPaper/NominalValuePerPiece` – nominal (face) value of one piece of the CP/CD\n\nTo be delivered if `ListingUnit` is `P` (pieces). `Position/Bond/Nominal` resp. `Position/CommercialPaper/Nominal` then holds the number of pieces, and the total nominal of the position is the number of pieces multiplied by the nominal value per piece. In both types the new element follows `ListingUnit`.\n\nCredit, securitisation and convertible bond characteristics in the asset master and portfolio data. They are regular core elements without TPT codes. Their values are at least as granular as the Solvency II Tripartite Template, so TPT V7 and V8 can be generated from them; the mapping is documented in `docs/REGULATORY_REPORTING.md`. All new elements are optional.\n\nAsset master data (`FundsXML4_AssetMasterData.xsd`):\n\n- `Asset/AssetDetails/Bond/SecuritisationCategory` and `Asset/AssetDetails/CommercialPaper/SecuritisationCategory` – securitisation category under Delegated Regulation (EU) 2015/35 (element and type deliberately carry no Solvency II prefix, as the core schema is regulation-neutral), new type `SecuritisationCategoryType` with the values `NotAssessed`, `STSSenior`, `STSNonSenior`, `Resecuritisation`, `NonSTSSenior`, `NonSTSNonSenior`, `NonSTSOther`, `TransitionalArt178a1`, `TransitionalArt178a3`, `TransitionalArt178a4`, `GuaranteedEIBEIF`, `NotASecuritisation`\n- `Asset/AssetDetails/Bond/ExpectedMaturityDate` – expected maturity taking prepayments and option exercise into account; follows `MaturityDate`\n- `Asset/AssetDetails/Bond/Seniority` – ranking in insolvency or resolution: `SeniorSecured`, `SeniorUnsecured`, `SeniorNonPreferred`, `Subordinated`, `Tier2`, `AdditionalTier1`\n- `Asset/AssetDetails/Bond/BailIn` – treatment under a resolution regime: `NotAssessed`, `Statutory`, `Contractual`, `Excluded`, `NotApplicable`\n- `Asset/AssetDetails/Bond/PaymentInKind` – payment-in-kind feature with `Type` (`None`, `Full`, `Partial`, `Toggle`), `Settlement` (`Capitalised`, `AdditionalSecurities`) and `Rate`\n\nIn `BondType` the category, `Seniority`, `BailIn` and `PaymentInKind` follow `Tranche`; in `CommercialPaperType` the category follows `IsAssetBacked`.\n\nCompany type (`FundsXML4_Core.xsd`), new value of `CompanyType/Type`:\n\n- `Financial vehicle corporations engaged in securitisation transactions` – ESA 2010 sector S.125\n\nRisk codes (`FundsXML4_PortfolioData.xsd`), new values of `RiskCode/ListedCode`:\n\n- `CONVEXITY`, `CREDIT SENSITIVITY`, `CREDIT SENSITIVITY TO EXPECTED MATURITY`, `MODIFIED DURATION TO EXPECTED MATURITY`, `Z-SPREAD`\n\nConvertible bonds:\n\n- `Asset/AssetDetails/Bond/ConvertibleBond/UnderlyingUniqueID` (`FundsXML4_AssetMasterData.xsd`, `xs:IDREF`) – reference to the asset into which the bond can be converted, giving access to the master data of the underlying (name, currency, issuer). Follows `Underlying`, which keeps holding the identifiers only\n- `Position/Bond/BondFloor` and `Position/Bond/OptionPremium` (`FundsXML4_PortfolioData.xsd`, `FundAmountType`) – bond floor and premium of the embedded conversion option. Both follow `CollateralValue`\n\nSolvency II TPT V8 (`FundsXML4_RegulatoryReporting_SolvencyII.xsd`):\n\n- `RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8` (type `TripartiteTemplateSolvencyIIType_V8`) – Tripartite Template version 8.0 according to the official FinDatEx version of 2026-10-08 (post consultation; draft of 2026-07-07), published unchanged on 2026-10-28 together with the technical annex. December 2026 production uses V7, V8 is mandatory from the end-of-March 2027 production. Against V7, 20 datapoints are removed, issuer identification accepts non-LEI codes, the securitisation category `e` is split into `e1`, `e2` and `e3`, and the datapoints 150 and 151 are new\n- `SIIPositionType_V8`: `DerivativeOrConvertible/OptionCharacteristics/Convertible` with `BondFloor` (TPT 127) and `OptionPremium` (TPT 128), both `xs:decimal` and optional – bond floor and option premium of convertible instruments, named as in the earlier versions (`SIIPositionType`, `_V6`, `_V7`) and in the FundsXML XPath column of the FinDatEx template. Follows `ExerciseType`\n\nMachine-readable PRIIPs key information document (KID) with ESAP metadata (`FundsXML4_RegulatoryReporting_PRIIPsKID.xsd`, new module). One `PRIIPsKID` per fund or group of share classes with the content sections of Delegated Regulation (EU) 2017/653 (general information, product description, risks and return with summary risk indicator and performance scenarios, costs over time and composition of costs, holding period, complaints, other relevant information) and the metadata for the submission to the European single access point (ESAP) according to Implementing Regulation (EU) 2025/1338. All new nodes are optional, so existing documents remain valid.\n\n- `RegulatoryReportings/DirectReporting/PRIIPsKIDs/PRIIPsKID` – container in the direct (B2B) reporting block, placed after `KIIDs`; `DocumentID` is unique within `PRIIPsKIDs` (`xs:unique`)\n- `ControlData/ModuleUsage/Module/Name` – new value `RegulatoryReporting_PRIIPsKID`\n- `FundsXML4_RegulatoryReporting_PRIIPsKID_No.xsd` – stub to exclude the module\n\nNew core types (`FundsXML4_Core.xsd`) introduced for reuse by the KID module. The existing anonymous definitions now reference them; the allowed values are unchanged:\n\n- `EarningUseType` (`D`, `P`, `R`) – used by `ShareClassTypeType/EarningUse` and `PRIIPsKID/GeneralInformation/ShareClasses/ShareClass/EarningUse`\n- `SFDRProductTypeType` (`0`, `6`, `8`, `9`) – used by `FundStaticData/SFDRProductType` and `PRIIPsKID/ProductDescription/Objectives/SFDRProductType`\n- `Text140Type`, `Text5000Type` – additional lengths of the text type family\n\nValue constraints in the KID module: holding periods (`PRIIPsKID_PeriodType`) are positive with exactly one unit (`P[1-9][0-9]*[YMD]`, e.g. `P5Y`, `P18M`), returns (`PRIIPsKID_ReturnPercentageType`) cannot be below `-100`, cost rates and cost impacts (`PRIIPsKID_CostPercentageType`) cannot be negative, and a share class must carry at least one identifier (`xs:assert` on `PRIIPsKID_ShareClassType`).\n\nFurther source elements for datapoints of the Solvency II Tripartite Template (TPT V8), named without reference to the template; the TPT mapping is documented in `docs/REGULATORY_REPORTING.md`. All new elements are optional.\n\nCore types (`FundsXML4_Core.xsd`):\n\n- `CreditQualityStepType` – credit quality step `0` to `6`, `9` = no rating available\n- `EligibilityAssessmentType` – `NotAssessed`, `Eligible`, `NotEligible`\n\nAsset master data (`FundsXML4_AssetMasterData.xsd`):\n\n- `Asset/AssetDetails/Bond/Coupon/Type` – new value `inflation` for inflation-linked bonds (TPT 32)\n- `Asset/AssetDetails/Bond/Coupon/CapRate` and `FloorRate` – cap and floor of a variable coupon in percent per annum; follow `OffsetBPS` (TPT 42)\n- `Asset/AssetDetails/Bond/CoveredBondFlag` – covered bond (Pfandbrief, Directive (EU) 2019/2162); follows `GuaranteeType` (TPT 55)\n- `Asset/InfrastructureInvestmentKind` (`Project`, `Corporate`), `Asset/Type1EquityEligibility`, `Asset/LongTermEquityEligibility`, `Asset/LegislativeProgrammeEligibility` – assessments under Art. 1 (55a/55b), 168a, 171a/171d and 173 of Delegated Regulation (EU) 2015/35; follow `InfrastructureInvestmentType` (TPT 132, 134, 150, 151)\n- `Asset/CreditQualityStep` (`CreditQualityStepType`) – follows `Ratings` (TPT 59, 89)\n\nShare class (`FundsXML4_ShareClassData.xsd`):\n\n- `ShareClass/LongTermEquityEligibility` – self-assessment of the fund for the long-term equity investment treatment; follows `PEA_EligibleFlag` (TPT 150 for holders of the fund)\n\nPortfolio data (`FundsXML4_PortfolioData.xsd`), `Position` before `CustomAttributes`:\n\n- `DerivativePurpose` (`Hedging`, `EfficientPortfolioManagement`, `Investment`) and `SystematicRollFlag` (TPT 65)\n- `PlaceOfDeposit` – country of the place of deposit (TPT 107)\n- `ValuationMethod` (`QuotedPriceSameAsset`, `QuotedPriceSimilarAsset`, `AlternativeValuation`, `AdjustedEquityMethod`, `IFRSEquityMethod`, `Other`) (TPT 110)\n\nTPT 95 (original portfolio of look-through positions) needs no element: FundsXML keeps the fund hierarchy (investee fund as position of type `ShareClass` with its own `Funds/Fund` block, or `Portfolio/PositionsDecomposed`).\n\nLiquidity management tools (`FundsXML4_FundStaticData.xsd`), optional:\n\n- `FundStaticData/LiquidityManagement` and `SubfundStaticData/LiquidityManagement` – liquidity management tools selected for the fund or subfund, one `Tool` per selected tool (`SUSPENSION`, `REDEMPTION_GATE`, `NOTICE_PERIOD_EXTENSION`, `REDEMPTION_FEE`, `SWING_PRICING`, `DUAL_PRICING`, `ANTI_DILUTION_LEVY`, `REDEMPTION_IN_KIND`, `SIDE_POCKETS`); at least two tools other than suspension and side pockets have to be selected\n\nRedemption restrictions of the share class (`FundsXML4_ShareClassData.xsd`), `ShareClass/RedemptionRestrictions`, optional:\n\n- `NoticePeriodMonths` – number of months by which a redemption has to be announced, as a standing feature of the share class (not a notice period extended as a liquidity management tool)\n- `RedemptionAllowance` – amount an investor may redeem per period (`CALENDAR_MONTH`, `CALENDAR_HALF_YEAR`, `CALENDAR_YEAR`) without observing the minimum holding period and the notice period; repeatable, optionally limited to units acquired in a date range (`AppliesToUnitsAcquiredFrom` / `To`) and to a validity period (`ValidFrom` / `ValidTo`)\n\nEMT V4.2 and V4.3 (`FundsXML4_RegulatoryReporting_EMT.xsd`):\n\n- `TargetMarket/ClientObjectives/OtherSpecificInvestmentNeed` (05115) – `N` (no), `I` (Islamic banking) or `O` (other)\n- `AdditionalInformationUK2/ProducesClientFacingDisclosuresUK` (10060) – see Changed\n",
+       "Fixed": "- TPT V7 and V8, `Redemption/PIK` (TPT 146): contradicting facets `minInclusive=1` / `maxInclusive=2` removed. The values `0` (no PIK), `3` and `4` of the enumeration were rejected before\n- TPT V6, V7 `LookThroughIdentifier` and V8 `OriginalPortfolioIdentification` (TPT 95): type changed from `ISINType` to `xs:string`, as the datapoint allows \"ISIN or CUSIP or any other identification\"\n- `TripartiteTemplateSolvencyII_V8`: `@since` corrected to 4.2.12, and the non-English documentation named version 7.0 and its date\n- TPT `DerivativeOrConvertible/OptionCharacteristics/ConversionRatio` (V4, V6, V7) and `ConversionFactor` (V8), TPT 62: now optional. The datapoint applies to convertible bonds (CIC 22) only, but the element was mandatory, so an option with `CallPutType`, `StrikePrice` or `ExerciseType` could not be delivered without a dummy value\n- TPT V8 aligned with the published FinDatEx template (2026-10-28): `QRTPortfolioInformation/FundIssuer/FundIssuerCode` (115) and `FundIssuerGroup/FundIssuerGroupCode` (119) are `LEICodeType`, as the technical annex requires LEIs for 115, 119 and 140; `PortfolioName` (3), `IssuerName` (46), `NameOfTheGroupOfTheIssuer` (49), `NameOfTheUnderlyingAsset` (70), `IssuerNameOfTheUnderlyingAsset` (80) and `NameOfTheGroupOfTheIssuerOfTheUnderlyingAsset` (83) are limited to 255 characters; `QRTPositionInformation/PlaceOfDeposit` (107) is an `ISOCountryCodeType`\n- `ControlData/Version`: enumeration value `4.2.12` added, so that documents using the elements introduced in this version can declare it\n",
+       "Changed": "- EMT V4.2 and V4.3, `AdditionalInformationUK2/OtherSpecificInvestmentNeed` renamed to `ProducesClientFacingDisclosuresUK`: the element carries datapoint 10060 (client-facing disclosures produced: `Y`, `I`, `N`), not the specific investment need, which is now `TargetMarket/ClientObjectives/OtherSpecificInvestmentNeed` (05115). The old name remains valid as a deprecated alternative in an `xs:choice`, so existing documents stay valid; one of the two names may be used, not both. It will be removed in a future version\n\n- Documentation only, no structural change:\n  - EET fields 80020 to 80050 (four template versions) and 20170: the English documentation contained Spanish text; English wording restored, and the Spanish text of 20170 moved to its own slot\n  - `AssetMasterData`: the French, Dutch, Czech, Hungarian, Danish, Polish and Swedish documentation of `AssetDetails/Loan`, `AssetDetails/Right`, `Ratings/Rating`, `RealEstateCompany`, `Yields`, `Coupon/Type`, `Coupon/PaymentFrequency`, `Coupon/BaseIndex`, `Redemption/Frequency`, `ConvertibleBond/ConversionRatio` and `ConvertibleBond/ContractSize` repeated the Spanish or a placeholder text and is now translated; a few Spanish and Italian texts of these elements were corrected as well\n  - Missing documentation languages completed: every annotation with an English text now carries all eleven languages (1,973 texts added in `RegulatoryReporting_SolvencyII`, `PortfolioData`, `FundStaticData`, `RegulatoryReporting_EET`, `ShareClassData`, `AssetMasterData`, `RegulatoryReporting_EMT`, `AssetMgmtCompDynData` and `CountrySpecificData_DE`). 164 of them were taken over from identical English texts elsewhere in the schema, the others are new machine translations that have not been reviewed by native speakers\n  - Mixed-language documentation corrected: 1,425 texts that contained English, Spanish, Dutch or German fragments in another language slot, or the untranslated English text, were rewritten in the slot's language (all modules, mainly `RegulatoryReporting_EET`, `_EMT`, `_SolvencyII`, `_PRIIPS`, `AssetMasterData` and `TransactionData`); 18 of them are English slots that contained German, French or Spanish text. Machine-corrected, not reviewed by native speakers\n  - Datapoint identifiers restored in 547 translated texts of EET, EFT and PRIIPS (e.g. `10000_Hersteller_Name` back to `10000_Manufacturer_Name`); the identifier had been translated along with the description\n  - TPT V7 `Securitisation/Securitised` (TPT 56): range corrected to a–j and the meaning of the codes added (English and German)\n  - TPT V8, wording of the post-consultation template: `IssuerIdentificationCode` (47), `IdentificationOfTheGroup` (50), `IssuerIdentificationCodeOfTheUnderlyingAsset` (81) and `IdentificationOfTheGroupOfTheUnderlyingAsset` (84) are alphanumeric with up to 20 characters; `GroupingCodeForMultipleLegInstruments` (16) is alphanumeric with up to 255 characters, its text had been copied from the contract size datapoint\n  - TPT V8 `Securitisation`: codification is up to two characters (`e1`, `e2`, `e3`); `TPTVersion` names V8.0 as consultation draft instead of a date placeholder\n  - `AssetTypeType`: `SC` is the share class (formerly fund), not \"Structured Credit\"\n  - Spanish text in the English and German documentation replaced for `AssetDetails/Loan`, `AssetDetails/Right`, `Ratings/Rating`, `RealEstateCompany`, `Yields`, and in `Bond` and `CommercialPaper` for `Coupon/Type`, `Coupon/PaymentFrequency`, `Coupon/BaseIndex` and (Bond) `Redemption/Frequency`\n  - `Bond/Tranche` described as the number of the issue tranche; Dutch text of `Tranche` and `Securitized` was Spanish\n\n- Documentation of `ConvertibleBond/ConversionPrice` and `ConversionRatio` made precise in English and German (price per share resp. number of shares per bond); the English text of `ConvertibleBond/ContractSize` was German. No structural change\n\n- German documentation of `ListingUnit` in `BondType` and `CommercialPaperType` corrected: the value for pieces is `P` (text said `S`). No structural change\n\n- German documentation of `Commodity/ListingUnit` corrected: the values are `P` (pieces) and `U` (units); the text described `S` and `N`. No structural change\n\n- `CompanyType/OtherClassification`:\n  - Documentation corrected: the element holds classifications, not identifiers (text had been copied from `OtherID`)\n  - `ListedType=\"SIC\"` is now documented as the US Standard Industrial Classification 1987; UK SIC 2007 is to be delivered via `FreeType`\n  - Attribute `FreeType` is now of type `Text64Type` (was untyped). **Potentially restricting:** free type names longer than 64 characters are no longer valid\n\n- Documentation of `Position/Future/VariationMarginDaily` and `Position/Future/VariationMarginOverall` made precise (no structural change):\n  - `VariationMarginDaily` – variation margin of the valuation date, i.e. the daily mark-to-market settlement since the previous valuation date\n  - `VariationMarginOverall` – cumulative variation margin since the position was opened\n  - Sign convention for both: positive = received by the fund, negative = paid\n  - Missing French and Dutch documentation added\n",
+       "Example": "```xml\n<Position>\n  <UniqueID>ID_FUT_1</UniqueID>\n  ...\n  <Future>\n    <Contracts>10</Contracts>\n    <InitialMargin>\n      <Amount ccy=\"EUR\" isFundCcy=\"true\">32000.00</Amount>\n    </InitialMargin>\n    <MaintenanceMargin>\n      <Amount ccy=\"EUR\" isFundCcy=\"true\">29000.00</Amount>\n    </MaintenanceMargin>\n    <VariationMarginDaily>\n      <Amount ccy=\"EUR\" isFundCcy=\"true\">-1250.00</Amount>\n    </VariationMarginDaily>\n    <VariationMarginOverall>\n      <Amount ccy=\"EUR\" isFundCcy=\"true\">4800.00</Amount>\n    </VariationMarginOverall>\n  </Future>\n</Position>\n```\n\n```xml\n<Issuer>\n  <Identifiers>\n    <LEI>529900T8BM49AURSDO55</LEI>\n  </Identifiers>\n  <Name>Test AG</Name>\n  <OtherClassification ListedType=\"GICS\">45102010</OtherClassification>\n  <OtherClassification ListedType=\"ESA 2010\">S.11</OtherClassification>\n  <OtherClassification ListedType=\"ISO 20275 ELF\">AXSB</OtherClassification>\n  <OtherClassification FreeType=\"UK SIC 2007\">62012</OtherClassification>\n</Issuer>\n```\n\n```xml\n<Asset>\n  <UniqueID>ID_BOND_1</UniqueID>\n  ...\n  <AssetDetails>\n    <Bond>\n      <ConvertibleFlag>false</ConvertibleFlag>\n      <ListingUnit>P</ListingUnit>\n      <NominalValuePerPiece>\n        <Amount ccy=\"EUR\">1000.00</Amount>\n      </NominalValuePerPiece>\n      <MaturityDate>2031-06-30</MaturityDate>\n    </Bond>\n  </AssetDetails>\n</Asset>\n```\n"
+      },
+      "status": "Unreleased"
+     }
+    ],
+    "deprecated": [
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.0"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.1"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.2"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMIR",
+      "message": "will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT",
+      "message": "will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V3",
+      "message": "will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_2/FinancialInstrument/AdditionalInformationUK2/OtherSpecificInvestmentNeed",
+      "message": "renamed to ProducesClientFacingDisclosuresUK (datapoint 10060); will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/AdditionalInformationUK2/OtherSpecificInvestmentNeed",
+      "message": "renamed to ProducesClientFacingDisclosuresUK (datapoint 10060); will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/KIIDs",
+      "message": "will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/PRIIPS"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII",
+      "message": "old version. do not use any more. use {@link /FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V7} instead"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V6",
+      "message": "old version. do not use any more. use {@link /FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V7} instead"
+     }
+    ]
+   }
+  },
+  {
+   "call": "changes",
+   "args": {
+    "version": "4.2.11",
+    "since": null,
+    "limit": 60
+   },
+   "result": {
+    "schema_version": "4.2.12-unreleased",
+    "versions_with_new_elements": [
+     "4.1.7",
+     "4.1.8",
+     "4.1.9",
+     "4.2.0",
+     "4.2.1",
+     "4.2.2",
+     "4.2.3",
+     "4.2.4",
+     "4.2.5",
+     "4.2.6",
+     "4.2.7",
+     "4.2.8",
+     "4.2.9",
+     "4.2.10",
+     "4.2.11",
+     "4.2.12"
+    ],
+    "changes": [
+     {
+      "version": "4.2.11",
+      "elements_total": 29,
+      "elements": [
+       {
+        "name": "DayCountConvention",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/DayCountConvention",
+        "doc": "Day count convention for interest calculation"
+       },
+       {
+        "name": "CCP",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/CCP",
+        "doc": "Central Counterparty details (e.g., Eurex Clearing, LCH) - if CCP cleared"
+       },
+       {
+        "name": "CCPCleared",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/CCPCleared",
+        "doc": "True if the repo is cleared through a Central Counterparty (CCP)"
+       },
+       {
+        "name": "CollateralBasketID",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/CollateralBasketID",
+        "doc": "Identifier of the eligible collateral basket (for GC repos)"
+       },
+       {
+        "name": "GeneralCollateralFlag",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/GeneralCollateralFlag",
+        "doc": "True if General Collateral (GC) repo where any eligible security can be delivered, False if Special repo with specific collateral"
+       },
+       {
+        "name": "CashAmount",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/Legs/Leg/CashAmount",
+        "doc": "Cash amount exchanged in this leg"
+       },
+       {
+        "name": "CollateralNominal",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/Legs/Leg/CollateralNominal",
+        "doc": "Nominal value of collateral securities transferred"
+       },
+       {
+        "name": "LegType",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/Legs/Leg/LegType",
+        "doc": "Type of repo leg: NEAR - initial exchange of cash and collateral, FAR - final exchange at maturity, PARTIAL - partial early termination"
+       },
+       {
+        "name": "ReferenceRateIndexUniqueID",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/Legs/Leg/ReferenceRateIndexUniqueID",
+        "doc": "Reference rate index for floating rate repos (e.g., ESTR, SOFR, SONIA, TONAR) - Link to AssetMasterData (AssetType Index)"
+       },
+       {
+        "name": "RepoRate",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/Legs/Leg/RepoRate",
+        "doc": "Repo rate in percent"
+       },
+       {
+        "name": "NoticePeriod",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/NoticePeriod",
+        "doc": "Notice period in business days for termination of open repos"
+       },
+       {
+        "name": "RehypothecationAllowed",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/RehypothecationAllowed",
+        "doc": "True if the collateral receiver is allowed to re-use (rehypothecate) the collateral"
+       },
+       {
+        "name": "SubstitutionRight",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/SubstitutionRight",
+        "doc": "True if the collateral provider has the right to substitute the collateral securities during the term"
+       },
+       {
+        "name": "TermType",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/TermType",
+        "doc": "Term type of the repo: Open (no fixed maturity), Overnight (T+1), TomNext (T+2), Term (fixed maturity), Extendable (with rollover option)"
+       },
+       {
+        "name": "TriPartyAgent",
+        "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/TriPartyAgent",
+        "doc": "Tri-party agent details (e.g., Euroclear, Clearstream, BNY Mellon) - if applicable"
+       },
+       {
+        "name": "CFI",
+        "path": "/FundsXML4/AssetMasterData/Asset/Identifiers/CFI",
+        "doc": "Classification of Financial Instruments Code - ISO 10962 (6 chars)"
+       },
+       {
+        "name": "FIGI",
+        "path": "/FundsXML4/AssetMasterData/Asset/Identifiers/FIGI",
+        "doc": "Financial Instrument Global Identifier (12 chars)"
+       },
+       {
+        "name": "FeesPaidByShareholders",
+        "path": "/FundsXML4/Funds/Fund/CountrySpecificData/AT/OeNB/FeesPaidByShareholders",
+        "doc": "Von Anteilinhabern an den Investmentfonds gezahlte Gebühren („wiederkehrende Kosten“ und „zusätzliche Kosten“ nach Anhang VI der Delegierten Verordnung (EU) 20…"
+       },
+       {
+        "name": "Constituents",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Values/Value/Components/Component/Constituents",
+        "doc": "Portfolio positions constituting this benchmark component"
+       },
+       {
+        "name": "CollateralAllocation",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Repo/CollateralAllocation",
+        "doc": "Allocation details for General Collateral (GC) repos where multiple securities may be delivered"
+       },
+       {
+        "name": "CollateralMarketValue",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Repo/CollateralMarketValue",
+        "doc": "Market value of collateral securities at transaction date"
+       },
+       {
+        "name": "VariationMargin",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Repo/VariationMargin",
+        "doc": "Variation margin amount posted or received"
+       },
+       {
+        "name": "CAEventID",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Transactions/Transaction/CorporateAction/CAEventID",
+        "doc": "Unique identifier for the corporate action event, used for reference and reconciliation"
+       },
+       {
+        "name": "ElectionDeadline",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Transactions/Transaction/CorporateAction/ElectionDeadline",
+        "doc": "Deadline for shareholders to elect their preferred option in voluntary corporate actions"
+       },
+       {
+        "name": "OptionDetails",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Transactions/Transaction/CorporateAction/OptionDetails",
+        "doc": "Details for voluntary corporate actions with multiple election options"
+       },
+       {
+        "name": "ClearingStatus",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Transactions/Transaction/Derivatives/ClearingStatus",
+        "doc": "Clearing status of this transaction (EMIR 2.35)"
+       },
+       {
+        "name": "PremiumAmount",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Transactions/Transaction/Derivatives/PremiumAmount",
+        "doc": "Premium paid or received for this transaction (EMIR 2.28)"
+       },
+       {
+        "name": "PricePerContract",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Transactions/Transaction/Derivatives/PricePerContract",
+        "doc": "Trade price per contract"
+       },
+       {
+        "name": "UTI",
+        "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Transactions/Transaction/UTI",
+        "doc": "Unique Transaction Identifier (UTI) for SFTR reporting"
+       }
+      ],
+      "types_total": 0
+     }
+    ],
+    "deprecated": [
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.0"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.1"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.2"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMIR",
+      "message": "will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT",
+      "message": "will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V3",
+      "message": "will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_2/FinancialInstrument/AdditionalInformationUK2/OtherSpecificInvestmentNeed",
+      "message": "renamed to ProducesClientFacingDisclosuresUK (datapoint 10060); will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/AdditionalInformationUK2/OtherSpecificInvestmentNeed",
+      "message": "renamed to ProducesClientFacingDisclosuresUK (datapoint 10060); will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/KIIDs",
+      "message": "will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/PRIIPS"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII",
+      "message": "old version. do not use any more. use {@link /FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V7} instead"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V6",
+      "message": "old version. do not use any more. use {@link /FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V7} instead"
+     }
+    ]
+   }
+  },
+  {
+   "call": "changes",
+   "args": {
+    "version": "9.9",
+    "since": null,
+    "limit": 60
+   },
+   "result": {
+    "error": "no elements are marked @since 9.9",
+    "versions": [
+     "4.1.7",
+     "4.1.8",
+     "4.1.9",
+     "4.2.0",
+     "4.2.1",
+     "4.2.2",
+     "4.2.3",
+     "4.2.4",
+     "4.2.5",
+     "4.2.6",
+     "4.2.7",
+     "4.2.8",
+     "4.2.9",
+     "4.2.10",
+     "4.2.11",
+     "4.2.12"
+    ]
+   }
+  },
+  {
+   "call": "skeleton",
+   "args": {
+    "include": []
+   },
+   "result": {
+    "schema_version": "4.2.12-unreleased",
+    "include": [],
+    "xml": "<FundsXML4>\n  <ControlData>\n    <UniqueDocumentID>TODO</UniqueDocumentID>\n    <DocumentGenerated>2025-12-31T00:00:00</DocumentGenerated>\n    <ContentDate>2025-12-31</ContentDate>\n    <DataSupplier>\n      <SystemCountry>AT</SystemCountry>\n      <Short>TODO</Short>\n      <Name>TODO</Name>\n      <Type>TODO</Type>\n    </DataSupplier>\n  </ControlData>\n</FundsXML4>\n",
+    "values_total": 7,
+    "values": [
+     {
+      "path": "/FundsXML4/ControlData/UniqueDocumentID",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DocumentGenerated",
+      "value": "2025-12-31T00:00:00",
+      "reason": "xs:dateTime"
+     },
+     {
+      "path": "/FundsXML4/ControlData/ContentDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/SystemCountry",
+      "value": "AT",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Short",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Name",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Type",
+      "value": "TODO",
+      "reason": "text"
+     }
+    ],
+    "notes": [],
+    "message": "every value is a placeholder of the right type: replace them, then validate"
+   }
+  },
+  {
+   "call": "skeleton",
+   "args": {
+    "include": [
+     "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3"
+    ]
+   },
+   "result": {
+    "schema_version": "4.2.12-unreleased",
+    "include": [
+     "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3"
+    ],
+    "xml": "<FundsXML4>\n  <ControlData>\n    <UniqueDocumentID>TODO</UniqueDocumentID>\n    <DocumentGenerated>2025-12-31T00:00:00</DocumentGenerated>\n    <ContentDate>2025-12-31</ContentDate>\n    <DataSupplier>\n      <SystemCountry>AT</SystemCountry>\n      <Short>TODO</Short>\n      <Name>TODO</Name>\n      <Type>TODO</Type>\n    </DataSupplier>\n  </ControlData>\n  <RegulatoryReportings>\n    <DirectReporting>\n      <EMT_V4_3>\n        <FinancialInstrument>\n          <DataSetInformation>\n            <Version>V4S3</Version>\n            <FileGenerationDateTime>2025-12-31T00:00:00</FileGenerationDateTime>\n            <DataReportingTargetMarket>Y</DataReportingTargetMarket>\n            <DataReportingExAnte>Y</DataReportingExAnte>\n            <DataReportingExPost>Y</DataReportingExPost>\n          </DataSetInformation>\n          <GeneralInformation>\n            <Code>TODO</Code>\n            <CodificationSystem>1</CodificationSystem>\n            <InstrumentName>TODO</InstrumentName>\n            <InstrumentCurrency>EUR</InstrumentCurrency>\n            <InstrumentPerformanceFee>Y</InstrumentPerformanceFee>\n            <InstrumentDistributionCash>Y</InstrumentDistributionCash>\n            <GeneralReferenceDate>2025-12-31</GeneralReferenceDate>\n            <ProductType>S</ProductType>\n            <ManufacturerName>TODO</ManufacturerName>\n            <LeveragedOrContingentLiability>Y</LeveragedOrContingentLiability>\n          </GeneralInformation>\n          <TargetMarket>\n            <GeneralReferenceDate>2025-12-31</GeneralReferenceDate>\n            <InvestorType>\n              <Retail>Y</Retail>\n              <Professional>Y</Professional>\n              <EligibleCounterparty>Y</EligibleCounterparty>\n            </InvestorType>\n            <KnowledgeAndExperience>\n              <BasicInvestor>Y</BasicInvestor>\n              <InformedInvestor>Y</InformedInvestor>\n              <AdvancedInvestor>Y</AdvancedInvestor>\n            </KnowledgeAndExperience>\n            <AbilityToBearLosses>\n              <CompatibleWithClientsWhoCanNotBearCapitalLoss>Y</CompatibleWithClientsWhoCanNotBearCapitalLoss>\n              <CompatibleWithClientsWhoDoNotNeedCapitalGuarantee>Y</CompatibleWithClientsWhoDoNotNeedCapitalGuarantee>\n              <CompatibleWithClientsWhoCanBearLossBeyondCapital>Y</CompatibleWithClientsWhoCanBearLossBeyondCapital>\n            </AbilityToBearLosses>\n            <RiskTolerance/>\n            <ClientObjectives>\n              <ReturnProfile>\n                <ClientLookingForPreservation>Y</ClientLookingForPreservation>\n                <ClientLookingForCapitalGrowth>Y</ClientLookingForCapitalGrowth>\n                <ClientLookingForIncome>Y</ClientLookingForIncome>\n              </ReturnProfile>\n              <MinimumRecommendedHoldingPeriod>\n                <Years>0</Years>\n              </MinimumRecommendedHoldingPeriod>\n              <IntendedCompatibleWithClientsHavingSustainabilityPreferences>Y</IntendedCompatibleWithClientsHavingSustainabilityPreferences>\n            </ClientObjectives>\n            <DistributionStrategy>\n              <ExecutionOnly>R</ExecutionOnly>\n              <ExecutionWithCheckOrNonAdvisedServices>R</ExecutionWithCheckOrNonAdvisedServices>\n              <InvestmentAdvice>R</InvestmentAdvice>\n              <PortfolioManagement>R</PortfolioManagement>\n            </DistributionStrategy>\n          </TargetMarket>\n          <CostsAndChargesExAnte>\n            <Fund>\n              <OngoingCosts>0</OngoingCosts>\n              <ManagementFee>0</ManagementFee>\n              <TransactionCosts>0</TransactionCosts>\n              <IncidentalCosts>0</IncidentalCosts>\n            </Fund>\n            <CostsReferenceDate>2025-12-31</CostsReferenceDate>\n          </CostsAndChargesExAnte>\n        </FinancialInstrument>\n      </EMT_V4_3>\n    </DirectReporting>\n  </RegulatoryReportings>\n</FundsXML4>\n",
+    "values_total": 46,
+    "values": [
+     {
+      "path": "/FundsXML4/ControlData/UniqueDocumentID",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DocumentGenerated",
+      "value": "2025-12-31T00:00:00",
+      "reason": "xs:dateTime"
+     },
+     {
+      "path": "/FundsXML4/ControlData/ContentDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/SystemCountry",
+      "value": "AT",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Short",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Name",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Type",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/DataSetInformation/Version",
+      "value": "V4S3",
+      "reason": "first of 1 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/DataSetInformation/FileGenerationDateTime",
+      "value": "2025-12-31T00:00:00",
+      "reason": "xs:dateTime"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/DataSetInformation/DataReportingTargetMarket",
+      "value": "Y",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/DataSetInformation/DataReportingExAnte",
+      "value": "Y",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/DataSetInformation/DataReportingExPost",
+      "value": "Y",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/GeneralInformation/Code",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/GeneralInformation/CodificationSystem",
+      "value": "1",
+      "reason": "first of 11 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/GeneralInformation/InstrumentName",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/GeneralInformation/InstrumentCurrency",
+      "value": "EUR",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/GeneralInformation/InstrumentPerformanceFee",
+      "value": "Y",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/GeneralInformation/InstrumentDistributionCash",
+      "value": "Y",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/GeneralInformation/GeneralReferenceDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/GeneralInformation/ProductType",
+      "value": "S",
+      "reason": "first of 8 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/GeneralInformation/ManufacturerName",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/GeneralInformation/LeveragedOrContingentLiability",
+      "value": "Y",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/GeneralReferenceDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/InvestorType/Retail",
+      "value": "Y",
+      "reason": "first of 3 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/InvestorType/Professional",
+      "value": "Y",
+      "reason": "first of 4 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/InvestorType/EligibleCounterparty",
+      "value": "Y",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/KnowledgeAndExperience/BasicInvestor",
+      "value": "Y",
+      "reason": "first of 3 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/KnowledgeAndExperience/InformedInvestor",
+      "value": "Y",
+      "reason": "first of 3 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/KnowledgeAndExperience/AdvancedInvestor",
+      "value": "Y",
+      "reason": "first of 3 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/AbilityToBearLosses/CompatibleWithClientsWhoCanNotBearCapitalLoss",
+      "value": "Y",
+      "reason": "first of 3 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/AbilityToBearLosses/CompatibleWithClientsWhoDoNotNeedCapitalGuarantee",
+      "value": "Y",
+      "reason": "first of 3 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/AbilityToBearLosses/CompatibleWithClientsWhoCanBearLossBeyondCapital",
+      "value": "Y",
+      "reason": "first of 3 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/ClientObjectives/ReturnProfile/ClientLookingForPreservation",
+      "value": "Y",
+      "reason": "first of 3 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/ClientObjectives/ReturnProfile/ClientLookingForCapitalGrowth",
+      "value": "Y",
+      "reason": "first of 3 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/ClientObjectives/ReturnProfile/ClientLookingForIncome",
+      "value": "Y",
+      "reason": "first of 3 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/ClientObjectives/MinimumRecommendedHoldingPeriod/Years",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/ClientObjectives/IntendedCompatibleWithClientsHavingSustainabilityPreferences",
+      "value": "Y",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/DistributionStrategy/ExecutionOnly",
+      "value": "R",
+      "reason": "first of 4 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/DistributionStrategy/ExecutionWithCheckOrNonAdvisedServices",
+      "value": "R",
+      "reason": "first of 4 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/DistributionStrategy/InvestmentAdvice",
+      "value": "R",
+      "reason": "first of 4 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/DistributionStrategy/PortfolioManagement",
+      "value": "R",
+      "reason": "first of 4 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/CostsAndChargesExAnte/Fund/OngoingCosts",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/CostsAndChargesExAnte/Fund/ManagementFee",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/CostsAndChargesExAnte/Fund/TransactionCosts",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/CostsAndChargesExAnte/Fund/IncidentalCosts",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/CostsAndChargesExAnte/CostsReferenceDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     }
+    ],
+    "notes": [],
+    "message": "every value is a placeholder of the right type: replace them, then validate"
+   }
+  },
+  {
+   "call": "skeleton",
+   "args": {
+    "include": [
+     "ShareClass/Prices/Price/NavPrice",
+     "Fund/FundDynamicData/TotalAssetValues/TotalAssetValue/TotalNetAssetValue"
+    ]
+   },
+   "result": {
+    "schema_version": "4.2.12-unreleased",
+    "include": [
+     "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Prices/Price/NavPrice",
+     "/FundsXML4/Funds/Fund/FundDynamicData/TotalAssetValues/TotalAssetValue/TotalNetAssetValue"
+    ],
+    "xml": "<FundsXML4>\n  <ControlData>\n    <UniqueDocumentID>TODO</UniqueDocumentID>\n    <DocumentGenerated>2025-12-31T00:00:00</DocumentGenerated>\n    <ContentDate>2025-12-31</ContentDate>\n    <DataSupplier>\n      <SystemCountry>AT</SystemCountry>\n      <Short>TODO</Short>\n      <Name>TODO</Name>\n      <Type>TODO</Type>\n    </DataSupplier>\n  </ControlData>\n  <Funds>\n    <Fund>\n      <Identifiers/>\n      <Names>\n        <OfficialName>TODO</OfficialName>\n      </Names>\n      <Currency>EUR</Currency>\n      <SingleFundFlag>true</SingleFundFlag>\n      <FundDynamicData>\n        <TotalAssetValues>\n          <TotalAssetValue>\n            <NavDate>2025-12-31</NavDate>\n            <TotalAssetNature>OFFICIAL</TotalAssetNature>\n            <TotalNetAssetValue>\n              <Amount ccy=\"EUR\">0</Amount>\n            </TotalNetAssetValue>\n          </TotalAssetValue>\n        </TotalAssetValues>\n      </FundDynamicData>\n      <SingleFund>\n        <ShareClasses>\n          <ShareClass>\n            <Identifiers/>\n            <Names>\n              <OfficialName>TODO</OfficialName>\n            </Names>\n            <Currency>EUR</Currency>\n            <Prices>\n              <Price>\n                <ActionCode>C</ActionCode>\n                <NavDate>2025-12-31</NavDate>\n                <PriceCurrency>EUR</PriceCurrency>\n                <PriceNature>OFFICIAL</PriceNature>\n                <NavPrice>0</NavPrice>\n              </Price>\n            </Prices>\n          </ShareClass>\n        </ShareClasses>\n      </SingleFund>\n    </Fund>\n  </Funds>\n</FundsXML4>\n",
+    "values_total": 21,
+    "values": [
+     {
+      "path": "/FundsXML4/ControlData/UniqueDocumentID",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DocumentGenerated",
+      "value": "2025-12-31T00:00:00",
+      "reason": "xs:dateTime"
+     },
+     {
+      "path": "/FundsXML4/ControlData/ContentDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/SystemCountry",
+      "value": "AT",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Short",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Name",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Type",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/Names/OfficialName",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/Currency",
+      "value": "EUR",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/SingleFundFlag",
+      "value": "true",
+      "reason": "follows the SingleFund/Subfunds choice"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/TotalAssetValues/TotalAssetValue/NavDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/TotalAssetValues/TotalAssetValue/TotalAssetNature",
+      "value": "OFFICIAL",
+      "reason": "first of 3 codes"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/TotalAssetValues/TotalAssetValue/TotalNetAssetValue/Amount/@ccy",
+      "value": "EUR",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/TotalAssetValues/TotalAssetValue/TotalNetAssetValue/Amount",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Names/OfficialName",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Currency",
+      "value": "EUR",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Prices/Price/ActionCode",
+      "value": "C",
+      "reason": "first of 3 codes"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Prices/Price/NavDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Prices/Price/PriceCurrency",
+      "value": "EUR",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Prices/Price/PriceNature",
+      "value": "OFFICIAL",
+      "reason": "first of 3 codes"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Prices/Price/NavPrice",
+      "value": "0",
+      "reason": "xs:decimal"
+     }
+    ],
+    "notes": [],
+    "message": "every value is a placeholder of the right type: replace them, then validate"
+   }
+  },
+  {
+   "call": "skeleton",
+   "args": {
+    "include": [
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/TotalValue",
+     "/FundsXML4/AssetMasterData/Asset"
+    ]
+   },
+   "result": {
+    "schema_version": "4.2.12-unreleased",
+    "include": [
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/TotalValue",
+     "/FundsXML4/AssetMasterData/Asset"
+    ],
+    "xml": "<FundsXML4>\n  <ControlData>\n    <UniqueDocumentID>TODO</UniqueDocumentID>\n    <DocumentGenerated>2025-12-31T00:00:00</DocumentGenerated>\n    <ContentDate>2025-12-31</ContentDate>\n    <DataSupplier>\n      <SystemCountry>AT</SystemCountry>\n      <Short>TODO</Short>\n      <Name>TODO</Name>\n      <Type>TODO</Type>\n    </DataSupplier>\n  </ControlData>\n  <Funds>\n    <Fund>\n      <Identifiers/>\n      <Names>\n        <OfficialName>TODO</OfficialName>\n      </Names>\n      <Currency>EUR</Currency>\n      <SingleFundFlag>true</SingleFundFlag>\n      <FundDynamicData>\n        <Portfolios>\n          <Portfolio>\n            <NavDate>2025-12-31</NavDate>\n            <Positions>\n              <Position>\n                <UniqueID>ID_1</UniqueID>\n                <TotalValue>\n                  <Amount ccy=\"EUR\">0</Amount>\n                </TotalValue>\n                <Equity>\n                  <Units>0</Units>\n                </Equity>\n              </Position>\n            </Positions>\n          </Portfolio>\n        </Portfolios>\n      </FundDynamicData>\n      <SingleFund/>\n    </Fund>\n  </Funds>\n  <AssetMasterData>\n    <Asset>\n      <UniqueID>ID_1</UniqueID>\n      <Currency>EUR</Currency>\n      <Name>TODO</Name>\n      <AssetType>EQ</AssetType>\n    </Asset>\n  </AssetMasterData>\n</FundsXML4>\n",
+    "values_total": 19,
+    "values": [
+     {
+      "path": "/FundsXML4/ControlData/UniqueDocumentID",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DocumentGenerated",
+      "value": "2025-12-31T00:00:00",
+      "reason": "xs:dateTime"
+     },
+     {
+      "path": "/FundsXML4/ControlData/ContentDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/SystemCountry",
+      "value": "AT",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Short",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Name",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Type",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/Names/OfficialName",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/Currency",
+      "value": "EUR",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/SingleFundFlag",
+      "value": "true",
+      "reason": "follows the SingleFund/Subfunds choice"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/NavDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/UniqueID",
+      "value": "ID_1",
+      "reason": "IDREF to an xs:ID such as /FundsXML4/AssetMasterData/Asset/UniqueID"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/TotalValue/Amount/@ccy",
+      "value": "EUR",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/TotalValue/Amount",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Equity/Units",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/AssetMasterData/Asset/UniqueID",
+      "value": "ID_1",
+      "reason": "xs:ID, unique in the document"
+     },
+     {
+      "path": "/FundsXML4/AssetMasterData/Asset/Currency",
+      "value": "EUR",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/AssetMasterData/Asset/Name",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetType",
+      "value": "EQ",
+      "reason": "first of 23 codes"
+     }
+    ],
+    "notes": [],
+    "message": "every value is a placeholder of the right type: replace them, then validate"
+   }
+  },
+  {
+   "call": "skeleton",
+   "args": {
+    "include": [
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position"
+    ]
+   },
+   "result": {
+    "schema_version": "4.2.12-unreleased",
+    "include": [
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position"
+    ],
+    "xml": "<FundsXML4>\n  <ControlData>\n    <UniqueDocumentID>TODO</UniqueDocumentID>\n    <DocumentGenerated>2025-12-31T00:00:00</DocumentGenerated>\n    <ContentDate>2025-12-31</ContentDate>\n    <DataSupplier>\n      <SystemCountry>AT</SystemCountry>\n      <Short>TODO</Short>\n      <Name>TODO</Name>\n      <Type>TODO</Type>\n    </DataSupplier>\n  </ControlData>\n  <Funds>\n    <Fund>\n      <Identifiers/>\n      <Names>\n        <OfficialName>TODO</OfficialName>\n      </Names>\n      <Currency>EUR</Currency>\n      <SingleFundFlag>true</SingleFundFlag>\n      <FundDynamicData>\n        <Portfolios>\n          <Portfolio>\n            <NavDate>2025-12-31</NavDate>\n            <Positions>\n              <Position>\n                <UniqueID>ID_1</UniqueID>\n                <TotalValue>\n                  <Amount ccy=\"EUR\">0</Amount>\n                </TotalValue>\n                <Equity>\n                  <Units>0</Units>\n                </Equity>\n              </Position>\n            </Positions>\n          </Portfolio>\n        </Portfolios>\n      </FundDynamicData>\n      <SingleFund/>\n    </Fund>\n  </Funds>\n</FundsXML4>\n",
+    "values_total": 15,
+    "values": [
+     {
+      "path": "/FundsXML4/ControlData/UniqueDocumentID",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DocumentGenerated",
+      "value": "2025-12-31T00:00:00",
+      "reason": "xs:dateTime"
+     },
+     {
+      "path": "/FundsXML4/ControlData/ContentDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/SystemCountry",
+      "value": "AT",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Short",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Name",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Type",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/Names/OfficialName",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/Currency",
+      "value": "EUR",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/SingleFundFlag",
+      "value": "true",
+      "reason": "follows the SingleFund/Subfunds choice"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/NavDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/UniqueID",
+      "value": "ID_1",
+      "reason": "IDREF to an xs:ID such as /FundsXML4/AssetMasterData/Asset/UniqueID"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/TotalValue/Amount/@ccy",
+      "value": "EUR",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/TotalValue/Amount",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Equity/Units",
+      "value": "0",
+      "reason": "xs:decimal"
+     }
+    ],
+    "notes": [
+     "the document references assets (IDREF); include /FundsXML4/AssetMasterData/Asset so that the references resolve"
+    ],
+    "message": "every value is a placeholder of the right type: replace them, then validate"
+   }
+  },
+  {
+   "call": "skeleton",
+   "args": {
+    "include": [
+     "/FundsXML4/Funds/Fund/Subfunds/Subfund/ShareClasses/ShareClass"
+    ]
+   },
+   "result": {
+    "schema_version": "4.2.12-unreleased",
+    "include": [
+     "/FundsXML4/Funds/Fund/Subfunds/Subfund/ShareClasses/ShareClass"
+    ],
+    "xml": "<FundsXML4>\n  <ControlData>\n    <UniqueDocumentID>TODO</UniqueDocumentID>\n    <DocumentGenerated>2025-12-31T00:00:00</DocumentGenerated>\n    <ContentDate>2025-12-31</ContentDate>\n    <DataSupplier>\n      <SystemCountry>AT</SystemCountry>\n      <Short>TODO</Short>\n      <Name>TODO</Name>\n      <Type>TODO</Type>\n    </DataSupplier>\n  </ControlData>\n  <Funds>\n    <Fund>\n      <Identifiers/>\n      <Names>\n        <OfficialName>TODO</OfficialName>\n      </Names>\n      <Currency>EUR</Currency>\n      <SingleFundFlag>false</SingleFundFlag>\n      <Subfunds>\n        <Subfund>\n          <Identifiers/>\n          <Names>\n            <OfficialName>TODO</OfficialName>\n          </Names>\n          <Currency>EUR</Currency>\n          <ShareClasses>\n            <ShareClass>\n              <Identifiers/>\n              <Names>\n                <OfficialName>TODO</OfficialName>\n              </Names>\n              <Currency>EUR</Currency>\n            </ShareClass>\n          </ShareClasses>\n        </Subfund>\n      </Subfunds>\n    </Fund>\n  </Funds>\n</FundsXML4>\n",
+    "values_total": 14,
+    "values": [
+     {
+      "path": "/FundsXML4/ControlData/UniqueDocumentID",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DocumentGenerated",
+      "value": "2025-12-31T00:00:00",
+      "reason": "xs:dateTime"
+     },
+     {
+      "path": "/FundsXML4/ControlData/ContentDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/SystemCountry",
+      "value": "AT",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Short",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Name",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Type",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/Names/OfficialName",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/Currency",
+      "value": "EUR",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/SingleFundFlag",
+      "value": "false",
+      "reason": "follows the SingleFund/Subfunds choice"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/Subfunds/Subfund/Names/OfficialName",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/Subfunds/Subfund/Currency",
+      "value": "EUR",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/Subfunds/Subfund/ShareClasses/ShareClass/Names/OfficialName",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/Funds/Fund/Subfunds/Subfund/ShareClasses/ShareClass/Currency",
+      "value": "EUR",
+      "reason": "example code"
+     }
+    ],
+    "notes": [],
+    "message": "every value is a placeholder of the right type: replace them, then validate"
+   }
+  },
+  {
+   "call": "skeleton",
+   "args": {
+    "include": [
+     "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8"
+    ]
+   },
+   "result": {
+    "schema_version": "4.2.12-unreleased",
+    "include": [
+     "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8"
+    ],
+    "xml": "<FundsXML4>\n  <ControlData>\n    <UniqueDocumentID>TODO</UniqueDocumentID>\n    <DocumentGenerated>2025-12-31T00:00:00</DocumentGenerated>\n    <ContentDate>2025-12-31</ContentDate>\n    <DataSupplier>\n      <SystemCountry>AT</SystemCountry>\n      <Short>TODO</Short>\n      <Name>TODO</Name>\n      <Type>TODO</Type>\n    </DataSupplier>\n  </ControlData>\n  <RegulatoryReportings>\n    <IndirectReporting>\n      <TripartiteTemplateSolvencyII_V8>\n        <Portfolio>\n          <TPTVersion>V8.0</TPTVersion>\n          <PortfolioID>\n            <TypeOfIdentificationCodeForTheFundShareOrPortfolio>1</TypeOfIdentificationCodeForTheFundShareOrPortfolio>\n            <PortfolioIdentifyingData>TODO</PortfolioIdentifyingData>\n          </PortfolioID>\n          <PortfolioName>TODO</PortfolioName>\n          <PortfolioCurrency>EUR</PortfolioCurrency>\n          <NetAssetValuationInPortfolioCurrency>0</NetAssetValuationInPortfolioCurrency>\n          <ValuationDate>2025-12-31</ValuationDate>\n          <ReportingDate>2025-12-31</ReportingDate>\n          <CompleteSCRDelivery>Y</CompleteSCRDelivery>\n          <Positions>\n            <Position>\n              <CICCodeOfTheInstrument>AAA1</CICCodeOfTheInstrument>\n              <InstrumentCode>\n                <TypeOfIdentificationCodeForTheInstrument>1</TypeOfIdentificationCodeForTheInstrument>\n                <IdentificationCodeOfTheInstrument>TODO</IdentificationCodeOfTheInstrument>\n              </InstrumentCode>\n              <InstrumentName>TODO</InstrumentName>\n              <Valuation>\n                <QuotationCurrency>EUR</QuotationCurrency>\n                <MarketValuationInQuotationCurrency>0</MarketValuationInQuotationCurrency>\n                <CleanMarketValuationInQuotationCurrency>0</CleanMarketValuationInQuotationCurrency>\n                <MarketValuationInPortfolioCurrency>0</MarketValuationInPortfolioCurrency>\n                <CleanMarketValuationInPortfolioCurrency>0</CleanMarketValuationInPortfolioCurrency>\n                <ValuationWeight>0</ValuationWeight>\n                <MarketExposureAmountInQuotationCurrency>0</MarketExposureAmountInQuotationCurrency>\n                <MarketExposureAmountInPortfolioCurrency>0</MarketExposureAmountInPortfolioCurrency>\n                <MarketExposureInWeight>0</MarketExposureInWeight>\n              </Valuation>\n              <AdditionalInformation/>\n            </Position>\n          </Positions>\n        </Portfolio>\n      </TripartiteTemplateSolvencyII_V8>\n    </IndirectReporting>\n  </RegulatoryReportings>\n</FundsXML4>\n",
+    "values_total": 29,
+    "values": [
+     {
+      "path": "/FundsXML4/ControlData/UniqueDocumentID",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DocumentGenerated",
+      "value": "2025-12-31T00:00:00",
+      "reason": "xs:dateTime"
+     },
+     {
+      "path": "/FundsXML4/ControlData/ContentDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/SystemCountry",
+      "value": "AT",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Short",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Name",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Type",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/TPTVersion",
+      "value": "V8.0",
+      "reason": "first of 1 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/PortfolioID/TypeOfIdentificationCodeForTheFundShareOrPortfolio",
+      "value": "1",
+      "reason": "first of 10 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/PortfolioID/PortfolioIdentifyingData",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/PortfolioName",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/PortfolioCurrency",
+      "value": "EUR",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/NetAssetValuationInPortfolioCurrency",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/ValuationDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/ReportingDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/CompleteSCRDelivery",
+      "value": "Y",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/CICCodeOfTheInstrument",
+      "value": "AAA1",
+      "reason": "matches the pattern"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/InstrumentCode/TypeOfIdentificationCodeForTheInstrument",
+      "value": "1",
+      "reason": "first of 10 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/InstrumentCode/IdentificationCodeOfTheInstrument",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/InstrumentName",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/Valuation/QuotationCurrency",
+      "value": "EUR",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/Valuation/MarketValuationInQuotationCurrency",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/Valuation/CleanMarketValuationInQuotationCurrency",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/Valuation/MarketValuationInPortfolioCurrency",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/Valuation/CleanMarketValuationInPortfolioCurrency",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/Valuation/ValuationWeight",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/Valuation/MarketExposureAmountInQuotationCurrency",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/Valuation/MarketExposureAmountInPortfolioCurrency",
+      "value": "0",
+      "reason": "xs:decimal"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/Valuation/MarketExposureInWeight",
+      "value": "0",
+      "reason": "xs:decimal"
+     }
+    ],
+    "notes": [],
+    "message": "every value is a placeholder of the right type: replace them, then validate"
+   }
+  },
+  {
+   "call": "skeleton",
+   "args": {
+    "include": [
+     "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3"
+    ]
+   },
+   "result": {
+    "schema_version": "4.2.12-unreleased",
+    "include": [
+     "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3"
+    ],
+    "xml": "<FundsXML4>\n  <ControlData>\n    <UniqueDocumentID>TODO</UniqueDocumentID>\n    <DocumentGenerated>2025-12-31T00:00:00</DocumentGenerated>\n    <ContentDate>2025-12-31</ContentDate>\n    <DataSupplier>\n      <SystemCountry>AT</SystemCountry>\n      <Short>TODO</Short>\n      <Name>TODO</Name>\n      <Type>TODO</Type>\n    </DataSupplier>\n  </ControlData>\n  <RegulatoryReportings>\n    <DirectReporting>\n      <EET1.1.3>\n        <EET1.1.3>\n          <DataSetInformation>\n            <DataSetInformation>\n              <Version>V1.1.3</Version>\n              <FileGeneration>2025-12-31T00:00:00</FileGeneration>\n              <DataReporting>\n                <SFDRPreContractual>Y</SFDRPreContractual>\n                <SFDRPeriodic>Y</SFDRPeriodic>\n                <SFDREntityLevel>Y</SFDREntityLevel>\n                <MiFID>Y</MiFID>\n                <IDD>Y</IDD>\n              </DataReporting>\n            </DataSetInformation>\n            <ManufacturerInformation>\n              <Name>TODO</Name>\n              <CodeType>L</CodeType>\n              <GeneralReferenceDate>2025-12-31</GeneralReferenceDate>\n            </ManufacturerInformation>\n            <ManufacturerWebsiteInformationStewardshipAndEngagement>TODO</ManufacturerWebsiteInformationStewardshipAndEngagement>\n          </DataSetInformation>\n          <GeneralFinancialInstrumentInformation>\n            <IdentifyingData>TODO</IdentifyingData>\n            <TypeOfIdentification>1</TypeOfIdentification>\n            <Name>TODO</Name>\n            <Currency>EUR</Currency>\n          </GeneralFinancialInstrumentInformation>\n          <MainCriterias>\n            <SFDRProductType>0</SFDRProductType>\n            <ConsidersPrincipleAdverseImpact>Y</ConsidersPrincipleAdverseImpact>\n          </MainCriterias>\n          <MiFIDIDDTargetMarket>\n            <EndClientSustainabilityPreferences_Considered>Y</EndClientSustainabilityPreferences_Considered>\n          </MiFIDIDDTargetMarket>\n          <ScreeningCriteria>\n            <ExistingNegativeScreeningStrategy>Y</ExistingNegativeScreeningStrategy>\n          </ScreeningCriteria>\n        </EET1.1.3>\n      </EET1.1.3>\n    </DirectReporting>\n  </RegulatoryReportings>\n</FundsXML4>\n",
+    "values_total": 26,
+    "values": [
+     {
+      "path": "/FundsXML4/ControlData/UniqueDocumentID",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DocumentGenerated",
+      "value": "2025-12-31T00:00:00",
+      "reason": "xs:dateTime"
+     },
+     {
+      "path": "/FundsXML4/ControlData/ContentDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/SystemCountry",
+      "value": "AT",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Short",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Name",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/ControlData/DataSupplier/Type",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/DataSetInformation/DataSetInformation/Version",
+      "value": "V1.1.3",
+      "reason": "first of 1 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/DataSetInformation/DataSetInformation/FileGeneration",
+      "value": "2025-12-31T00:00:00",
+      "reason": "xs:dateTime"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/DataSetInformation/DataSetInformation/DataReporting/SFDRPreContractual",
+      "value": "Y",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/DataSetInformation/DataSetInformation/DataReporting/SFDRPeriodic",
+      "value": "Y",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/DataSetInformation/DataSetInformation/DataReporting/SFDREntityLevel",
+      "value": "Y",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/DataSetInformation/DataSetInformation/DataReporting/MiFID",
+      "value": "Y",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/DataSetInformation/DataSetInformation/DataReporting/IDD",
+      "value": "Y",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/DataSetInformation/ManufacturerInformation/Name",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/DataSetInformation/ManufacturerInformation/CodeType",
+      "value": "L",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/DataSetInformation/ManufacturerInformation/GeneralReferenceDate",
+      "value": "2025-12-31",
+      "reason": "xs:date"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/DataSetInformation/ManufacturerWebsiteInformationStewardshipAndEngagement",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/GeneralFinancialInstrumentInformation/IdentifyingData",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/GeneralFinancialInstrumentInformation/TypeOfIdentification",
+      "value": "1",
+      "reason": "first of 12 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/GeneralFinancialInstrumentInformation/Name",
+      "value": "TODO",
+      "reason": "text"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/GeneralFinancialInstrumentInformation/Currency",
+      "value": "EUR",
+      "reason": "example code"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/MainCriterias/SFDRProductType",
+      "value": "0",
+      "reason": "first of 4 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/MainCriterias/ConsidersPrincipleAdverseImpact",
+      "value": "Y",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/MiFIDIDDTargetMarket/EndClientSustainabilityPreferences_Considered",
+      "value": "Y",
+      "reason": "first of 2 codes"
+     },
+     {
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/ScreeningCriteria/ExistingNegativeScreeningStrategy",
+      "value": "Y",
+      "reason": "first of 7 codes"
+     }
+    ],
+    "notes": [],
+    "message": "every value is a placeholder of the right type: replace them, then validate"
+   }
+  },
+  {
+   "call": "skeleton",
+   "args": {
+    "include": [
+     "Price",
+     "NoSuchElement"
+    ]
+   },
+   "result": {
+    "error": "some include paths cannot be used",
+    "problems": [
+     {
+      "path": "Price",
+      "error": "ambiguous",
+      "candidates": [
+       "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Prices/Price",
+       "/FundsXML4/Funds/Fund/Subfunds/Subfund/ShareClasses/ShareClass/Prices/Price",
+       "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Bond/Price",
+       "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Certificate/Price",
+       "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/CommercialPaper/Price",
+       "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Equity/Price",
+       "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Future/Price",
+       "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Loan/Price",
+       "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Option/Price",
+       "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/REIT/Price"
+      ]
+     },
+     {
+      "path": "NoSuchElement",
+      "error": "not found"
+     }
+    ]
+   }
   }
  ]
 }

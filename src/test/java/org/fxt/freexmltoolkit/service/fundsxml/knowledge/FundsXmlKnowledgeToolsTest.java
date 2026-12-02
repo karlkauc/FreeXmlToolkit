@@ -24,9 +24,10 @@ class FundsXmlKnowledgeToolsTest {
     }
 
     @Test
-    void fourToolsWithValidSchemasOfferedWhileFundsXmlIsOn() {
+    void toolsWithValidSchemasOfferedWhileFundsXmlIsOn() {
         var tools = new FundsXmlKnowledgeTools(new FundsXmlKnowledgeStore(temp), () -> null, () -> true).tools();
-        assertEquals(List.of("fundsxml_overview", "fundsxml_find_element", "fundsxml_describe", "fundsxml_map_field"),
+        assertEquals(List.of("fundsxml_overview", "fundsxml_find_element", "fundsxml_describe", "fundsxml_map_field",
+                        "fundsxml_modelling_guide", "fundsxml_changes", "fundsxml_skeleton"),
                 tools.stream().map(PluginAiTool::name).toList());
         tools.forEach(t -> assertTrue(JsonParser.parseString(t.inputSchema()).isJsonObject()));
         assertFalse(tool("fundsxml_describe", false).available());
@@ -63,5 +64,53 @@ class FundsXmlKnowledgeToolsTest {
         assertThrows(IllegalArgumentException.class, () -> tool("fundsxml_describe", true).call("{}"));
         assertThrows(IllegalArgumentException.class,
                 () -> tool("fundsxml_find_element", true).call("{\"query\": \"x\", \"lang\": \"it\"}"));
+    }
+
+    @Test
+    void guideAndChangesAnswerFromThePack() throws Exception {
+        KnowledgeTestPacks.write(temp, "4.2.11");
+        var guide = JsonParser.parseString(tool("fundsxml_modelling_guide", true).call("{\"topic\": \"root\"}")
+                .structuredJson()).getAsJsonObject();
+        assertEquals("document-structure", guide.get("id").getAsString());
+        var changes = JsonParser.parseString(tool("fundsxml_changes", true).call("{}").structuredJson())
+                .getAsJsonObject();
+        assertEquals("/FundsXML4/ControlData/ContentDate", changes.getAsJsonArray("changes").get(0).getAsJsonObject()
+                .getAsJsonArray("elements").get(0).getAsJsonObject().get("path").getAsString());
+        assertThrows(IllegalArgumentException.class,
+                () -> tool("fundsxml_changes", true).call("{\"limit\": \"many\"}"));
+    }
+
+    @Test
+    void skeletonIsValidatedAgainstTheSchemaOfItsVersion() throws Exception {
+        KnowledgeTestPacks.write(temp, "4.2.11");
+        List<String> checked = new java.util.ArrayList<>();
+        var tools = new FundsXmlKnowledgeTools(new FundsXmlKnowledgeStore(temp), () -> "4.2.11", () -> true,
+                (version, xml) -> {
+                    checked.add(version + ":" + xml);
+                    return FundsXmlSkeletonCheck.report(version, List.of());
+                });
+        PluginAiTool skeleton = tools.tools().stream().filter(t -> t.name().equals("fundsxml_skeleton")).findFirst()
+                .orElseThrow();
+        var r = JsonParser.parseString(skeleton.call("{\"include\": [\"ControlData/ContentDate\"]}").structuredJson())
+                .getAsJsonObject();
+        assertEquals("<FundsXML4>\n  <ControlData>\n    <ContentDate>2025-12-31</ContentDate>\n  </ControlData>\n"
+                + "</FundsXML4>\n", r.get("xml").getAsString());
+        assertEquals(List.of("4.2.11:" + r.get("xml").getAsString()), checked);
+        assertTrue(r.getAsJsonObject("validation").get("valid").getAsBoolean());
+
+        assertTrue(skeleton.call("{\"include\": [\"Nowhere\"]}").error());
+        assertThrows(IllegalArgumentException.class, () -> skeleton.call("{\"include\": \"ControlData\"}"));
+    }
+
+    @Test
+    void withoutTheSchemaTheSkeletonSaysItIsNotValidated() throws Exception {
+        KnowledgeTestPacks.write(temp.resolve("knowledge"), "4.2.11");
+        var tools = new FundsXmlKnowledgeTools(new FundsXmlKnowledgeStore(temp.resolve("knowledge")), () -> "4.2.11",
+                () -> true);
+        PluginAiTool skeleton = tools.tools().stream().filter(t -> t.name().equals("fundsxml_skeleton")).findFirst()
+                .orElseThrow();
+        var r = JsonParser.parseString(skeleton.call("{}").structuredJson()).getAsJsonObject();
+        assertFalse(r.getAsJsonObject("validation").get("validated").getAsBoolean());
+        assertTrue(r.getAsJsonObject("validation").get("reason").getAsString().contains("4.2.11 is not installed"));
     }
 }

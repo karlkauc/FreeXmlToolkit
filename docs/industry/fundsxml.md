@@ -731,7 +731,7 @@ On Windows the path is typically `C:\Users\<you>\.freeXmlToolkit\fundsxml\`. On 
 
 ## Schema Knowledge for AI Agents
 
-While the extension is on, [`fxt-cli mcp`](../automate/mcp-server.md) offers four more tools to AI agents such as
+While the extension is on, [`fxt-cli mcp`](../automate/mcp-server.md) offers seven more tools to AI agents such as
 Claude Code. They answer from the published schema of one version - by default the active one - so an agent
 looks up where a value goes instead of guessing:
 
@@ -741,11 +741,16 @@ looks up where a value goes instead of guessing:
 | `fundsxml_find_element` | Where does a value go? Words in English or German against element names and documentation. |
 | `fundsxml_describe` | What is allowed at this path? Type, cardinality, codes, documentation, `@since`/`@deprecated`, children. |
 | `fundsxml_map_field` | Which element carries TPT datapoint 12 or EMT field 00096 - and which datapoints an element carries. |
+| `fundsxml_modelling_guide` | How does FundsXML model references, currencies, umbrellas, look-through, core data vs templates, deprecations? |
+| `fundsxml_changes` | What did a schema version add, what has been added since 4.2.9, what is deprecated and what replaces it? |
+| `fundsxml_skeleton` | A minimal document with the required elements and the way to the paths you name, validated against the installed schema of that version. |
 
 The data comes from the knowledge packs of [fundsxml/knowledge](https://github.com/fundsxml/knowledge), one per
 schema version from 4.2.0 on, downloaded with the FundsXML content into `~/.freeXmlToolkit/fundsxml/knowledge/`
 and refreshed weekly while the update check is on. The tools themselves never go online; without a pack they
-say how to get one. In a test with 45 questions about FundsXML 4.2.12, an agent without tools answered 14
+say how to get one. `fundsxml_skeleton` fills each value with a placeholder of the right type (`TODO` for text,
+the first code of a code list, `ID_1` for references) and lists them, so the agent knows what to replace; it then
+validates the document against `schema/<version>/` and returns the problems. In a test with 45 questions about FundsXML 4.2.12, an agent without tools answered 14
 correctly; with these tools all 45, at a fifth of the cost of letting it read the XSD itself.
 
 ---
