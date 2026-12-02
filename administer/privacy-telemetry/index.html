@@ -4932,7 +4932,8 @@ mode has <code>meta.start</code> = <code>mode</code>, <code>template</code> or <
 <strong>update check</strong> (<code>update_check</code>) names a fixed reason in <code>meta.reason</code>: <code>network</code> (no response),
 <code>http_&lt;status&gt;</code> (e.g. <code>http_403</code>), <code>empty</code>, <code>parse</code>, <code>no_version</code> or <code>exception</code>. When GitHub's API
 refused because of its rate limit and the release page answered instead, the successful check carries
-<code>meta.via=page</code>. Registering or removing <strong>file associations</strong> (<code>file_associations</code>, Settings → Files &amp; Cache)
+<code>meta.via=page</code>. A successful check's <code>meta.result</code> is <code>update_available</code>, <code>up_to_date</code>, or <code>skipped</code> when the
+newer version is the one the user chose to skip. Registering or removing <strong>file associations</strong> (<code>file_associations</code>, Settings → Files &amp; Cache)
 names the operation in <code>meta.op</code> (<code>register</code>/<code>unregister</code>) and a failure's fixed reason in <code>meta.reason</code>:
 <code>failed</code> (status <code>error</code>; on macOS more precisely <code>script_failed</code> when the helper script could not run, or
 <code>handler_refused_&lt;OSStatus&gt;</code> with the code Launch Services answered, e.g. <code>handler_refused_-54</code>), <code>policy_blocked</code> (an administrator policy disabled registry editing) or
