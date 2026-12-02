@@ -6007,7 +6007,7 @@ sections:</p>
 <p>On Windows the path is typically <code>C:\Users\&lt;you&gt;\.freeXmlToolkit\fundsxml\</code>. On macOS and Linux it is <code>/Users/&lt;you&gt;/.freeXmlToolkit/fundsxml/</code> or <code>/home/&lt;you&gt;/.freeXmlToolkit/fundsxml/</code>.</p>
 <hr>
 <h2 id="schema-knowledge-for-ai-agents">Schema Knowledge for AI Agents<a class="headerlink" href="#schema-knowledge-for-ai-agents" title="Permanent link">¶</a></h2>
-<p>While the extension is on, <a href="../../automate/mcp-server/"><code>fxt-cli mcp</code></a> offers four more tools to AI agents such as
+<p>While the extension is on, <a href="../../automate/mcp-server/"><code>fxt-cli mcp</code></a> offers seven more tools to AI agents such as
 Claude Code. They answer from the published schema of one version - by default the active one - so an agent
 looks up where a value goes instead of guessing:</p>
 <table>
@@ -6034,12 +6034,26 @@ looks up where a value goes instead of guessing:</p>
 <td><code>fundsxml_map_field</code></td>
 <td>Which element carries TPT datapoint 12 or EMT field 00096 - and which datapoints an element carries.</td>
 </tr>
+<tr>
+<td><code>fundsxml_modelling_guide</code></td>
+<td>How does FundsXML model references, currencies, umbrellas, look-through, core data vs templates, deprecations?</td>
+</tr>
+<tr>
+<td><code>fundsxml_changes</code></td>
+<td>What did a schema version add, what has been added since 4.2.9, what is deprecated and what replaces it?</td>
+</tr>
+<tr>
+<td><code>fundsxml_skeleton</code></td>
+<td>A minimal document with the required elements and the way to the paths you name, validated against the installed schema of that version.</td>
+</tr>
 </tbody>
 </table>
 <p>The data comes from the knowledge packs of <a href="https://github.com/fundsxml/knowledge">fundsxml/knowledge</a>, one per
 schema version from 4.2.0 on, downloaded with the FundsXML content into <code>~/.freeXmlToolkit/fundsxml/knowledge/</code>
 and refreshed weekly while the update check is on. The tools themselves never go online; without a pack they
-say how to get one. In a test with 45 questions about FundsXML 4.2.12, an agent without tools answered 14
+say how to get one. <code>fundsxml_skeleton</code> fills each value with a placeholder of the right type (<code>TODO</code> for text,
+the first code of a code list, <code>ID_1</code> for references) and lists them, so the agent knows what to replace; it then
+validates the document against <code>schema/&lt;version&gt;/</code> and returns the problems. In a test with 45 questions about FundsXML 4.2.12, an agent without tools answered 14
 correctly; with these tools all 45, at a fifth of the cost of letting it read the XSD itself.</p>
 <hr>
 <h2 id="automatic-update-checks">Automatic Update Checks<a class="headerlink" href="#automatic-update-checks" title="Permanent link">¶</a></h2>
