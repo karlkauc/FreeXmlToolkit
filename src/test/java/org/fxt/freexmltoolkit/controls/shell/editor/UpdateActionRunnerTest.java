@@ -54,6 +54,25 @@ class UpdateActionRunnerTest {
     }
 
     @Test
+    void aSkippedVersionIsNotReportedAsUpToDate() {
+        // the service turns a skipped release into "no update available"
+        UpdateInfo skipped = new UpdateInfo("3.6.0", "3.7.0", "Release 3.7.0", "notes",
+                "https://example/dl", "2026-12-01", false);
+        assertEquals("skipped", UpdateActionRunner.usageResult(skipped, null, "3.7.0"));
+        // a skipped version that is not the latest any more, or nothing skipped
+        assertEquals("up_to_date", UpdateActionRunner.usageResult(skipped, null, "3.6.5"));
+        assertEquals("up_to_date", UpdateActionRunner.usageResult(skipped, null, null));
+        // installed the skipped version anyway: up to date
+        assertEquals("up_to_date",
+                UpdateActionRunner.usageResult(UpdateInfo.noUpdateAvailable("3.7.0"), null, "3.7.0"));
+        // an offered update and a failed check stay what they are
+        UpdateInfo available = new UpdateInfo("3.6.0", "3.8.0", "Release 3.8.0", "notes",
+                "https://example/dl", "2026-12-10", true);
+        assertEquals("update_available", UpdateActionRunner.usageResult(available, null, "3.7.0"));
+        assertEquals("error", UpdateActionRunner.usageResult(skipped, new RuntimeException("offline"), "3.7.0"));
+    }
+
+    @Test
     void namesWhyACheckFailed() {
         UpdateInfo available = new UpdateInfo("1.2.0", "1.3.0", "Release 1.3.0", "notes",
                 "https://example/dl", "2026-05-31", true);

@@ -55,7 +55,8 @@ A failed **XSD generation** (`xsd_generate`) carries the exception class in `err
 **update check** (`update_check`) names a fixed reason in `meta.reason`: `network` (no response),
 `http_<status>` (e.g. `http_403`), `empty`, `parse`, `no_version` or `exception`. When GitHub's API
 refused because of its rate limit and the release page answered instead, the successful check carries
-`meta.via=page`. Registering or removing **file associations** (`file_associations`, Settings → Files & Cache)
+`meta.via=page`. A successful check's `meta.result` is `update_available`, `up_to_date`, or `skipped` when the
+newer version is the one the user chose to skip. Registering or removing **file associations** (`file_associations`, Settings → Files & Cache)
 names the operation in `meta.op` (`register`/`unregister`) and a failure's fixed reason in `meta.reason`:
 `failed` (status `error`; on macOS more precisely `script_failed` when the helper script could not run, or
 `handler_refused_<OSStatus>` with the code Launch Services answered, e.g. `handler_refused_-54`), `policy_blocked` (an administrator policy disabled registry editing) or

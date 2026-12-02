@@ -40,6 +40,8 @@ public final class UsageEvents {
     public static final String UPDATE_UP_TO_DATE = "up_to_date";
     public static final String UPDATE_AVAILABLE = "update_available";
     public static final String UPDATE_ERROR = "error";
+    /** A newer version exists, but it is the one the user chose to skip. */
+    public static final String UPDATE_SKIPPED = "skipped";
 
     /** Live (typing/watch-triggered) runs are recorded at most once per event type and interval. */
     static final long LIVE_INTERVAL_NANOS = 5L * 60 * 1_000_000_000L;
