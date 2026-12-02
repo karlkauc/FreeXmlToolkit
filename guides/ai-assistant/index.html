@@ -2746,6 +2746,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#local-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local models (Ollama)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-to-expect-from-which-model" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4811,6 +4822,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#local-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local models (Ollama)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-to-expect-from-which-model" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4984,12 +5006,30 @@ preview as the first request; only the new message is added.</p>
 <h3 id="when-the-checks-do-not-pass">When the checks do not pass<a class="headerlink" href="#when-the-checks-do-not-pass" title="Permanent link">¶</a></h3>
 <p>After three repair rounds the panel shows the last proposal as <strong>not verified</strong> with the report. <strong>Apply
 unverified…</strong> asks once more; use it only after checking the proposal yourself.</p>
+<h2 id="local-models">Local models (Ollama)<a class="headerlink" href="#local-models" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>Raise the context length.</strong> A request carries the question, an outline of the document and of the schema — up
+  to about 12,000 tokens. Ollama's default context window is smaller, and it cuts a longer request without saying
+  so: the model then answers without seeing the question or the outline and invents names. Set a larger window in
+  Ollama's settings (<em>Context length</em>) or start the server with <code>OLLAMA_CONTEXT_LENGTH=16384 ollama serve</code>. When the
+  provider evidently read only part of the request, the AI panel says so next to the result.</li>
+<li><strong>Pick a model that can do it.</strong> Code models of 7B parameters and more (for example <code>qwen2.5-coder:7b</code>, <code>qwen3:8b</code>
+  or larger) give usable queries; 3–4B models mostly do not. Thinking models such as <code>qwen3</code> work: what they write
+  inside <code>&lt;think&gt;…&lt;/think&gt;</code> is ignored.</li>
+<li><strong>Ask precisely.</strong> Name the elements and what to return: <em>"Count the ISIN elements: each ISIN with its number of
+  occurrences, most frequent first"</em> works better than <em>"which ISINs occur most often"</em>. Element names from the
+  question are always in the outline sent to the model, also in documents with hundreds of paths; a large outline is
+  shortened, never left out. Switch the
+  console to XQuery for grouping and counting, and refine with a follow-up instead of starting over.</li>
+<li>Keep <em>Excerpts</em> for local providers (Settings → AI): sample values help the model recognise identifiers, dates
+  and amounts.</li>
+</ul>
 <h2 id="what-to-expect-from-which-model">What to expect from which model<a class="headerlink" href="#what-to-expect-from-which-model" title="Permanent link">¶</a></h2>
 <p>Run the evaluation set yourself against the model you want to use:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>./gradlew<span class="w"> </span>aiEval<span class="w"> </span>-Pai.baseUrl<span class="o">=</span>http://localhost:11434/v1<span class="w"> </span>-Pai.model<span class="o">=</span>&lt;model&gt;
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nv">FXT_AI_KEY</span><span class="o">=</span>…<span class="w"> </span>./gradlew<span class="w"> </span>aiEval<span class="w"> </span>-Pai.kind<span class="o">=</span>anthropic<span class="w"> </span>-Pai.baseUrl<span class="o">=</span>https://api.anthropic.com<span class="w"> </span>-Pai.model<span class="o">=</span>&lt;model&gt;
 </code></pre></div>
-<p>It runs 22 cases (XPath, XQuery, XSLT, fixes) through the same generate–check–repair loop and writes
+<p>It runs 23 cases (XPath, XQuery, XSLT, fixes) through the same generate–check–repair loop and writes
 <code>build/ai-eval.md</code>: verified on the first try, after repair, or not at all, and whether a query's result is the
 expected one (the report also shows each query the model wrote).</p>
 <p>Measured on 2026-11-10 with a small local model, <code>qwen2.5-coder:3b</code> on Ollama (CPU only, two runs):</p>
@@ -5025,7 +5065,9 @@ expected one (the report also shows each query the model wrote).</p>
 </tbody>
 </table>
 <p>Read this carefully: <strong>"verified" means the proposal compiles, runs and passes the structural checks — not that it
-answers the question.</strong> A model this small writes queries that run but count the wrong thing (<code>count(/funds)</code> on a
+answers the question.</strong> A query that finds nothing and uses element or attribute names the document does not have
+(a model writing <code>//fund-share-class/@nav</code> for FundsXML) is sent back for repair, with look-alikes the document does
+have (<code>TotalAssetValues</code> for <code>total-asset-values</code>). A model this small writes queries that run but count the wrong thing (<code>count(/funds)</code> on a
 document in a namespace, <code>sum(@no)</code> for "how many"). The checks catch what does not compile, does not validate or
 removes content; they cannot know what you meant. So check a query's result before you rely on it, and use a larger
 model (a 7B+ coder model locally, or a hosted model) for real work — run the evaluation against it first. A model that
