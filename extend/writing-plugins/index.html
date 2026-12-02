@@ -4518,6 +4518,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ai-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AI tools
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#stylesheets" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4942,6 +4953,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ai-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AI tools
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#stylesheets" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5240,6 +5262,10 @@ jar into the plugins folder and restart.</p>
 <td>An XML Schema in the Schema Library (source <em>Plugin</em>) while the plugin is on</td>
 </tr>
 <tr>
+<td><code>addAiTool(PluginAiTool)</code></td>
+<td>A read-only tool for AI agents, served by <code>fxt-cli mcp</code> next to the built-in tools</td>
+</tr>
+<tr>
 <td><code>service(Class&lt;T&gt;)</code></td>
 <td>An application service (see <a href="#application-services">Application services</a>)</td>
 </tr>
@@ -5326,8 +5352,25 @@ column codes.</p>
 </code></pre></div>
 <p>Documents in that namespace get the schema bound automatically. Remote schemas are downloaded once and
 cached; the user's own Schema Library entries for the same namespace win.</p>
+<h3 id="ai-tools">AI tools<a class="headerlink" href="#ai-tools" title="Permanent link">¶</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">context</span><span class="p">.</span><span class="na">addAiTool</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">PluginAiTool</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">name</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"orders_find_sku"</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">          </span><span class="c1">// &lt;plugin id&gt;_&lt;snake_case&gt;</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">description</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"Find an order line by SKU …"</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">inputSchema</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"{\"type\": \"object\", \"properties\": {\"sku\": {\"type\": \"string\"}}}"</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">available</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">OrdersSettings</span><span class="p">.</span><span class="na">enabled</span><span class="p">();</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c1">// offered only while true</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">Result</span><span class="w"> </span><span class="nf">call</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">argumentsJson</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="err">…</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">Result</span><span class="p">.</span><span class="na">ok</span><span class="p">(</span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="n">structuredJson</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="p">});</span>
+</code></pre></div>
+<p>The tool appears in <a href="../../automate/mcp-server/"><code>fxt-cli mcp</code></a> for agents such as Claude Code. Arguments and
+results are JSON text, so your plugin needs no JSON library of the application. The rules, checked when your
+plugin registers (a broken rule makes the plugin <em>Failed</em>): the name starts with your id in lower case (other
+characters than letters and digits become <code>_</code>) and an underscore, and the tool only reads - no file written, no
+network, no setting changed (<code>readOnly()</code> stays <code>true</code>). Throw <code>IllegalArgumentException</code> for a wrong argument;
+return <code>Result.failed(…)</code> when the tool cannot answer (data missing). The name, the arguments and the result fields
+are public API for the agents that use them. The FundsXML extension is the reference: its
+<a href="../../industry/fundsxml/#schema-knowledge-for-ai-agents">schema knowledge tools</a>.</p>
 <h3 id="stylesheets">Stylesheets<a class="headerlink" href="#stylesheets" title="Permanent link">¶</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">context</span><span class="p">.</span><span class="na">addStylesheet</span><span class="p">(</span><span class="n">OrdersPlugin</span><span class="p">.</span><span class="na">class</span><span class="p">.</span><span class="na">getResource</span><span class="p">(</span><span class="s">"orders.css"</span><span class="p">).</span><span class="na">toExternalForm</span><span class="p">());</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">context</span><span class="p">.</span><span class="na">addStylesheet</span><span class="p">(</span><span class="n">OrdersPlugin</span><span class="p">.</span><span class="na">class</span><span class="p">.</span><span class="na">getResource</span><span class="p">(</span><span class="s">"orders.css"</span><span class="p">).</span><span class="na">toExternalForm</span><span class="p">());</span>
 </code></pre></div>
 <p>Your CSS can use the design tokens of the application (<code>-fxt-text-primary</code>, <code>-fxt-bg-surface</code>,
 <code>-fxt-primary-text</code>, …), so it follows the light and dark theme. See <code>STYLE_GUIDE.jsonc</code> in the
@@ -5434,8 +5477,8 @@ FundsXML plugin adds its snippets and sample templates there.</p>
 <h2 id="translations">Translations<a class="headerlink" href="#translations" title="Permanent link">¶</a></h2>
 <p>The application's interface is English and German (Settings → Appearance → Language). Plugins bring
 their own texts. A simple way is a <code>ResourceBundle</code> in your jar that follows the application language:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">ResourceBundle</span><span class="w"> </span><span class="n">texts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ResourceBundle</span><span class="p">.</span><span class="na">getBundle</span><span class="p">(</span><span class="s">"com.example.orders.messages"</span><span class="p">,</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">        </span><span class="n">org</span><span class="p">.</span><span class="na">fxt</span><span class="p">.</span><span class="na">freexmltoolkit</span><span class="p">.</span><span class="na">i18n</span><span class="p">.</span><span class="na">I18n</span><span class="p">.</span><span class="na">locale</span><span class="p">(),</span><span class="w"> </span><span class="n">OrdersPlugin</span><span class="p">.</span><span class="na">class</span><span class="p">.</span><span class="na">getClassLoader</span><span class="p">());</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">ResourceBundle</span><span class="w"> </span><span class="n">texts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ResourceBundle</span><span class="p">.</span><span class="na">getBundle</span><span class="p">(</span><span class="s">"com.example.orders.messages"</span><span class="p">,</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">        </span><span class="n">org</span><span class="p">.</span><span class="na">fxt</span><span class="p">.</span><span class="na">freexmltoolkit</span><span class="p">.</span><span class="na">i18n</span><span class="p">.</span><span class="na">I18n</span><span class="p">.</span><span class="na">locale</span><span class="p">(),</span><span class="w"> </span><span class="n">OrdersPlugin</span><span class="p">.</span><span class="na">class</span><span class="p">.</span><span class="na">getClassLoader</span><span class="p">());</span>
 </code></pre></div>
 <p>with <code>messages.properties</code> (English) and <code>messages_de.properties</code> (German) next to your classes.</p>
 <h2 id="settings-of-your-plugin">Settings of your plugin<a class="headerlink" href="#settings-of-your-plugin" title="Permanent link">¶</a></h2>
@@ -5448,30 +5491,30 @@ application.</p>
 <p>Compile against the FreeXmlToolkit jar — from an installation (<code>FreeXmlToolkit.jar</code> in its <code>app</code>
 folder) or from a source build (<code>./gradlew jar</code> → <code>build/libs/FreeXmlToolkit-&lt;version&gt;.jar</code>) — with
 <strong>Java 25</strong> and <code>--enable-preview</code>. A Gradle build (see <code>examples/plugin-sample/build.gradle.kts</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">plugins</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">java</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">java</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">toolchain</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">languageVersion</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JavaLanguageVersion</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="m">25</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">repositories</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">mavenCentral</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="n">dependencies</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w">    </span><span class="n">compileOnly</span><span class="p">(</span><span class="n">files</span><span class="p">(</span><span class="n">property</span><span class="p">(</span><span class="s">"fxtJar"</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">String</span><span class="p">))</span><span class="w">      </span><span class="c1">// provided at run time</span>
-<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="w">    </span><span class="n">compileOnly</span><span class="p">(</span><span class="s">"org.openjfx:javafx-controls:25:linux"</span><span class="p">)</span><span class="w">   </span><span class="c1">// ditto (any platform classifier)</span>
-<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="p">}</span>
-<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>
-<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="n">tasks</span><span class="p">.</span><span class="na">withType</span><span class="o">&lt;</span><span class="n">JavaCompile</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">options</span><span class="p">.</span><span class="na">compilerArgs</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">"--enable-preview"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">plugins</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">java</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="n">java</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">toolchain</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">languageVersion</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JavaLanguageVersion</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="m">25</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">repositories</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">mavenCentral</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="n">dependencies</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="w">    </span><span class="n">compileOnly</span><span class="p">(</span><span class="n">files</span><span class="p">(</span><span class="n">property</span><span class="p">(</span><span class="s">"fxtJar"</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">String</span><span class="p">))</span><span class="w">      </span><span class="c1">// provided at run time</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="w">    </span><span class="n">compileOnly</span><span class="p">(</span><span class="s">"org.openjfx:javafx-controls:25:linux"</span><span class="p">)</span><span class="w">   </span><span class="c1">// ditto (any platform classifier)</span>
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="p">}</span>
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="n">tasks</span><span class="p">.</span><span class="na">withType</span><span class="o">&lt;</span><span class="n">JavaCompile</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">options</span><span class="p">.</span><span class="na">compilerArgs</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">"--enable-preview"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>gradle<span class="w"> </span>jar<span class="w"> </span>-PfxtJar<span class="o">=</span>/opt/freexmltoolkit/lib/app/FreeXmlToolkit.jar
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>cp<span class="w"> </span>build/libs/orders-plugin.jar<span class="w"> </span>~/.freeXmlToolkit/plugins/
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>gradle<span class="w"> </span>jar<span class="w"> </span>-PfxtJar<span class="o">=</span>/opt/freexmltoolkit/lib/app/FreeXmlToolkit.jar
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>cp<span class="w"> </span>build/libs/orders-plugin.jar<span class="w"> </span>~/.freeXmlToolkit/plugins/
 </code></pre></div>
 <p>The jar contains your classes, <code>META-INF/services/org.fxt.freexmltoolkit.plugin.FxtPlugin</code>, resources
 (CSS, bundles, sample files) and libraries the application does not provide.</p>
 <h2 id="testing">Testing<a class="headerlink" href="#testing" title="Permanent link">¶</a></h2>
 <p>Unit-test validators directly. To test registration, register the plugin as if it had been found:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nd">@Test</span>
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="kt">void</span><span class="w"> </span><span class="nf">registersItsContributions</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">    </span><span class="n">PluginManager</span><span class="w"> </span><span class="n">manager</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PluginManager</span><span class="p">.</span><span class="na">getInstance</span><span class="p">();</span>
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">    </span><span class="n">manager</span><span class="p">.</span><span class="na">registerForTesting</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">OrdersPlugin</span><span class="p">());</span>
-<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">    </span><span class="n">assertTrue</span><span class="p">(</span><span class="n">manager</span><span class="p">.</span><span class="na">activities</span><span class="p">().</span><span class="na">stream</span><span class="p">().</span><span class="na">anyMatch</span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">id</span><span class="p">().</span><span class="na">equals</span><span class="p">(</span><span class="s">"orders"</span><span class="p">)));</span>
-<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="nd">@Test</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="kt">void</span><span class="w"> </span><span class="nf">registersItsContributions</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">    </span><span class="n">PluginManager</span><span class="w"> </span><span class="n">manager</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PluginManager</span><span class="p">.</span><span class="na">getInstance</span><span class="p">();</span>
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="w">    </span><span class="n">manager</span><span class="p">.</span><span class="na">registerForTesting</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">OrdersPlugin</span><span class="p">());</span>
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="w">    </span><span class="n">assertTrue</span><span class="p">(</span><span class="n">manager</span><span class="p">.</span><span class="na">activities</span><span class="p">().</span><span class="na">stream</span><span class="p">().</span><span class="na">anyMatch</span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="na">id</span><span class="p">().</span><span class="na">equals</span><span class="p">(</span><span class="s">"orders"</span><span class="p">)));</span>
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="p">}</span>
 </code></pre></div>
 <p>UI tests can use TestFX like the application's own tests; <code>PluginShellTest</code> in the repository shows a
 plugin activity, menu item and editor bar inside the real shell.</p>

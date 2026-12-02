@@ -4701,10 +4701,19 @@
 running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>Minified files open in the Tree view.</strong> An XML, JSON or YAML file with a line of 50,000 characters or more
+<li>
+<p><strong>FundsXML schema knowledge for AI agents.</strong> With the FundsXML extension on, <code>fxt-cli mcp</code> offers
+  <code>fundsxml_find_element</code>, <code>fundsxml_describe</code>, <code>fundsxml_map_field</code> and <code>fundsxml_overview</code>: where a value goes,
+  what is allowed at a path, which element carries a TPT, EMT, EET or EPT datapoint - from the published schema of
+  the active version. Plugins can add such tools too (<code>PluginContext.addAiTool</code>).
+  <a href="../../industry/fundsxml/#schema-knowledge-for-ai-agents">More</a></p>
+</li>
+<li>
+<p><strong>Minified files open in the Tree view.</strong> An XML, JSON or YAML file with a line of 50,000 characters or more
   no longer blocks the window while the text editor lays the line out (three times 4.5 s on a Mac for a 100,000
   character line). It opens in the Tree view, and a bar offers to format it - then the text shows - or to show
-  the text as it is. <a href="../../guides/edit-xml/large-files/#opening-a-file-in-the-viewer">More</a></li>
+  the text as it is. <a href="../../guides/edit-xml/large-files/#opening-a-file-in-the-viewer">More</a></p>
+</li>
 </ul>
 <h2 id="370-2026-12-01">3.7.0 (2026-12-01)<a class="headerlink" href="#370-2026-12-01" title="Permanent link">¶</a></h2>
 <ul>

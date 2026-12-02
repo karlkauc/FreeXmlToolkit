@@ -2911,6 +2911,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#schema-knowledge-for-ai-agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Schema Knowledge for AI Agents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#automatic-update-checks" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4976,6 +4987,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#schema-knowledge-for-ai-agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Schema Knowledge for AI Agents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#automatic-update-checks" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5207,6 +5229,8 @@ background downloads alike.</p>
 <li>Seed the XPath/XQuery snippets into your <strong>Saved Queries</strong>, tagged <code>fundsxml</code> - they show up in the <a href="../../guides/transform-query/query-console/#query-console">Query Console</a>'s <strong>Snippets</strong> menu under a <strong>FUNDSXML</strong> section (for example <em>fund-summary</em>, <em>top-holdings</em>, <em>look-through</em>, <em>aggregate-by-assettype</em>).</li>
 <li>Select the newly downloaded schema version as the <strong>active</strong> version.</li>
 <li>Make a compact starter sample available from the Welcome page's <strong>Open Example</strong> card, so you can immediately try <strong>Validate active document</strong> in the FundsXML panel.</li>
+<li>Download the <strong>schema knowledge packs</strong> of the installed schema versions (and of the newest release) from
+  <code>fundsxml/knowledge</code>, checked against their checksums, for the <a href="#schema-knowledge-for-ai-agents">AI tools</a>.</li>
 </ul>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
@@ -5976,10 +6000,47 @@ sections:</p>
 <a id="__codelineno-54-6" name="__codelineno-54-6" href="#__codelineno-54-6"></a>├── examples/        (downloaded XML sample documents)
 <a id="__codelineno-54-7" name="__codelineno-54-7" href="#__codelineno-54-7"></a>├── schematron/      (downloaded .sch rule files)
 <a id="__codelineno-54-8" name="__codelineno-54-8" href="#__codelineno-54-8"></a>├── queries/         (downloaded XPath/XQuery snippets)
-<a id="__codelineno-54-9" name="__codelineno-54-9" href="#__codelineno-54-9"></a>└── metadata.json    (tracks installed versions and timestamps)
+<a id="__codelineno-54-9" name="__codelineno-54-9" href="#__codelineno-54-9"></a>├── knowledge/       (schema knowledge packs for AI agents, one per schema version)
+<a id="__codelineno-54-10" name="__codelineno-54-10" href="#__codelineno-54-10"></a>└── metadata.json    (tracks installed versions and timestamps)
 </code></pre></div>
 <p>You can have multiple schema versions installed side by side; each lives in its own <code>schema/&lt;version&gt;/</code> subfolder.</p>
 <p>On Windows the path is typically <code>C:\Users\&lt;you&gt;\.freeXmlToolkit\fundsxml\</code>. On macOS and Linux it is <code>/Users/&lt;you&gt;/.freeXmlToolkit/fundsxml/</code> or <code>/home/&lt;you&gt;/.freeXmlToolkit/fundsxml/</code>.</p>
+<hr>
+<h2 id="schema-knowledge-for-ai-agents">Schema Knowledge for AI Agents<a class="headerlink" href="#schema-knowledge-for-ai-agents" title="Permanent link">¶</a></h2>
+<p>While the extension is on, <a href="../../automate/mcp-server/"><code>fxt-cli mcp</code></a> offers four more tools to AI agents such as
+Claude Code. They answer from the published schema of one version - by default the active one - so an agent
+looks up where a value goes instead of guessing:</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Question it answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fundsxml_overview</code></td>
+<td>Which schema version, which top-level blocks, which regulatory templates in which versions?</td>
+</tr>
+<tr>
+<td><code>fundsxml_find_element</code></td>
+<td>Where does a value go? Words in English or German against element names and documentation.</td>
+</tr>
+<tr>
+<td><code>fundsxml_describe</code></td>
+<td>What is allowed at this path? Type, cardinality, codes, documentation, <code>@since</code>/<code>@deprecated</code>, children.</td>
+</tr>
+<tr>
+<td><code>fundsxml_map_field</code></td>
+<td>Which element carries TPT datapoint 12 or EMT field 00096 - and which datapoints an element carries.</td>
+</tr>
+</tbody>
+</table>
+<p>The data comes from the knowledge packs of <a href="https://github.com/fundsxml/knowledge">fundsxml/knowledge</a>, one per
+schema version from 4.2.0 on, downloaded with the FundsXML content into <code>~/.freeXmlToolkit/fundsxml/knowledge/</code>
+and refreshed weekly while the update check is on. The tools themselves never go online; without a pack they
+say how to get one. In a test with 45 questions about FundsXML 4.2.12, an agent without tools answered 14
+correctly; with these tools all 45, at a fifth of the cost of letting it read the XSD itself.</p>
 <hr>
 <h2 id="automatic-update-checks">Automatic Update Checks<a class="headerlink" href="#automatic-update-checks" title="Permanent link">¶</a></h2>
 <p>Updates are installed automatically.</p>
