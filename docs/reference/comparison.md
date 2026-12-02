@@ -12,7 +12,7 @@ offer more.
 
 | Product | Version | Publisher |
 |---------|---------|-----------|
-| FreeXmlToolkit | 3.4 | Karl Kauc (open source) |
+| FreeXmlToolkit | 3.7 | Karl Kauc (open source) |
 | Oxygen XML Editor | 28.1 (March 2026) | Syncro Soft SRL |
 | Altova XMLSpy | 2027 (October 2026) | Altova GmbH |
 | Liquid Studio | 21 | Liquid Technologies Ltd |
@@ -44,7 +44,7 @@ please [open an issue](https://github.com/karlkauc/FreeXmlToolkit/issues) and it
 |---|---|---|---|---|
 | Schema-aware auto-completion | ✓ | ✓ | ✓ | ✓ |
 | Grid / table view | ✓ | ✓ | ✓ | ✓ |
-| Large files | ◐ read-only viewer for files of any size; editing limited by memory | ✓ special loading modes for large and huge files | ✓ optimized for very large files | ✓ Large File Editor for files larger than memory (also in the free Community Edition) |
+| Large files | ◐ viewer for files of any size that edits one part of up to 20 MB at a time; the editor itself is limited by memory | ✓ special loading modes for large and huge files | ✓ optimized for very large files | ✓ Large File Editor for files larger than memory (also in the free Community Edition) |
 
 ## Schemas and Validation
 
@@ -118,8 +118,8 @@ folders you name. See [MCP Server](../automate/mcp-server.md).
 
 FreeXmlToolkit focuses on XML, XSD, XSLT and XQuery development. It edits DTD and RELAX NG
 schemas as text only (with validation and auto-completion for documents that use them), and it
-does not edit files larger than its memory limit (the [Large File Viewer](../guides/edit-xml/large-files.md) is
-read-only). The other products cover areas that FreeXmlToolkit does not:
+edits files larger than its memory limit only one part at a time (the [Large File Viewer](../guides/edit-xml/large-files.md)
+edits a window of up to 20 MB in place). The other products cover areas that FreeXmlToolkit does not:
 
 - **Oxygen XML Editor:**
     - authoring and publishing for DITA, DocBook and TEI;
