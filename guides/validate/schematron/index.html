@@ -5802,6 +5802,14 @@ working unchanged.</p>
 <td>Add namespace declarations to schema</td>
 </tr>
 <tr>
+<td>"… reads codes.xml (doc() or document()), which was not found"</td>
+<td>A code list the rules load is missing. It is looked for relative to the Schematron file - the message names the full path; put the file there</td>
+</tr>
+<tr>
+<td>"… reads https://… from the network"</td>
+<td>A Schematron may not fetch URLs (see <a href="../../../administer/threat-model/">Threat model</a>). Save the code list next to the Schematron and refer to it by name, or map the URL to a local file in the <a href="../../design-schemas/schema-library/">Schema Library</a></td>
+</tr>
+<tr>
 <td>Performance slow</td>
 <td>Optimize complex XPath expressions</td>
 </tr>
