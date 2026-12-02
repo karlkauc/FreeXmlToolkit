@@ -185,6 +185,8 @@ public class SchemaResourceCache {
      * @throws IOException if the download fails or the file cannot be written
      */
     public Path getOrDownload(String url, String referencingUrl) throws IOException {
+        // "http://host/my schemas/a.xsd": the same URI Xerces would fetch, one cache key for both spellings
+        url = SchemaUrls.normalize(url);
         // SECURITY: Validate URL to prevent SSRF attacks
         if (!PathValidator.isUrlSafeToAccess(url)) {
             logger.error("SECURITY: Blocked SSRF attempt in schema cache - URL targets internal/private network: {}", url);
@@ -216,6 +218,13 @@ public class SchemaResourceCache {
             }
             logger.debug("Cache hit (disk) for schema: {}", url);
             return localPath;
+        }
+
+        // Not reachable a moment ago: do not wait for the connection timeout again (validation
+        // recompiles the schema on every run; telemetry 3.7.0: 21 s per validation on Windows)
+        if (UnreachableSchemas.recentlyFailed(url)) {
+            throw new IOException("Schema " + url + " could not be downloaded a moment ago; it is tried again after "
+                    + UnreachableSchemas.TTL.toMinutes() + " minutes");
         }
 
         // Download and cache
@@ -255,10 +264,12 @@ public class SchemaResourceCache {
             cacheIndex.save(indexFile);
 
             urlToLocalPath.put(url, localPath);
+            UnreachableSchemas.record(url, true);
             logger.info("Cached remote schema: {} -> {}", url, localPath);
             return localPath;
 
         } catch (Exception e) {
+            UnreachableSchemas.record(url, false);
             downloadErrors.incrementAndGet();
             cacheIndex.recordDownloadError();
             // Keep the root cause visible in the message: callers typically log only

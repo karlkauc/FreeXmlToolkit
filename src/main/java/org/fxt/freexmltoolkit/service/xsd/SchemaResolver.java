@@ -1082,7 +1082,9 @@ public class SchemaResolver {
             try {
                 // Handle remote URLs (HTTP/HTTPS)
                 if (remoteSystemId) {
-                    return resolveRemoteForValidation(systemId, publicId, copyDir, systemId, normalizedBase);
+                    org.w3c.dom.ls.LSInput fetched =
+                            resolveRemoteForValidation(systemId, publicId, copyDir, systemId, normalizedBase);
+                    return fetched != null ? fetched : unavailable(systemId, publicId, normalizedBase);
                 }
 
                 // A relative reference inside a local copy of a remote schema follows the
@@ -1102,8 +1104,25 @@ public class SchemaResolver {
             } catch (Exception e) {
                 logger.warn("Error resolving resource '{}': {}", systemId, e.getMessage());
                 org.fxt.freexmltoolkit.service.telemetry.Telemetry.reportUnlessUserInput(e, "schema.resolve");
-                return null;
+                return remoteSystemId ? unavailable(systemId, publicId, normalizedBase) : null;
             }
+        }
+
+        /**
+         * A remote schema that is not served: an input whose stream fails on the first read. Returning
+         * {@code null} instead lets Xerces open the URL itself, without a timeout and past the SSRF check
+         * (telemetry 3.7.0: 21 s per validation on Windows for an unreachable import). Xerces treats the
+         * failed read like a failed fetch: the same {@code schema_reference.4} warning, validation goes on.
+         */
+        private org.w3c.dom.ls.LSInput unavailable(String systemId, String publicId, String normalizedBase) {
+            String url = org.fxt.freexmltoolkit.service.SchemaUrls.normalize(systemId);
+            java.io.InputStream failing = new java.io.InputStream() {
+                @Override
+                public int read() throws java.io.IOException {
+                    throw new java.io.IOException("Remote schema not available: " + url);
+                }
+            };
+            return new LSInputImpl(publicId, url, normalizedBase, failing);
         }
 
         /**
@@ -1221,6 +1240,8 @@ public class SchemaResolver {
         private org.w3c.dom.ls.LSInput resolveRemoteForValidation(String systemId, String publicId,
                                                                   Path copyDir, String copyLocation,
                                                                   String normalizedBase) {
+            // "http://host/my schemas/a.xsd" is no URI: fetch it the way Xerces would escape it
+            systemId = org.fxt.freexmltoolkit.service.SchemaUrls.normalize(systemId);
             // SECURITY: Validate URL to prevent SSRF attacks
             if (!PathValidator.isUrlSafeToAccess(systemId)) {
                 logger.error("SECURITY: Blocked SSRF attempt in validation - URL targets internal/private network: {}", systemId);

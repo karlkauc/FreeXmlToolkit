@@ -23,7 +23,16 @@ class SchemaResourceCacheTest {
 
     @BeforeEach
     void setUp() {
+        // a failure remembered by an earlier test would answer for the network
+        UnreachableSchemas.clear();
+        UnreachableSchemas.setClock(null);
         cache = new SchemaResourceCache();
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        UnreachableSchemas.clear();
+        UnreachableSchemas.setClock(null);
     }
 
     // =========================================================================
@@ -348,8 +357,14 @@ class SchemaResourceCacheTest {
                 this.failure = failure;
             }
 
+            /** Calls of {@link #fetchBinary} and the URI of the last one. */
+            int fetches;
+            URI lastUri;
+
             @Override
             public BinaryResponse fetchBinary(URI uri) throws IOException {
+                fetches++;
+                lastUri = uri;
                 if (failure != null) {
                     throw failure;
                 }
@@ -417,6 +432,59 @@ class SchemaResourceCacheTest {
 
             IOException ex = assertThrows(IOException.class, () -> cache.getOrDownload("https://example.org/t.xsd"));
             assertTrue(ex.getMessage().contains("Proxy Authentication Required"), ex.getMessage());
+        }
+
+        /**
+         * Validation recompiles the schema on every run: an unreachable import cost the connection
+         * timeout every time (telemetry 3.7.0: 21 s per validation on Windows). A failure is asked
+         * again only after {@link UnreachableSchemas#TTL}.
+         */
+        @Test
+        void aFailedDownloadIsNotRepeatedWithinTheTtl(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+            java.util.concurrent.atomic.AtomicLong now = new java.util.concurrent.atomic.AtomicLong(0);
+            UnreachableSchemas.setClock(now::get);
+            StubConnectionService stub = new StubConnectionService(new java.net.ConnectException("Connection timed out"));
+            SchemaResourceCache cache = new SchemaResourceCache(dir, stub);
+            String url = "https://example.org/unreachable.xsd";
+
+            assertThrows(IOException.class, () -> cache.getOrDownload(url));
+            IOException again = assertThrows(IOException.class, () -> cache.getOrDownload(url));
+            assertEquals(1, stub.fetches, "the second request must not wait for the network again");
+            assertTrue(again.getMessage().contains("a moment ago"), again.getMessage());
+
+            now.addAndGet(UnreachableSchemas.TTL.toNanos() + 1);
+            assertThrows(IOException.class, () -> cache.getOrDownload(url));
+            assertEquals(2, stub.fetches, "asked again after the TTL");
+        }
+
+        @Test
+        void aSuccessfulDownloadIsServedAgainFromTheCache(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
+                throws Exception {
+            ConnectionService.BinaryResponse response = new ConnectionService.BinaryResponse(
+                    URI.create("https://example.org/t.xsd"), 200, Map.of(), XSD_BODY.getBytes(StandardCharsets.UTF_8));
+            StubConnectionService stub = new StubConnectionService(response);
+            SchemaResourceCache cache = new SchemaResourceCache(dir, stub);
+            cache.getOrDownload("https://example.org/t.xsd");
+            cache.getOrDownload("https://example.org/t.xsd");
+            assertEquals(1, stub.fetches);
+        }
+
+        /** "http://host/my schemas/a.xsd" is no URI; it is fetched escaped, as Xerces would. */
+        @Test
+        void aLocationWithASpaceIsFetchedEscaped(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+            ConnectionService.BinaryResponse response = new ConnectionService.BinaryResponse(
+                    URI.create("https://example.org/my%20schemas/t.xsd"), 200, Map.of(),
+                    XSD_BODY.getBytes(StandardCharsets.UTF_8));
+            StubConnectionService stub = new StubConnectionService(response);
+            SchemaResourceCache cache = new SchemaResourceCache(dir, stub);
+
+            java.nio.file.Path local = cache.getOrDownload("https://example.org/my schemas/t.xsd");
+
+            assertEquals(URI.create("https://example.org/my%20schemas/t.xsd"), stub.lastUri);
+            assertTrue(java.nio.file.Files.exists(local));
+            // both spellings are one cache entry
+            cache.getOrDownload("https://example.org/my%20schemas/t.xsd");
+            assertEquals(1, stub.fetches);
         }
     }
 }

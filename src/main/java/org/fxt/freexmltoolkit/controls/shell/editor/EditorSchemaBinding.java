@@ -738,10 +738,10 @@ final class EditorSchemaBinding {
                 // From here on, every failure is an ERROR (the user expects IntelliSense
                 // but won't get it), not a silent "No XSD".
                 // A remote location that just failed is not fetched again (it waited for the timeout each time)
-                boolean skipped = UnreachableSchemas.recentlyFailed(declared.get());
+                boolean skipped = org.fxt.freexmltoolkit.service.UnreachableSchemas.recentlyFailed(declared.get());
                 boolean reached = !skipped && service.loadSchemaFromLocation(declared.get());
                 if (!skipped) {
-                    UnreachableSchemas.record(declared.get(), reached);
+                    org.fxt.freexmltoolkit.service.UnreachableSchemas.record(declared.get(), reached);
                 }
                 if (!reached) {
                     // Unreachable location: the Schema Library may still know the

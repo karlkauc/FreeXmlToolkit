@@ -1,4 +1,4 @@
-package org.fxt.freexmltoolkit.controls.shell.editor;
+package org.fxt.freexmltoolkit.service;
 
 import java.time.Duration;
 import java.util.Locale;
@@ -10,12 +10,15 @@ import java.util.function.LongSupplier;
  * Remote schema locations that could not be fetched a moment ago. Opening a document whose
  * {@code xsi:schemaLocation} points at an unreachable server waited for the connection timeout (about
  * 7 s) on every open, again and again for the same file (telemetry: {@code schema_bind ref_kind=http});
- * within {@link #TTL} the same location is not asked again. A successful fetch forgets the entry.
+ * an XSD with an unreachable {@code xs:import} cost the Windows connect timeout (21 s) on every
+ * validation (telemetry 3.7.0). Within {@link #TTL} the same location is not asked again: the editor's
+ * schema binding and {@link SchemaResourceCache#getOrDownload} consult it. A successful fetch forgets
+ * the entry.
  */
-final class UnreachableSchemas {
+public final class UnreachableSchemas {
 
     /** How long a failed remote location is not asked again. */
-    static final Duration TTL = Duration.ofMinutes(10);
+    public static final Duration TTL = Duration.ofMinutes(10);
 
     private static final Map<String, Long> FAILED_AT = new ConcurrentHashMap<>();
     private static volatile LongSupplier clock = System::nanoTime;
@@ -24,7 +27,7 @@ final class UnreachableSchemas {
     }
 
     /** @return whether the location is fetched over the network (http, https, ftp) */
-    static boolean isRemote(String location) {
+    public static boolean isRemote(String location) {
         if (location == null) {
             return false;
         }
@@ -33,7 +36,7 @@ final class UnreachableSchemas {
     }
 
     /** @return whether the remote location failed within {@link #TTL} */
-    static boolean recentlyFailed(String location) {
+    public static boolean recentlyFailed(String location) {
         if (!isRemote(location)) {
             return false;
         }
@@ -49,7 +52,7 @@ final class UnreachableSchemas {
     }
 
     /** Records the outcome of a fetch of a remote location. */
-    static void record(String location, boolean reached) {
+    public static void record(String location, boolean reached) {
         if (!isRemote(location)) {
             return;
         }
@@ -61,12 +64,12 @@ final class UnreachableSchemas {
     }
 
     /** Forgets every failure (tests). */
-    static void clear() {
+    public static void clear() {
         FAILED_AT.clear();
     }
 
     /** Test hook: the time source in nanoseconds; {@code null} restores the system clock. */
-    static void setClock(LongSupplier nanos) {
+    public static void setClock(LongSupplier nanos) {
         clock = nanos != null ? nanos : System::nanoTime;
     }
 }

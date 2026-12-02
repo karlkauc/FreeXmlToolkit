@@ -2539,6 +2539,9 @@ public class XsdNodeFactory {
      * @throws Exception if the fallback download fails
      */
     private RemoteSchema loadSchemaFromHTTP(String url) throws Exception {
+        // "http://host/my schemas/a.xsd": escaped like Xerces does, so it downloads instead of
+        // failing in URI.create (telemetry 3.7.0)
+        url = org.fxt.freexmltoolkit.service.SchemaUrls.normalize(url);
         logger.info("Loading schema from HTTP: {}", url);
 
         try {
@@ -2563,7 +2566,14 @@ public class XsdNodeFactory {
             // Use ConnectionService for HTTP downloads (respects proxy settings)
             ConnectionService connectionService = ServiceRegistry.get(ConnectionService.class);
 
-            java.net.URI uri = java.net.URI.create(url);
+            java.net.URI uri;
+            try {
+                uri = java.net.URI.create(url);
+            } catch (IllegalArgumentException invalid) {
+                // still no URI after escaping (e.g. a bad host): the schema's reference, not an app error
+                logger.warn("Schema location is not a valid URL: {} ({})", url, invalid.getMessage());
+                return null;
+            }
             String content = connectionService.getTextContentFromURL(uri);
 
             if (content != null && !content.isEmpty()) {

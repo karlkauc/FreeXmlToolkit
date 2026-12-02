@@ -1,4 +1,4 @@
-package org.fxt.freexmltoolkit.controls.shell.editor;
+package org.fxt.freexmltoolkit.service;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
