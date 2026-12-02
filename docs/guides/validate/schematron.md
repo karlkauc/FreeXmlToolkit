@@ -302,6 +302,7 @@ Common XPath expressions for Schematron rules:
 |--------|---------|
 | ISO Schematron (.sch) | Full support |
 | XSLT-based Schematron | Full support |
+| Schematron 1.5 (namespace `http://www.ascc.net/xml/schematron`) | Not supported: the validation says so and names the ISO namespace. Changing the root's namespace to `http://purl.oclc.org/dsdl/schematron` is usually all that is needed |
 
 !!! note
     Schematron validation runs on the **SchXslt**

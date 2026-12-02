@@ -194,6 +194,62 @@ public class SchematronServiceImpl implements SchematronService {
         }
     }
 
+    /** Namespace of ISO Schematron, the only dialect the SchXslt compiler understands. */
+    static final String ISO_SCHEMATRON_NS = "http://purl.oclc.org/dsdl/schematron";
+    /** Namespace of the older Schematron 1.5. */
+    static final String SCHEMATRON_15_NS = "http://www.ascc.net/xml/schematron";
+
+    /**
+     * Rejects a file whose root is not {@code sch:schema} in the ISO namespace before it reaches the
+     * compiler: SchXslt does not recognise such a root, copies only its text, and the compilation
+     * fails with an unhelpful {@code HIERARCHY_REQUEST_ERR} (telemetry 3.7.0, a Schematron 1.5 file).
+     * A file that cannot be read as XML is left to the compiler, which reports its own error.
+     */
+    static void requireIsoSchematron(File schematronFile) throws NotIsoSchematronException {
+        javax.xml.namespace.QName root = rootElement(schematronFile);
+        if (root == null) {
+            return;
+        }
+        if (ISO_SCHEMATRON_NS.equals(root.getNamespaceURI()) && "schema".equals(root.getLocalPart())) {
+            return;
+        }
+        String name = schematronFile.getName();
+        if (SCHEMATRON_15_NS.equals(root.getNamespaceURI())) {
+            throw new NotIsoSchematronException(org.fxt.freexmltoolkit.i18n.I18n.t(
+                    "SchematronServiceImpl.schematron-15", name, SCHEMATRON_15_NS, ISO_SCHEMATRON_NS));
+        }
+        String namespace = root.getNamespaceURI() == null || root.getNamespaceURI().isEmpty()
+                ? org.fxt.freexmltoolkit.i18n.I18n.t("SchematronServiceImpl.no-namespace")
+                : root.getNamespaceURI();
+        throw new NotIsoSchematronException(org.fxt.freexmltoolkit.i18n.I18n.t(
+                "SchematronServiceImpl.not-iso", name, root.getLocalPart(), namespace, ISO_SCHEMATRON_NS));
+    }
+
+    /** @return the root element's name, or null when the file cannot be read as XML */
+    private static javax.xml.namespace.QName rootElement(File file) {
+        javax.xml.stream.XMLStreamReader reader = null;
+        try (java.io.InputStream in = new java.io.BufferedInputStream(java.nio.file.Files.newInputStream(file.toPath()))) {
+            reader = org.fxt.freexmltoolkit.util.SecureXmlFactory.createSecureXMLInputFactory()
+                    .createXMLStreamReader(in);
+            while (reader.hasNext()) {
+                if (reader.next() == javax.xml.stream.XMLStreamConstants.START_ELEMENT) {
+                    return reader.getName();
+                }
+            }
+            return null;
+        } catch (java.io.IOException | javax.xml.stream.XMLStreamException e) {
+            return null;
+        } finally {
+            if (reader != null) {
+                try {
+                    reader.close();
+                } catch (javax.xml.stream.XMLStreamException ignored) {
+                    // nothing to release
+                }
+            }
+        }
+    }
+
     private static void requireExistingSchematron(File schematronFile) throws SchematronLoadException {
         if (schematronFile == null || !schematronFile.exists()) {
             throw new SchematronLoadException("Schematron file is null or does not exist: "
@@ -208,6 +264,7 @@ public class SchematronServiceImpl implements SchematronService {
 
     private SchematronReport performValidationWithSvrl(Source xmlSource, File schematronFile,
             org.fxt.freexmltoolkit.service.standards.SchematronBinding binding) throws SchematronLoadException {
+        requireIsoSchematron(schematronFile);
         SchematronOutputType svrl;
         try {
             svrl = resource(schematronFile, binding).applySchematronValidationToSVRL(xmlSource);
