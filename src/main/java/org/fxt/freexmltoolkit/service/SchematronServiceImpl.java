@@ -124,6 +124,9 @@ public class SchematronServiceImpl implements SchematronService {
                     // local file into a message), and Saxon gets the application's parser settings and
                     // blocks remote doc()/document()/unparsed-text() (see docs/administer/threat-model.md)
                     .entityResolver(NO_EXTERNAL_ENTITIES)
+                    // doc()/document() (code lists): relative to the Schematron, URLs only when mapped to a local
+                    // file; a miss is an error that says where, never a silently empty document
+                    .uriResolver(SchematronResources.resolver(schematronFile))
                     .transformerFactoryCustomizer(SchematronServiceImpl::secure)
                     .build();
             return new CachedResource(lastModified, queryBinding, r);
@@ -266,9 +269,14 @@ public class SchematronServiceImpl implements SchematronService {
             org.fxt.freexmltoolkit.service.standards.SchematronBinding binding) throws SchematronLoadException {
         requireIsoSchematron(schematronFile);
         SchematronOutputType svrl;
+        SchematronResources.reset();
         try {
             svrl = resource(schematronFile, binding).applySchematronValidationToSVRL(xmlSource);
         } catch (Exception e) {
+            SchematronResourceException resource = SchematronResources.exception(e, schematronFile);
+            if (resource != null) {
+                throw resource;
+            }
             throw new SchematronLoadException("Failed to run Schematron validation with "
                     + schematronFile.getAbsolutePath() + ". Reason: " + e.getMessage(), e);
         }

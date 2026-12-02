@@ -346,6 +346,8 @@ Common XPath expressions for Schematron rules:
 | Rule not firing | Check the context XPath matches elements |
 | False positives | Review your test condition logic |
 | Namespace issues | Add namespace declarations to schema |
+| "… reads codes.xml (doc() or document()), which was not found" | A code list the rules load is missing. It is looked for relative to the Schematron file - the message names the full path; put the file there |
+| "… reads https://… from the network" | A Schematron may not fetch URLs (see [Threat model](../../administer/threat-model.md)). Save the code list next to the Schematron and refer to it by name, or map the URL to a local file in the [Schema Library](../design-schemas/schema-library.md) |
 | Performance slow | Optimize complex XPath expressions |
 
 ## Testing Schematron with XSpec

@@ -10,6 +10,12 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Schematron code lists.** A code list a Schematron loads with `doc()` or `document()` that is missing is now
+  reported with the path where it was looked for (next to the Schematron), not a path in the application's folder.
+  A code list given as a URL is no longer read as an empty document - which made every value "unknown" - but
+  reported, with how to make it available: next to the Schematron, or mapped in the Schema Library.
+  [More](../guides/validate/schematron.md#troubleshooting)
+
 - **Better answers from small AI models.** *Ask AI* in the Query Console no longer offers a query that finds nothing
   and uses names the document does not have: the model gets the names back with look-alikes and tries again. The
   outline sent to the model always contains the elements the question names and shrinks to fit the request instead
