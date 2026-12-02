@@ -5851,6 +5851,10 @@ Enter / Shift+Enter walk through all hits.</p>
 <strong>Copy Cell Content</strong> (<strong>Ctrl+Shift+C</strong>) and <strong>Copy Node (XML)</strong> (<strong>Ctrl+Alt+C</strong>); all three
 shortcuts also work directly on the selected node. <strong>Ctrl+Shift+X</strong> toggles the Query
 Console everywhere, including while the grid has focus.</p>
+<p>For a repeating group shown as a table (for example three <code>&lt;Amount&gt;</code> elements under
+<code>&lt;TotalValue&gt;</code>), <strong>Copy Node (XML)</strong> on the group's name cell or on the table header copies
+<strong>every</strong> member, one per line; on a table row or cell it copies only that element. The
+<strong>Copy Node (XML)</strong> button in the <a href="../properties/">Properties panel</a> does the same.</p>
 <h3 id="go-to-definition">Go to Definition<a class="headerlink" href="#go-to-definition" title="Permanent link">¶</a></h3>
 <p>right-click an element → <strong>Go to Definition</strong> opens the bound XSD in the
 Graphic view, expanded along the element's path, with the card of its declaration selected - see
