@@ -639,6 +639,20 @@ public class EditorHost extends BorderPane {
         return activeXmlNode.getReadOnlyProperty();
     }
 
+    /**
+     * @return the members of the repeating group selected as a whole in the active Graphic view of
+     *         an XML document (the group's name cell), or an empty list
+     */
+    public java.util.List<org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement> activeSelectedXmlGroup() {
+        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+                && et.viewMode == ViewMode.GRAPHIC && et.xmlGridView != null
+                && et.xmlGridView.getCanvasView() != null
+                && et.xmlGridView.getCanvasView().getSelectedNode() == et.currentXmlSelection) {
+            return et.xmlGridView.getCanvasView().selectedGroupElements();
+        }
+        return java.util.List.of();
+    }
+
     /** @return the JSON node selected in the active Tree view, or {@code null}. */
     public ReadOnlyObjectProperty<org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode>
             activeJsonNodeProperty() {

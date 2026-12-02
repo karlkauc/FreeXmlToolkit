@@ -1,6 +1,5 @@
 package org.fxt.freexmltoolkit.controls.v2.xmleditor.view;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -1556,8 +1555,7 @@ public class XmlGridContextMenu implements GridContextMenu<XmlNode> {
     private void copyNode(boolean fromMenu) {
         List<XmlElement> group = targetedGroup(fromMenu);
         if (!group.isEmpty()) {
-            copyToClipboard(group.stream().map(member -> member.serialize(0))
-                    .collect(java.util.stream.Collectors.joining("\n")));
+            copyToClipboard(XmlCanvasView.serialize(group));
             return;
         }
         XmlNode selected = context.getSelectionModel().getSelectedNode();
@@ -1581,19 +1579,8 @@ public class XmlGridContextMenu implements GridContextMenu<XmlNode> {
         if (fromMenu && clickedTable != null) {
             return List.of(); // a table row or cell: that node only
         }
-        List<?> members = viewActions.selectedGroupMembers().get();
-        XmlNode selected = context.getSelectionModel().getSelectedNode();
-        if (members.size() < 2 || members.get(0) != selected) {
-            return List.of();
-        }
-        List<XmlElement> elements = new ArrayList<>(members.size());
-        for (Object member : members) {
-            if (!(member instanceof XmlElement element)) {
-                return List.of();
-            }
-            elements.add(element);
-        }
-        return elements;
+        return XmlCanvasView.wholeGroup(viewActions.selectedGroupMembers().get(),
+                context.getSelectionModel().getSelectedNode());
     }
 
     /** @return the positional XPath of {@code node} (see {@link XmlNodeXPath}). */

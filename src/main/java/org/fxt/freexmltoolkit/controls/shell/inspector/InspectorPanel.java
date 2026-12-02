@@ -6970,10 +6970,17 @@ public class InspectorPanel extends VBox {
         }
     }
 
-    /** Copies the source of the node shown (XML, XSD or JSON), or of the element at the caret. */
+    /**
+     * Copies the source of the node shown (XML, XSD or JSON), or of the element at the caret. A
+     * repeating group selected as a whole in the XML grid copies every member, one per line.
+     */
     @FXML
     public void copyNodeToClipboard() {
-        String xml = currentXmlNode != null
+        var group = currentXmlNode != null ? editorHost.activeSelectedXmlGroup()
+                : java.util.List.<XmlElement>of();
+        String xml = !group.isEmpty()
+                ? org.fxt.freexmltoolkit.controls.v2.xmleditor.view.XmlCanvasView.serialize(group)
+                : currentXmlNode != null
                 ? currentXmlNode.serialize(0)
                 : currentXsdNode != null
                 ? new org.fxt.freexmltoolkit.controls.v2.editor.serialization.XsdSerializer()
