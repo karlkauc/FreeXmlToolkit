@@ -47,7 +47,8 @@ Collapsed sections stay collapsed, also after a restart.
 
 Editable values look like plain text; the field frame appears when you point at or click them.
 Long values wrap instead of being cut off. **NODE & XPATH** shows the element's **Depth** (the
-root element is 0) and has **Copy XPath** and **Copy Node (XML)** buttons next to the XPath.
+root element is 0) and has **Copy XPath** and **Copy Node (XML)** buttons next to the XPath
+(with a repeating group's name cell selected in the grid, Copy Node copies all its members).
 Sections without content are not shown.
 The **⋮** menu at the top of the inspector offers **Copy XPath**, **Copy Node (XML)**,
 **Expand All Sections** and **Collapse All Sections**, and the **star** next to it adds the file

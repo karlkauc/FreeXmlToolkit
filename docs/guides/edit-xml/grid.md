@@ -242,6 +242,11 @@ the grid's context menu offers **Copy XPath** (**Ctrl+Alt+X**),
 shortcuts also work directly on the selected node. **Ctrl+Shift+X** toggles the Query
 Console everywhere, including while the grid has focus.
 
+For a repeating group shown as a table (for example three `<Amount>` elements under
+`<TotalValue>`), **Copy Node (XML)** on the group's name cell or on the table header copies
+**every** member, one per line; on a table row or cell it copies only that element. The
+**Copy Node (XML)** button in the [Properties panel](properties.md) does the same.
+
 ### Go to Definition
 
 right-click an element → **Go to Definition** opens the bound XSD in the

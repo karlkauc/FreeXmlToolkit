@@ -92,7 +92,8 @@ The **NODE & XPATH** section shows the selected node's XPath in a code box:
   namespace prefix keep it (`/xsl:stylesheet/xsl:template[2]`); the header shows the qualified
   name too.
 - **Copy Node (XML)** - the second button next to the code box; copies the selected node's XML
-  serialization.
+  serialization. With a repeating group selected as a whole in the XML grid (its name cell), it
+  copies every member of the group, one per line.
 
 Both actions are also in the **⋮** menu of the top bar. In the Text view they act on the element
 enclosing the caret; in the Tree/Graphic views they act on the selected node. For an **XSD** node
