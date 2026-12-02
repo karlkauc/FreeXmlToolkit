@@ -1,0 +1,127 @@
+[
+  {
+    "name": "fundsxml_overview",
+    "read_only": true,
+    "description": "Overview of the FundsXML schema: version, top-level structure, regulatory templates with their versions and container paths, the schema versions that introduced elements, and the versions installed. Call it once to orient before the other fundsxml_ tools. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version, and read no documents.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "description": "FundsXML schema version, e.g. 4.2.11 (default: the active FundsXML schema version; fundsxml_overview lists the installed ones)."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "fundsxml_find_element",
+    "read_only": true,
+    "description": "Find FundsXML elements by meaning: words in English or German are matched against element names and documentation (\"initial margin future\", \"Rücknahmepreis\", \"LEI management company\"). Returns the canonical path of each hit, how many places it occurs in, its type, documentation, @since and datapoint codes; 'under' restricts to a subtree such as /FundsXML4/AssetMasterData. Then call fundsxml_describe on the path you want. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version, and read no documents.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "What the value means, in English or German."
+        },
+        "lang": {
+          "type": "string",
+          "description": "Language of the documentation: en, de or fr (falls back to en).",
+          "enum": [
+            "en",
+            "de",
+            "fr"
+          ],
+          "default": "en"
+        },
+        "under": {
+          "type": "string",
+          "description": "Only elements below this path, e.g. /FundsXML4/AssetMasterData."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Most results (1-50).",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 50
+        },
+        "schema_version": {
+          "type": "string",
+          "description": "FundsXML schema version, e.g. 4.2.11 (default: the active FundsXML schema version; fundsxml_overview lists the installed ones)."
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "fundsxml_describe",
+    "read_only": true,
+    "description": "What the FundsXML schema allows at one element path: type and built-in base, min/max/required, choice alternatives, facets and enumeration codes, documentation, @since/@deprecated, attributes, children with their cardinality, key/keyref constraints, datapoints, and other places the same declaration is used. Give a full path from /FundsXML4 or a unique tail (Position/Future/InitialMargin); 'attribute' (or a trailing /@name) describes an attribute. If the path does not exist, 'found' is false and the nearest existing path is returned with its children. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version, and read no documents.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Element path from /FundsXML4, or a unique tail of one."
+        },
+        "attribute": {
+          "type": "string",
+          "description": "Name of an attribute of the element to describe instead."
+        },
+        "lang": {
+          "type": "string",
+          "description": "Language of the documentation: en, de or fr (falls back to en).",
+          "enum": [
+            "en",
+            "de",
+            "fr"
+          ],
+          "default": "en"
+        },
+        "schema_version": {
+          "type": "string",
+          "description": "FundsXML schema version, e.g. 4.2.11 (default: the active FundsXML schema version; fundsxml_overview lists the installed ones)."
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "fundsxml_map_field",
+    "read_only": true,
+    "description": "Map a regulatory datapoint (EMT, EET, TPT, EPT …) to its FundsXML element, or an element to its datapoints. template: EMT, EET, TPT (Solvency II), EPT (PRIIPs), EFT, KIID, EMIR; code: the datapoint number as in the template (TPT \"12\", EMT \"00096\", EET \"20040\"); version: the template version, e.g. \"4.3\", \"8\", \"1.1.3\" (default: the newest in the schema). Or give path to list the datapoints of an element. EET indicators are documented only as code ranges of a group element: those come back as within_ranges. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version, and read no documents.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "template": {
+          "type": "string",
+          "description": "Template: EMT, EET, TPT, EPT, EFT, KIID, EMIR."
+        },
+        "code": {
+          "type": "string",
+          "description": "Datapoint number as in the template."
+        },
+        "version": {
+          "type": "string",
+          "description": "Template version (not the schema version)."
+        },
+        "path": {
+          "type": "string",
+          "description": "An element path, to list its datapoints instead."
+        },
+        "schema_version": {
+          "type": "string",
+          "description": "FundsXML schema version, e.g. 4.2.11 (default: the active FundsXML schema version; fundsxml_overview lists the installed ones)."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+]

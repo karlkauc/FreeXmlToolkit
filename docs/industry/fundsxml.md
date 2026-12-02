@@ -105,6 +105,8 @@ Whenever content is downloaded (automatically or manually), the application will
 - Seed the XPath/XQuery snippets into your **Saved Queries**, tagged `fundsxml` - they show up in the [Query Console](../guides/transform-query/query-console.md#query-console)'s **Snippets** menu under a **FUNDSXML** section (for example *fund-summary*, *top-holdings*, *look-through*, *aggregate-by-assettype*).
 - Select the newly downloaded schema version as the **active** version.
 - Make a compact starter sample available from the Welcome page's **Open Example** card, so you can immediately try **Validate active document** in the FundsXML panel.
+- Download the **schema knowledge packs** of the installed schema versions (and of the newest release) from
+  `fundsxml/knowledge`, checked against their checksums, for the [AI tools](#schema-knowledge-for-ai-agents).
 
 !!! tip
     Independently of this downloaded content, your FreeXmlToolkit installation itself ships
@@ -717,12 +719,34 @@ All FundsXML content is stored under your user home directory:
 ├── examples/        (downloaded XML sample documents)
 ├── schematron/      (downloaded .sch rule files)
 ├── queries/         (downloaded XPath/XQuery snippets)
+├── knowledge/       (schema knowledge packs for AI agents, one per schema version)
 └── metadata.json    (tracks installed versions and timestamps)
 ```
 
 You can have multiple schema versions installed side by side; each lives in its own `schema/<version>/` subfolder.
 
 On Windows the path is typically `C:\Users\<you>\.freeXmlToolkit\fundsxml\`. On macOS and Linux it is `/Users/<you>/.freeXmlToolkit/fundsxml/` or `/home/<you>/.freeXmlToolkit/fundsxml/`.
+
+---
+
+## Schema Knowledge for AI Agents
+
+While the extension is on, [`fxt-cli mcp`](../automate/mcp-server.md) offers four more tools to AI agents such as
+Claude Code. They answer from the published schema of one version - by default the active one - so an agent
+looks up where a value goes instead of guessing:
+
+| Tool | Question it answers |
+|---|---|
+| `fundsxml_overview` | Which schema version, which top-level blocks, which regulatory templates in which versions? |
+| `fundsxml_find_element` | Where does a value go? Words in English or German against element names and documentation. |
+| `fundsxml_describe` | What is allowed at this path? Type, cardinality, codes, documentation, `@since`/`@deprecated`, children. |
+| `fundsxml_map_field` | Which element carries TPT datapoint 12 or EMT field 00096 - and which datapoints an element carries. |
+
+The data comes from the knowledge packs of [fundsxml/knowledge](https://github.com/fundsxml/knowledge), one per
+schema version from 4.2.0 on, downloaded with the FundsXML content into `~/.freeXmlToolkit/fundsxml/knowledge/`
+and refreshed weekly while the update check is on. The tools themselves never go online; without a pack they
+say how to get one. In a test with 45 questions about FundsXML 4.2.12, an agent without tools answered 14
+correctly; with these tools all 45, at a fifth of the cost of letting it read the XSD itself.
 
 ---
 

@@ -1,5 +1,6 @@
 package org.fxt.freexmltoolkit.controls.shell.editor;
 
+
 import java.util.function.Consumer;
 
 import org.apache.logging.log4j.LogManager;
@@ -17,6 +18,8 @@ import org.fxt.freexmltoolkit.service.fundsxml.FundsXmlExtensionService;
 import org.fxt.freexmltoolkit.service.fundsxml.FundsXmlPropertyKeys;
 import org.fxt.freexmltoolkit.service.fundsxml.FundsXmlStartupSync;
 import org.fxt.freexmltoolkit.service.fundsxml.FundsXmlUpdateChecker;
+import org.fxt.freexmltoolkit.service.fundsxml.knowledge.FundsXmlKnowledgeStore;
+import org.fxt.freexmltoolkit.service.fundsxml.knowledge.FundsXmlKnowledgeTools;
 import org.fxt.freexmltoolkit.util.ProjectLinks;
 
 /**
@@ -62,6 +65,8 @@ public final class FundsXmlPlugin implements FxtPlugin {
         context.addStartupTask(FundsXmlPlugin::startupSync);
         context.addStartupTask(FundsXmlPlugin::registerSnippets);
         context.addValidator(new DataQualityValidator());
+        new FundsXmlKnowledgeTools(FundsXmlKnowledgeStore.getInstance(), FundsXmlPlugin::activeSchemaVersion,
+                FundsXmlRunner::isEnabled).tools().forEach(context::addAiTool);
         context.addDocumentBadge(FundsXmlPlugin::badgeFor);
         context.addDocumentListener((ui, path, content) -> {
             if (FundsXmlHint.shouldOffer(content)) {
@@ -175,9 +180,50 @@ public final class FundsXmlPlugin implements FxtPlugin {
             var service = ServiceRegistry.get(FundsXmlExtensionService.class);
             var checker = new FundsXmlUpdateChecker(props, service, FundsXmlCache.getInstance());
             var sync = new FundsXmlStartupSync(props::loadProperties, service, checker);
-            dispatch(sync.determineAction(), FundsXmlDownloadCoordinator.getInstance());
+            FundsXmlStartupSync.Action action = sync.determineAction();
+            dispatch(action, FundsXmlDownloadCoordinator.getInstance());
+            if (action == FundsXmlStartupSync.Action.REGISTER_ONLY) { // a download fetches the packs itself
+                updateKnowledge(props);
+            }
         } catch (Throwable t) {
             logger.warn("FundsXML startup sync failed: {}", t.getMessage());
+        }
+    }
+
+    /**
+     * Fetches the knowledge packs of the installed schema versions for the AI tools when one is missing, or
+     * weekly while the periodic update check is on.
+     */
+    static void updateKnowledge(PropertiesService props) {
+        var store = FundsXmlKnowledgeStore.getInstance();
+        var versions = FundsXmlRunner.installedVersions();
+        boolean refresh = Boolean.parseBoolean(props.loadProperties()
+                .getProperty(FundsXmlPropertyKeys.UPDATE_CHECK_ENABLED, "true"));
+        if (!store.updateDue(versions, refresh)) {
+            return;
+        }
+        try {
+            store.update(new org.fxt.freexmltoolkit.service.fundsxml.GitHubReleaseClient(), versions);
+        } catch (java.io.IOException | RuntimeException e) {
+            logger.info("FundsXML knowledge packs not updated: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * The FundsXML schema version chosen in the application, or {@code null}. Read from the cache's
+     * {@code metadata.json} directly: {@code FundsXmlCache} would create its folders, and a tool call writes nothing.
+     */
+    static String activeSchemaVersion() {
+        java.nio.file.Path metadata = FundsXmlKnowledgeStore.getInstance().dir().getParent().resolve("metadata.json");
+        try {
+            if (!java.nio.file.Files.isRegularFile(metadata)) {
+                return null;
+            }
+            var json = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(metadata))
+                    .getAsJsonObject().get("activeSchemaVersion");
+            return json == null || json.isJsonNull() ? null : json.getAsString();
+        } catch (java.io.IOException | RuntimeException e) {
+            return null;
         }
     }
 

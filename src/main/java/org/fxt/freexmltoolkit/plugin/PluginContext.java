@@ -35,6 +35,13 @@ public interface PluginContext {
     /** Adds an XML Schema to the Schema Library while the plugin is on. */
     void addSchema(PluginSchema schema);
 
+    /**
+     * Adds a tool for AI agents ({@code fxt-cli mcp}). Its name must start with the plugin id (in lower case,
+     * other characters than letters and digits as {@code _}) and an underscore, and it must be read-only; otherwise registering the plugin fails.
+     */
+    default void addAiTool(PluginAiTool tool) {
+    }
+
     /** Adds a stylesheet (URL, e.g. from {@code getClass().getResource(…)}) to the window. */
     void addStylesheet(String url);
 

@@ -53,6 +53,7 @@ public final class PluginManager {
     private final List<PluginActivity> activities = new CopyOnWriteArrayList<>();
     private final List<PluginMenuItem> menuItems = new CopyOnWriteArrayList<>();
     private final List<DocumentValidator> validators = new CopyOnWriteArrayList<>();
+    private final List<PluginAiTool> aiTools = new CopyOnWriteArrayList<>();
     private final List<ElementDescriber> describers = new CopyOnWriteArrayList<>();
     private final List<Runnable> startupTasks = new CopyOnWriteArrayList<>();
     private final List<DocumentListener> documentListeners = new CopyOnWriteArrayList<>();
@@ -189,6 +190,7 @@ public final class PluginManager {
         activities.addAll(collector.activities);
         menuItems.addAll(collector.menuItems);
         validators.addAll(collector.validators);
+        aiTools.addAll(collector.aiTools);
         describers.addAll(collector.describers);
         startupTasks.addAll(collector.startupTasks);
         documentListeners.addAll(collector.documentListeners);
@@ -283,6 +285,12 @@ public final class PluginManager {
     public List<DocumentValidator> validators() {
         ensureLoaded();
         return List.copyOf(validators);
+    }
+
+    /** The tools for AI agents the active plugins registered (also those not {@link PluginAiTool#available()}). */
+    public List<PluginAiTool> aiTools() {
+        ensureLoaded();
+        return List.copyOf(aiTools);
     }
 
     public List<Runnable> startupTasks() {
@@ -416,6 +424,7 @@ public final class PluginManager {
         activities.clear();
         menuItems.clear();
         validators.clear();
+        aiTools.clear();
         describers.clear();
         startupTasks.clear();
         documentListeners.clear();
@@ -435,12 +444,18 @@ public final class PluginManager {
         loadFolder(folder, ids);
     }
 
+    /** The start of the names of a plugin's AI tools: its id in lower case, other characters as {@code _}. */
+    public static String toolPrefix(String pluginId) {
+        return pluginId.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "_") + "_";
+    }
+
     /** Collects one plugin's contributions until its {@code register} has completed. */
     private static final class Collector implements PluginContext {
         private final String pluginId;
         final List<PluginActivity> activities = new ArrayList<>();
         final List<PluginMenuItem> menuItems = new ArrayList<>();
         final List<DocumentValidator> validators = new ArrayList<>();
+        final List<PluginAiTool> aiTools = new ArrayList<>();
         final List<ElementDescriber> describers = new ArrayList<>();
         final List<Runnable> startupTasks = new ArrayList<>();
         final List<DocumentListener> documentListeners = new ArrayList<>();
@@ -461,6 +476,20 @@ public final class PluginManager {
         @Override public void addDocumentListener(DocumentListener listener) { documentListeners.add(listener); }
         @Override public void addDocumentBadge(DocumentBadge badge) { documentBadges.add(badge); }
         @Override public void addStylesheet(String url) { stylesheets.add(url); }
+
+        @Override
+        public void addAiTool(PluginAiTool tool) {
+            String prefix = toolPrefix(pluginId);
+            String name = tool.name();
+            if (name == null || !name.startsWith(prefix) || !name.matches("[a-z][a-z0-9_]*")) {
+                throw new IllegalArgumentException("AI tool " + name + ": the name must be " + prefix
+                        + "<snake_case>");
+            }
+            if (!tool.readOnly()) {
+                throw new IllegalArgumentException("AI tool " + name + ": plugins may add read-only tools only");
+            }
+            aiTools.add(tool);
+        }
         @Override public void addSchema(PluginSchema schema) { schemas.add(schema); }
         @Override public <T> T service(Class<T> type) { return ServiceRegistry.get(type); }
     }

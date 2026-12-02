@@ -47,6 +47,27 @@ public final class ToolRegistry {
     }
 
     /**
+     * The built-in tools and those of the active plugins that are {@link
+     * org.fxt.freexmltoolkit.plugin.PluginAiTool#available() available} now (the plugins must be loaded). A plugin
+     * tool whose schema is not JSON is left out.
+     */
+    public static ToolRegistry withPlugins() {
+        List<AiTool> all = new java.util.ArrayList<>(standard().tools());
+        java.util.Set<String> names = new java.util.HashSet<>();
+        all.forEach(t -> names.add(t.name()));
+        for (var tool : org.fxt.freexmltoolkit.plugin.PluginManager.getInstance().aiTools()) {
+            try {
+                if (tool.available() && names.add(tool.name())) {
+                    all.add(new PluginToolAdapter(tool));
+                }
+            } catch (RuntimeException | LinkageError e) {
+                logger.warn("Plugin AI tool {} left out: {}", tool.name(), e.getMessage());
+            }
+        }
+        return new ToolRegistry(all);
+    }
+
+    /**
      * The subset with the given names.
      *
      * @throws IllegalArgumentException when a name is unknown; the message lists the valid names

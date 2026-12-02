@@ -40,4 +40,11 @@ Design: `docs/superpowers/specs/2026-11-10-ai-integration-design.md`.
 - A model's output is offered only with its verification report; applying is the user's action and one undo step.
 - Provider wire formats: read the provider's current documentation before changing a provider class. No model names in code. Anthropic goes through its Java SDK on the `ConnectionService` adapter (D13, `maxRetries(0)`); OpenAI-compatible is Chat Completions on raw HTTP (D14).
 - Settings: keys `ai.*`; every control in `SettingsPanel.policyKeys()`; policy-only keys documented in `docs/administer/policies.md` in the same change.
+- Plugin tools: `PluginContext.addAiTool(PluginAiTool)` (plugin API, JSON text in/out) → `PluginManager.aiTools()` →
+  `ToolRegistry.withPlugins()` (`fxt-cli mcp`; `standard()` stays built-in only) via `PluginToolAdapter`. Name
+  `<PluginManager.toolPrefix(id)><snake_case>` and read-only, else the plugin fails to register; `available()` is
+  asked when a list is built. FundsXML: `service/fundsxml/knowledge/` (`FundsXmlKnowledge` = Java port of
+  `lookup.py` in github.com/fundsxml/knowledge, kept in step by `FundsXmlKnowledgeParityTest` with
+  `FXT_FUNDSXML_KNOWLEDGE_PACK`; `FundsXmlKnowledgeStore` downloads packs only from the FundsXML download/startup,
+  sha256-checked; `FundsXmlKnowledgeTools`), snapshot `src/test/resources/ai/fundsxml-tools.snapshot.json`.
 - When a tool is added or changed: update the snapshot, `docs/automate/mcp-server.md`, `docs/reference/whats-new.md`.

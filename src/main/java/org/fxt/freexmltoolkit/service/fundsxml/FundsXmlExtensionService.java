@@ -299,6 +299,15 @@ public class FundsXmlExtensionService {
             return result.build();
         }
 
+        // The knowledge packs for the AI tools; their absence does not fail the FundsXML download
+        try {
+            cb.onProgress("Fetching knowledge packs", -1, -1, "FundsXML schema knowledge for AI agents");
+            org.fxt.freexmltoolkit.service.fundsxml.knowledge.FundsXmlKnowledgeStore.getInstance()
+                    .update(client, cache.listInstalledVersions());
+        } catch (IOException | RuntimeException e) {
+            logger.info("FundsXML knowledge packs not downloaded: {}", e.getMessage());
+        }
+
         // Register downloaded files with favorites / snippets subsystems
         registrar.cleanupExcludedSamples(cache.getExamplesDir());
         cb.onProgress("Registering favorites", -1, -1, "Adding examples to favorites");

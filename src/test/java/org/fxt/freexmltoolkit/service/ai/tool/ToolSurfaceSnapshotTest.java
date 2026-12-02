@@ -34,17 +34,42 @@ class ToolSurfaceSnapshotTest {
         return new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(tools) + "\n";
     }
 
+    /** The FundsXML extension's tools, which agents depend on as much as on the built-in ones. */
+    static String fundsXmlSurface() {
+        JsonArray tools = new JsonArray();
+        var fundsXml = new org.fxt.freexmltoolkit.service.fundsxml.knowledge.FundsXmlKnowledgeTools(
+                new org.fxt.freexmltoolkit.service.fundsxml.knowledge.FundsXmlKnowledgeStore(Path.of("unused")),
+                () -> null, () -> true);
+        for (var tool : fundsXml.tools()) {
+            JsonObject entry = new JsonObject();
+            entry.addProperty("name", tool.name());
+            entry.addProperty("read_only", tool.readOnly());
+            entry.addProperty("description", tool.description());
+            entry.add("input_schema", com.google.gson.JsonParser.parseString(tool.inputSchema()));
+            tools.add(entry);
+        }
+        return new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(tools) + "\n";
+    }
+
+    @Test
+    void theFundsXmlToolSurfaceIsUnchanged() throws Exception {
+        check(Path.of("src/test/resources/ai/fundsxml-tools.snapshot.json"), fundsXmlSurface());
+    }
+
     @Test
     void theToolSurfaceIsUnchanged() throws Exception {
-        String actual = surface();
+        check(SNAPSHOT, surface());
+    }
+
+    private static void check(Path snapshot, String actual) throws Exception {
         if (Boolean.getBoolean("fxt.ai.updateSnapshot")) {
-            Files.writeString(SNAPSHOT, actual, StandardCharsets.UTF_8);
+            Files.writeString(snapshot, actual, StandardCharsets.UTF_8);
         }
-        String expected = Files.exists(SNAPSHOT) ? Files.readString(SNAPSHOT, StandardCharsets.UTF_8) : "";
+        String expected = Files.exists(snapshot) ? Files.readString(snapshot, StandardCharsets.UTF_8) : "";
         assertEquals(expected, actual, """
                 The MCP tool surface changed. Tool names, descriptions and argument schemas are public API.
                 If the change is intended: run the test with -Dfxt.ai.updateSnapshot=true to rewrite
-                src/test/resources/ai/mcp-tools.snapshot.json, update the tool reference in docs/automate/mcp-server.md
+                the snapshot in src/test/resources/ai/, update the tool reference in docs/automate/mcp-server.md
                 and add a line to docs/reference/whats-new.md.""");
     }
 }

@@ -10,6 +10,12 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **FundsXML schema knowledge for AI agents.** With the FundsXML extension on, `fxt-cli mcp` offers
+  `fundsxml_find_element`, `fundsxml_describe`, `fundsxml_map_field` and `fundsxml_overview`: where a value goes,
+  what is allowed at a path, which element carries a TPT, EMT, EET or EPT datapoint - from the published schema of
+  the active version. Plugins can add such tools too (`PluginContext.addAiTool`).
+  [More](../industry/fundsxml.md#schema-knowledge-for-ai-agents)
+
 - **Minified files open in the Tree view.** An XML, JSON or YAML file with a line of 50,000 characters or more
   no longer blocks the window while the text editor lays the line out (three times 4.5 s on a Mac for a 100,000
   character line). It opens in the Tree view, and a bar offers to format it - then the text shows - or to show

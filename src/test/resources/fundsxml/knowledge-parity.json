@@ -1,0 +1,2593 @@
+{
+ "pack": "fundsxml-knowledge-4.2.12-unreleased.json.gz",
+ "calls": [
+  {
+   "call": "find",
+   "args": {
+    "query": "initial margin future",
+    "lang": "en",
+    "under": null,
+    "limit": 15
+   },
+   "result": {
+    "query": "initial margin future",
+    "schema_version": "4.2.12-unreleased",
+    "total": 57,
+    "results": [
+     {
+      "name": "InitialMargin",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Future/InitialMargin",
+      "places": 20,
+      "type": "FundAmountType",
+      "content": "complex",
+      "doc": "Initial margin deposited for this futures position as of the valuation date",
+      "since": "4.2.12"
+     },
+     {
+      "name": "InitialMarginMethod",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Future/InitialMarginMethod",
+      "places": 2,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "Interval/Fixed/None",
+      "same_field_elsewhere": [
+       "/FundsXML4/AssetMasterData/Asset/AssetDetails/Option/InitialMarginMethod"
+      ]
+     },
+     {
+      "name": "InitialMarginPerContract",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Future/InitialMarginPerContract",
+      "places": 1,
+      "type": "AmountType",
+      "content": "complex",
+      "doc": "Initial margin requirement per contract as set by the exchange or clearing house",
+      "since": "4.2.12"
+     },
+     {
+      "name": "InitialMargin",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/InitialMargin",
+      "places": 1,
+      "content": "complex",
+      "doc": "Initially deposited margin"
+     },
+     {
+      "name": "InitialMargin",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Transactions/Transaction/Derivatives/InitialMargin",
+      "places": 8,
+      "type": "AmountType",
+      "content": "complex",
+      "doc": "Initial margin posted for this position"
+     },
+     {
+      "name": "MaximumAbsolut",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/InitialMargin/MaximumAbsolut",
+      "places": 1,
+      "type": "xs:decimal",
+      "doc": "Value of the maximum initial margin"
+     },
+     {
+      "name": "MaximumPercent",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/InitialMargin/MaximumPercent",
+      "places": 1,
+      "type": "xs:decimal",
+      "doc": "Percentage of the maximum initial margin"
+     },
+     {
+      "name": "MinimumAbsolut",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/InitialMargin/MinimumAbsolut",
+      "places": 1,
+      "type": "xs:decimal",
+      "doc": "Value of the minimum initial margin"
+     },
+     {
+      "name": "MinimumPercent",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/InitialMargin/MinimumPercent",
+      "places": 1,
+      "type": "xs:decimal",
+      "doc": "Percentage of the minimum initial margin"
+     },
+     {
+      "name": "InitialReferenceMonth",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Swap/Legs/Leg/InitialReferenceMonth",
+      "places": 1,
+      "content": "simple",
+      "builtin_base": "xs:int",
+      "doc": "Initial reference month for inflation-linked bonds"
+     },
+     {
+      "name": "MaintenanceMarginPerContract",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Future/MaintenanceMarginPerContract",
+      "places": 1,
+      "type": "AmountType",
+      "content": "complex",
+      "doc": "Maintenance margin requirement per contract as set by the exchange or clearing house",
+      "since": "4.2.12"
+     },
+     {
+      "name": "MarginMethod",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Future/MarginMethod",
+      "places": 2,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "None/Daily/Weekly/Monthly/Quarterly/SemiAnnual/Annual/BiAnnual/Other",
+      "same_field_elsewhere": [
+       "/FundsXML4/AssetMasterData/Asset/AssetDetails/Option/MarginMethod"
+      ]
+     },
+     {
+      "name": "MarginCallFrequency",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/MarginCallFrequency",
+      "places": 1,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "Daily/Weekly/Monthly/Quarterly/SemiAnnual/Annual/BiAnnual"
+     },
+     {
+      "name": "MarginCallType",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/MarginCallType",
+      "places": 1,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "None/Contract/Pool"
+     },
+     {
+      "name": "MarginHaircut",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/MarginHaircut",
+      "places": 1,
+      "content": "complex",
+      "doc": "Haircut - percentage deducted from collateral market value to account for price volatility risk"
+     }
+    ]
+   }
+  },
+  {
+   "call": "find",
+   "args": {
+    "query": "net asset value per share",
+    "lang": "en",
+    "under": null,
+    "limit": 15
+   },
+   "result": {
+    "query": "net asset value per share",
+    "schema_version": "4.2.12-unreleased",
+    "total": 687,
+    "results": [
+     {
+      "name": "NavPrice",
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Prices/Price/NavPrice",
+      "places": 4,
+      "content": "simple",
+      "builtin_base": "xs:decimal",
+      "doc": "Net Asset value calculated per share"
+     },
+     {
+      "name": "NavPrice",
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Prices/Price/OtherPrices/Price/NavPrice",
+      "places": 164,
+      "type": "xs:decimal",
+      "doc": "Other price type Net Asset Value calculated per share"
+     },
+     {
+      "name": "TotalNetAssetValue",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/TotalAssetValues/TotalAssetValue/TotalNetAssetValue",
+      "places": 16,
+      "type": "FundAmountType",
+      "content": "complex",
+      "doc": "The total amount of net assets of an investment vehicle calculated as the sum of all portfolio holdings including liabilities",
+      "same_field_elsewhere": [
+       "/FundsXML4/Funds/Fund/FundDynamicData/TotalAssetValues/TotalAssetValue/OtherTotalAssetValues/TotalNetAssetValue"
+      ]
+     },
+     {
+      "name": "PerShare",
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Distributions/Distribution/NetDividendAmount/PerShare",
+      "places": 4,
+      "type": "PositiveAmountType",
+      "content": "complex",
+      "doc": "Net dividend amount per share"
+     },
+     {
+      "name": "TotalNetAssetValue",
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/CountrySpecificData/AT/TotalNetAssetValue",
+      "places": 4,
+      "content": "complex",
+      "doc": "Total net asset value breakdown by subscription/redemption, own subfunds, and externally managed assets"
+     },
+     {
+      "name": "NetAssets",
+      "path": "/FundsXML4/AssetMgmtCompanyDynData/AssetMgmtCompanyDynDataSet/Statistics/ClosedEndedFunds/InstitutionalFunds/RealAssets/OwnFunds/AssetInformation/NetAssets",
+      "places": 48,
+      "type": "xs:decimal",
+      "doc": "Net assets in total, calculated on an overall basis including outstanding debts, bank loans, and other liabilities (Net Asset Value approach). In thousands of currency"
+     },
+     {
+      "name": "HedgingStrategy",
+      "path": "/FundsXML4/Funds/Fund/FundStaticData/FundHedgingStrategy/HedgingStrategy",
+      "places": 5,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "A net asset value (NAV) hedge: This aims to minimise the effect of currency movements between the base currency of a fund and the currency of the relevant hedged share class. A portfolio hedge: This aims to minimise the effect of currency…"
+     },
+     {
+      "name": "NetAssetValuationInPortfolioCurrency",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/NetAssetValuationInPortfolioCurrency",
+      "places": 1,
+      "type": "xs:decimal",
+      "doc": "5_Net_asset_valuation_of_the_portfolio_or_the_share_class_in_portfolio_currency number with floating decimal",
+      "datapoints": [
+       "TPT 8.0 5"
+      ]
+     },
+     {
+      "name": "TotalNetAssetPreviousMonth",
+      "path": "/FundsXML4/Funds/Fund/CountrySpecificData/AT/OeNB/TotalNetAssetPreviousMonth",
+      "places": 1,
+      "type": "AmountType",
+      "content": "complex",
+      "doc": "Fund assets of the previous month (ultimo) of the total fund (should correspond to the last report value, if possible)"
+     },
+     {
+      "name": "TotalNetAssets",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII/Portfolio/TotalNetAssets",
+      "places": 4,
+      "type": "xs:decimal",
+      "doc": "A05 - Total net assets of the Portfolio or the Share class in PortfolioCurrency",
+      "same_field_elsewhere": [
+       "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V5/Portfolio/TotalNetAssets",
+       "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V6/Portfolio/TotalNetAssets",
+       "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V7/Portfolio/TotalNetAssets"
+      ],
+      "datapoints": [
+       "TPT 4.0 A05",
+       "TPT 5.0 A05",
+       "TPT 6.0 A05",
+       "TPT 7.0 A05"
+      ]
+     },
+     {
+      "name": "ExitCostAtRHP",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/PRIIPS_V20/EPTV2/Costs/OneOff/ExitCostAtRHP",
+      "places": 2,
+      "content": "simple",
+      "builtin_base": "xs:decimal",
+      "doc": "03020-Exit fees at the end of RHP for the portfolio or fund or share class. It is expressed as a % of net asset value.",
+      "same_field_elsewhere": [
+       "/FundsXML4/RegulatoryReportings/IndirectReporting/PRIIPS/PRIIPS_Report/EPT_BaseData/Costs/OneOff/ExitCostAtRHP"
+      ]
+     },
+     {
+      "name": "TotalAssetValue",
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/TotalAssetValues/TotalAssetValue",
+      "places": 4,
+      "type": "TotalAssetValueType",
+      "content": "complex",
+      "doc": "Total asset value of the share class"
+     },
+     {
+      "name": "TotalAssetValues",
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/TotalAssetValues",
+      "places": 4,
+      "content": "complex",
+      "doc": "Total NAV (volume) of share class"
+     },
+     {
+      "name": "NetAssets",
+      "path": "/FundsXML4/AssetMgmtCompanyDynData/AssetMgmtCompanyDynDataSet/Statistics/OpenEndedFunds/InstitutionalFunds/RealAssets/OwnFunds/NetAssets",
+      "places": 4,
+      "type": "xs:decimal",
+      "doc": "Net Assets"
+     },
+     {
+      "name": "NetAssets",
+      "path": "/FundsXML4/AssetMgmtCompanyDynData/AssetMgmtCompanyDynDataSet/Statistics/OpenEndedFunds/InstitutionalFunds/RealAssets/OwnFunds/PortfoliomanagementByThirdParties/TotalAdministrativeUnits/NetAssets",
+      "places": 40,
+      "type": "xs:decimal",
+      "doc": "Amount of Net Assets"
+     }
+    ]
+   }
+  },
+  {
+   "call": "find",
+   "args": {
+    "query": "Rücknahmepreis",
+    "lang": "de",
+    "under": null,
+    "limit": 15
+   },
+   "result": {
+    "query": "Rücknahmepreis",
+    "schema_version": "4.2.12-unreleased",
+    "total": 2,
+    "results": [
+     {
+      "name": "RedemptionPrice",
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Prices/Price/RedemptionPrice",
+      "places": 4,
+      "type": "xs:decimal",
+      "doc": "Rücknahmepreis pro Anteil"
+     },
+     {
+      "name": "RedemptionPrice",
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Prices/Price/OtherPrices/Price/RedemptionPrice",
+      "places": 164,
+      "type": "xs:decimal",
+      "doc": "Alternativer Preistyp Rücknahmepreis pro Anteil"
+     }
+    ]
+   }
+  },
+  {
+   "call": "find",
+   "args": {
+    "query": "ISIN",
+    "lang": "en",
+    "under": "/FundsXML4/AssetMasterData",
+    "limit": 15
+   },
+   "result": {
+    "query": "ISIN",
+    "schema_version": "4.2.12-unreleased",
+    "total": 6,
+    "results": [
+     {
+      "name": "ISIN",
+      "path": "/FundsXML4/AssetMasterData/Asset/Identifiers/ISIN",
+      "places": 193,
+      "type": "ISINType",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "International Securities Identification Number (12 chars)"
+     },
+     {
+      "name": "ISIN",
+      "path": "/FundsXML4/AssetMasterData/Asset/CountrySpecificData/AT/OeKBStammdatenblatt/Block1/ISIN",
+      "places": 1,
+      "type": "ISINType",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "ISIN code of the fund"
+     },
+     {
+      "name": "ISIN",
+      "path": "/FundsXML4/AssetMasterData/Asset/CountrySpecificData/AT/OeKBStammdatenblatt/Block1/BestehendeTranchen/ISIN",
+      "places": 1,
+      "type": "ISINType",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "ISIN code of an existing tranche"
+     },
+     {
+      "name": "Block1",
+      "path": "/FundsXML4/AssetMasterData/Asset/CountrySpecificData/AT/OeKBStammdatenblatt/Block1",
+      "places": 1,
+      "content": "complex",
+      "doc": "Block 1 of OeKB master data sheet: Fund identification data including ISIN, type, name, and key parties"
+     },
+     {
+      "name": "Art",
+      "path": "/FundsXML4/AssetMasterData/Asset/CountrySpecificData/AT/OeKBStammdatenblatt/Block1/Art",
+      "places": 1,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "Type of the ISIN entry: FONDS (fund), TECHNISCHE_ISIN (technical ISIN), C-PLAN (savings plan)"
+     },
+     {
+      "name": "BestehendeTranchen",
+      "path": "/FundsXML4/AssetMasterData/Asset/CountrySpecificData/AT/OeKBStammdatenblatt/Block1/BestehendeTranchen",
+      "places": 1,
+      "content": "complex",
+      "doc": "Existing tranches of the fund with their ISIN codes"
+     }
+    ]
+   }
+  },
+  {
+   "call": "find",
+   "args": {
+    "query": "LEI management company",
+    "lang": "en",
+    "under": null,
+    "limit": 15
+   },
+   "result": {
+    "query": "LEI management company",
+    "schema_version": "4.2.12-unreleased",
+    "total": 145,
+    "results": [
+     {
+      "name": "FundIssuerCode",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/QRTPortfolioInformation/FundIssuer/FundIssuerCode",
+      "places": 1,
+      "type": "LEICodeType",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "115_Fund_issuer_code LEI of the fund issuer (management company). Alphanumeric, 20 characters",
+      "datapoints": [
+       "TPT 8.0 115"
+      ]
+     },
+     {
+      "name": "AssetManagementCompany",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/KIIDs/KIID/AssetManagementCompany",
+      "places": 1,
+      "content": "complex",
+      "doc": "Art.4-5 and 6"
+     },
+     {
+      "name": "AssetManagementCompanyGroupName",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/KIIDs/KIID/AssetManagementCompany/AssetManagementCompanyGroupName",
+      "places": 1,
+      "type": "xs:string",
+      "doc": "4-6"
+     },
+     {
+      "name": "AssetManagementCompanyName",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/KIIDs/KIID/AssetManagementCompany/AssetManagementCompanyName",
+      "places": 1,
+      "type": "xs:string",
+      "doc": "4-5"
+     },
+     {
+      "name": "AssetMgmtCompanyDynData",
+      "path": "/FundsXML4/AssetMgmtCompanyDynData",
+      "places": 1,
+      "type": "AssetMgmtCompanyDynDataType",
+      "content": "complex",
+      "doc": "Dynamic data of asset management companies"
+     },
+     {
+      "name": "AssetMgmtCompanyDynDataSet",
+      "path": "/FundsXML4/AssetMgmtCompanyDynData/AssetMgmtCompanyDynDataSet",
+      "places": 1,
+      "content": "complex",
+      "doc": "Single data set for an asset management company containing company info and statistics"
+     },
+     {
+      "name": "Company",
+      "path": "/FundsXML4/AssetMgmtCompanyDynData/AssetMgmtCompanyDynDataSet/Company",
+      "places": 1,
+      "type": "CompanyType",
+      "content": "complex",
+      "doc": "Reference to the asset management company"
+     },
+     {
+      "name": "CrossBorderManagementStatement",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/PRIIPsKIDs/PRIIPsKID/GeneralInformation/CrossBorderManagementStatement",
+      "places": 1,
+      "type": "Text1000Type",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "Statement where the management company or AIFM manages the fund under the passport"
+     },
+     {
+      "name": "Statistics",
+      "path": "/FundsXML4/AssetMgmtCompanyDynData/AssetMgmtCompanyDynDataSet/Statistics",
+      "places": 1,
+      "type": "AssetManagementCompanyAggregatedType",
+      "content": "complex",
+      "doc": "Aggregated statistics for the asset management company"
+     },
+     {
+      "name": "Country",
+      "path": "/FundsXML4/AssetMgmtCompanyDynData/AssetMgmtCompanyDynDataSet/Statistics/Country",
+      "places": 1,
+      "type": "ISOCountryCodeType",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "Country in which the asset management company is located"
+     },
+     {
+      "name": "OwnFunds",
+      "path": "/FundsXML4/AssetMgmtCompanyDynData/AssetMgmtCompanyDynDataSet/Statistics/ClosedEndedFunds/InstitutionalFunds/RealAssets/OwnFunds",
+      "places": 4,
+      "content": "complex",
+      "doc": "Own funds of the asset management company (closed-ended)"
+     },
+     {
+      "name": "ThirdPartyFunds",
+      "path": "/FundsXML4/AssetMgmtCompanyDynData/AssetMgmtCompanyDynDataSet/Statistics/ClosedEndedFunds/InstitutionalFunds/RealAssets/ThirdPartyFunds",
+      "places": 4,
+      "content": "complex",
+      "doc": "Third-party funds managed by the asset management company (closed-ended)"
+     },
+     {
+      "name": "OwnFunds",
+      "path": "/FundsXML4/AssetMgmtCompanyDynData/AssetMgmtCompanyDynDataSet/Statistics/OpenEndedFunds/InstitutionalFunds/RealAssets/OwnFunds",
+      "places": 4,
+      "content": "complex",
+      "doc": "Own funds of the asset management company"
+     },
+     {
+      "name": "ThirdPartyFunds",
+      "path": "/FundsXML4/AssetMgmtCompanyDynData/AssetMgmtCompanyDynDataSet/Statistics/OpenEndedFunds/InstitutionalFunds/RealAssets/ThirdPartyFunds",
+      "places": 4,
+      "content": "complex",
+      "doc": "Third-party funds managed by the asset management company"
+     },
+     {
+      "name": "PortfoliomanagementByThirdParties",
+      "path": "/FundsXML4/AssetMgmtCompanyDynData/AssetMgmtCompanyDynDataSet/Statistics/DiscretionaryMandates/RealAssets/OwnDiscretionaryMandates/PortfoliomanagementByThirdParties",
+      "places": 6,
+      "content": "complex",
+      "doc": "Information about the structure of the respective investment or asset management company with regard to portfoliomanagement or advise by third parties",
+      "same_field_elsewhere": [
+       "/FundsXML4/AssetMgmtCompanyDynData/AssetMgmtCompanyDynDataSet/Statistics/DiscretionaryMandates/Securities_Holdings/OwnDiscretionaryMandates/PortfoliomanagementByThirdParties",
+       "/FundsXML4/AssetMgmtCompanyDynData/AssetMgmtCompanyDynDataSet/Statistics/ClosedEndedFunds/InstitutionalFunds/RealAssets/OwnFunds/PortfoliomanagementByThirdParties"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "call": "find",
+   "args": {
+    "query": "swing pricing",
+    "lang": "en",
+    "under": null,
+    "limit": 15
+   },
+   "result": {
+    "query": "swing pricing",
+    "schema_version": "4.2.12-unreleased",
+    "total": 9,
+    "results": [
+     {
+      "name": "SwingPricing",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT/FinancialInstrument/CountrySpecificData/DE/EMT_Additional/CostTransparency/SwingPricing",
+      "places": 3,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "J= Ja N= Nein"
+     },
+     {
+      "name": "PricingSource",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/PricingSource",
+      "places": 20,
+      "content": "complex",
+      "doc": "Pricing source (including OTC positions)"
+     },
+     {
+      "name": "OtherTotalAssetValues",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/TotalAssetValues/TotalAssetValue/OtherTotalAssetValues",
+      "places": 8,
+      "content": "complex",
+      "doc": "Additional total asset values (Swing, Maturity, ...)"
+     },
+     {
+      "name": "TotalAssetType",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/TotalAssetValues/TotalAssetValue/OtherTotalAssetValues/TotalAssetType",
+      "places": 8,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "Select the total asset type you would like to communicate (SWING, MATURITY, MARKET, HOLD TO MATURITY)"
+     },
+     {
+      "name": "PriceType",
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Prices/Price/OtherPrices/Price/PriceType",
+      "places": 164,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "Select the price type you would like to communicate (SWING, MATURITY, MARKET, HOLD TO MATURITY, ADJUSTED GROSS, ADJUSTED NET)"
+     },
+     {
+      "name": "PriceDate",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/PriceDate",
+      "places": 20,
+      "type": "xs:date",
+      "doc": "Date of pricing information taken for fund valuation"
+     },
+     {
+      "name": "Listed",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/PricingSource/Listed",
+      "places": 20,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "Pricing source with enumeration list"
+     },
+     {
+      "name": "Unlisted",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/PricingSource/Unlisted",
+      "places": 20,
+      "type": "Text200Type",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "Free text pricing source"
+     },
+     {
+      "name": "Convertible",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII/Portfolio/Positions/Position/DerivativeOrConvertible/OptionCharacteristics/Convertible",
+      "places": 5,
+      "content": "complex",
+      "doc": "Only for Convertible bond. For pricing using shock modelling.",
+      "same_field_elsewhere": [
+       "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V6/Portfolio/Positions/Position/DerivativeOrConvertible/OptionCharacteristics/Convertible",
+       "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V5/Portfolio/Positions/Position/DerivativeOrConvertible/OptionCharacteristics/Convertible",
+       "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/DerivativeOrConvertible/OptionCharacteristics/Convertible"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "call": "find",
+   "args": {
+    "query": "credit quality step",
+    "lang": "en",
+    "under": null,
+    "limit": 15
+   },
+   "result": {
+    "query": "credit quality step",
+    "schema_version": "4.2.12-unreleased",
+    "total": 36,
+    "results": [
+     {
+      "name": "CreditQualityStep",
+      "path": "/FundsXML4/AssetMasterData/Asset/CreditQualityStep",
+      "places": 1,
+      "type": "CreditQualityStepType",
+      "content": "simple",
+      "builtin_base": "xs:int",
+      "doc": "Credit quality step of the asset derived from the external ratings according to the ECAI mapping (0 to 6, 9 = no rating available)",
+      "since": "4.2.12"
+     },
+     {
+      "name": "CreditQualityStep",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII/Portfolio/Positions/Position/CreditRiskData/CreditQualityStep",
+      "places": 8,
+      "type": "CQSType",
+      "content": "simple",
+      "builtin_base": "xs:int",
+      "doc": "CQS: Synthetic issue or issuer rating. Integer from 0=AAA to 6=CCC. plus 9=unrated",
+      "same_field_elsewhere": [
+       "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V5/Portfolio/Positions/Position/CreditRiskData/CreditQualityStep"
+      ]
+     },
+     {
+      "name": "CreditQualityStep",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/CreditRiskData/CreditQualityStep",
+      "places": 1,
+      "type": "CQSType",
+      "content": "simple",
+      "builtin_base": "xs:int",
+      "doc": "59_Credit_quality_step num (1)",
+      "datapoints": [
+       "TPT 8.0 59"
+      ]
+     },
+     {
+      "name": "CreditQualityStepOfTheUnderlyingAsset",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/DerivativeOrConvertible/UnderlyingInstrument/CreditRiskData/CreditQualityStepOfTheUnderlyingAsset",
+      "places": 1,
+      "type": "CQSType",
+      "content": "simple",
+      "builtin_base": "xs:int",
+      "doc": "89_Credit_quality_step_of_the_underlying_asset num (1)",
+      "datapoints": [
+       "TPT 8.0 89"
+      ]
+     },
+     {
+      "name": "RateType",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V5/Portfolio/Positions/Position/InterestRateInstrumentCharacteristics/RateType",
+      "places": 2,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "Fixed - plain vanilla fixed coupon rate * Floating - plain vanilla floating coupon rates (for all interest rates, which refer to a reference interest rate like EONIA or EURIBOR + margin in BP) * Variable - all other variable interest rates…"
+     },
+     {
+      "name": "IndicatorCreditDebit",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Account/IndicatorCreditDebit",
+      "places": 1,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "Account balance set as default"
+     },
+     {
+      "name": "InterestRateCredit",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Account/InterestRateCredit",
+      "places": 3,
+      "type": "xs:decimal",
+      "doc": "Credit rate",
+      "same_field_elsewhere": [
+       "/FundsXML4/AssetMasterData/Asset/AssetDetails/CallMoney/InterestRateCredit",
+       "/FundsXML4/AssetMasterData/Asset/AssetDetails/FixedTimeDeposit/InterestRateCredit"
+      ]
+     },
+     {
+      "name": "IndicatorCreditDebit",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/CallMoney/IndicatorCreditDebit",
+      "places": 1,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "Call capital balance set as default (Credit/Debit)"
+     },
+     {
+      "name": "IndicatorCreditDebit",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/FixedTimeDeposit/IndicatorCreditDebit",
+      "places": 1,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "Deposit balance set as default (Credit/Debit)"
+     },
+     {
+      "name": "CreditEvents",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Swap/Legs/Leg/CreditEvents",
+      "places": 1,
+      "content": "complex",
+      "doc": "Credit events for credit default swaps"
+     },
+     {
+      "name": "Existing_Credit_Risk",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/PRIIPS_V20/EPTV2/RiskAssessment/Existing_Credit_Risk",
+      "places": 2,
+      "type": "YesNoType",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "01080-Indicator to alert if there is a credit risk",
+      "same_field_elsewhere": [
+       "/FundsXML4/RegulatoryReportings/IndirectReporting/PRIIPS/PRIIPS_Report/EPT_BaseData/RiskAssessment/Existing_Credit_Risk"
+      ]
+     },
+     {
+      "name": "CreditRiskData",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII/Portfolio/Positions/Position/CreditRiskData",
+      "places": 2,
+      "content": "complex",
+      "doc": "A46 to A54 + A57 + A59 - Useless for cash positions. Mandatory otherwise. Refers to Counterparty for OTC Derivatives. Corresponds to TPT block \"Issuer data\" (A46 to A59)",
+      "same_field_elsewhere": [
+       "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V6/Portfolio/Positions/Position/CreditRiskData"
+      ],
+      "datapoints": [
+       "TPT 4.0 A46",
+       "TPT 6.0 A46"
+      ]
+     },
+     {
+      "name": "CreditRiskData",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V5/Portfolio/Positions/Position/CreditRiskData",
+      "places": 2,
+      "content": "complex",
+      "doc": "A46 to A54 + A57 + A59- Useless for cash positions. Mandatory otherwise. Refers to Counterparty for OTC Derivatives. Corresponds to TPT block \"Issuer data\" (A46 to A59)",
+      "datapoints": [
+       "TPT 5.0 A46",
+       "TPT 7.0 A46"
+      ]
+     },
+     {
+      "name": "CreditRiskData",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/CreditRiskData",
+      "places": 1,
+      "content": "complex",
+      "doc": "A46 to A53 + A55 + A57 + A59 + A148 - Useless for cash positions, mandatory otherwise. Refers to the counterparty for OTC derivatives. Corresponds to the TPT block \"Issuer data\". TPT V8 removed A54; the economic sector is reported once und…",
+      "datapoints": [
+       "TPT 8.0 A46"
+      ]
+     },
+     {
+      "name": "CreditRisk",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/KIIDs/KIID/RiskAndReturnProfile/RiskFactorsNotIncluded/CreditRisk",
+      "places": 1,
+      "type": "xs:string",
+      "doc": "8-5a Credit risk for debt securities"
+     }
+    ]
+   }
+  },
+  {
+   "call": "find",
+   "args": {
+    "query": "place of deposit",
+    "lang": "en",
+    "under": null,
+    "limit": 15
+   },
+   "result": {
+    "query": "place of deposit",
+    "schema_version": "4.2.12-unreleased",
+    "total": 26,
+    "results": [
+     {
+      "name": "PlaceOfDeposit",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/PlaceOfDeposit",
+      "places": 20,
+      "type": "ISOCountryCodeType",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "Country of the place of deposit (custody) of the position",
+      "since": "4.2.12"
+     },
+     {
+      "name": "PlaceOfDeposit",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII/Portfolio/Positions/Position/QRTPositionInformation/PlaceOfDeposit",
+      "places": 4,
+      "type": "xs:string",
+      "doc": "A107 - Instrument place of deposit",
+      "same_field_elsewhere": [
+       "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V6/Portfolio/Positions/Position/QRTPositionInformation/PlaceOfDeposit",
+       "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V5/Portfolio/Positions/Position/QRTPositionInformation/PlaceOfDeposit"
+      ],
+      "datapoints": [
+       "TPT 4.0 A107",
+       "TPT 5.0 A107",
+       "TPT 6.0 A107",
+       "TPT 7.0 A107"
+      ]
+     },
+     {
+      "name": "PlaceOfDeposit",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/QRTPositionInformation/PlaceOfDeposit",
+      "places": 1,
+      "type": "ISOCountryCodeType",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "107_Place_of_deposit ISO code",
+      "datapoints": [
+       "TPT 8.0 107"
+      ]
+     },
+     {
+      "name": "MarketPlace",
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/MarketPlaces/MarketPlace",
+      "places": 4,
+      "content": "complex",
+      "doc": "Market place where the share class is traded"
+     },
+     {
+      "name": "FixedTimeDeposit",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/FixedTimeDeposit",
+      "places": 1,
+      "type": "FixedTimeDepositType",
+      "content": "complex",
+      "doc": "Fixed time deposit details"
+     },
+     {
+      "name": "FixedTimeDeposit",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/FixedTimeDeposit",
+      "places": 20,
+      "content": "complex",
+      "doc": "Details for fixed time deposits"
+     },
+     {
+      "name": "RentDeposit",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/RealEstate/RentDeposit",
+      "places": 20,
+      "type": "FundAmountType",
+      "content": "complex",
+      "doc": "Rent deposit for the real estate asset"
+     },
+     {
+      "name": "EconomicZoneOfTheQuotationPlace",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/EconomicZoneOfTheQuotationPlace",
+      "places": 1,
+      "type": "EconomicAreaType",
+      "content": "simple",
+      "builtin_base": "xs:int",
+      "doc": "13_Economic_zone_of_the_quotation_place Integer return corresponding to the following closed list: 0 = non-listed 1 = EEA 2 = OECD exclude EEA 3 = Rest of the World",
+      "datapoints": [
+       "TPT 8.0 13"
+      ]
+     },
+     {
+      "name": "MarketPlaces",
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/MarketPlaces",
+      "places": 4,
+      "content": "complex",
+      "doc": "Information about the market places of a share class"
+     },
+     {
+      "name": "EquityPlaced",
+      "path": "/FundsXML4/AssetMgmtCompanyDynData/AssetMgmtCompanyDynDataSet/Statistics/ClosedEndedFunds/InstitutionalFunds/RealAssets/OwnFunds/NetSalesInformation/EquityPlaced",
+      "places": 44,
+      "type": "xs:decimal",
+      "doc": "Equity placed; equivalent to gross sales in open-ended funds. Refers to the month reported, given in thousands of currency"
+     },
+     {
+      "name": "Depositary",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/PRIIPsKIDs/PRIIPsKID/ProductDescription/Depositary",
+      "places": 1,
+      "type": "Text256Type",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "Name of the depositary"
+     },
+     {
+      "name": "DepositaryName",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/KIIDs/KIID/PracticalInformation/DepositaryName",
+      "places": 1,
+      "type": "xs:string",
+      "doc": "20-1a"
+     },
+     {
+      "name": "DepositaryNameHeading",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/KIIDs/KIID/PracticalInformation/DepositaryNameHeading",
+      "places": 1,
+      "type": "xs:string",
+      "doc": "'Depositary: '"
+     },
+     {
+      "name": "NAVCurrency",
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/MarketPlaces/MarketPlace/NAVCurrency",
+      "places": 4,
+      "type": "ISOCurrencyCodeType",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "The NAV Currency allowed on that Market Place for the related share class"
+     },
+     {
+      "name": "TradingCurrency",
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/MarketPlaces/MarketPlace/TradingCurrency",
+      "places": 4,
+      "type": "ISOCurrencyCodeType",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "The Trading Currency used on that Market place for specified NAV Currency"
+     }
+    ]
+   }
+  },
+  {
+   "call": "find",
+   "args": {
+    "query": "Ausschüttung",
+    "lang": "de",
+    "under": null,
+    "limit": 15
+   },
+   "result": {
+    "query": "Ausschüttung",
+    "schema_version": "4.2.12-unreleased",
+    "total": 8,
+    "results": [
+     {
+      "name": "Earning",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Earnings/Earning",
+      "places": 8,
+      "type": "EarningType",
+      "content": "complex",
+      "doc": "Ertragsdaten (einzelner Coupon, Dividende oder Ausschüttung) aus einer Wertpapierposition"
+     },
+     {
+      "name": "Distribution",
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Distributions/Distribution",
+      "places": 4,
+      "type": "DistributionType",
+      "content": "complex",
+      "doc": "Ausschüttung der Anteilsklasse"
+     },
+     {
+      "name": "CapitalYieldsTaxOverallValue",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Earnings/Earning/FundDistribution/CapitalYieldsTaxOverallValue",
+      "places": 8,
+      "type": "FundAmountType",
+      "content": "complex",
+      "doc": "KESt-Gesamtbetrag der Ausschüttung (pro Stück)"
+     },
+     {
+      "name": "CapitalYieldsTaxUnitValue",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Earnings/Earning/FundDistribution/CapitalYieldsTaxUnitValue",
+      "places": 8,
+      "type": "FundAmountType",
+      "content": "complex",
+      "doc": "KESt-Betrag der Ausschüttung (pro Stück)"
+     },
+     {
+      "name": "ExDay",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Earnings/Earning/FundDistribution/ExDay",
+      "places": 8,
+      "type": "xs:date",
+      "doc": "Extag der Ausschüttung"
+     },
+     {
+      "name": "DistributionStrategy",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT/FinancialInstrument/DistributionStrategy",
+      "places": 1,
+      "content": "complex",
+      "doc": "Ausschüttung Strategy"
+     },
+     {
+      "name": "DistributionValue",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/PRIIPS/PRIIPS_Report/CEPT_Prices/CEPT_Price/DistributionValue",
+      "places": 1,
+      "type": "xs:decimal",
+      "doc": "11050-Ausschüttungswert in Anteilspreiswährung. Nur am Tag der Ausschüttung auszufüllen und nur wenn eine Ausschüttung stattgefunden hat."
+     },
+     {
+      "name": "Ausschuettungsdatum",
+      "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/CountrySpecificData/AT/OeKBStammdatenblatt/Ausschuettungsdatum",
+      "places": 4,
+      "type": "DayMonthType",
+      "content": "complex",
+      "doc": "Datum der jählichen Ausschüttung TT.MM."
+     }
+    ]
+   }
+  },
+  {
+   "call": "find",
+   "args": {
+    "query": "the of",
+    "lang": "en",
+    "under": null,
+    "limit": 15
+   },
+   "result": {
+    "query": "the of",
+    "schema_version": "4.2.12-unreleased",
+    "total": 1791,
+    "results": [
+     {
+      "name": "TypeOfIdentificationCodeForTheFundShareOrPortfolio",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/PortfolioID/TypeOfIdentificationCodeForTheFundShareOrPortfolio",
+      "places": 1,
+      "content": "simple",
+      "builtin_base": "xs:short",
+      "doc": "2_Type_of_identification_code_for_the_fund_share_or_portfolio One of the options in the following closed list to be used: 1 - ISO 6166 for ISIN code 2 - CUSIP (The Committee on Uniform Securities Identification Procedures number assigned b…",
+      "datapoints": [
+       "TPT 8.0 2"
+      ]
+     },
+     {
+      "name": "CICCodeOfTheInstrument",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/CICCodeOfTheInstrument",
+      "places": 1,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "12_CIC_code_of_the_instrument CIC code - Alphanumeric (4)",
+      "datapoints": [
+       "TPT 8.0 12"
+      ]
+     },
+     {
+      "name": "EconomicZoneOfTheQuotationPlace",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/EconomicZoneOfTheQuotationPlace",
+      "places": 1,
+      "type": "EconomicAreaType",
+      "content": "simple",
+      "builtin_base": "xs:int",
+      "doc": "13_Economic_zone_of_the_quotation_place Integer return corresponding to the following closed list: 0 = non-listed 1 = EEA 2 = OECD exclude EEA 3 = Rest of the World",
+      "datapoints": [
+       "TPT 8.0 13"
+      ]
+     },
+     {
+      "name": "ExplicitGuaranteeByTheCountryOfIssue",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/CreditRiskData/ExplicitGuaranteeByTheCountryOfIssue",
+      "places": 1,
+      "type": "YesNoL1Type",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "57_Explicit_guarantee_by_the_country_of_issue Alpha (1) (\"Y\" = yes \"N\"= no)",
+      "datapoints": [
+       "TPT 8.0 57"
+      ]
+     },
+     {
+      "name": "IdentificationCodeOfTheInstrument",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/InstrumentCode/IdentificationCodeOfTheInstrument",
+      "places": 1,
+      "type": "xs:string",
+      "doc": "14_Identification_code_of_the_instrument Code must be unique and kept consistent over time. Example of unique code /idenifier for each leg: 123456a and 123456b",
+      "datapoints": [
+       "TPT 8.0 14"
+      ]
+     },
+     {
+      "name": "TypeOfIdentificationCodeForTheInstrument",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/InstrumentCode/TypeOfIdentificationCodeForTheInstrument",
+      "places": 1,
+      "content": "simple",
+      "builtin_base": "xs:short",
+      "doc": "15_Type_of_identification_code_for_the_instrument One of the options in the following closed list to be used: 1 - ISO 6166 for ISIN code 2 - CUSIP (The Committee on Uniform Securities Identification Procedures number assigned by the CUSIP…",
+      "datapoints": [
+       "TPT 8.0 15"
+      ]
+     },
+     {
+      "name": "IDOfTheProperty",
+      "path": "/FundsXML4/Funds/Fund/CountrySpecificData/DE/RealEstateReporting/PropertyData/GeographicalData/IDOfTheProperty",
+      "places": 1,
+      "type": "Text32Type",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "Internal reference number of the property"
+     },
+     {
+      "name": "IdentificationOfTheGroup",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/CreditRiskData/IssuerGroup/IdentificationOfTheGroup",
+      "places": 1,
+      "type": "SIIEntityCodeType_V8",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "50_Identification_of_the_group Alphanumeric (max 20)",
+      "since": "4.2.12",
+      "datapoints": [
+       "TPT 8.0 50"
+      ]
+     },
+     {
+      "name": "NameOfTheGroupOfTheIssuer",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/CreditRiskData/IssuerGroup/NameOfTheGroupOfTheIssuer",
+      "places": 1,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "49_Name_of_the_group_of_the_issuer Alpha (max 255)",
+      "datapoints": [
+       "TPT 8.0 49"
+      ]
+     },
+     {
+      "name": "CICOfTheUnderlyingAsset",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/DerivativeOrConvertible/UnderlyingInstrument/CICOfTheUnderlyingAsset",
+      "places": 1,
+      "type": "CICCodeType",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "67_CIC_of_the_underlying_asset Alphanumeric (4)",
+      "datapoints": [
+       "TPT 8.0 67"
+      ]
+     },
+     {
+      "name": "NameOfTheUnderlyingAsset",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/DerivativeOrConvertible/UnderlyingInstrument/NameOfTheUnderlyingAsset",
+      "places": 1,
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "70_Name_of_the_underlying_asset Alpha (max 255)",
+      "datapoints": [
+       "TPT 8.0 70"
+      ]
+     },
+     {
+      "name": "CreditQualityStepOfTheUnderlyingAsset",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/DerivativeOrConvertible/UnderlyingInstrument/CreditRiskData/CreditQualityStepOfTheUnderlyingAsset",
+      "places": 1,
+      "type": "CQSType",
+      "content": "simple",
+      "builtin_base": "xs:int",
+      "doc": "89_Credit_quality_step_of_the_underlying_asset num (1)",
+      "datapoints": [
+       "TPT 8.0 89"
+      ]
+     },
+     {
+      "name": "ExplicitGuaranteeByTheCountryOfIssueOfTheUnderlyingAsset",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/DerivativeOrConvertible/UnderlyingInstrument/CreditRiskData/ExplicitGuaranteeByTheCountryOfIssueOfTheUnderlyingAsset",
+      "places": 1,
+      "type": "YesNoL1Type",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "88_Explicit_guarantee_by_the_country_of_issue_of_the_underlying_asset Alpha (1) (\"Y\" = yes \"N\"= no)",
+      "datapoints": [
+       "TPT 8.0 88"
+      ]
+     },
+     {
+      "name": "IssuerCountryOfTheUnderlyingAsset",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/DerivativeOrConvertible/UnderlyingInstrument/CreditRiskData/IssuerCountryOfTheUnderlyingAsset",
+      "places": 1,
+      "type": "ISOCountryCodeType",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "doc": "86_Issuer_country_of_the_underlying_asset Code ISO 3166-1 alpha 2",
+      "datapoints": [
+       "TPT 8.0 86"
+      ]
+     },
+     {
+      "name": "IssuerEconomicAreaOfTheUnderlyingAsset",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/DerivativeOrConvertible/UnderlyingInstrument/CreditRiskData/IssuerEconomicAreaOfTheUnderlyingAsset",
+      "places": 1,
+      "type": "EconomicArea2Type",
+      "content": "simple",
+      "builtin_base": "xs:int",
+      "doc": "87_Issuer_economic_area_of_the_underlying_asset Integer return corresponding to the following closed list: 1 = EEA 2 = OECD exclude EEA 3 = Rest of the World",
+      "datapoints": [
+       "TPT 8.0 87"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "call": "find",
+   "args": {
+    "query": "",
+    "lang": "en",
+    "under": null,
+    "limit": 15
+   },
+   "result": {
+    "query": "",
+    "results": [],
+    "total": 0
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "Position/Future/InitialMargin",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12-unreleased",
+    "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Future/InitialMargin",
+    "kind": "element",
+    "name": "InitialMargin",
+    "declaration": "{PositionType/Future}/InitialMargin",
+    "module": "FundsXML4_PortfolioData.xsd",
+    "type": "FundAmountType",
+    "content": "complex",
+    "min": 0,
+    "max": 1,
+    "required": false,
+    "since": "4.2.12",
+    "doc": "Initial margin deposited for this futures position as of the valuation date",
+    "children": [
+     {
+      "name": "Amount",
+      "content": "complex",
+      "text_type": "xs:decimal",
+      "min": 1,
+      "max": "unbounded",
+      "required": true,
+      "doc": "Amounts in currency as defined in attribute"
+     }
+    ],
+    "same_declaration_elsewhere": {
+     "total": 19,
+     "paths": [
+      "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/PositionsDecomposed/Positions/Position/Future/InitialMargin",
+      "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Values/Value/Components/Component/Constituents/Position/Future/InitialMargin",
+      "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Future/InitialMargin",
+      "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Portfolios/Portfolio/Positions/Position/Future/InitialMargin",
+      "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Portfolios/Portfolio/PositionsDecomposed/Positions/Position/Future/InitialMargin",
+      "/FundsXML4/Funds/Fund/SingleFund/Segments/Segment/SegmentDynamicData/Portfolios/Portfolio/Positions/Position/Future/InitialMargin",
+      "/FundsXML4/Funds/Fund/SingleFund/Segments/Segment/SegmentDynamicData/Portfolios/Portfolio/PositionsDecomposed/Positions/Position/Future/InitialMargin",
+      "/FundsXML4/Funds/Fund/SingleFund/Segments/Segment/ShareClasses/ShareClass/Portfolios/Portfolio/Positions/Position/Future/InitialMargin"
+     ]
+    }
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "ShareClass/RedemptionRestrictions/RedemptionAllowance/Period",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12-unreleased",
+    "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/RedemptionRestrictions/RedemptionAllowance/Period",
+    "kind": "element",
+    "name": "Period",
+    "declaration": "{{ShareClassType/RedemptionRestrictions}/RedemptionAllowance}/Period",
+    "module": "FundsXML4_ShareClassData.xsd",
+    "content": "simple",
+    "builtin_base": "xs:string",
+    "min": 1,
+    "max": 1,
+    "required": true,
+    "doc": "Period the allowance refers to.",
+    "enumeration": [
+     {
+      "value": "CALENDAR_HALF_YEAR"
+     },
+     {
+      "value": "CALENDAR_YEAR"
+     },
+     {
+      "value": "CALENDAR_MONTH"
+     }
+    ],
+    "same_declaration_elsewhere": {
+     "total": 3,
+     "paths": [
+      "/FundsXML4/Funds/Fund/SingleFund/Segments/Segment/ShareClasses/ShareClass/RedemptionRestrictions/RedemptionAllowance/Period",
+      "/FundsXML4/Funds/Fund/Subfunds/Subfund/ShareClasses/ShareClass/RedemptionRestrictions/RedemptionAllowance/Period",
+      "/FundsXML4/Funds/Fund/Subfunds/Subfund/Segments/Segment/ShareClasses/ShareClass/RedemptionRestrictions/RedemptionAllowance/Period"
+     ]
+    }
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "/FundsXML4/Funds/Fund",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12-unreleased",
+    "path": "/FundsXML4/Funds/Fund",
+    "kind": "element",
+    "name": "Fund",
+    "declaration": "{{FundsXML4}/Funds}/Fund",
+    "module": "FundsXML4.xsd",
+    "type": "FundType",
+    "content": "complex",
+    "min": 1,
+    "max": "unbounded",
+    "required": true,
+    "doc": "All single fund, umbrella, sicav, portfolio related data",
+    "identity": [
+     {
+      "kind": "key",
+      "name": "benchmarkID",
+      "selector": "FundStaticData/Benchmarks/Benchmark",
+      "fields": [
+       "BenchmarkID"
+      ]
+     },
+     {
+      "kind": "keyref",
+      "name": "benchmarkDynamicRef",
+      "refer": "benchmarkID",
+      "selector": "FundDynamicData/Benchmarks/Benchmark",
+      "fields": [
+       "BenchmarkID"
+      ]
+     }
+    ],
+    "children": [
+     {
+      "name": "Identifiers",
+      "type": "IdentifiersType",
+      "content": "complex",
+      "min": 1,
+      "max": 1,
+      "required": true,
+      "doc": "Identifiers of fund"
+     },
+     {
+      "name": "Names",
+      "type": "NamesType",
+      "content": "complex",
+      "min": 1,
+      "max": 1,
+      "required": true,
+      "doc": "Names of fund"
+     },
+     {
+      "name": "Currency",
+      "type": "ISOCurrencyCodeType",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "min": 1,
+      "max": 1,
+      "required": true,
+      "doc": "Main currency of fund (typically used by custodian for calculation of total NAV)"
+     },
+     {
+      "name": "SingleFundFlag",
+      "type": "xs:boolean",
+      "min": 1,
+      "max": 1,
+      "required": true,
+      "doc": "Defines whether this is a single fund or an umbrella like structure with subfunds"
+     },
+     {
+      "name": "DataSupplier",
+      "type": "DataSupplierType",
+      "content": "complex",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "Definition of data source (investment company, vendor, ...)"
+     },
+     {
+      "name": "FundStaticData",
+      "type": "FundStaticDataType",
+      "content": "complex",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "Main static data of fund (Fiscal Year, Custody, ...)"
+     },
+     {
+      "name": "FundDynamicData",
+      "type": "FundDynamicDataType",
+      "content": "complex",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "Dynamic data of fund (total values, holdings, transactions, breakdowns, ...)"
+     },
+     {
+      "name": "SingleFund",
+      "type": "SingleFundType",
+      "content": "complex",
+      "min": 1,
+      "max": 1,
+      "required": false,
+      "choice": [
+       "SingleFund",
+       "Subfunds"
+      ],
+      "doc": "Use this node for non-umbrella fund structures"
+     },
+     {
+      "name": "Subfunds",
+      "content": "complex",
+      "min": 1,
+      "max": 1,
+      "required": false,
+      "choice": [
+       "SingleFund",
+       "Subfunds"
+      ],
+      "doc": "Use this node for umbrella fund structures"
+     },
+     {
+      "name": "CountrySpecificData",
+      "type": "CountrySpecificFundDataType",
+      "content": "complex",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "Country specific data of fund (as defined in 'FundsXML4_CountrySpecificData_xx.xsd')"
+     }
+    ]
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "/FundsXML4/Funds/Fund/Price",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": false,
+    "schema_version": "4.2.12-unreleased",
+    "path": "/FundsXML4/Funds/Fund/Price",
+    "nearest_existing_path": "/FundsXML4/Funds/Fund",
+    "children_of_nearest": [
+     "Identifiers",
+     "Names",
+     "Currency",
+     "SingleFundFlag",
+     "DataSupplier",
+     "FundStaticData",
+     "FundDynamicData",
+     "SingleFund",
+     "Subfunds",
+     "CountrySpecificData"
+    ],
+    "same_name_elsewhere": [
+     "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Prices/Price/OtherPrices/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Underlyings/Underlying/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Bond/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Certificate/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/CommercialPaper/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Equity/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Future/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Loan/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Option/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/REIT/Price"
+    ]
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "Price",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": false,
+    "ambiguous": true,
+    "schema_version": "4.2.12-unreleased",
+    "message": "444 paths with different declarations end with this suffix; give more of the path",
+    "candidates": [
+     "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Prices/Price",
+     "/FundsXML4/Funds/Fund/Subfunds/Subfund/ShareClasses/ShareClass/Prices/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Bond/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Certificate/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/CommercialPaper/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Equity/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Future/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Loan/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Option/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/REIT/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Repo/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Right/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/ShareClass/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Warrant/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Bond/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Certificate/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/CommercialPaper/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Equity/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Future/Price",
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Loan/Price"
+    ],
+    "total": 444
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "AssetMasterData/Asset/Identifiers/OtherID/@ListedType",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12-unreleased",
+    "path": "/FundsXML4/AssetMasterData/Asset/Identifiers/OtherID",
+    "kind": "attribute",
+    "element": "OtherID",
+    "name": "ListedType",
+    "use": "optional",
+    "type": "ListedIdentifierType",
+    "builtin_base": "xs:string",
+    "enumeration": [
+     {
+      "value": "AIF CODE"
+     },
+     {
+      "value": "AIFM CODE"
+     },
+     {
+      "value": "AMF CODE"
+     },
+     {
+      "value": "ASGT ASSOGESTIONI CODICE"
+     },
+     {
+      "value": "AUSTRIAN FUND CODE"
+     },
+     {
+      "value": "AUSTRIAN SUBFUND CODE"
+     },
+     {
+      "value": "AUSTRIAN SHARECLASS CODE"
+     },
+     {
+      "value": "AUSTRIAN FMA CODE"
+     },
+     {
+      "value": "AUSTRIAN OENB CODE"
+     },
+     {
+      "value": "BAFIN ID"
+     },
+     {
+      "value": "CBI FUND CODE"
+     },
+     {
+      "value": "CBI SUB FUND CODE"
+     },
+     {
+      "value": "CENTRAL ADMIN FUND CODE"
+     },
+     {
+      "value": "CENTRAL ADMIN SUBFUND CODE"
+     },
+     {
+      "value": "CENTRAL ADMIN SHARECLASS CODE"
+     },
+     {
+      "value": "CID CODE"
+     },
+     {
+      "value": "CITICODE"
+     },
+     {
+      "value": "CNMV CODE"
+     },
+     {
+      "value": "CSSF FUND CODE"
+     },
+     {
+      "value": "CSSF SUBFUND CODE"
+     },
+     {
+      "value": "CSSF SHARECLASS CODE"
+     },
+     {
+      "value": "FMQ SEDOL"
+     },
+     {
+      "value": "FSMA FUND CODE"
+     },
+     {
+      "value": "FSMA SUBFUND CODE"
+     },
+     {
+      "value": "GIIN CODE"
+     },
+     {
+      "value": "GLOBAL ID CODE"
+     },
+     {
+      "value": "INAV BLOOMBERG LISTING CODE"
+     },
+     {
+      "value": "INAV REUTERS LISTING CODE"
+     },
+     {
+      "value": "INTERNAL FUND CODE"
+     },
+     {
+      "value": "INTERNAL SUBFUND CODE"
+     },
+     {
+      "value": "INTERNAL SHARECLASS CODE"
+     },
+     {
+      "value": "REUTERS LISTING CODE"
+     },
+     {
+      "value": "SWAP LEG ID"
+     },
+     {
+      "value": "SWISS FUND DATA FUND CODE"
+     },
+     {
+      "value": "SWISS FUND DATA SUBFUND CODE"
+     },
+     {
+      "value": "SWISS FUND DATA SHARECLASS CODE"
+     },
+     {
+      "value": "PRIVATE EQUITY ID"
+     }
+    ],
+    "type_doc": "List of all public available Identifiers",
+    "doc": "Predefined identifier type from list"
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "/FundsXML4/ControlData",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12-unreleased",
+    "path": "/FundsXML4/ControlData",
+    "kind": "element",
+    "name": "ControlData",
+    "declaration": "{FundsXML4}/ControlData",
+    "module": "FundsXML4.xsd",
+    "type": "ControlDataType",
+    "content": "complex",
+    "min": 1,
+    "max": 1,
+    "required": true,
+    "doc": "Meta data of xml document (like unique id, date, data supplier, language, ...)",
+    "children": [
+     {
+      "name": "UniqueDocumentID",
+      "type": "Text128Type",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "min": 1,
+      "max": 1,
+      "required": true,
+      "doc": "Document identifier (unique per data supplier)"
+     },
+     {
+      "name": "DocumentGenerated",
+      "type": "xs:dateTime",
+      "min": 1,
+      "max": 1,
+      "required": true,
+      "doc": "Timestamp of document generation"
+     },
+     {
+      "name": "Version",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "FundsXML Schema Version (4.0.0, 4.0.1, 4.1.0, ...)"
+     },
+     {
+      "name": "ContentDate",
+      "type": "xs:date",
+      "min": 1,
+      "max": 1,
+      "required": true,
+      "doc": "Main date for content, if not specified different within section"
+     },
+     {
+      "name": "DataSupplier",
+      "type": "DataSupplierType",
+      "content": "complex",
+      "min": 1,
+      "max": 1,
+      "required": true,
+      "doc": "Definition of data source (investment company, vendor, ...). Used only for information purpose."
+     },
+     {
+      "name": "DataOperation",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "INITIAL: First time data is delivered, includes all necessary information to set up a system. AMEND: Updates or changes…"
+     },
+     {
+      "name": "RelatedDocumentIDs",
+      "content": "complex",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "Identifiers of related documents for non-initial data deliveries"
+     },
+     {
+      "name": "Language",
+      "type": "xs:language",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "ISO code of language with two characters. This is used as default if no other Language is specified."
+     },
+     {
+      "name": "ModuleUsage",
+      "content": "complex",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "List of used schema modules"
+     },
+     {
+      "name": "CountrySpecificData",
+      "content": "complex",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "Country specific document data"
+     },
+     {
+      "name": "CustomAttributes",
+      "type": "AttributesType",
+      "content": "complex",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "Additional information which does not fit into the nodes above"
+     }
+    ]
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "Fund/FundDynamicData/TotalAssetValues/TotalAssetValue/TotalNetAssetValue",
+    "attribute": "ccy",
+    "lang": "en"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12-unreleased",
+    "path": "/FundsXML4/Funds/Fund/FundDynamicData/TotalAssetValues/TotalAssetValue/TotalNetAssetValue",
+    "kind": "attribute",
+    "error": "TotalNetAssetValue has no attribute ccy",
+    "attributes": []
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/AdditionalInformationUK2",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12-unreleased",
+    "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/AdditionalInformationUK2",
+    "kind": "element",
+    "name": "AdditionalInformationUK2",
+    "declaration": "EMT_V43_FinancialInstrumentType/AdditionalInformationUK2",
+    "module": "FundsXML4_RegulatoryReporting_EMT.xsd",
+    "content": "complex",
+    "min": 0,
+    "max": 1,
+    "required": false,
+    "doc": "Optional section 2",
+    "children": [
+     {
+      "name": "IndirectCostsOpenEndedExAnteUK",
+      "type": "xs:decimal",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "10000: % of NAV of the Financial Product expressed in annualized terms (rate of cost deduction to be applied)"
+     },
+     {
+      "name": "IndirectCostsClosedEndedExAnteUK",
+      "type": "xs:decimal",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "10010: % of NAV of the Financial Product expressed in annualized terms (rate of cost deduction to be applied)"
+     },
+     {
+      "name": "RealAssetsCostsExAnteUK",
+      "type": "xs:decimal",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "10020: % of NAV of the Financial Product expressed in annualized terms (rate of cost deduction to be applied)"
+     },
+     {
+      "name": "IndirectCostsOpenEndedExPostUK",
+      "type": "xs:decimal",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "10030: % of NAV of the Financial Product expressed in annualized terms (rate of cost deduction to be applied)"
+     },
+     {
+      "name": "IndirectCostsClosedEndedExPostUK",
+      "type": "xs:decimal",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "10040: % of NAV of the Financial Product expressed in annualized terms (rate of cost deduction to be applied)"
+     },
+     {
+      "name": "RealAssetsCostsExPostUK",
+      "type": "xs:decimal",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "10050: % of NAV of the Financial Product expressed in annualized terms (rate of cost deduction to be applied)"
+     },
+     {
+      "name": "OtherSpecificInvestmentNeed",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "deprecated": true,
+      "choice": [
+       "OtherSpecificInvestmentNeed",
+       "ProducesClientFacingDisclosuresUK"
+      ],
+      "doc": "10060: \"Y - Yes, there is a CFD I - There is an intention to produce a CFD N - No, there is no intention to produce a C…"
+     },
+     {
+      "name": "ProducesClientFacingDisclosuresUK",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "since": "4.2.12",
+      "choice": [
+       "OtherSpecificInvestmentNeed",
+       "ProducesClientFacingDisclosuresUK"
+      ],
+      "doc": "10060: \"Y - Yes, there is a CFD I - There is an intention to produce a CFD N - No, there is no intention to produce a C…"
+     }
+    ]
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "Asset/CreditQualityStep",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12-unreleased",
+    "path": "/FundsXML4/AssetMasterData/Asset/CreditQualityStep",
+    "kind": "element",
+    "name": "CreditQualityStep",
+    "declaration": "AssetType/CreditQualityStep",
+    "module": "FundsXML4_AssetMasterData.xsd",
+    "type": "CreditQualityStepType",
+    "content": "simple",
+    "builtin_base": "xs:int",
+    "min": 0,
+    "max": 1,
+    "required": false,
+    "since": "4.2.12",
+    "doc": "Credit quality step of the asset derived from the external ratings according to the ECAI mapping (0 to 6, 9 = no rating available)",
+    "enumeration": [
+     {
+      "value": "0"
+     },
+     {
+      "value": "1"
+     },
+     {
+      "value": "2"
+     },
+     {
+      "value": "3"
+     },
+     {
+      "value": "4"
+     },
+     {
+      "value": "5"
+     },
+     {
+      "value": "6"
+     },
+     {
+      "value": "9"
+     }
+    ],
+    "type_doc": "Credit quality step of an issue or issuer according to the mapping of external credit assessments (ECAI) to credit quality steps used in Regulation (EU) 575/2013 (CRR) and Delegated Regulation (EU) 2015/35: 0 to 6, 9 = no rating available"
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "fx:FundsXML4/fx:Funds/fx:Fund[2]/Identifiers",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12-unreleased",
+    "path": "/FundsXML4/Funds/Fund/Identifiers",
+    "kind": "element",
+    "name": "Identifiers",
+    "declaration": "FundType/Identifiers",
+    "module": "FundsXML4.xsd",
+    "type": "IdentifiersType",
+    "content": "complex",
+    "min": 1,
+    "max": 1,
+    "required": true,
+    "doc": "Identifiers of fund",
+    "children": [
+     {
+      "name": "ISIN",
+      "type": "ISINType",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "International Securities Identification Number (12 chars)"
+     },
+     {
+      "name": "Bloomberg",
+      "content": "complex",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "Bloomberg identifiers"
+     },
+     {
+      "name": "CUSIP",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "Committee on Uniform Security Identification Procedures (9 chars)"
+     },
+     {
+      "name": "GermanWKN",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "German Wertpapier-Kenn-Nummer (6 chars)"
+     },
+     {
+      "name": "LEI",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "Legal Entity Identification for Financial Contracts (20 chars)"
+     },
+     {
+      "name": "MexID",
+      "content": "complex",
+      "text_type": "Text64Type",
+      "min": 0,
+      "max": 2,
+      "required": false,
+      "doc": "Market Exchange Identifier"
+     },
+     {
+      "name": "ReutersRIC",
+      "content": "complex",
+      "text_type": "Text32Type",
+      "min": 0,
+      "max": 2,
+      "required": false,
+      "doc": "Reuters Instrument Code"
+     },
+     {
+      "name": "SEDOL",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "Stock Exchange Daily Official List (7 chars)"
+     },
+     {
+      "name": "CFI",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "since": "4.2.11",
+      "doc": "Classification of Financial Instruments Code - ISO 10962 (6 chars)"
+     },
+     {
+      "name": "FIGI",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "since": "4.2.11",
+      "doc": "Financial Instrument Global Identifier (12 chars)"
+     },
+     {
+      "name": "SwissValorenCode",
+      "type": "xs:int",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "Local swiss security number"
+     },
+     {
+      "name": "SwiftBIC",
+      "type": "BicCodeType",
+      "content": "simple",
+      "builtin_base": "xs:string",
+      "min": 0,
+      "max": 1,
+      "required": false,
+      "doc": "Business Identifier Code from SWIFT (3-12 chars)"
+     },
+     {
+      "name": "OtherID",
+      "content": "complex",
+      "text_type": "Text256Type",
+      "min": 0,
+      "max": "unbounded",
+      "required": false,
+      "doc": "All other identifiers (with listed or free type)"
+     }
+    ]
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "Position/Future/InitialMargin",
+    "attribute": null,
+    "lang": "de"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12-unreleased",
+    "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Future/InitialMargin",
+    "kind": "element",
+    "name": "InitialMargin",
+    "declaration": "{PositionType/Future}/InitialMargin",
+    "module": "FundsXML4_PortfolioData.xsd",
+    "type": "FundAmountType",
+    "content": "complex",
+    "min": 0,
+    "max": 1,
+    "required": false,
+    "since": "4.2.12",
+    "doc": "Für diese Future-Position hinterlegte Initial Margin (Einschuss) zum Bewertungsstichtag",
+    "children": [
+     {
+      "name": "Amount",
+      "content": "complex",
+      "text_type": "xs:decimal",
+      "min": 1,
+      "max": "unbounded",
+      "required": true,
+      "doc": "Betrag in frei wählbarer Währung"
+     }
+    ],
+    "same_declaration_elsewhere": {
+     "total": 19,
+     "paths": [
+      "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/PositionsDecomposed/Positions/Position/Future/InitialMargin",
+      "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Values/Value/Components/Component/Constituents/Position/Future/InitialMargin",
+      "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/Future/InitialMargin",
+      "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Portfolios/Portfolio/Positions/Position/Future/InitialMargin",
+      "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Portfolios/Portfolio/PositionsDecomposed/Positions/Position/Future/InitialMargin",
+      "/FundsXML4/Funds/Fund/SingleFund/Segments/Segment/SegmentDynamicData/Portfolios/Portfolio/Positions/Position/Future/InitialMargin",
+      "/FundsXML4/Funds/Fund/SingleFund/Segments/Segment/SegmentDynamicData/Portfolios/Portfolio/PositionsDecomposed/Positions/Position/Future/InitialMargin",
+      "/FundsXML4/Funds/Fund/SingleFund/Segments/Segment/ShareClasses/ShareClass/Portfolios/Portfolio/Positions/Position/Future/InitialMargin"
+     ]
+    }
+   }
+  },
+  {
+   "call": "map",
+   "args": {
+    "template": "TPT",
+    "code": "12",
+    "version": "8",
+    "path": null
+   },
+   "result": {
+    "template": "TPT",
+    "version": "8.0",
+    "code": "12",
+    "schema_version": "4.2.12-unreleased",
+    "found": true,
+    "datapoints": [
+     {
+      "template": "TPT",
+      "version": "8.0",
+      "code": "12",
+      "label": "CIC_code_of_the_instrument CIC code - Alphanumeric (4)",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/CICCodeOfTheInstrument"
+     }
+    ]
+   }
+  },
+  {
+   "call": "map",
+   "args": {
+    "template": "Solvency II",
+    "code": "107",
+    "version": null,
+    "path": null
+   },
+   "result": {
+    "template": "TPT",
+    "version": "8.0",
+    "code": "107",
+    "schema_version": "4.2.12-unreleased",
+    "found": true,
+    "datapoints": [
+     {
+      "template": "TPT",
+      "version": "8.0",
+      "code": "107",
+      "label": "Place_of_deposit ISO code",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/Positions/Position/QRTPositionInformation/PlaceOfDeposit"
+     }
+    ]
+   }
+  },
+  {
+   "call": "map",
+   "args": {
+    "template": "EMT",
+    "code": "07010",
+    "version": null,
+    "path": null
+   },
+   "result": {
+    "template": "EMT",
+    "version": "4.3",
+    "code": "07010",
+    "schema_version": "4.2.12-unreleased",
+    "found": false,
+    "datapoints": [],
+    "found_in_versions": [
+     "1.0"
+    ]
+   }
+  },
+  {
+   "call": "map",
+   "args": {
+    "template": "EMT",
+    "code": "5115",
+    "version": "4.3",
+    "path": null
+   },
+   "result": {
+    "template": "EMT",
+    "version": "4.3",
+    "code": "5115",
+    "schema_version": "4.2.12-unreleased",
+    "found": true,
+    "datapoints": [
+     {
+      "template": "EMT",
+      "version": "4.3",
+      "code": "05115",
+      "label": "No, Islamic banking or Other N...No, I... Islamic banking or O... Other",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/ClientObjectives/OtherSpecificInvestmentNeed"
+     }
+    ]
+   }
+  },
+  {
+   "call": "map",
+   "args": {
+    "template": "EET",
+    "code": "31060",
+    "version": "1.1.3",
+    "path": null
+   },
+   "result": {
+    "template": "EET",
+    "version": "1.1.3",
+    "code": "31060",
+    "schema_version": "4.2.12-unreleased",
+    "found": true,
+    "datapoints": [],
+    "within_ranges": [
+     {
+      "template": "EET",
+      "version": "1.1.3",
+      "code": "31050-31080",
+      "range": true,
+      "label": "Unadjusted_Gender_Pay_Gap",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/PrincipalAdverseIndicators/SocialAndEmployeeMatters/UnadjustedGenderPayGap"
+     },
+     {
+      "template": "EET",
+      "version": "1.1.3",
+      "code": "30980-31160",
+      "range": true,
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/PrincipalAdverseIndicators/SocialAndEmployeeMatters"
+     },
+     {
+      "template": "EET",
+      "version": "1.1.3",
+      "code": "30000-33440",
+      "range": true,
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/PrincipalAdverseIndicators"
+     }
+    ],
+    "note": "the schema documents this datapoint only as part of a group; describe the narrowest range path to see its children"
+   }
+  },
+  {
+   "call": "map",
+   "args": {
+    "template": "EPT",
+    "code": "00016",
+    "version": "2.0",
+    "path": null
+   },
+   "result": {
+    "template": "EPT",
+    "version": "2.0",
+    "code": "00016",
+    "schema_version": "4.2.12-unreleased",
+    "found": true,
+    "datapoints": [
+     {
+      "template": "EPT",
+      "version": "2.0",
+      "code": "00016",
+      "label": "Legal Entity Identifier, LEI of the manufacturer of the portfolio",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/PRIIPS_V20/EPTV2/GeneralPortfolioInformation/PortfolioManufacturerLEI"
+     }
+    ]
+   }
+  },
+  {
+   "call": "map",
+   "args": {
+    "template": "TPT",
+    "code": "115",
+    "version": "V8",
+    "path": null
+   },
+   "result": {
+    "template": "TPT",
+    "version": "8.0",
+    "code": "115",
+    "schema_version": "4.2.12-unreleased",
+    "found": true,
+    "datapoints": [
+     {
+      "template": "TPT",
+      "version": "8.0",
+      "code": "115",
+      "label": "Fund_issuer_code LEI of the fund issuer (management company). Alphanumeric, 20 characters",
+      "path": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8/Portfolio/QRTPortfolioInformation/FundIssuer/FundIssuerCode"
+     }
+    ]
+   }
+  },
+  {
+   "call": "map",
+   "args": {
+    "template": "EMT",
+    "code": null,
+    "version": null,
+    "path": null
+   },
+   "result": {
+    "template": "EMT",
+    "version": "4.3",
+    "versions": [
+     "1.0",
+     "3.0",
+     "4.0",
+     "4.1",
+     "4.2",
+     "4.3"
+    ],
+    "datapoints": 125,
+    "message": "give code to look one up"
+   }
+  },
+  {
+   "call": "map",
+   "args": {
+    "template": "XYZ",
+    "code": "1",
+    "version": null,
+    "path": null
+   },
+   "result": {
+    "error": "unknown template XYZ",
+    "templates": [
+     "EET",
+     "EFT",
+     "EMIR",
+     "EMT",
+     "EPT",
+     "KIID",
+     "PRIIPs-KID",
+     "TPT"
+    ]
+   }
+  },
+  {
+   "call": "map",
+   "args": {
+    "template": "EMT",
+    "code": "1",
+    "version": "9.9",
+    "path": null
+   },
+   "result": {
+    "error": "EMT has no version 9.9",
+    "versions": [
+     "1.0",
+     "3.0",
+     "4.0",
+     "4.1",
+     "4.2",
+     "4.3"
+    ]
+   }
+  },
+  {
+   "call": "map",
+   "args": {
+    "template": null,
+    "code": null,
+    "version": null,
+    "path": "EMT_V4_3/FinancialInstrument/TargetMarket/ClientObjectives/OtherSpecificInvestmentNeed"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12-unreleased",
+    "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/ClientObjectives/OtherSpecificInvestmentNeed",
+    "datapoints": [
+     {
+      "template": "EMT",
+      "version": "4.3",
+      "code": "05115",
+      "label": "No, Islamic banking or Other N...No, I... Islamic banking or O... Other",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/TargetMarket/ClientObjectives/OtherSpecificInvestmentNeed"
+     }
+    ]
+   }
+  },
+  {
+   "call": "map",
+   "args": {
+    "template": null,
+    "code": null,
+    "version": null,
+    "path": null
+   },
+   "result": {
+    "error": "give template and code, or path"
+   }
+  },
+  {
+   "call": "overview",
+   "args": {},
+   "result": {
+    "schema_version": "4.2.12-unreleased",
+    "source": {
+     "repository": "fundsxml/schema",
+     "commit": "c002c33d087111303e0f01d14a8df51213871b9b",
+     "dirty": false
+    },
+    "counts": {
+     "types": 2137,
+     "elements": 5831,
+     "paths": 24182,
+     "fields": 2754
+    },
+    "top_level": [
+     "ControlData",
+     "Funds",
+     "AssetMgmtCompanyDynData",
+     "AssetMasterData",
+     "Documents",
+     "RegulatoryReportings",
+     "CountrySpecificData",
+     "Signature"
+    ],
+    "templates": [
+     {
+      "template": "EET",
+      "version": "1.0",
+      "container": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.0",
+      "fields": 126
+     },
+     {
+      "template": "EET",
+      "version": "1.1",
+      "container": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1",
+      "fields": 134
+     },
+     {
+      "template": "EET",
+      "version": "1.1.1",
+      "container": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.1",
+      "fields": 162
+     },
+     {
+      "template": "EET",
+      "version": "1.1.2",
+      "container": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.2",
+      "fields": 163
+     },
+     {
+      "template": "EET",
+      "version": "1.1.3",
+      "container": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3",
+      "fields": 163
+     },
+     {
+      "template": "EFT",
+      "version": "1.0",
+      "container": "/FundsXML4/RegulatoryReportings/DirectReporting/EFTs",
+      "fields": 26
+     },
+     {
+      "template": "EMIR",
+      "container": "/FundsXML4/RegulatoryReportings/DirectReporting/EMIR",
+      "fields": 1
+     },
+     {
+      "template": "EMT",
+      "version": "1.0",
+      "container": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT",
+      "fields": 72
+     },
+     {
+      "template": "EMT",
+      "version": "3.0",
+      "container": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V3",
+      "fields": 104
+     },
+     {
+      "template": "EMT",
+      "version": "4.0",
+      "container": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4",
+      "fields": 104
+     },
+     {
+      "template": "EMT",
+      "version": "4.1",
+      "container": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_1",
+      "fields": 114
+     },
+     {
+      "template": "EMT",
+      "version": "4.2",
+      "container": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_2",
+      "fields": 122
+     },
+     {
+      "template": "EMT",
+      "version": "4.3",
+      "container": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3",
+      "fields": 125
+     },
+     {
+      "template": "EPT",
+      "version": "1.1",
+      "container": "/FundsXML4/RegulatoryReportings/IndirectReporting/PRIIPS",
+      "fields": 6
+     },
+     {
+      "template": "EPT",
+      "version": "2.0",
+      "container": "/FundsXML4/RegulatoryReportings/IndirectReporting/PRIIPS_V20",
+      "fields": 63
+     },
+     {
+      "template": "KIID",
+      "container": "/FundsXML4/RegulatoryReportings/DirectReporting/KIIDs",
+      "fields": 2
+     },
+     {
+      "template": "PRIIPs-KID",
+      "container": "/FundsXML4/RegulatoryReportings/DirectReporting/PRIIPsKIDs",
+      "fields": 0
+     },
+     {
+      "template": "TPT",
+      "version": "4.0",
+      "container": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII",
+      "fields": 94
+     },
+     {
+      "template": "TPT",
+      "version": "5.0",
+      "container": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V5",
+      "fields": 103
+     },
+     {
+      "template": "TPT",
+      "version": "6.0",
+      "container": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V6",
+      "fields": 96
+     },
+     {
+      "template": "TPT",
+      "version": "7.0",
+      "container": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V7",
+      "fields": 106
+     },
+     {
+      "template": "TPT",
+      "version": "8.0",
+      "container": "/FundsXML4/RegulatoryReportings/IndirectReporting/TripartiteTemplateSolvencyII_V8",
+      "fields": 142
+     }
+    ],
+    "versions_with_new_elements": [
+     "4.1.7",
+     "4.1.8",
+     "4.1.9",
+     "4.2.0",
+     "4.2.1",
+     "4.2.2",
+     "4.2.3",
+     "4.2.4",
+     "4.2.5",
+     "4.2.6",
+     "4.2.7",
+     "4.2.8",
+     "4.2.9",
+     "4.2.10",
+     "4.2.11",
+     "4.2.12"
+    ]
+   }
+  }
+ ]
+}

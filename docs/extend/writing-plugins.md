@@ -96,6 +96,7 @@ Everything a plugin adds goes through the `PluginContext` passed to `register`:
 | `addElementDescriber(ElementDescriber)` | A description of XML elements your plugin knows (Inspector documentation, grid tooltip) |
 | `addStylesheet(String url)` | A CSS file added to the window, for your panels |
 | `addSchema(PluginSchema)` | An XML Schema in the Schema Library (source *Plugin*) while the plugin is on |
+| `addAiTool(PluginAiTool)` | A read-only tool for AI agents, served by `fxt-cli mcp` next to the built-in tools |
 | `service(Class<T>)` | An application service (see [Application services](#application-services)) |
 | `pluginId()` | Your id |
 
@@ -205,6 +206,27 @@ context.addSchema(new PluginSchema("urn:example:orders:1",
 
 Documents in that namespace get the schema bound automatically. Remote schemas are downloaded once and
 cached; the user's own Schema Library entries for the same namespace win.
+
+### AI tools
+
+```java
+context.addAiTool(new PluginAiTool() {
+    public String name() { return "orders_find_sku"; }          // <plugin id>_<snake_case>
+    public String description() { return "Find an order line by SKU …"; }
+    public String inputSchema() { return "{\"type\": \"object\", \"properties\": {\"sku\": {\"type\": \"string\"}}}"; }
+    public boolean available() { return OrdersSettings.enabled(); } // offered only while true
+    public Result call(String argumentsJson) { … return Result.ok(text, structuredJson); }
+});
+```
+
+The tool appears in [`fxt-cli mcp`](../automate/mcp-server.md) for agents such as Claude Code. Arguments and
+results are JSON text, so your plugin needs no JSON library of the application. The rules, checked when your
+plugin registers (a broken rule makes the plugin *Failed*): the name starts with your id in lower case (other
+characters than letters and digits become `_`) and an underscore, and the tool only reads - no file written, no
+network, no setting changed (`readOnly()` stays `true`). Throw `IllegalArgumentException` for a wrong argument;
+return `Result.failed(…)` when the tool cannot answer (data missing). The name, the arguments and the result fields
+are public API for the agents that use them. The FundsXML extension is the reference: its
+[schema knowledge tools](../industry/fundsxml.md#schema-knowledge-for-ai-agents).
 
 ### Stylesheets
 

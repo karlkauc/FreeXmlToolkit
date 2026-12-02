@@ -1,0 +1,877 @@
+package org.fxt.freexmltoolkit.service.fundsxml.knowledge;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
+
+/**
+ * Answers questions from a FundsXML knowledge pack (github.com/fundsxml/knowledge): find the element for a
+ * value, describe a place in the document, map FinDatEx datapoints to elements. The same lookups as
+ * {@code fundsxml_knowledge/lookup.py} of that repository, so both servers give the same answers; keep them in
+ * step. Read-only and thread-safe after construction; results are small JSON objects.
+ */
+public final class FundsXmlKnowledge {
+
+    static final String ROOT = "/FundsXML4";
+    static final int MAX_CHILDREN = 200;
+    static final int MAX_ENUM = 150;
+    static final int MAX_RESULTS = 50;
+
+    /** What people call a template → the template id in the pack. */
+    private static final Map<String, String> TEMPLATE_ALIASES = Map.ofEntries(
+            Map.entry("emt", "EMT"), Map.entry("mifid", "EMT"), Map.entry("eet", "EET"), Map.entry("esg", "EET"),
+            Map.entry("sfdr", "EET"), Map.entry("tpt", "TPT"), Map.entry("sii", "TPT"), Map.entry("solvency", "TPT"),
+            Map.entry("solvencyii", "TPT"), Map.entry("solvency2", "TPT"), Map.entry("ept", "EPT"),
+            Map.entry("priips", "EPT"), Map.entry("cept", "EPT"), Map.entry("eft", "EFT"), Map.entry("kiid", "KIID"),
+            Map.entry("emir", "EMIR"), Map.entry("priips-kid", "PRIIPs-KID"), Map.entry("kid", "PRIIPs-KID"));
+
+    /** Places where the core model is repeated; a path through them is a second choice. */
+    private static final List<String> DETOURS = List.of("/Subfunds/", "/Segments/", "/Benchmarks/",
+            "/PositionsDecomposed/", "/ShareClass/Portfolios/", "/Underlyings/", "/RegulatoryReportings/",
+            "/CountrySpecificData/");
+
+    private static final Set<String> STOPWORDS = Set.of(("a an and are as at be by for from has have in is it its "
+            + "of on or the this to was with which der die das den dem des ein eine einer eines und oder ist sind von "
+            + "vom zu zum zur im mit für auf bei als").split(" "));
+
+    private static final Pattern CAMEL_1 = Pattern.compile("([a-z0-9])([A-Z])");
+    private static final Pattern CAMEL_2 = Pattern.compile("([A-Z]+)([A-Z][a-z])");
+    private static final Pattern NON_WORD = Pattern.compile("[^0-9A-Za-zÀ-ÿ]+");
+    private static final Pattern POSITION = Pattern.compile("\\[\\d+]$");
+    private static final Pattern DIGITS = Pattern.compile("\\d+");
+
+    private record IndexEntry(String decl, String lowerName, Set<String> nameWords, Set<String> docWords) {
+    }
+
+    private record Scored(double score, String decl, String canonical) {
+    }
+
+    private final JsonObject pack;
+    private final String version;
+    private final JsonObject elements;
+    private final JsonObject types;
+    private final Map<String, List<String>> byPath = new LinkedHashMap<>();
+    private final Map<String, List<String>> pathsOf = new HashMap<>();
+    private final Map<String, String> canonical = new HashMap<>();
+    private final Set<String> recursive = new HashSet<>();
+    private final List<JsonObject> fields = new ArrayList<>();
+    private final Map<String, List<JsonObject>> fieldsAt = new HashMap<>();
+    private final List<JsonObject> templates = new ArrayList<>();
+    private final List<IndexEntry> index = new ArrayList<>();
+    private final Map<String, Double> idf = new HashMap<>();
+    private final double idfMax;
+
+    public FundsXmlKnowledge(JsonObject pack) {
+        this.pack = pack;
+        this.version = pack.get("schema_version").getAsString();
+        this.elements = pack.getAsJsonObject("elements");
+        this.types = pack.getAsJsonObject("types");
+        for (JsonElement row : pack.getAsJsonArray("paths")) {
+            String path = row.getAsJsonArray().get(0).getAsString();
+            String decl = row.getAsJsonArray().get(1).getAsString();
+            byPath.computeIfAbsent(path, k -> new ArrayList<>()).add(decl);
+            pathsOf.computeIfAbsent(decl, k -> new ArrayList<>()).add(path);
+        }
+        pathsOf.forEach((decl, paths) -> canonical.put(decl, paths.stream()
+                .min(Comparator.comparingInt(FundsXmlKnowledge::detour)
+                        .thenComparingInt(FundsXmlKnowledge::depth).thenComparing(Comparator.naturalOrder()))
+                .orElseThrow()));
+        if (pack.has("recursive_paths")) {
+            pack.getAsJsonArray("recursive_paths").forEach(p -> recursive.add(p.getAsString()));
+        }
+        for (JsonElement f : pack.getAsJsonArray("fields")) {
+            JsonObject field = f.getAsJsonObject();
+            fields.add(field);
+            fieldsAt.computeIfAbsent(str(field, "path"), k -> new ArrayList<>()).add(field);
+        }
+        pack.getAsJsonArray("templates").forEach(t -> templates.add(t.getAsJsonObject()));
+        // search index per declaration: name words, documentation words (en, de), and word rarity
+        Map<String, Integer> df = new HashMap<>();
+        for (Map.Entry<String, JsonElement> entry : elements.entrySet()) {
+            String decl = entry.getKey();
+            if (!pathsOf.containsKey(decl)) {
+                continue; // declared but not reachable from the root
+            }
+            JsonObject e = entry.getValue().getAsJsonObject();
+            JsonObject doc = obj(e, "doc");
+            Set<String> nameWords = new LinkedHashSet<>(words(str(e, "name")));
+            Set<String> docWords = new LinkedHashSet<>(words(Objects.requireNonNullElse(str(doc, "en"), "")));
+            docWords.addAll(words(Objects.requireNonNullElse(str(doc, "de"), "")));
+            index.add(new IndexEntry(decl, str(e, "name").toLowerCase(Locale.ROOT), nameWords, docWords));
+            Set<String> all = new HashSet<>(nameWords);
+            all.addAll(docWords);
+            all.forEach(w -> df.merge(w, 1, Integer::sum));
+        }
+        int n = index.size();
+        df.forEach((w, c) -> idf.put(w, Math.log((n + 1) / (c + 0.5))));
+        idfMax = Math.log(n + 1);
+    }
+
+    /** Reads a pack ({@code .json} or {@code .json.gz}). */
+    public static FundsXmlKnowledge load(Path file) throws IOException {
+        try (InputStream raw = Files.newInputStream(file);
+             InputStream in = file.getFileName().toString().endsWith(".gz") ? new GZIPInputStream(raw, 1 << 16) : raw;
+             Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+            return new FundsXmlKnowledge(JsonParser.parseReader(reader).getAsJsonObject());
+        }
+    }
+
+    public String version() {
+        return version;
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    static List<String> words(String text) {
+        if (text == null || text.isEmpty()) {
+            return List.of();
+        }
+        String t = CAMEL_1.matcher(text).replaceAll("$1 $2");
+        t = CAMEL_2.matcher(t).replaceAll("$1 $2");
+        List<String> out = new ArrayList<>();
+        for (String w : NON_WORD.split(t.toLowerCase(Locale.ROOT))) {
+            if (!w.isEmpty()) {
+                out.add(w);
+            }
+        }
+        return out;
+    }
+
+    private static int detour(String path) {
+        int n = 0;
+        for (String d : DETOURS) {
+            if (path.contains(d)) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    private static int depth(String path) {
+        int n = 0;
+        for (int i = 0; i < path.length(); i++) {
+            if (path.charAt(i) == '/') {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    private static String clip(String text, int n) {
+        if (text == null || text.length() <= n) {
+            return text;
+        }
+        return text.substring(0, n - 1).stripTrailing() + "…";
+    }
+
+    static int compareVersions(String a, String b) {
+        String[] x = a.split("[._]");
+        String[] y = b.split("[._]");
+        for (int i = 0; i < Math.min(x.length, y.length); i++) {
+            boolean nx = DIGITS.matcher(x[i]).matches();
+            boolean ny = DIGITS.matcher(y[i]).matches();
+            int c = nx && ny ? Long.compare(Long.parseLong(x[i]), Long.parseLong(y[i]))
+                    : nx != ny ? (nx ? -1 : 1) : x[i].compareTo(y[i]);
+            if (c != 0) {
+                return c;
+            }
+        }
+        return Integer.compare(x.length, y.length);
+    }
+
+    private static String str(JsonObject o, String key) {
+        if (o == null) {
+            return null;
+        }
+        JsonElement e = o.get(key);
+        return e == null || e.isJsonNull() ? null : e.isJsonPrimitive() ? e.getAsString() : e.toString();
+    }
+
+    private static JsonObject obj(JsonObject o, String key) {
+        JsonElement e = o == null ? null : o.get(key);
+        return e != null && e.isJsonObject() ? e.getAsJsonObject() : null;
+    }
+
+    private static JsonArray arr(JsonObject o, String key) {
+        JsonElement e = o == null ? null : o.get(key);
+        return e != null && e.isJsonArray() ? e.getAsJsonArray() : new JsonArray();
+    }
+
+    private static boolean truthy(JsonObject o, String key) {
+        JsonElement e = o == null ? null : o.get(key);
+        if (e == null || e.isJsonNull()) {
+            return false;
+        }
+        if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isBoolean()) {
+            return e.getAsBoolean();
+        }
+        if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isString()) {
+            return !e.getAsString().isEmpty();
+        }
+        return !(e.isJsonArray() && e.getAsJsonArray().isEmpty()) && !(e.isJsonObject() && e.getAsJsonObject().isEmpty());
+    }
+
+    /** Adds a value unless it is null, an empty array or an empty object (as the Python lookups drop them). */
+    private static void put(JsonObject out, String key, Object value) {
+        JsonElement e = toJson(value);
+        if (e == null || e.isJsonNull() || e.isJsonArray() && e.getAsJsonArray().isEmpty()
+                || e.isJsonObject() && e.getAsJsonObject().isEmpty()) {
+            return;
+        }
+        out.add(key, e);
+    }
+
+    private static JsonElement toJson(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof JsonElement e) {
+            return e;
+        }
+        if (value instanceof String s) {
+            return new JsonPrimitive(s);
+        }
+        if (value instanceof Number n) {
+            return new JsonPrimitive(n);
+        }
+        if (value instanceof Boolean b) {
+            return new JsonPrimitive(b);
+        }
+        if (value instanceof Iterable<?> it) {
+            JsonArray a = new JsonArray();
+            it.forEach(v -> a.add(Objects.requireNonNullElse(toJson(v), JsonNull.INSTANCE)));
+            return a;
+        }
+        throw new IllegalArgumentException(value.getClass().getName());
+    }
+
+    private JsonObject element(String decl) {
+        return elements.getAsJsonObject(decl);
+    }
+
+    private JsonObject type(String name) {
+        return name == null ? null : obj(types, name);
+    }
+
+    /** The canonical place of a declaration: the main structure before its secondary copies. */
+    String shortestPath(String decl) {
+        return canonical.get(decl);
+    }
+
+    private String doc(JsonObject node, String lang, int n) {
+        JsonObject doc = obj(node, "doc");
+        String text = str(doc, lang);
+        if (text == null || text.isEmpty()) {
+            text = str(doc, "en");
+        }
+        return n > 0 ? clip(text, n) : text;
+    }
+
+    private String since(JsonObject e) {
+        String s = str(e, "since");
+        return s != null ? s : str(type(str(e, "type")), "since");
+    }
+
+    private JsonElement deprecated(JsonObject e) {
+        JsonElement d = e.get("deprecated");
+        return d == null || d.isJsonNull() ? null : d;
+    }
+
+    private JsonObject typeSummary(String typeName) {
+        JsonObject out = new JsonObject();
+        if (typeName == null) {
+            return out;
+        }
+        if (typeName.startsWith("xs:") || typeName.startsWith("ds:")) {
+            out.addProperty("type", typeName);
+            return out;
+        }
+        JsonObject t = type(typeName);
+        putTruthy(out, "type", truthy(t, "anonymous") ? null : typeName);
+        putTruthy(out, "content", str(t, "kind"));
+        if ("simple".equals(str(t, "kind"))) {
+            String base = str(t, "builtin_base");
+            putTruthy(out, "builtin_base", base != null && !base.isEmpty() ? base : str(t, "base"));
+        } else if (truthy(t, "text")) {
+            putTruthy(out, "text_type", str(t, "text"));
+        }
+        return out;
+    }
+
+    private static void putTruthy(JsonObject out, String key, String value) {
+        if (value != null && !value.isEmpty()) {
+            out.addProperty(key, value);
+        }
+    }
+
+    /** Accepts /FundsXML4/a/b, a/b, prefixes (fx:a) and positions (a[2]). */
+    static String normalisePath(String path) {
+        List<String> parts = new ArrayList<>();
+        for (String p : path.strip().split("/")) {
+            if (p.isEmpty()) {
+                continue;
+            }
+            String local = p.substring(p.lastIndexOf(':') + 1);
+            parts.add(POSITION.matcher(local).replaceAll(""));
+        }
+        if (!parts.isEmpty() && parts.get(0).equals("FundsXML4")) {
+            parts.remove(0);
+        }
+        return parts.isEmpty() ? ROOT : ROOT + "/" + String.join("/", parts);
+    }
+
+    /** Full paths for a full path or a unique-enough suffix such as Position/Future/InitialMargin. */
+    List<String> resolve(String path) {
+        String p = normalisePath(path);
+        if (byPath.containsKey(p)) {
+            return List.of(p);
+        }
+        String suffix = "/" + p.substring(ROOT.length() + 1);
+        return byPath.keySet().stream().filter(x -> x.endsWith(suffix))
+                .sorted(Comparator.comparingInt(FundsXmlKnowledge::depth).thenComparing(Comparator.naturalOrder()))
+                .toList();
+    }
+
+    // -------------------------------------------------------------------- tools
+
+    /** Which version, which top-level blocks, which templates in which versions. */
+    public JsonObject overview() {
+        JsonObject out = new JsonObject();
+        out.addProperty("schema_version", version);
+        put(out, "source", pack.get("source"));
+        put(out, "counts", pack.get("counts"));
+        List<String> top = new ArrayList<>();
+        for (JsonElement c : arr(type(str(element("FundsXML4"), "type")), "children")) {
+            top.add(str(element(c.getAsString()), "name"));
+        }
+        put(out, "top_level", top);
+        JsonArray ts = new JsonArray();
+        for (JsonObject t : templates) {
+            JsonObject o = new JsonObject();
+            for (String k : List.of("template", "version", "container", "fields")) {
+                JsonElement v = t.get(k);
+                if (v != null && !v.isJsonNull() && !(v.isJsonPrimitive() && v.getAsString().isEmpty())) {
+                    o.add(k, v);
+                }
+            }
+            ts.add(o);
+        }
+        out.add("templates", ts);
+        put(out, "versions_with_new_elements", new ArrayList<>(obj(obj(pack, "changes"), "since").keySet()));
+        return out;
+    }
+
+    /**
+     * Ranks declarations by rare query words in the name (strong) and documentation (weaker). Declarations with
+     * the same name and documentation (the same field in several template versions or contexts) are returned
+     * once, with how many places there are.
+     */
+    public JsonObject findElement(String query, String lang, String under, int limit) {
+        int max = Math.max(1, Math.min(limit, MAX_RESULTS));
+        List<String> qWords = words(query).stream().filter(w -> !STOPWORDS.contains(w)).toList();
+        if (qWords.isEmpty()) {
+            qWords = words(query);
+        }
+        JsonObject out = new JsonObject();
+        out.addProperty("query", query);
+        if (qWords.isEmpty()) {
+            out.add("results", new JsonArray());
+            out.addProperty("total", 0);
+            return out;
+        }
+        String qJoin = String.join("", qWords);
+        String underPrefix = under == null || under.isBlank() ? null : normalisePath(under);
+        double totalWeight = qWords.stream().mapToDouble(w -> idf.getOrDefault(w, idfMax)).sum();
+        List<Scored> scored = new ArrayList<>();
+        for (IndexEntry entry : index) {
+            if (underPrefix != null && pathsOf.get(entry.decl()).stream()
+                    .noneMatch(p -> p.equals(underPrefix) || p.startsWith(underPrefix + "/"))) {
+                continue;
+            }
+            double score = 0;
+            double covered = 0;
+            for (String w : qWords) {
+                double weight = idf.getOrDefault(w, idfMax);
+                if (entry.nameWords().contains(w)) {
+                    score += 3 * weight;
+                    covered += weight;
+                } else if (w.length() > 3 && entry.nameWords().stream()
+                        .anyMatch(n -> n.startsWith(w) || w.startsWith(n) && n.length() > 3)) {
+                    score += 2 * weight;
+                    covered += weight;
+                } else if (entry.docWords().contains(w)) {
+                    score += weight;
+                    covered += weight;
+                }
+            }
+            if (score == 0) {
+                continue;
+            }
+            score *= Math.pow(covered / totalWeight, 2);
+            if (entry.lowerName().equals(qJoin)) {
+                score *= 2;
+            }
+            String canon = shortestPath(entry.decl());
+            score *= Math.pow(0.8, detour(canon));
+            if (truthy(element(entry.decl()), "deprecated")) {
+                score *= 0.5;
+            }
+            scored.add(new Scored(score, entry.decl(), canon));
+        }
+        scored.sort(Comparator.comparingDouble((Scored s) -> -s.score())
+                .thenComparingInt(s -> depth(s.canonical())).thenComparing(Scored::decl));
+        Map<List<String>, List<Scored>> groups = new LinkedHashMap<>();
+        for (Scored s : scored) {
+            JsonObject e = element(s.decl());
+            List<String> key = List.of(str(e, "name"), Objects.requireNonNullElse(str(obj(e, "doc"), "en"), ""));
+            groups.computeIfAbsent(key, k -> new ArrayList<>()).add(s);
+        }
+        JsonArray results = new JsonArray();
+        for (List<Scored> members : groups.values()) {
+            if (results.size() >= max) {
+                break;
+            }
+            Scored first = members.get(0);
+            JsonObject e = element(first.decl());
+            JsonObject r = new JsonObject();
+            r.addProperty("name", str(e, "name"));
+            r.addProperty("path", first.canonical());
+            r.addProperty("places", members.stream().mapToInt(m -> pathsOf.get(m.decl()).size()).sum());
+            typeSummary(str(e, "type")).entrySet().forEach(x -> r.add(x.getKey(), x.getValue()));
+            put(r, "doc", doc(e, lang, 240));
+            put(r, "since", since(e));
+            put(r, "deprecated", deprecated(e));
+            if (members.size() > 1) {
+                put(r, "same_field_elsewhere", members.subList(1, Math.min(6, members.size())).stream()
+                        .map(Scored::canonical).toList());
+            }
+            TreeSet<String> codes = new TreeSet<>();
+            for (Scored m : members) {
+                for (String p : pathsOf.get(m.decl())) {
+                    for (JsonObject f : fieldsAt.getOrDefault(p, List.of())) {
+                        if ("field".equals(str(f, "kind"))) {
+                            codes.add((str(f, "template") + " " + str(f, "version") + " " + str(f, "code")).strip());
+                        }
+                    }
+                }
+            }
+            put(r, "datapoints", codes.stream().limit(10).toList());
+            results.add(r);
+        }
+        out.addProperty("schema_version", version);
+        out.addProperty("total", groups.size());
+        out.add("results", results);
+        return out;
+    }
+
+    /** What is allowed at a path (or one of its attributes). */
+    public JsonObject describe(String path, String attribute, String lang) {
+        String p = path.strip();
+        int slash = p.lastIndexOf('/');
+        if (p.substring(slash + 1).startsWith("@")) {
+            attribute = p.substring(slash + 2);
+            p = slash > 0 ? p.substring(0, slash) : ROOT;
+        }
+        List<String> matches = resolve(p);
+        if (matches.isEmpty()) {
+            return notFound(p);
+        }
+        if (matches.size() > 1 && matches.stream().map(byPath::get).distinct().count() > 1) {
+            JsonObject out = new JsonObject();
+            out.addProperty("found", false);
+            out.addProperty("ambiguous", true);
+            out.addProperty("schema_version", version);
+            out.addProperty("message", matches.size() + " paths with different declarations end with this suffix; "
+                    + "give more of the path");
+            put(out, "candidates", matches.subList(0, Math.min(20, matches.size())));
+            out.addProperty("total", matches.size());
+            return out;
+        }
+        String full = matches.size() == 1 ? matches.get(0) : shortestPath(byPath.get(matches.get(0)).get(0));
+        List<String> decls = byPath.get(full);
+        JsonObject out = new JsonObject();
+        out.addProperty("found", true);
+        out.addProperty("schema_version", version);
+        out.addProperty("path", full);
+        if (decls.size() > 1) {
+            out.addProperty("note", "the same name is declared in more than one choice branch; all are described");
+        }
+        List<JsonObject> descs = new ArrayList<>();
+        for (String d : decls) {
+            descs.add(describeDecl(full, d, attribute, lang));
+        }
+        if (descs.size() == 1) {
+            descs.get(0).entrySet().forEach(x -> out.add(x.getKey(), x.getValue()));
+        } else {
+            put(out, "declarations", descs);
+        }
+        return out;
+    }
+
+    private JsonObject describeDecl(String path, String decl, String attribute, String lang) {
+        JsonObject e = element(decl);
+        JsonObject t = type(str(e, "type"));
+        JsonObject out = new JsonObject();
+        if (attribute != null && !attribute.isBlank()) {
+            for (JsonElement ae : arr(t, "attributes")) {
+                JsonObject a = ae.getAsJsonObject();
+                if (attribute.equals(str(a, "name"))) {
+                    out.addProperty("kind", "attribute");
+                    out.addProperty("element", str(e, "name"));
+                    out.addProperty("name", str(a, "name"));
+                    put(out, "use", str(a, "use"));
+                    simpleDetails(str(a, "type")).entrySet().forEach(x -> out.add(x.getKey(), x.getValue()));
+                    put(out, "doc", doc(a, lang, 0));
+                    for (String k : List.of("default", "fixed", "since", "deprecated")) {
+                        put(out, k, a.get(k));
+                    }
+                    return out;
+                }
+            }
+            out.addProperty("kind", "attribute");
+            out.addProperty("error", str(e, "name") + " has no attribute " + attribute);
+            List<String> names = new ArrayList<>();
+            arr(t, "attributes").forEach(a -> names.add(str(a.getAsJsonObject(), "name")));
+            out.add("attributes", toJson(names));
+            return out;
+        }
+        out.addProperty("kind", "element");
+        out.addProperty("name", str(e, "name"));
+        out.addProperty("declaration", decl);
+        put(out, "module", str(e, "module"));
+        typeSummary(str(e, "type")).entrySet().forEach(x -> out.add(x.getKey(), x.getValue()));
+        put(out, "min", e.get("min"));
+        put(out, "max", e.get("max"));
+        put(out, "required", e.get("required"));
+        List<String> choiceWith = new ArrayList<>();
+        arr(e, "choice").forEach(c -> {
+            if (!c.getAsString().equals(str(e, "name"))) {
+                choiceWith.add(c.getAsString());
+            }
+        });
+        put(out, "choice_with", choiceWith);
+        put(out, "since", since(e));
+        put(out, "deprecated", deprecated(e));
+        put(out, "doc", doc(e, lang, 0));
+        put(out, "examples", e.get("examples"));
+        for (String k : List.of("default", "fixed", "nillable", "identity")) {
+            put(out, k, e.get(k));
+        }
+        String typeName = str(e, "type");
+        if (t != null && "simple".equals(str(t, "kind")) || typeName != null && typeName.startsWith("xs:")) {
+            simpleDetails(typeName).entrySet().forEach(x -> out.add(x.getKey(), x.getValue()));
+        } else if (t != null) {
+            if (truthy(t, "text")) {
+                simpleDetails(str(t, "text")).entrySet().forEach(x -> out.add("text_" + x.getKey(), x.getValue()));
+            }
+            String base = str(t, "base");
+            if (base != null && !base.isEmpty() && !truthy(type(base), "anonymous")) {
+                out.addProperty("base_type", base);
+            }
+            JsonArray attributes = new JsonArray();
+            for (JsonElement ae : arr(t, "attributes")) {
+                JsonObject a = ae.getAsJsonObject();
+                JsonObject o = new JsonObject();
+                putTruthy(o, "name", str(a, "name"));
+                putTruthy(o, "use", str(a, "use"));
+                putTruthy(o, "type", str(a, "type"));
+                putTruthy(o, "doc", doc(a, lang, 160));
+                attributes.add(o);
+            }
+            put(out, "attributes", attributes);
+            JsonArray children = arr(t, "children");
+            JsonArray kids = new JsonArray();
+            for (int i = 0; i < Math.min(children.size(), MAX_CHILDREN); i++) {
+                kids.add(child(children.get(i).getAsString(), lang));
+            }
+            put(out, "children", kids);
+            if (children.size() > MAX_CHILDREN) {
+                out.addProperty("children_total", children.size());
+            }
+            put(out, "asserts", t.get("asserts"));
+        }
+        if (recursive.contains(path)) {
+            out.addProperty("recursive", "the type repeats an ancestor; its children are those of the ancestor");
+        }
+        List<JsonObject> points = new ArrayList<>();
+        fieldsAt.getOrDefault(path, List.of()).forEach(f -> points.add(field(f)));
+        rangesAbove(path).forEach(f -> points.add(field(f)));
+        put(out, "datapoints", points);
+        List<String> others = pathsOf.get(decl).stream().filter(x -> !x.equals(path)).toList();
+        if (!others.isEmpty()) {
+            JsonObject o = new JsonObject();
+            o.addProperty("total", others.size());
+            o.add("paths", toJson(others.subList(0, Math.min(8, others.size()))));
+            out.add("same_declaration_elsewhere", o);
+        }
+        return out;
+    }
+
+    private List<JsonObject> rangesAbove(String path) {
+        List<JsonObject> out = new ArrayList<>();
+        fieldsAt.forEach((p, fs) -> {
+            if (path.startsWith(p + "/")) {
+                fs.stream().filter(f -> "range".equals(str(f, "kind"))).forEach(out::add);
+            }
+        });
+        return out;
+    }
+
+    private JsonObject child(String decl, String lang) {
+        JsonObject c = element(decl);
+        JsonObject out = new JsonObject();
+        out.addProperty("name", str(c, "name"));
+        typeSummary(str(c, "type")).entrySet().forEach(x -> out.add(x.getKey(), x.getValue()));
+        out.add("min", Objects.requireNonNullElse(c.get("min"), JsonNull.INSTANCE));
+        out.add("max", Objects.requireNonNullElse(c.get("max"), JsonNull.INSTANCE));
+        out.add("required", Objects.requireNonNullElse(c.get("required"), JsonNull.INSTANCE));
+        put(out, "since", since(c));
+        if (truthy(c, "deprecated")) {
+            out.addProperty("deprecated", true);
+        }
+        put(out, "choice", c.get("choice"));
+        put(out, "doc", doc(c, lang, 120));
+        return out;
+    }
+
+    private JsonObject simpleDetails(String typeName) {
+        JsonObject out = new JsonObject();
+        if (typeName == null) {
+            return out;
+        }
+        if (typeName.startsWith("xs:")) {
+            out.addProperty("type", typeName);
+            return out;
+        }
+        JsonObject t = type(typeName);
+        if (!truthy(t, "anonymous")) {
+            out.addProperty("type", typeName);
+        }
+        String base = str(t, "builtin_base");
+        putTruthy(out, "builtin_base", base != null && !base.isEmpty() ? base : str(t, "base"));
+        if (truthy(t, "facets")) {
+            out.add("facets", t.get("facets"));
+        }
+        if (truthy(t, "union")) {
+            out.add("union", t.get("union"));
+        }
+        JsonArray enumeration = arr(t, "enumeration");
+        if (!enumeration.isEmpty()) {
+            JsonArray values = new JsonArray();
+            for (int i = 0; i < Math.min(enumeration.size(), MAX_ENUM); i++) {
+                JsonObject v = enumeration.get(i).getAsJsonObject();
+                JsonObject o = new JsonObject();
+                o.add("value", v.get("value"));
+                if (truthy(v, "doc")) {
+                    put(o, "doc", clip(str(obj(v, "doc"), "en"), 160));
+                }
+                values.add(o);
+            }
+            out.add("enumeration", values);
+            if (enumeration.size() > MAX_ENUM) {
+                out.addProperty("enumeration_total", enumeration.size());
+            }
+        }
+        if (truthy(t, "doc") && !truthy(t, "anonymous")) {
+            put(out, "type_doc", clip(str(obj(t, "doc"), "en"), 300));
+        }
+        return out;
+    }
+
+    private JsonObject notFound(String path) {
+        String p = normalisePath(path);
+        String[] parts = p.split("/");
+        String nearest = ROOT;
+        for (int i = parts.length; i > 1; i--) {
+            String cand = String.join("/", java.util.Arrays.copyOfRange(parts, 0, i));
+            if (byPath.containsKey(cand)) {
+                nearest = cand;
+                break;
+            }
+        }
+        JsonObject t = type(str(element(byPath.get(nearest).get(0)), "type"));
+        List<String> children = new ArrayList<>();
+        arr(t, "children").forEach(c -> children.add(str(element(c.getAsString()), "name")));
+        String last = parts[parts.length - 1].toLowerCase(Locale.ROOT);
+        List<String> similar = index.stream().filter(x -> x.lowerName().equals(last))
+                .map(x -> shortestPath(x.decl())).limit(10).toList();
+        JsonObject out = new JsonObject();
+        out.addProperty("found", false);
+        out.addProperty("schema_version", version);
+        out.addProperty("path", p);
+        out.addProperty("nearest_existing_path", nearest);
+        out.add("children_of_nearest", toJson(children));
+        put(out, "same_name_elsewhere", similar);
+        return out;
+    }
+
+    private JsonObject field(JsonObject f) {
+        JsonObject out = new JsonObject();
+        out.addProperty("template", str(f, "template"));
+        out.addProperty("version", str(f, "version"));
+        if ("range".equals(str(f, "kind"))) {
+            out.addProperty("code", str(f, "code") + "-" + str(f, "to"));
+            out.addProperty("range", true);
+        } else {
+            out.addProperty("code", str(f, "code"));
+        }
+        putTruthy(out, "label", str(f, "label"));
+        out.addProperty("path", str(f, "path"));
+        return out;
+    }
+
+    String templateId(String template) {
+        String key = template.strip().toLowerCase(Locale.ROOT).replace(" ", "").replace("_", "");
+        if (TEMPLATE_ALIASES.containsKey(key)) {
+            return TEMPLATE_ALIASES.get(key);
+        }
+        for (JsonObject t : templates) {
+            if (str(t, "template").toLowerCase(Locale.ROOT).equals(key)) {
+                return str(t, "template");
+            }
+        }
+        return null;
+    }
+
+    private static String stripLeading(String s, char c) {
+        int i = 0;
+        while (i < s.length() && s.charAt(i) == c) {
+            i++;
+        }
+        return s.substring(i);
+    }
+
+    private static Long number(String s) {
+        return s != null && DIGITS.matcher(s).matches() && s.length() < 18 ? Long.parseLong(s) : null;
+    }
+
+    /** Datapoint → element path (template and code), or element path → datapoints. */
+    public JsonObject mapField(String template, String code, String templateVersion, String path) {
+        JsonObject out = new JsonObject();
+        if (path != null && !path.isBlank()) {
+            List<String> matches = resolve(path);
+            if (matches.size() != 1) {
+                out.addProperty("found", false);
+                out.addProperty("message", "path not found or ambiguous");
+                out.add("candidates", toJson(matches.subList(0, Math.min(20, matches.size()))));
+                return out;
+            }
+            String full = matches.get(0);
+            List<JsonObject> hits = new ArrayList<>(fieldsAt.getOrDefault(full, List.of()));
+            hits.addAll(rangesAbove(full));
+            String tid = template != null && !template.isBlank() ? templateId(template) : null;
+            List<JsonObject> points = hits.stream()
+                    .filter(f -> template == null || template.isBlank() || Objects.equals(str(f, "template"), tid))
+                    .map(this::field).toList();
+            out.addProperty("found", !points.isEmpty());
+            out.addProperty("schema_version", version);
+            out.addProperty("path", full);
+            out.add("datapoints", toJson(points));
+            return out;
+        }
+        if (template == null || template.isBlank()) {
+            out.addProperty("error", "give template and code, or path");
+            return out;
+        }
+        String tid = templateId(template);
+        List<String> versions = templates.stream().filter(t -> Objects.equals(str(t, "template"), tid))
+                .map(t -> str(t, "version")).distinct().sorted(FundsXmlKnowledge::compareVersions).toList();
+        if (tid == null || versions.isEmpty()) {
+            out.addProperty("error", "unknown template " + template);
+            out.add("templates", toJson(new TreeSet<>(templates.stream().map(t -> str(t, "template")).toList())));
+            return out;
+        }
+        String ver = templateVersion == null || templateVersion.isBlank() ? versions.get(versions.size() - 1)
+                : templateVersion.strip();
+        if (!versions.contains(ver)) {
+            // accept "8" for "8.0", "V1.1.3" for "1.1.3"
+            String v2 = ver.replaceFirst("^[vV]+", "");
+            ver = versions.stream().filter(v -> v.equals(v2) || v.equals(v2 + ".0")).findFirst().orElse(null);
+            if (ver == null) {
+                out.addProperty("error", tid + " has no version " + templateVersion);
+                out.add("versions", toJson(versions));
+                return out;
+            }
+        }
+        String v = ver;
+        List<JsonObject> inVersion = fields.stream()
+                .filter(f -> Objects.equals(str(f, "template"), tid) && Objects.equals(str(f, "version"), v)).toList();
+        if (code == null || code.isBlank()) {
+            out.addProperty("template", tid);
+            out.addProperty("version", v);
+            out.add("versions", toJson(versions));
+            out.addProperty("datapoints", inVersion.stream().filter(f -> "field".equals(str(f, "kind"))).count());
+            out.addProperty("message", "give code to look one up");
+            return out;
+        }
+        String c = code.strip();
+        List<JsonObject> exact = inVersion.stream()
+                .filter(f -> "field".equals(str(f, "kind")) && str(f, "code").equalsIgnoreCase(c)).toList();
+        Long n = number(c);
+        if (exact.isEmpty() && n != null) { // "56" vs "A56", "5115" vs "05115"
+            String bare = stripLeading(c, '0');
+            exact = inVersion.stream().filter(f -> "field".equals(str(f, "kind"))
+                    && stripLeading(stripLeading(str(f, "code"), 'A'), '0').equals(bare)).toList();
+        }
+        List<JsonObject> ranges = new ArrayList<>();
+        if (n != null) {
+            for (JsonObject f : inVersion) {
+                Long from = number(str(f, "code"));
+                Long to = number(str(f, "to"));
+                if ("range".equals(str(f, "kind")) && from != null && to != null && from <= n && n <= to) {
+                    ranges.add(f);
+                }
+            }
+            ranges.sort(Comparator.comparingLong(f -> number(str(f, "to")) - number(str(f, "code"))));
+        }
+        out.addProperty("template", tid);
+        out.addProperty("version", v);
+        out.addProperty("code", c);
+        out.addProperty("schema_version", version);
+        out.addProperty("found", !exact.isEmpty() || !ranges.isEmpty());
+        out.add("datapoints", toJson(exact.stream().map(this::field).toList()));
+        if (!ranges.isEmpty()) {
+            out.add("within_ranges", toJson(ranges.subList(0, Math.min(5, ranges.size())).stream().map(this::field)
+                    .toList()));
+            if (exact.isEmpty()) {
+                out.addProperty("note", "the schema documents this datapoint only as part of a group; describe the "
+                        + "narrowest range path to see its children");
+            }
+        }
+        if (exact.size() > 1) {
+            out.addProperty("note", "the code is documented at more than one element; check the labels");
+        }
+        if (!out.get("found").getAsBoolean()) {
+            List<String> other = fields.stream()
+                    .filter(f -> Objects.equals(str(f, "template"), tid) && str(f, "code").equalsIgnoreCase(c))
+                    .map(f -> str(f, "version")).distinct().sorted(FundsXmlKnowledge::compareVersions).toList();
+            put(out, "found_in_versions", other);
+        }
+        return out;
+    }
+}

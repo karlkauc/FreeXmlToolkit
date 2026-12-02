@@ -1,0 +1,67 @@
+package org.fxt.freexmltoolkit.service.fundsxml.knowledge;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.file.Path;
+import java.util.List;
+
+import com.google.gson.JsonParser;
+import org.fxt.freexmltoolkit.plugin.PluginAiTool;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class FundsXmlKnowledgeToolsTest {
+
+    @TempDir
+    Path temp;
+
+    private PluginAiTool tool(String name, boolean enabled) {
+        var tools = new FundsXmlKnowledgeTools(new FundsXmlKnowledgeStore(temp), () -> "4.2.11", () -> enabled);
+        return tools.tools().stream().filter(t -> t.name().equals(name)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void fourToolsWithValidSchemasOfferedWhileFundsXmlIsOn() {
+        var tools = new FundsXmlKnowledgeTools(new FundsXmlKnowledgeStore(temp), () -> null, () -> true).tools();
+        assertEquals(List.of("fundsxml_overview", "fundsxml_find_element", "fundsxml_describe", "fundsxml_map_field"),
+                tools.stream().map(PluginAiTool::name).toList());
+        tools.forEach(t -> assertTrue(JsonParser.parseString(t.inputSchema()).isJsonObject()));
+        assertFalse(tool("fundsxml_describe", false).available());
+    }
+
+    @Test
+    void withoutAPackTheResultSaysHowToGetOne() {
+        PluginAiTool.Result r = tool("fundsxml_describe", true).call("{\"path\": \"ControlData\"}");
+        assertTrue(r.error());
+        assertTrue(r.text().contains("FundsXML extension"), r.text());
+    }
+
+    @Test
+    void answersFromThePackOfTheActiveVersion() throws Exception {
+        KnowledgeTestPacks.write(temp, "4.2.11");
+        KnowledgeTestPacks.write(temp, "4.2.12-unreleased");
+        PluginAiTool.Result r = tool("fundsxml_describe", true).call("{\"path\": \"ControlData/ContentDate\"}");
+        assertFalse(r.error(), r.text());
+        var json = JsonParser.parseString(r.structuredJson()).getAsJsonObject();
+        assertEquals("4.2.11", json.get("schema_version").getAsString());
+
+        r = tool("fundsxml_map_field", true).call("{\"template\": \"XYZ\", \"code\": \"1\"}");
+        assertTrue(r.error(), "an unknown template is an error result");
+
+        r = tool("fundsxml_overview", true).call("{\"schema_version\": \"4.2.12-unreleased\"}");
+        assertTrue(r.text().contains("installed_schema_versions"));
+        assertTrue(r.text().contains("\"schema_version\": \"4.2.12-unreleased\""), r.text());
+    }
+
+    @Test
+    void misuseIsAnIllegalArgument() throws Exception {
+        KnowledgeTestPacks.write(temp, "4.2.11");
+        assertThrows(IllegalArgumentException.class, () -> tool("fundsxml_describe", true).call("{\"pth\": \"x\"}"));
+        assertThrows(IllegalArgumentException.class, () -> tool("fundsxml_describe", true).call("{}"));
+        assertThrows(IllegalArgumentException.class,
+                () -> tool("fundsxml_find_element", true).call("{\"query\": \"x\", \"lang\": \"it\"}"));
+    }
+}

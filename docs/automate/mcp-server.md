@@ -127,6 +127,14 @@ Administrators can switch the server off for all users with the machine-wide pol
 | A call times out | The input is too large or the code loops; for large documents use `document_outline` and `xpath` on a path. |
 | The server ends after several timeouts | Three calls kept running past their time limit (see above); the client restarts it. |
 
+## Tools of extensions
+
+Extensions add their own tools, named after the extension. With the [FundsXML extension](../industry/fundsxml.md)
+on, these four answer questions about the FundsXML schema from its knowledge pack (no document is read):
+`fundsxml_overview`, `fundsxml_find_element`, `fundsxml_describe`, `fundsxml_map_field`; see
+[Schema knowledge for AI agents](../industry/fundsxml.md#schema-knowledge-for-ai-agents). `--list-tools` shows the
+tools of the extensions that are on; `--tools` selects them like the built-in ones.
+
 ## Tool reference
 
 Every input that names a document comes as a pair: `…_path` (a file inside the allowed folders) **or**

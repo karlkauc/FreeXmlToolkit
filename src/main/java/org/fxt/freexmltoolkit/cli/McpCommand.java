@@ -23,7 +23,8 @@ import picocli.CommandLine.Option;
 import picocli.CommandLine.Spec;
 
 /**
- * {@code fxt-cli mcp}: serves the read-only XML tools ({@link ToolRegistry#standard()}) to an AI agent over the Model
+ * {@code fxt-cli mcp}: serves the read-only XML tools and those of the active plugins
+ * ({@link ToolRegistry#withPlugins()}) to an AI agent over the Model
  * Context Protocol on standard input and output. Standard output carries protocol messages only ({@link StdoutGuard});
  * logs go to standard error. Refused when the administrator policy sets {@code ai.allowed} or {@code ai.mcp.allowed}
  * to {@code false}.
@@ -74,15 +75,9 @@ final class McpCommand implements Callable<Integer> {
                     + refusedBy + "=false)");
             return ExitCodes.USAGE;
         }
-        ToolRegistry registry = ToolRegistry.standard();
-        if (tools != null && !tools.isEmpty()) {
-            try {
-                registry = registry.only(tools.stream().map(String::strip).filter(t -> !t.isEmpty()).toList());
-            } catch (IllegalArgumentException e) {
-                throw new CommandLine.ParameterException(spec.commandLine(), "--tools: " + e.getMessage(), e);
-            }
-        }
         if (listTools) {
+            CliSupport.initServices(); // plugins add tools
+            ToolRegistry registry = registry();
             for (AiTool tool : registry.tools()) {
                 spec.commandLine().getOut().println(tool.name() + "  " + firstSentence(tool.description()));
             }
@@ -101,6 +96,7 @@ final class McpCommand implements Callable<Integer> {
         System.setProperty(LocalSchemaCopies.PROPERTY, "false");
         try (StdoutGuard guard = StdoutGuard.install()) {
             CliSupport.initServices();
+            ToolRegistry registry = registry();
             ToolContext context = ToolContext.of(new WorkspaceAccess(folders), ToolLimits.DEFAULTS);
             McpToolServer.Ending ending = new McpToolServer(registry, context, "freexmltoolkit",
                     VersionUtil.getVersion()).serve(System.in, guard.protocolStream());
@@ -111,6 +107,19 @@ final class McpCommand implements Callable<Integer> {
             }
             return ExitCodes.OK;
         }
+    }
+
+    /** The built-in tools and those of the active plugins, narrowed by {@code --tools}. */
+    private ToolRegistry registry() {
+        ToolRegistry registry = ToolRegistry.withPlugins();
+        if (tools != null && !tools.isEmpty()) {
+            try {
+                registry = registry.only(tools.stream().map(String::strip).filter(t -> !t.isEmpty()).toList());
+            } catch (IllegalArgumentException e) {
+                throw new CommandLine.ParameterException(spec.commandLine(), "--tools: " + e.getMessage(), e);
+            }
+        }
+        return registry;
     }
 
     private static String firstSentence(String text) {
