@@ -1,3 +1,15 @@
+---
+paths:
+  - "src/**/service/ai/**"
+  - "src/**/editor/ai/**"
+  - "src/**/cli/McpCommand*"
+  - "src/**/XsltSandbox*"
+  - "src/**/SandboxedQuery*"
+  - "src/test/resources/ai/**"
+  - "docs/automate/mcp-server.md"
+  - "docs/guides/ai-assistant.md"
+---
+
 # AI Integration Rules
 
 Read this before touching `service/ai/`, `controls/shell/editor/ai/` or `cli/McpCommand`. User docs: `docs/automate/mcp-server.md`, `docs/guides/ai-assistant.md`.

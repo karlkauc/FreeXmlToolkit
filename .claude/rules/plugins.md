@@ -1,0 +1,57 @@
+---
+paths:
+  - "src/**/plugin/**"
+  - "src/**/plugins/**"
+  - "src/**/PluginManager*"
+  - "src/**/ShellPluginUi*"
+  - "src/**/*HintBar*"
+  - "src/**/DescriberHover*"
+  - "src/**/IndustryPanel*"
+  - "src/**/FundsXml*"
+  - "src/**/Activity*"
+  - "src/**/ValidationRunner*"
+  - "src/main/resources/plugins/**"
+  - "src/main/resources/META-INF/services/**"
+  - "scripts/*fields*.py"
+  - "scripts/findatex-*"
+  - "docs/industry/**"
+---
+
+# Plugins
+
+`plugin/`: `FxtPlugin` (ServiceLoader, `META-INF/services/org.fxt.freexmltoolkit.plugin.FxtPlugin`) registers
+through `PluginContext`: `PluginActivity` (rail button + side panel factory + visibility), `PluginMenuItem`
+(Tools/Help, ids `menu-tools-<id>` / `menu-help-<id>`), `DocumentValidator` (appended in
+`ValidationRunner.runWithReport`, so panel, F8 and CLI), `ElementDescriber` (`PluginManager.describe` via
+`controls/v2/xmleditor/view/ElementDescriptions` → Inspector DOCUMENTATION + grid name tooltip `GridModelAdapter.describe`), startup tasks (`ShellBootstrap`), `DocumentListener`
+(`EditorHost` document-loaded hook → `PluginUi.showEditorBar`), stylesheets. `PluginManager` loads built-ins and
+the jars in `~/.freeXmlToolkit/plugins` (`-Dfxt.plugins.dir`, own `URLClassLoader` each; policy
+`plugins.external.allowed`), skips `plugin.<id>.enabled=false`, keeps a failing plugin's contributions out.
+`Activity` is a class, not an enum: built-in constants + plugin activities from `values()` (before SETTINGS),
+`createSidePanel` switches on `activity.id()`. The UI side is `ShellPluginUi`. FundsXML is the reference plugin
+(`controls/shell/editor/FundsXmlPlugin`; its Settings card and Welcome section are still core). Settings →
+Extensions → PLUGINS lists them. Docs: `docs/industry/manage-extensions.md`.
+Switched-off plugins are kept (not registered) for `FxtPlugin.recognises(content)` → `PluginManager.offersFor` → one-time
+`PluginHintBar` (`plugin.<id>.hintShown`); `controls/shell/editor/DescriberHover` shows `PluginManager.describe` on tag names
+in the text (≤ 2 MB, not on areas with `DescriberHover.CUSTOM_HOVER`, set by `PkCodeHover`). `IndustryPanel`: Check = F8
+(`EditorHost.runValidation`, counts from `getActiveProblems`; a `Checker` publishes via `publishValidation`), optional
+`withReport` (HTML, preview), `withTool`, `withOptions`, `background(…)`; `regreport/RegReportHtml` (findings by rule + field),
+`regreport/GridAnnotations` (text-level `fxt-formula`/`fxt-filter` PIs).
+Industry plugins (`plugins/`, off by default via `enabledByDefault()`): `iso20022` (schemas via
+`PluginContext.addSchema` → Schema Library source PLUGIN, control sums, EPC SEPA rules), `ebinterface`,
+`findatex` (EMT/EET/EPT/TPT V7+V8 CSV against `plugins/findatex/templates.json` from `scripts/findatex-fields.py NAME=xlsx…`; versions sharing a version field are picked by its value, `FinDatExTemplates.forVersion`; TPT mandatory fields per CIC category, `Field.isMandatoryFor`),
+`xbrl` (runs the user's Arelle, `ArelleRunner`). `pkmeldewesen` (FMA pension fund reports pfq/pfa/pfe, own switch `pk.enabled` like FundsXML; `PkTaxonomy`
+store `~/.freeXmlToolkit/pk-meldewesen/<version>/` + stable `_active/` schema copies, ZIP import; `PkRuleCheck` runs the
+bundled `rules/pk-pfq-rules.xslt` (`resultsOnly`, `internal` = INT_* checks) → `PkLocator` lines → `PkRuleValidator`;
+`PkDictionary` labels from the workbooks (`labels.json`) → `PkDescriber` / `PkCodeHover`; `PkGridSetup`, `PkSubmission`
+(FMA file name, ZIP); real reports are never in the repo — fixtures are synthetic). `kagmeldewesen` (AIFMD AIF/AIFM files on ESMA XSD v1.2, `AifmdRules` = FMA Prüfregeln; 4. DeRiMV `DerimvRules` on the FMA XSD
+2016, `DerimvSpreadsheet` CSV/XLSX import + export, `DerimvReport` fund table; `KagSettings` options `kag.*`, `KagGrid`,
+`KagExtras` templates/snippets/favorites, `KagPanelTools`) on the shared core
+`plugins/regreport/` (`RecordReader` → `RecordNode` records with lines, `RegRuleSet` + `FieldRules` builders, `RegValidator` by
+root element, `FieldCatalog` JSON from `scripts/aifmd-fields.py` + `CatalogDescriber`, `BundledSchemas`; source documents
+are downloaded into the gitignored `regdata/`). `esmareporting` (EMIR auth.030: `ActionMatrix` = ESMA's M/C/O/- table per
+action type and level from `scripts/esma-emir-fields.py`, `EmirRules`; the C fields of EMIR/SFTR via `regreport/ConditionalRules` from `emir|sftr-conditions.json`, hand-written
+from ESMA's rules text: `when`/`then` notation, choice elements → codes, `scope` = repeating block; date order
+`ge|le|eq <date|field[/field]>` holds wherever the field is reported); ESMA ISO 20022 schemas shared in
+`resources/plugins/regreport/esma/` with one BizData driver `esma-envelope.xsd` (`EsmaSchemas`). Shared: `IndustryPanel` (FXML), `IdentifierKind`,
+`service/finance/FinancialIdentifiers` (IBAN, BIC, LEI, ISIN, AT UID), `plugin/XmlScan`. Docs: `docs/industry/index.md` (overview) + one page per plugin `docs/industry/<id>.md`; screenshots `PluginsDocScreenshotGenerator`.
