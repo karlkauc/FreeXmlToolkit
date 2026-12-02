@@ -1175,6 +1175,234 @@ public final class FundsXmlKnowledge {
         return true;
     }
 
+    // ------------------------------------------------------------ core coverage
+
+    static final int MAX_FIELDS = 200;
+    static final int MAX_UNUSED = 60;
+    private Map<String, List<String>> childPaths;
+
+    /** The schema paths one level below a path (built on first use). */
+    private synchronized List<String> childPaths(String path) {
+        if (childPaths == null) {
+            Map<String, List<String>> m = new HashMap<>();
+            for (String p : byPath.keySet()) {
+                int i = p.lastIndexOf('/');
+                if (i > 0) {
+                    m.computeIfAbsent(p.substring(0, i), k -> new ArrayList<>()).add(p);
+                }
+            }
+            childPaths = m;
+        }
+        return childPaths.getOrDefault(path, List.of());
+    }
+
+    private JsonObject decl(String path) {
+        List<String> decls = byPath.get(path);
+        return decls == null || decls.isEmpty() ? null : element(decls.get(0));
+    }
+
+    /** A repeating element with children: one instance per record (fund, share class, position, asset, ...). */
+    private boolean isRecord(String path) {
+        return repeats(path) && !childPaths(path).isEmpty();
+    }
+
+    private boolean repeats(String path) {
+        JsonObject e = decl(path);
+        if (e == null) {
+            return false;
+        }
+        JsonElement max = e.get("max");
+        if (max == null || max.isJsonNull()) {
+            return true;
+        }
+        String m = max.getAsString();
+        return m.equals("unbounded") || Integer.parseInt(m) > 1;
+    }
+
+    private boolean requiredChild(String path) {
+        JsonObject e = decl(path);
+        return e != null && e.get("min").getAsInt() >= 1 && !truthy(e, "choice");
+    }
+
+    private static boolean inTemplate(String path) {
+        return path.startsWith(ROOT + "/RegulatoryReportings");
+    }
+
+    /** Leaf paths below {@code record}, not descending into repeating children (their own records). */
+    private void fieldsBelow(String record, String path, List<String> leaves, List<String> subRecords) {
+        for (String c : childPaths(path)) {
+            if (recursive.contains(c)) {
+                continue;
+            }
+            if (isRecord(c)) {
+                subRecords.add(c);
+                continue;
+            }
+            List<String> grand = childPaths(c);
+            if (grand.isEmpty()) {
+                leaves.add(c);
+            } else {
+                fieldsBelow(record, c, leaves, subRecords);
+            }
+        }
+    }
+
+    /** Required elements that occur less often than their parent: missing in that many instances. */
+    private List<JsonObject> requiredGaps(Map<String, Occurrence> document, String record) {
+        List<JsonObject> gaps = new ArrayList<>();
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(List.of(record));
+        while (!todo.isEmpty()) {
+            String parent = todo.pop();
+            Occurrence po = document.get(parent);
+            if (po == null) {
+                continue;
+            }
+            for (String c : childPaths(parent)) {
+                if (recursive.contains(c) || isRecord(c)) {
+                    if (isRecord(c) && requiredChild(c) && !document.containsKey(c)) {
+                        gaps.add(gap(c, record, po.present(), po.present()));
+                    }
+                    continue;
+                }
+                Occurrence co = document.get(c);
+                if (requiredChild(c)) {
+                    int missing = po.present() - (co == null ? 0 : co.present());
+                    if (missing > 0) {
+                        gaps.add(gap(c, record, missing, po.present()));
+                    }
+                }
+                if (co != null) {
+                    todo.push(c);
+                }
+            }
+        }
+        gaps.sort(Comparator.comparing(g -> str(g, "path")));
+        return gaps;
+    }
+
+    private static JsonObject gap(String path, String record, int missing, int of) {
+        JsonObject g = new JsonObject();
+        g.addProperty("path", relative(record, path));
+        g.addProperty("missing_in", missing);
+        g.addProperty("of", of);
+        return g;
+    }
+
+    private static String relative(String record, String path) {
+        return path.equals(record) ? "." : path.startsWith(record + "/") ? path.substring(record.length() + 1) : path;
+    }
+
+    /**
+     * Completeness of the core data of a document. Without {@code focus}: every kind of record the document
+     * contains (funds, share classes, prices, positions, assets, transactions, ...) with its instances, how many
+     * of its fields are used and the required elements missing in some instances. With {@code focus} (a path or
+     * a unique tail): per field of that record how many instances fill it, the required gaps and the optional
+     * fields never used.
+     */
+    public JsonObject coreCoverage(Map<String, Occurrence> document, String focus) {
+        JsonObject out = new JsonObject();
+        out.addProperty("schema_version", version);
+        if (focus == null || focus.isBlank()) {
+            List<String> records = document.keySet().stream()
+                    .filter(p -> !inTemplate(p) && (p.equals(ROOT) || isRecord(p)) && byPath.containsKey(p))
+                    .sorted().toList();
+            JsonArray list = new JsonArray();
+            for (String r : records) {
+                List<String> leaves = new ArrayList<>();
+                fieldsBelow(r, r, leaves, new ArrayList<>());
+                long used = leaves.stream().filter(l -> {
+                    Occurrence o = document.get(l);
+                    return o != null && o.filled() > 0;
+                }).count();
+                JsonObject e = new JsonObject();
+                e.addProperty("path", r);
+                e.addProperty("instances", document.get(r).present());
+                e.addProperty("fields_used", used);
+                e.addProperty("fields_in_schema", leaves.size());
+                List<JsonObject> gaps = requiredGaps(document, r);
+                e.addProperty("required_gaps", gaps.size());
+                list.add(e);
+            }
+            out.add("records", list);
+            JsonArray templatesFound = new JsonArray();
+            templates.stream().filter(t -> document.containsKey(str(t, "container")))
+                    .forEach(t -> templatesFound.add(str(t, "template") + " " + str(t, "version")));
+            out.add("templates_in_document", templatesFound);
+            out.addProperty("message", "give path (one of these records, or any element path) for the fields of "
+                    + "one record; give template for the datapoints of a regulatory template");
+            return out;
+        }
+        List<String> matches = resolve(focus).stream().filter(document::containsKey).toList();
+        if (matches.isEmpty()) {
+            out.addProperty("error", "the document has no element at " + focus);
+            List<String> known = resolve(focus);
+            if (!known.isEmpty()) {
+                out.add("schema_paths", toJson(known.subList(0, Math.min(10, known.size()))));
+            }
+            return out;
+        }
+        JsonArray results = new JsonArray();
+        for (String record : matches.subList(0, Math.min(5, matches.size()))) {
+            results.add(recordCoverage(document, record));
+        }
+        out.add("records", results);
+        if (matches.size() > 5) {
+            out.addProperty("note", matches.size() + " places match; give a longer path for the others");
+        }
+        out.addProperty("message", "filled: instances in which the field has content; required: the schema "
+                + "requires it wherever its parent occurs");
+        return out;
+    }
+
+    private JsonObject recordCoverage(Map<String, Occurrence> document, String record) {
+        List<String> leaves = new ArrayList<>();
+        List<String> subRecords = new ArrayList<>();
+        fieldsBelow(record, record, leaves, subRecords);
+        int instances = document.get(record).present();
+        List<JsonObject> used = new ArrayList<>();
+        List<String> unused = new ArrayList<>();
+        for (String leaf : leaves) {
+            Occurrence o = document.get(leaf);
+            if (o == null || o.filled() == 0) {
+                if (!requiredBelow(record, leaf)) {
+                    unused.add(relative(record, leaf));
+                }
+                continue;
+            }
+            JsonObject f = new JsonObject();
+            f.addProperty("path", relative(record, leaf));
+            f.addProperty("filled", o.filled());
+            if (o.present() > o.filled()) {
+                f.addProperty("empty", o.present() - o.filled());
+            }
+            f.addProperty("required", requiredBelow(record, leaf));
+            used.add(f);
+        }
+        used.sort(Comparator.comparingInt((JsonObject f) -> -f.get("filled").getAsInt())
+                .thenComparing(f -> str(f, "path")));
+        JsonObject r = new JsonObject();
+        r.addProperty("path", record);
+        r.addProperty("instances", instances);
+        r.addProperty("fields_in_schema", leaves.size());
+        r.addProperty("fields_used", used.size());
+        r.add("fields", toJson(used.subList(0, Math.min(MAX_FIELDS, used.size()))));
+        r.add("required_gaps", toJson(requiredGaps(document, record)));
+        r.addProperty("unused_optional_total", unused.size());
+        r.add("unused_optional", toJson(unused.subList(0, Math.min(MAX_UNUSED, unused.size()))));
+        JsonArray subs = new JsonArray();
+        for (String sub : subRecords) {
+            Occurrence o = document.get(sub);
+            if (o != null) {
+                JsonObject s2 = new JsonObject();
+                s2.addProperty("path", relative(record, sub));
+                s2.addProperty("instances", o.present());
+                subs.add(s2);
+            }
+        }
+        r.add("repeating_children", subs);
+        return r;
+    }
+
     // ----------------------------------------------------------------- skeleton
 
     private static final Map<String, String> KNOWN_VALUES = Map.of("ISOCurrencyCodeType", "EUR",

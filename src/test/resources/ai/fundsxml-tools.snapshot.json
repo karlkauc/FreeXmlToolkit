@@ -199,13 +199,17 @@
   {
     "name": "fundsxml_coverage",
     "read_only": true,
-    "description": "How completely a FundsXML document fills its regulatory templates (EMT, EET, TPT, EPT, EFT …): for each template version in the document, how many datapoints are filled, empty or missing, and the gaps with code, label, path and whether the schema requires them (required gaps first). Give the document as xml_path or xml_content; template and version (the template version, e.g. \"4.3\") restrict the answer. It does not validate: use validate for that. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version; only fundsxml_coverage reads a document.",
+    "description": "How completely a FundsXML document is filled. Without path or template: every kind of core record in it (funds, share classes, prices, total asset values, positions, assets, transactions, earnings ...) with its number of instances, fields used of those the schema offers, and required elements missing in some instances, plus the regulatory templates it contains. With path (a record or any element, full or a unique tail such as Asset/AssetDetails/Bond): per field how many instances fill it, the required gaps and the optional fields never used. With template (EMT, EET, TPT, EPT, EFT …) and optional version (the template version, e.g. \"4.3\"): the datapoints filled, empty or missing, required gaps first. Give the document as xml_path or xml_content. It does not validate: use validate for that. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version; only fundsxml_coverage reads a document.",
     "input_schema": {
       "type": "object",
       "properties": {
+        "path": {
+          "type": "string",
+          "description": "A record or element to look at in detail, e.g. /FundsXML4/AssetMasterData/Asset or Position/Bond."
+        },
         "template": {
           "type": "string",
-          "description": "Only this template: EMT, EET, TPT, EPT, EFT, KIID, EMIR."
+          "description": "A regulatory template: EMT, EET, TPT, EPT, EFT, KIID, EMIR."
         },
         "version": {
           "type": "string",

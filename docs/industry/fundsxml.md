@@ -743,7 +743,7 @@ looks up where a value goes instead of guessing:
 | `fundsxml_map_field` | Which element carries TPT datapoint 12 or EMT field 00096 - and which datapoints an element carries. |
 | `fundsxml_modelling_guide` | How does FundsXML model references, currencies, umbrellas, look-through, core data vs templates, deprecations? |
 | `fundsxml_changes` | What did a schema version add, what has been added since 4.2.9, what is deprecated and what replaces it? |
-| `fundsxml_coverage` | How completely does this document fill its EMT, EET, TPT or EPT? Datapoints filled, empty or missing, required gaps first. Reads the document you name (inside the allowed folders) or its text. |
+| `fundsxml_coverage` | How complete is this document? Without arguments: every kind of record (funds, share classes, prices, positions, assets, transactions ...) with its instances, fields used and required gaps. With `path` (e.g. `Asset/AssetDetails/Bond`): the fill rate of each field. With `template`: the EMT, EET, TPT or EPT datapoints filled, empty or missing. Reads the document you name (inside the allowed folders) or its text. |
 | `fundsxml_skeleton` | A minimal document with the required elements and the way to the paths you name, validated against the installed schema of that version. |
 
 The data comes from the knowledge packs of [fundsxml/knowledge](https://github.com/fundsxml/knowledge), one per

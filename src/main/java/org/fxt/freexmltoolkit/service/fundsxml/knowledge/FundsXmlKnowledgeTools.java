@@ -480,7 +480,7 @@ public final class FundsXmlKnowledgeTools {
 
     final class Coverage extends Tool {
         Coverage() {
-            super("xml", "template", "version", "schema_version");
+            super("xml", "path", "template", "version", "schema_version");
         }
 
         @Override
@@ -490,11 +490,15 @@ public final class FundsXmlKnowledgeTools {
 
         @Override
         public String description() {
-            return "How completely a FundsXML document fills its regulatory templates (EMT, EET, TPT, EPT, EFT …): for "
-                    + "each template version in the document, how many datapoints are filled, empty or missing, and "
-                    + "the gaps with code, label, path and whether the schema requires them (required gaps first). "
-                    + "Give the document as xml_path or xml_content; template and version (the template version, "
-                    + "e.g. \"4.3\") restrict the answer. It does not validate: use validate for that." + CONTEXT;
+            return "How completely a FundsXML document is filled. Without path or template: every kind of core record "
+                    + "in it (funds, share classes, prices, total asset values, positions, assets, transactions, "
+                    + "earnings ...) with its number of instances, fields used of those the schema offers, and "
+                    + "required elements missing in some instances, plus the regulatory templates it contains. With "
+                    + "path (a record or any element, full or a unique tail such as Asset/AssetDetails/Bond): per "
+                    + "field how many instances fill it, the required gaps and the optional fields never used. With "
+                    + "template (EMT, EET, TPT, EPT, EFT …) and optional version (the template version, e.g. "
+                    + "\"4.3\"): the datapoints filled, empty or missing, required gaps first. Give the document as "
+                    + "xml_path or xml_content. It does not validate: use validate for that." + CONTEXT;
         }
 
         @Override
@@ -505,7 +509,9 @@ public final class FundsXmlKnowledgeTools {
         @Override
         public String inputSchema() {
             return schema(List.of(),
-                    "template", prop("string", "Only this template: EMT, EET, TPT, EPT, EFT, KIID, EMIR."),
+                    "path", prop("string", "A record or element to look at in detail, e.g. "
+                            + "/FundsXML4/AssetMasterData/Asset or Position/Bond."),
+                    "template", prop("string", "A regulatory template: EMT, EET, TPT, EPT, EFT, KIID, EMIR."),
                     "version", prop("string", "Only this template version (not the schema version)."),
                     "schema_version", prop("string", VERSION_DOC));
         }
@@ -529,8 +535,17 @@ public final class FundsXmlKnowledgeTools {
                 err.addProperty("error", "the document is not FundsXML: its root element is not FundsXML4");
                 return err;
             }
-            JsonObject out = knowledge.coverage(occurrences, string(args, "template").orElse(null),
-                    string(args, "version").orElse(null));
+            Optional<String> template = string(args, "template");
+            Optional<String> path = string(args, "path");
+            if (template.isPresent() && path.isPresent()) {
+                throw new IllegalArgumentException("give path or template, not both");
+            }
+            if (template.isEmpty() && string(args, "version").isPresent()) {
+                throw new IllegalArgumentException("version is the version of a template: give template too");
+            }
+            JsonObject out = template.isPresent()
+                    ? knowledge.coverage(occurrences, template.get(), string(args, "version").orElse(null))
+                    : knowledge.coreCoverage(occurrences, path.orElse(null));
             if (doc.getAsJsonObject().has("path")) {
                 out.addProperty("document", doc.getAsJsonObject().get("path").getAsString());
             }
@@ -541,7 +556,10 @@ public final class FundsXmlKnowledgeTools {
     /** Element path → occurrences with and without content, in one streaming pass (no DTD, no entities). */
     static java.util.Map<String, FundsXmlKnowledge.Occurrence> occurrences(String xml) throws Exception {
         java.util.Map<String, int[]> counts = new java.util.HashMap<>();
-        javax.xml.parsers.SAXParser parser = org.fxt.freexmltoolkit.util.SecureXmlFactory.createSecureSAXParser();
+        javax.xml.parsers.SAXParserFactory factory = org.fxt.freexmltoolkit.util.SecureXmlFactory
+                .createSecureSAXParserFactory();
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true); // FundsXML has no DTD
+        javax.xml.parsers.SAXParser parser = factory.newSAXParser();
         parser.parse(new org.xml.sax.InputSource(new java.io.StringReader(xml)), new org.xml.sax.helpers.DefaultHandler() {
             private final java.util.ArrayDeque<String> paths = new java.util.ArrayDeque<>();
             private final java.util.ArrayDeque<boolean[]> content = new java.util.ArrayDeque<>();

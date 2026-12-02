@@ -115,12 +115,22 @@ class FundsXmlKnowledgeToolsTest {
         assertTrue(r.getAsJsonObject("validation").get("reason").getAsString().contains("4.2.11 is not installed"));
     }
 
-    private static String doc(String xml) {
+    private static com.google.gson.JsonObject args(String xml) {
         var args = new com.google.gson.JsonObject();
         var d = new com.google.gson.JsonObject();
         d.addProperty("text", xml);
         args.add("xml", d);
-        return args.toString();
+        return args;
+    }
+
+    private static String doc(String xml) {
+        return args(xml).toString();
+    }
+
+    private static String tpl(String xml) {
+        var a = args(xml);
+        a.addProperty("template", "TPT");
+        return a.toString();
     }
 
     @Test
@@ -129,14 +139,14 @@ class FundsXmlKnowledgeToolsTest {
         PluginAiTool coverage = tool("fundsxml_coverage", true);
         assertEquals(List.of("xml"), coverage.documentInputs());
 
-        var r = JsonParser.parseString(coverage.call(doc(
+        var r = JsonParser.parseString(coverage.call(tpl(
                 "<FundsXML4><ControlData><ContentDate>2025-12-31</ContentDate></ControlData></FundsXML4>"))
                 .structuredJson()).getAsJsonObject().getAsJsonArray("templates").get(0).getAsJsonObject();
         assertEquals("TPT", r.get("template").getAsString());
         assertEquals(1, r.get("filled").getAsInt());
         assertEquals(0, r.get("gaps_total").getAsInt());
 
-        r = JsonParser.parseString(coverage.call(doc("<FundsXML4><ControlData/></FundsXML4>")).structuredJson())
+        r = JsonParser.parseString(coverage.call(tpl("<FundsXML4><ControlData/></FundsXML4>")).structuredJson())
                 .getAsJsonObject().getAsJsonArray("templates").get(0).getAsJsonObject();
         assertEquals(1, r.get("missing").getAsInt());
         assertEquals(1, r.get("required_missing").getAsInt());
@@ -144,16 +154,49 @@ class FundsXmlKnowledgeToolsTest {
         assertEquals("missing", gap.get("status").getAsString());
         assertTrue(gap.get("required").getAsBoolean());
 
-        r = JsonParser.parseString(coverage.call(doc(
+        r = JsonParser.parseString(coverage.call(tpl(
                 "<FundsXML4><ControlData><ContentDate> </ContentDate></ControlData></FundsXML4>")).structuredJson())
                 .getAsJsonObject().getAsJsonArray("templates").get(0).getAsJsonObject();
         assertEquals(1, r.get("empty").getAsInt());
 
-        assertTrue(coverage.call(doc("<FundsXML4/>")).error(), "no template in the document");
+        assertTrue(coverage.call(tpl("<FundsXML4/>")).error(), "no template in the document");
         assertTrue(coverage.call(doc("<Other/>")).error());
         assertTrue(coverage.call(doc("<FundsXML4>")).error(), "not well-formed");
         assertTrue(coverage.call(doc("<!DOCTYPE x [<!ENTITY e SYSTEM \"file:///etc/passwd\">]><FundsXML4>&e;</FundsXML4>"))
                 .error(), "no DTD");
         assertThrows(IllegalArgumentException.class, () -> coverage.call("{}"));
+    }
+
+    @Test
+    void coreCoverageListsRecordsAndTheFieldsOfOne() throws Exception {
+        KnowledgeTestPacks.write(temp, "4.2.11");
+        PluginAiTool coverage = tool("fundsxml_coverage", true);
+        var overview = JsonParser.parseString(coverage.call(doc(
+                "<FundsXML4><ControlData><ContentDate>2025-12-31</ContentDate></ControlData></FundsXML4>"))
+                .structuredJson()).getAsJsonObject();
+        var root = overview.getAsJsonArray("records").get(0).getAsJsonObject();
+        assertEquals("/FundsXML4", root.get("path").getAsString());
+        assertEquals(1, root.get("fields_used").getAsInt());
+        assertEquals("TPT 8.0", overview.getAsJsonArray("templates_in_document").get(0).getAsString());
+
+        var a = args("<FundsXML4><ControlData/></FundsXML4>");
+        a.addProperty("path", "ControlData");
+        var rec = JsonParser.parseString(coverage.call(a.toString()).structuredJson()).getAsJsonObject()
+                .getAsJsonArray("records").get(0).getAsJsonObject();
+        assertEquals("/FundsXML4/ControlData", rec.get("path").getAsString());
+        var gap = rec.getAsJsonArray("required_gaps").get(0).getAsJsonObject();
+        assertEquals("ContentDate", gap.get("path").getAsString());
+        assertEquals(1, gap.get("missing_in").getAsInt());
+
+        var nowhere = args("<FundsXML4/>");
+        nowhere.addProperty("path", "ControlData");
+        assertTrue(coverage.call(nowhere.toString()).error(), "the document has no ControlData");
+        var both = args("<FundsXML4/>");
+        both.addProperty("path", "ControlData");
+        both.addProperty("template", "TPT");
+        assertThrows(IllegalArgumentException.class, () -> coverage.call(both.toString()));
+        var versionOnly = args("<FundsXML4/>");
+        versionOnly.addProperty("version", "8");
+        assertThrows(IllegalArgumentException.class, () -> coverage.call(versionOnly.toString()));
     }
 }
