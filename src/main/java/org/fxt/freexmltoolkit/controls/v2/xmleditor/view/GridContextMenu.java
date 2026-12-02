@@ -50,14 +50,15 @@ public interface GridContextMenu<N> {
                        Runnable toggleFilterSaved, java.util.function.Supplier<java.util.Optional<Boolean>> filterSavedState,
                        Runnable expandOneLevel, Runnable collapseOneLevel,
                        java.util.function.Consumer<Object> revealNode, TableSorter sortTable,
-                       java.util.function.BooleanSupplier deleteSelectedAttributes) {
+                       java.util.function.BooleanSupplier deleteSelectedAttributes,
+                       java.util.function.Supplier<java.util.List<?>> selectedGroupMembers) {
         /** @return actions that do nothing (for menus built without a canvas, e.g. in tests) */
         public static ViewActions none() {
             return new ViewActions(() -> { }, () -> { }, () -> { }, () -> { },
                     () -> { }, java.util.Optional::empty, () -> { }, java.util.Optional::empty, () -> { }, () -> { },
                     () -> false, () -> { }, () -> false, () -> { }, () -> false,
                     () -> { }, java.util.Optional::empty, () -> { }, java.util.Optional::empty,
-                    () -> { }, () -> { }, node -> { }, null, () -> false);
+                    () -> { }, () -> { }, node -> { }, null, () -> false, java.util.List::of);
         }
     }
 

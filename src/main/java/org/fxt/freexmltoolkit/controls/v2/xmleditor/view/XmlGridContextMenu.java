@@ -1,5 +1,6 @@
 package org.fxt.freexmltoolkit.controls.v2.xmleditor.view;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -222,7 +223,7 @@ public class XmlGridContextMenu implements GridContextMenu<XmlNode> {
 
         copyNodeItem = new MenuItem(I18n.t("XmlGridContextMenu.copy-node-xml"));
         copyNodeItem.setGraphic(createColoredIcon("bi-clipboard-data", ActionColor.NEUTRAL));
-        copyNodeItem.setOnAction(e -> copyNode());
+        copyNodeItem.setOnAction(e -> copyNode(true));
         copyNodeItem.setAccelerator(new KeyCodeCombination(KeyCode.C, KeyCombination.CONTROL_DOWN, KeyCombination.ALT_DOWN));
 
         // === Go to Definition (navigate to XSD schema definition) ===
@@ -1545,8 +1546,20 @@ public class XmlGridContextMenu implements GridContextMenu<XmlNode> {
         copyToClipboard(xpath);
     }
 
-    /** Copies the selected node's XML (the element and its subtree) to the system clipboard. */
-    private void copyNode() {
+    /**
+     * Copies the selected node's XML (the element and its subtree) to the system clipboard. A
+     * repeating group targeted as a whole - its name cell, or (from the menu) its table header -
+     * copies every member, one per line.
+     *
+     * @param fromMenu whether the menu was opened on the target (the clicked table counts)
+     */
+    private void copyNode(boolean fromMenu) {
+        List<XmlElement> group = targetedGroup(fromMenu);
+        if (!group.isEmpty()) {
+            copyToClipboard(group.stream().map(member -> member.serialize(0))
+                    .collect(java.util.stream.Collectors.joining("\n")));
+            return;
+        }
         XmlNode selected = context.getSelectionModel().getSelectedNode();
         if (selected == null || selected instanceof XmlDocument) {
             return;
@@ -1555,6 +1568,32 @@ public class XmlGridContextMenu implements GridContextMenu<XmlNode> {
         if (xml != null && !xml.isEmpty()) {
             copyToClipboard(xml);
         }
+    }
+
+    /**
+     * @return the members of a repeating group targeted as a whole: the clicked table's header
+     *         (menu only) or the group's selected owner row; empty for a single node
+     */
+    private List<XmlElement> targetedGroup(boolean fromMenu) {
+        if (fromMenu && clickedTable != null && clickedRowIndex < 0) {
+            return clickedTable.getElements();
+        }
+        if (fromMenu && clickedTable != null) {
+            return List.of(); // a table row or cell: that node only
+        }
+        List<?> members = viewActions.selectedGroupMembers().get();
+        XmlNode selected = context.getSelectionModel().getSelectedNode();
+        if (members.size() < 2 || members.get(0) != selected) {
+            return List.of();
+        }
+        List<XmlElement> elements = new ArrayList<>(members.size());
+        for (Object member : members) {
+            if (!(member instanceof XmlElement element)) {
+                return List.of();
+            }
+            elements.add(element);
+        }
+        return elements;
     }
 
     /** @return the positional XPath of {@code node} (see {@link XmlNodeXPath}). */
@@ -1755,7 +1794,7 @@ public class XmlGridContextMenu implements GridContextMenu<XmlNode> {
             event.consume();
         } else if (event.isControlDown() && event.isAltDown() && event.getCode() == KeyCode.C) {
             context.getSelectionModel().setSelectedNode(selectedNode);
-            copyNode();
+            copyNode(false);
             event.consume();
         } else if (event.isControlDown() && event.isShiftDown() && event.getCode() == KeyCode.C) {
             context.getSelectionModel().setSelectedNode(selectedNode);

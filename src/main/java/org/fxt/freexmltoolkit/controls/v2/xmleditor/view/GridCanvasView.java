@@ -1753,6 +1753,17 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
         return java.util.Optional.of(viewState.isFlipped(owner.getTableGroupKey()));
     }
 
+    /**
+     * @return the members of the repeating group selected as a whole - its owner row (the group's
+     *         name cell) is selected and no row of its table - or an empty list
+     */
+    List<?> selectedGroupMembers() {
+        if (tables.selectedTable == null && selectedRow != null && selectedRow.getTableMembers() != null) {
+            return selectedRow.getTableMembers();
+        }
+        return List.of();
+    }
+
     /** @return the selected tree row, or the owner row of the table whose row is selected */
     private FlatRow selectedRowOrTableOwner() {
         if (tables.selectedTable != null) {
@@ -2217,7 +2228,7 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
                     this::toggleFilterActiveOfSelection, this::filterActiveStateOfSelection,
                     this::toggleFilterSavedOfSelection, this::filterSavedStateOfSelection,
                     this::expandSelectionOneLevel, this::collapseSelectionOneLevel, this::selectModelNode,
-                    this::sortTable, this::deleteSelectedAttributes));
+                    this::sortTable, this::deleteSelectedAttributes, this::selectedGroupMembers));
             contextMenu.appendItems(org.fxt.freexmltoolkit.controls.v2.view.render.DiagramExportMenu.items(exportable(), canvas));
         }
         return contextMenu;
