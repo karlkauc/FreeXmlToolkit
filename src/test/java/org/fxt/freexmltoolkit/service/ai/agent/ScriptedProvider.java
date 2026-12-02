@@ -22,6 +22,7 @@ public final class ScriptedProvider implements ChatProvider {
     private int next;
     private StopReason stop = StopReason.END;
     private Runnable beforeAnswer = () -> { };
+    private Usage usage = Usage.UNKNOWN;
 
     public ScriptedProvider(String... answers) {
         this.answers = List.of(answers);
@@ -29,6 +30,12 @@ public final class ScriptedProvider implements ChatProvider {
 
     public ScriptedProvider stopReason(StopReason reason) {
         this.stop = reason;
+        return this;
+    }
+
+    /** The token figures every answer reports (default: none). */
+    public ScriptedProvider usage(Usage usage) {
+        this.usage = usage;
         return this;
     }
 
@@ -53,7 +60,7 @@ public final class ScriptedProvider implements ChatProvider {
         if (onTextDelta != null) {
             onTextDelta.accept(text);
         }
-        return new ChatResponse(text, List.of(), stop, Usage.UNKNOWN, "scripted", ChatMessage.assistant(text));
+        return new ChatResponse(text, List.of(), stop, usage, "scripted", ChatMessage.assistant(text));
     }
 
     @Override

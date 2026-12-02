@@ -233,7 +233,8 @@ final class AiConversation {
                 all.add(response.message());
                 outcome = new VerifiedGeneration.Outcome(response.stop() == StopReason.REFUSED
                         ? VerifiedGeneration.Status.REFUSED : VerifiedGeneration.Status.VERIFIED, null, null, 0,
-                        response.text(), List.copyOf(all));
+                        response.text(), List.copyOf(all), response.usage().inputTokens(),
+                        VerifiedGeneration.inputTruncated(request, response));
             } else {
                 List<File> files = new ArrayList<>();
                 if (snapshot.path() != null) {

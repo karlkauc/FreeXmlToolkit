@@ -36,6 +36,34 @@ class VerifiedGenerationTest {
         return new ChatRequest("system", List.of(ChatMessage.user("count the funds")), List.of(), 0, null);
     }
 
+    /** A request of ~40,000 characters; read whole it costs roughly 10,000 tokens. */
+    private static ChatRequest large() {
+        return new ChatRequest("system", List.of(ChatMessage.user("count the funds\n" + "<f:fund/>\n".repeat(4_000))),
+                List.of(), 0, null);
+    }
+
+    @Test
+    void aRequestTheProviderCutIsReported() throws Exception {
+        // Ollama with its default context window reads only the end of a long request
+        ScriptedProvider provider = new ScriptedProvider("```xpath\ncount(//*:fund)\n```")
+                .usage(new org.fxt.freexmltoolkit.service.ai.provider.Usage(2_048, 20));
+        VerifiedGeneration.Outcome outcome = new VerifiedGeneration().run(provider, large(), CandidateExtractor.xpath(),
+                xpathVerifier(), 3, null, CancelToken.none());
+        assertTrue(outcome.inputTruncated());
+        assertEquals(2_048, outcome.inputTokens());
+    }
+
+    @Test
+    void aRequestReadWholeOrWithoutFiguresIsNotReported() throws Exception {
+        ScriptedProvider whole = new ScriptedProvider("```xpath\ncount(//*:fund)\n```")
+                .usage(new org.fxt.freexmltoolkit.service.ai.provider.Usage(11_000, 20));
+        assertFalse(new VerifiedGeneration().run(whole, large(), CandidateExtractor.xpath(), xpathVerifier(), 3, null,
+                CancelToken.none()).inputTruncated());
+        ScriptedProvider unknown = new ScriptedProvider("```xpath\ncount(//*:fund)\n```");
+        assertFalse(new VerifiedGeneration().run(unknown, large(), CandidateExtractor.xpath(), xpathVerifier(), 3,
+                null, CancelToken.none()).inputTruncated());
+    }
+
     @Test
     void aFailingCandidateIsRepairedWithTheErrorFacts() throws Exception {
         ScriptedProvider provider = new ScriptedProvider("```xpath\ncount(//fund[\n```", "```xpath\ncount(//*:fund)\n```");

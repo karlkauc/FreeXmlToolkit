@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
  */
 public final class CandidateExtractor {
 
+    private static final Pattern THINK = Pattern.compile("<think>.*?</think>", Pattern.DOTALL);
     private static final Pattern FENCE = Pattern.compile("```([\\w+-]*)[ \\t]*\\R(.*?)\\R?```", Pattern.DOTALL);
 
     /** The candidate, or why there is none. */
@@ -48,13 +49,28 @@ public final class CandidateExtractor {
         return new CandidateExtractor("json", Set.of("json"));
     }
 
+    /**
+     * The answer without the reasoning a thinking model writes before it ({@code <think>…</think>}, qwen3 and
+     * others via Ollama): drafts in there are no answer, and counting them made "several code blocks" cost a
+     * repair round. An unclosed {@code <think>} at the start means the model never finished thinking: nothing
+     * after it is an answer.
+     */
+    static String withoutThinking(String answer) {
+        String text = THINK.matcher(answer).replaceAll("");
+        String start = text.stripLeading();
+        if (start.startsWith("<think>")) {
+            return "";
+        }
+        return text;
+    }
+
     public Extraction extract(String answer) {
         if (answer == null || answer.isBlank()) {
             return new Extraction(null, "The answer was empty. Answer with one ```" + expected + " block.");
         }
         List<String> tagged = new ArrayList<>();
         List<String> untagged = new ArrayList<>();
-        Matcher m = FENCE.matcher(answer);
+        Matcher m = FENCE.matcher(withoutThinking(answer));
         while (m.find()) {
             String language = m.group(1).toLowerCase(Locale.ROOT);
             String body = m.group(2).strip();

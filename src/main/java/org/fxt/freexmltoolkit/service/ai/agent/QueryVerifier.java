@@ -22,6 +22,8 @@ public final class QueryVerifier implements Verifier {
     private final ToolContext context;
     private final Map<String, String> prefixes;
     private volatile SandboxedQuery.Outcome lastOutcome;
+    /** The document's names, read once when the first candidate needs them. */
+    private volatile QueryNames.DocumentNames documentNames;
 
     public QueryVerifier(SandboxedQuery.Language language, String xml, String xmlBaseUri, ToolContext context) {
         this.language = language;
@@ -58,13 +60,63 @@ public final class QueryVerifier implements Verifier {
         checks.add(new Check("Compiles", true, ""));
         checks.add(new Check("Runs on the document", true, outcome.itemCount() + " item"
                 + (outcome.itemCount() == 1 ? "" : "s")));
+        String unknown = unknownNames(candidate);
         if (outcome.itemCount() == 0) {
+            if (!unknown.isEmpty()) {
+                // names the document does not have and nothing found: the model guessed the names (a small model
+                // wrote //fund-share-class/@nav for FundsXML); repair instead of offering it
+                checks.add(new Check("Names exist in the document", false, unknown));
+                return new Verification(Verification.Status.FAILED, checks, kind + " returned no items. These names "
+                        + "do not occur in the document: " + unknown + ". Use only element and attribute names from "
+                        + "the document outline; names are case-sensitive.");
+            }
             // an empty result is often a namespace mistake: say so, but do not reject (the answer may be "none")
             checks.add(Check.info("Result", "empty — check namespaces (*:name) if items were expected"));
         } else {
+            if (!unknown.isEmpty()) {
+                checks.add(Check.info("Names not in the document", unknown));
+            }
             checks.add(Check.info("First results", firstLines(outcome.output(), 5)));
         }
         return new Verification(Verification.Status.VERIFIED, checks, "");
+    }
+
+    /** The names {@code candidate} asks for that the document lacks, with look-alikes it has; empty when none. */
+    private String unknownNames(String candidate) {
+        QueryNames.Referenced referenced = QueryNames.referenced(candidate);
+        if (referenced.elements().isEmpty() && referenced.attributes().isEmpty()) {
+            return "";
+        }
+        QueryNames.DocumentNames names = documentNames();
+        if (names.elements().isEmpty()) {
+            return ""; // not readable as XML: nothing to compare with
+        }
+        List<String> parts = new ArrayList<>();
+        for (String name : referenced.elements()) {
+            if (!names.contains(name)) {
+                parts.add(describe(name, name, names));
+            }
+        }
+        for (String name : referenced.attributes()) {
+            if (!names.contains(name)) {
+                parts.add(describe("@" + name, name, names));
+            }
+        }
+        return String.join(", ", parts);
+    }
+
+    private static String describe(String shown, String name, QueryNames.DocumentNames names) {
+        List<String> similar = QueryNames.similar(name, names, 3);
+        return similar.isEmpty() ? shown : shown + " (similar: " + String.join(", ", similar) + ")";
+    }
+
+    private QueryNames.DocumentNames documentNames() {
+        QueryNames.DocumentNames names = documentNames;
+        if (names == null) {
+            names = QueryNames.of(xml);
+            documentNames = names;
+        }
+        return names;
     }
 
     private static String firstLines(String text, int count) {

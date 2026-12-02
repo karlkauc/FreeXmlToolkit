@@ -115,6 +115,24 @@ preview as the first request; only the new message is added.
 After three repair rounds the panel shows the last proposal as **not verified** with the report. **Apply
 unverified…** asks once more; use it only after checking the proposal yourself.
 
+## Local models (Ollama) {#local-models}
+
+- **Raise the context length.** A request carries the question, an outline of the document and of the schema — up
+  to about 12,000 tokens. Ollama's default context window is smaller, and it cuts a longer request without saying
+  so: the model then answers without seeing the question or the outline and invents names. Set a larger window in
+  Ollama's settings (*Context length*) or start the server with `OLLAMA_CONTEXT_LENGTH=16384 ollama serve`. When the
+  provider evidently read only part of the request, the AI panel says so next to the result.
+- **Pick a model that can do it.** Code models of 7B parameters and more (for example `qwen2.5-coder:7b`, `qwen3:8b`
+  or larger) give usable queries; 3–4B models mostly do not. Thinking models such as `qwen3` work: what they write
+  inside `<think>…</think>` is ignored.
+- **Ask precisely.** Name the elements and what to return: *"Count the ISIN elements: each ISIN with its number of
+  occurrences, most frequent first"* works better than *"which ISINs occur most often"*. Element names from the
+  question are always in the outline sent to the model, also in documents with hundreds of paths; a large outline is
+  shortened, never left out. Switch the
+  console to XQuery for grouping and counting, and refine with a follow-up instead of starting over.
+- Keep *Excerpts* for local providers (Settings → AI): sample values help the model recognise identifiers, dates
+  and amounts.
+
 ## What to expect from which model
 
 Run the evaluation set yourself against the model you want to use:
@@ -124,7 +142,7 @@ Run the evaluation set yourself against the model you want to use:
 FXT_AI_KEY=… ./gradlew aiEval -Pai.kind=anthropic -Pai.baseUrl=https://api.anthropic.com -Pai.model=<model>
 ```
 
-It runs 22 cases (XPath, XQuery, XSLT, fixes) through the same generate–check–repair loop and writes
+It runs 23 cases (XPath, XQuery, XSLT, fixes) through the same generate–check–repair loop and writes
 `build/ai-eval.md`: verified on the first try, after repair, or not at all, and whether a query's result is the
 expected one (the report also shows each query the model wrote).
 
@@ -138,7 +156,9 @@ Measured on 2026-11-10 with a small local model, `qwen2.5-coder:3b` on Ollama (C
 | Query result equals the expected answer | 0 of 14 | 1 of 14 |
 
 Read this carefully: **"verified" means the proposal compiles, runs and passes the structural checks — not that it
-answers the question.** A model this small writes queries that run but count the wrong thing (`count(/funds)` on a
+answers the question.** A query that finds nothing and uses element or attribute names the document does not have
+(a model writing `//fund-share-class/@nav` for FundsXML) is sent back for repair, with look-alikes the document does
+have (`TotalAssetValues` for `total-asset-values`). A model this small writes queries that run but count the wrong thing (`count(/funds)` on a
 document in a namespace, `sum(@no)` for "how many"). The checks catch what does not compile, does not validate or
 removes content; they cannot know what you meant. So check a query's result before you rely on it, and use a larger
 model (a 7B+ coder model locally, or a hosted model) for real work — run the evaluation against it first. A model that

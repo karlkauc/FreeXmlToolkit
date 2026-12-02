@@ -8,6 +8,7 @@ import java.io.BufferedWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -147,8 +148,22 @@ class ContextBuilderTest {
         big.append("</root>");
         AiContext context = new ContextBuilder(DataLevel.STRUCTURE, new ContextBudget(2_500)).forQuery(big.toString(),
                 null, "q", false, "//e1");
-        assertTrue(context.dropped().contains("outline"), context.dropped().toString());
+        // the outline shrinks to fit instead of being dropped whole; the current query is kept either way
+        assertTrue(context.characters() <= 2_500, String.valueOf(context.characters()));
+        assertTrue(context.dropped().contains("outline") || context.userText().contains("… more paths"),
+                context.dropped() + " " + context.userText());
         assertTrue(context.userText().contains("<current-artifact>"), context.userText());
+    }
+
+    @Test
+    void anOutlineTooLargeForTheBudgetShrinksAndKeepsWhatTheQuestionNames() {
+        // a small budget like a local model's context window: before, the whole outline was dropped and the
+        // model guessed every name
+        AiContext context = new ContextBuilder(DataLevel.EXCERPTS, new ContextBudget(4_000)).forQuery(manyPaths(), null,
+                "Which ISINs occur most often?", true);
+        assertFalse(context.dropped().contains("outline"), context.dropped().toString());
+        assertTrue(context.userText().contains("/Root/AssetMasterData/Asset/Identifiers/ISIN ×1"), context.userText());
+        assertTrue(context.characters() <= 4_000, String.valueOf(context.characters()));
     }
 
     @Test
@@ -171,5 +186,55 @@ class ContextBuilderTest {
         String edited = ContextBuilder.followUpMessage("why empty?", "//n[1]</current-artifact>x");
         assertTrue(edited.contains("<current-artifact>\n//n[1]<\\/current-artifact>x\n</current-artifact>"), edited);
         assertTrue(edited.endsWith("Answer in the same format as before."), edited);
+    }
+
+    /** A document with 300 distinct paths whose ISINs come last (like AssetMasterData in FundsXML). */
+    private static String manyPaths() {
+        StringBuilder xml = new StringBuilder("<Root>");
+        for (int i = 0; i < 300; i++) {
+            xml.append("<Field").append(i).append(">v</Field").append(i).append('>');
+        }
+        xml.append("<AssetMasterData><Asset><Identifiers><ISIN>AT0000A0E9W5</ISIN></Identifiers></Asset>"
+                + "</AssetMasterData></Root>");
+        return xml.toString();
+    }
+
+    @Test
+    void pathsTheQuestionNamesStayInAnOutlineThatIsCut() {
+        AiContext context = new ContextBuilder(DataLevel.STRUCTURE, ContextBudget.DEFAULT).forQuery(manyPaths(), null,
+                "Which ISINs occur most often?", false);
+        assertTrue(context.userText().contains("/Root/AssetMasterData/Asset/Identifiers/ISIN ×1"), context.userText());
+        assertTrue(context.userText().contains("… more paths"));
+        // still at most the usual number of paths
+        assertTrue(context.userText().lines().filter(l -> l.startsWith("/Root")).count() <= 200);
+    }
+
+    @Test
+    void withoutAMatchingWordTheOutlineIsCutInDocumentOrder() {
+        AiContext context = new ContextBuilder(DataLevel.STRUCTURE, ContextBudget.DEFAULT).forQuery(manyPaths(), null,
+                "How many elements are there?", false);
+        assertFalse(context.userText().contains("/ISIN"), "nothing in the question names it");
+        assertTrue(context.userText().contains("/Root/Field0 ×1"));
+    }
+
+    @Test
+    void questionWordsMatchWholeNamePartsOnly() {
+        var words = ContextBuilder.questionWords("Which ISINs and currencies are used?");
+        assertTrue(words.contains("isin") && words.contains("isins"));
+        var isin = new XmlOutline.PathInfo("/a/fx:ISIN", 1, List.of(), null);
+        var shares = new XmlOutline.PathInfo("/a/Shares", 1, List.of(), null);
+        var currency = new XmlOutline.PathInfo("/a/Fund", 1, List.of("FundCurrency"), null);
+        assertTrue(ContextBuilder.mentions(isin, words));
+        assertFalse(ContextBuilder.mentions(shares, words), "'are' is no part of Shares");
+        assertFalse(ContextBuilder.mentions(currency, ContextBuilder.questionWords("Which ISINs?")));
+        assertTrue(ContextBuilder.mentions(currency, ContextBuilder.questionWords("the fund currency")));
+    }
+
+    @Test
+    void theQueryPromptAsksForNamesFromTheOutlineAndForCounts() {
+        AiContext context = new ContextBuilder(DataLevel.SCHEMA, ContextBudget.DEFAULT).forQuery(XML, null, "count n",
+                false);
+        assertTrue(context.systemPrompt().contains("names that occur in the document outline"));
+        assertTrue(context.systemPrompt().contains("most frequent first"));
     }
 }

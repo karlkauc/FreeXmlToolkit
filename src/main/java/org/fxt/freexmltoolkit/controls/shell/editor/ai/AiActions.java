@@ -87,7 +87,8 @@ public final class AiActions {
         start(host, "explain", I18n.t("AiActions.explain.heading"), snapshot, (builder, schema) -> builder.forProblem(
                 snapshot.text, schema, facts(problem), false), null, null, (conversation, outcome) ->
                 conversation.view().show(new AiProposalView.Proposal(outcome.answer(), null, null, outcome.answer(),
-                        null, null, null, null), I18n.t("AiActions.explained")), List.of(), null);
+                        null, null, null, null), withTruncation(I18n.t("AiActions.explained"), outcome)), List.of(),
+                null);
     }
 
     /** A verified fix of the problem, applied as one undo step on request; follow-ups refine the fix. */
@@ -352,7 +353,15 @@ public final class AiActions {
             case REFUSED -> I18n.t("AiActions.refused");
             case CANCELLED -> I18n.t("AiActions.cancelled");
         };
+        status = withTruncation(status, outcome);
         return conversation.turn() > 1 ? I18n.t("AiActions.turn", conversation.turn(), status) : status;
+    }
+
+    /** Adds a warning when the provider read only part of the request (the answer may miss the question or data). */
+    static String withTruncation(String status, VerifiedGeneration.Outcome outcome) {
+        return outcome.inputTruncated()
+                ? status + " " + I18n.t("AiActions.inputTruncated", outcome.inputTokens())
+                : status;
     }
 
     static String outcomeOf(VerifiedGeneration.Status status) {

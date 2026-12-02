@@ -84,6 +84,31 @@ public final class XmlOutline {
             return json;
         }
 
+        /**
+         * At most {@code max} paths: every path {@code first} accepts, then the others in document order; the kept
+         * paths stay in document order. {@link #truncated()} also says when this dropped paths.
+         */
+        public Outline select(java.util.function.Predicate<PathInfo> first, int max) {
+            if (paths.size() <= max) {
+                return this;
+            }
+            Set<PathInfo> kept = new java.util.HashSet<>();
+            for (PathInfo info : paths) {
+                if (kept.size() < max && first.test(info)) {
+                    kept.add(info);
+                }
+            }
+            for (PathInfo info : paths) {
+                if (kept.size() >= max) {
+                    break;
+                }
+                kept.add(info);
+            }
+            List<PathInfo> ordered = paths.stream().filter(kept::contains).toList();
+            return new Outline(root, namespaces, declaredSchema, sizeBytes, elementCount, maxDepth, ordered, true,
+                    samples);
+        }
+
         /** One line per path: {@code /a/b ×12 @id @type = "sample"}. */
         public String toText() {
             StringBuilder text = new StringBuilder();

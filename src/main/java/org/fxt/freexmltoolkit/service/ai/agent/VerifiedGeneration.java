@@ -29,7 +29,38 @@ public final class VerifiedGeneration {
      * @param answer       the model's last answer as text (shown next to the proposal)
      */
     public record Outcome(Status status, String candidate, Verification verification, int repairRounds, String answer,
-                          List<ChatMessage> transcript) {
+                          List<ChatMessage> transcript, long inputTokens, boolean inputTruncated) {
+
+        /** An outcome without token figures (the provider reported none). */
+        public Outcome(Status status, String candidate, Verification verification, int repairRounds, String answer,
+                       List<ChatMessage> transcript) {
+            this(status, candidate, verification, repairRounds, answer, transcript, -1, false);
+        }
+    }
+
+    /**
+     * More characters per input token than any text has (XML and English take 3–4): the provider read only part of
+     * the request. Ollama does this silently when its context window is smaller than the request; the model then
+     * answers without the question or the document outline (a local model invented FundsXML names that way).
+     */
+    static final double TRUNCATED_CHARS_PER_TOKEN = 7.0;
+
+    /** @return whether the provider evidently cut {@code request} (see {@link #TRUNCATED_CHARS_PER_TOKEN}) */
+    public static boolean inputTruncated(ChatRequest request, ChatResponse response) {
+        long tokens = response.usage().inputTokens();
+        if (tokens <= 0) {
+            return false;
+        }
+        long chars = requestCharacters(request);
+        return chars > 2_000 && (double) chars / tokens > TRUNCATED_CHARS_PER_TOKEN;
+    }
+
+    static long requestCharacters(ChatRequest request) {
+        long chars = request.system() == null ? 0 : request.system().length();
+        for (ChatMessage message : request.messages()) {
+            chars += message.text() == null ? 0 : message.text().length();
+        }
+        return chars;
     }
 
     /** Progress for the UI. */
@@ -51,16 +82,20 @@ public final class VerifiedGeneration {
         String lastCandidate = null;
         Verification lastVerification = null;
         String lastAnswer = "";
+        long inputTokens = -1;
+        boolean truncated = false;
         for (int round = 0; round <= maxRepairs; round++) {
             token.throwIfCancelled();
             listener.round(round, Phase.GENERATING);
             Consumer<String> deltas = listener::text;
             ChatResponse response = provider.chat(request, deltas, token);
+            inputTokens = response.usage().inputTokens();
+            truncated |= inputTruncated(request, response);
             transcript.add(response.message());
             lastAnswer = response.text();
             if (response.stop() == StopReason.REFUSED) {
                 return new Outcome(Status.REFUSED, lastCandidate, lastVerification, round, lastAnswer,
-                        List.copyOf(transcript));
+                        List.copyOf(transcript), inputTokens, truncated);
             }
             CandidateExtractor.Extraction extraction = extractor.extract(response.text());
             String feedback;
@@ -74,7 +109,7 @@ public final class VerifiedGeneration {
                 lastVerification = verifier.verify(lastCandidate, token);
                 if (lastVerification.status() != Verification.Status.FAILED) {
                     return new Outcome(lastVerification.verified() ? Status.VERIFIED : Status.FAILED, lastCandidate,
-                            lastVerification, round, lastAnswer, List.copyOf(transcript));
+                            lastVerification, round, lastAnswer, List.copyOf(transcript), inputTokens, truncated);
                 }
                 feedback = lastVerification.feedbackForModel();
             }
@@ -86,6 +121,6 @@ public final class VerifiedGeneration {
             request = request.plus(List.of(response.message(), repair));
         }
         return new Outcome(Status.FAILED, lastCandidate, lastVerification, maxRepairs, lastAnswer,
-                List.copyOf(transcript));
+                List.copyOf(transcript), inputTokens, truncated);
     }
 }

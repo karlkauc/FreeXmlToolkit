@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 
 import org.fxt.freexmltoolkit.controls.shared.utilities.XmlElementAtCaret;
@@ -85,6 +86,9 @@ public final class ContextBuilder {
                 + "Write " + (xquery ? "one XQuery 3.1 query" : "one XPath 3.1 expression")
                 + " that answers the user's question about the document. The document node is the context item. "
                 + "Declare no namespace prefixes: match namespaced elements with *:name or Q{uri}name. "
+                + "Use only element and attribute names that occur in the document outline; names are case-sensitive. "
+                + "For questions about how often or what is most frequent, return each distinct value with its count, "
+                + "most frequent first. "
                 + (refine ? "The user is refining the " + kind + " in <" + ARTIFACT_TAG + ">: change only what the "
                         + "question asks for and keep the rest. " : "")
                 + "Answer with the " + kind + " in a single ```"
@@ -95,9 +99,85 @@ public final class ContextBuilder {
             parts.add(new Part("current " + kind, "The current " + kind + ":\n"
                     + block(ARTIFACT_TAG, currentQuery.strip()), 0));
         }
-        parts.add(new Part("outline", block("document-data", outline(xml, level.allows(DataLevel.EXCERPTS))), 2));
+        // what is left for the outline: a smaller one beats none (dropped whole, the model guesses every name)
+        int room = budget.maxCharacters() - system.length() - parts.stream().mapToInt(p -> p.text().length() + 2).sum()
+                - 64;
+        parts.add(new Part("outline", block("document-data", outline(xml, level.allows(DataLevel.EXCERPTS),
+                question, room)), 2));
         schemaOutline(schemaFile).ifPresent(s -> parts.add(new Part("schema outline", block("schema-data", s), 3)));
         return assemble(system, parts, dropped);
+    }
+
+    /**
+     * The outline for a question: paths whose element or attribute names the question mentions are always kept,
+     * the rest fills up to {@link #OUTLINE_PATHS} in document order. A FundsXML file has over 300 distinct paths,
+     * and the ISINs of {@code AssetMasterData} came after the first 200.
+     */
+    private static String outline(String xml, boolean samples, String question, int room) {
+        if (xml == null || xml.isBlank()) {
+            return "(no document)";
+        }
+        Set<String> words = questionWords(question);
+        try {
+            XmlOutline.Outline full = XmlOutline.of(new StringReader(xml), xml.getBytes(StandardCharsets.UTF_8).length,
+                    words.isEmpty() ? OUTLINE_PATHS : OUTLINE_PATHS * 20, samples);
+            String text = full.select(info -> mentions(info, words), OUTLINE_PATHS).toText();
+            // too large for the budget: fewer paths (the ones the question names first) rather than no outline
+            for (int max = OUTLINE_PATHS / 2; text.length() > room && max >= 10; max /= 2) {
+                text = full.select(info -> mentions(info, words), max).toText();
+            }
+            return text;
+        } catch (Exception e) {
+            return "(the document is not well-formed: " + e.getClass().getSimpleName() + ")";
+        }
+    }
+
+    /** The words of a question, lower case, at least three letters; a plural "s" also without it ("ISINs"). */
+    static Set<String> questionWords(String question) {
+        Set<String> words = new java.util.HashSet<>();
+        if (question == null) {
+            return words;
+        }
+        for (String word : question.toLowerCase(java.util.Locale.ROOT).split("[^\\p{L}\\p{N}]+")) {
+            if (word.length() >= 3) {
+                words.add(word);
+                if (word.length() >= 4 && word.endsWith("s")) {
+                    words.add(word.substring(0, word.length() - 1));
+                }
+            }
+        }
+        return words;
+    }
+
+    /** Whether a path's last element or one of its attributes is named, or has a name part, in {@code words}. */
+    static boolean mentions(XmlOutline.PathInfo info, Set<String> words) {
+        if (words.isEmpty()) {
+            return false;
+        }
+        String last = info.path().substring(info.path().lastIndexOf('/') + 1);
+        if (matches(last, words)) {
+            return true;
+        }
+        for (String attribute : info.attributes()) {
+            if (matches(attribute, words)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean matches(String qualifiedName, Set<String> words) {
+        String name = qualifiedName.substring(qualifiedName.indexOf(':') + 1);
+        if (words.contains(name.toLowerCase(java.util.Locale.ROOT))) {
+            return true;
+        }
+        // FundCurrency → fund, currency; total-asset-values → total, asset, values; ISINCode → isin, code
+        for (String part : name.split("(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|[-_.]")) {
+            if (part.length() >= 3 && words.contains(part.toLowerCase(java.util.Locale.ROOT))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** An XSLT stylesheet that turns {@code source} into a document like {@code targetSample}. */

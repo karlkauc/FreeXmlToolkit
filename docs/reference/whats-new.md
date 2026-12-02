@@ -10,6 +10,14 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 ## Unreleased
 
+- **Better answers from small AI models.** *Ask AI* in the Query Console no longer offers a query that finds nothing
+  and uses names the document does not have: the model gets the names back with look-alikes and tries again. The
+  outline sent to the model always contains the elements the question names and shrinks to fit the request instead
+  of being left out; the model is told to use only names
+  from it and to answer "how often" questions with counts, most frequent first. When the provider read only part of
+  a request (Ollama with its default context length), the AI panel says so. The reasoning of thinking models
+  (`<think>`) no longer counts as an answer. [More](../guides/ai-assistant.md#local-models)
+
 - **10 more FundsXML data-quality checks for the core data.** *Run Data Quality Checks* and every validation of a
   FundsXML document now also check elements together that the schema checks only one by one: AssetType is a known
   code and matches the asset details and the position details, amounts marked isFundCcy (isShareClassCcy,
