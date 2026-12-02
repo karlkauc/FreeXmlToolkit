@@ -4879,6 +4879,140 @@
      }
     ]
    }
+  },
+  {
+   "call": "map",
+   "args": {
+    "template": "EMT",
+    "code": "07100",
+    "version": null,
+    "path": null
+   },
+   "result": {
+    "template": "EMT",
+    "version": "4.3",
+    "code": "07100",
+    "schema_version": "4.2.12-unreleased",
+    "found": true,
+    "datapoints": [
+     {
+      "template": "EMT",
+      "version": "4.3",
+      "code": "07100",
+      "label": "% of NAV of the Financial Product expressed in annualized terms (rate of cost deduction to be applied). Ongoing costs include management fees and distribution fees, and exclude all transaction costs, ",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/CostsAndChargesExAnte/Fund/OngoingCosts",
+      "core_sources": [
+       {
+        "paths": [
+         "/FundsXML4/Funds/Fund/FundStaticData/OngoingCosts/OngoingCost/CostType",
+         "/FundsXML4/Funds/Fund/FundStaticData/OngoingCosts/OngoingCost/Percentage"
+        ],
+        "how": "OngoingCost with CostType Ongoing Costs (or Ongoing Charges), Percentage / 100"
+       }
+      ]
+     },
+     {
+      "template": "EMT",
+      "version": "4.3",
+      "code": "07100",
+      "label": "Expressed as a % of NAV / Notional (or currency amount for Absolute quotation) of the Financial Product in annualized terms related to Reference in 07150 or 07155 respectively.",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3/FinancialInstrument/CostsAndChargesExAnte/StructuredSecurity/OngoingCosts",
+      "core_sources": [
+       {
+        "paths": [
+         "/FundsXML4/Funds/Fund/FundStaticData/OngoingCosts/OngoingCost/CostType",
+         "/FundsXML4/Funds/Fund/FundStaticData/OngoingCosts/OngoingCost/Percentage"
+        ],
+        "how": "OngoingCost with CostType Ongoing Costs (or Ongoing Charges), Percentage / 100"
+       }
+      ]
+     }
+    ],
+    "note": "the code is documented at more than one element; check the labels"
+   }
+  },
+  {
+   "call": "map",
+   "args": {
+    "template": "EET",
+    "code": "20040",
+    "version": "1.1.3",
+    "path": null
+   },
+   "result": {
+    "template": "EET",
+    "version": "1.1.3",
+    "code": "20040",
+    "schema_version": "4.2.12-unreleased",
+    "found": true,
+    "datapoints": [
+     {
+      "template": "EET",
+      "version": "1.1.3",
+      "code": "20040",
+      "label": "Financial_Instrument_SFDR_Product_Type Reference of the article of SFDR european regulation applying to the product (art 6, art 8 or art 9). 0= product is not in SFDR scope 6= product not Art8/9 8=Art",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/MainCriterias/SFDRProductType",
+      "core_sources": [
+       {
+        "paths": [
+         "/FundsXML4/Funds/Fund/FundStaticData/SFDRProductType"
+        ],
+        "how": "same values: 0 not in SFDR scope, 6, 8 or 9"
+       }
+      ]
+     }
+    ],
+    "within_ranges": [
+     {
+      "template": "EET",
+      "version": "1.1.3",
+      "code": "20040-20100",
+      "range": true,
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.3/EET1.1.3/MainCriterias"
+     }
+    ]
+   }
+  },
+  {
+   "call": "map",
+   "args": {
+    "template": null,
+    "code": null,
+    "version": null,
+    "path": "/FundsXML4/Funds/Fund/FundStaticData/InvestmentCompany/Identifiers/LEI"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12-unreleased",
+    "path": "/FundsXML4/Funds/Fund/FundStaticData/InvestmentCompany/Identifiers/LEI",
+    "datapoints": [],
+    "feeds_datapoints": [
+     {
+      "template": "EET",
+      "codes": [
+       "10010",
+       "10020"
+      ],
+      "how": "LEI of the management company; 10010 is then L (LEI)"
+     },
+     {
+      "template": "EMT",
+      "codes": [
+       "00073"
+      ],
+      "how": "LEI of the management company"
+     },
+     {
+      "template": "TPT",
+      "codes": [
+       "115",
+       "117",
+       "122"
+      ],
+      "how": "LEI (115), name (117) and country (122) of the management company"
+     }
+    ]
+   }
   }
  ]
 }

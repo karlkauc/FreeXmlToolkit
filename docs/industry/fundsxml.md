@@ -740,7 +740,7 @@ looks up where a value goes instead of guessing:
 | `fundsxml_overview` | Which schema version, which top-level blocks, which regulatory templates in which versions? |
 | `fundsxml_find_element` | Where does a value go? Words in English or German against element names and documentation. |
 | `fundsxml_describe` | What is allowed at this path? Type, cardinality, codes, documentation, `@since`/`@deprecated`, children. |
-| `fundsxml_map_field` | Which element carries TPT datapoint 12 or EMT field 00096 - and which datapoints an element carries. For TPT it also names the core elements (asset master data, positions, fund data) a datapoint can be generated from, and which TPT datapoints a core element feeds. |
+| `fundsxml_map_field` | Which element carries TPT datapoint 12 or EMT field 00096 - and which datapoints an element carries. For TPT, EMT and EET it also names the core elements (asset master data, positions, fund and share class data) a datapoint can be generated from, and which datapoints a core element feeds. |
 | `fundsxml_modelling_guide` | How does FundsXML model references, currencies, umbrellas, look-through, core data vs templates, deprecations? |
 | `fundsxml_changes` | What did a schema version add, what has been added since 4.2.9, what is deprecated and what replaces it? |
 | `fundsxml_coverage` | How complete is this document? Without arguments: every kind of record (funds, share classes, prices, positions, assets, transactions ...) with its instances, fields used and required gaps. With `path` (e.g. `Asset/AssetDetails/Bond`): the fill rate of each field. With `template`: the EMT, EET, TPT or EPT datapoints filled, empty or missing. Reads the document you name (inside the allowed folders) or its text. |
