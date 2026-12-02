@@ -93,4 +93,57 @@ class PluginAiToolTest {
         assertEquals(PluginManager.State.FAILED, state("writer"));
         assertTrue(manager.aiTools().stream().noneMatch(t -> t.name().equals("writer_save")));
     }
+
+    private record Reader(String name, String schema) implements PluginAiTool {
+        @Override public String description() { return "reads"; }
+        @Override public String inputSchema() { return schema; }
+        @Override public java.util.List<String> documentInputs() { return java.util.List.of("xml"); }
+        @Override public Result call(String argumentsJson) { return Result.ok(argumentsJson, argumentsJson); }
+    }
+
+    @Test
+    void documentInputsAreReadByTheApplicationInsideTheAllowedFolders() throws Exception {
+        manager.registerForTesting(plugin("acme", new Reader("acme_read",
+                "{\"type\": \"object\", \"properties\": {\"mode\": {\"type\": \"string\"}}}")));
+        AiTool tool = ToolRegistry.withPlugins().tools().stream().filter(t -> t.name().equals("acme_read"))
+                .findFirst().orElseThrow();
+        JsonObject props = tool.inputSchema().getAsJsonObject("properties");
+        assertTrue(props.has("mode") && props.has("xml_path") && props.has("xml_content"), props.toString());
+
+        Path inside = java.nio.file.Files.writeString(temp.resolve("a.xml"), "<a/>");
+        ToolContext context = ToolContext.of(new WorkspaceAccess(java.util.List.of(temp)), ToolLimits.DEFAULTS);
+        JsonObject args = new JsonObject();
+        args.addProperty("xml_path", inside.toString());
+        JsonObject got = tool.call(args, context).structured();
+        assertEquals("<a/>", got.getAsJsonObject("xml").get("text").getAsString());
+        assertTrue(got.getAsJsonObject("xml").has("path"));
+        assertFalse(got.has("xml_path"));
+
+        JsonObject inline = new JsonObject();
+        inline.addProperty("xml_content", "<b/>");
+        got = tool.call(inline, context).structured();
+        assertEquals("<b/>", got.getAsJsonObject("xml").get("text").getAsString());
+        assertFalse(got.getAsJsonObject("xml").has("path"));
+
+        assertFalse(tool.call(new JsonObject(), context).structured().has("xml"), "no document, no argument");
+
+        Path outside = java.nio.file.Files.createTempFile("outside", ".xml");
+        try {
+            JsonObject escape = new JsonObject();
+            escape.addProperty("xml_path", outside.toString());
+            assertThrows(ToolException.class, () -> tool.call(escape, context));
+        } finally {
+            java.nio.file.Files.deleteIfExists(outside);
+        }
+        JsonObject raw = new JsonObject();
+        raw.add("xml", new JsonObject());
+        assertThrows(ToolException.class, () -> tool.call(raw, context), "the plugin argument cannot be given");
+    }
+
+    @Test
+    void aSchemaThatDeclaresADocumentArgumentFailsThePlugin() {
+        manager.registerForTesting(plugin("clash", new Reader("clash_read",
+                "{\"type\": \"object\", \"properties\": {\"xml_path\": {\"type\": \"string\"}}}")));
+        assertEquals(PluginManager.State.FAILED, state("clash"));
+    }
 }

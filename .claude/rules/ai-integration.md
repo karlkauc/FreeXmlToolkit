@@ -43,7 +43,9 @@ Design: `docs/superpowers/specs/2026-11-10-ai-integration-design.md`.
 - Plugin tools: `PluginContext.addAiTool(PluginAiTool)` (plugin API, JSON text in/out) → `PluginManager.aiTools()` →
   `ToolRegistry.withPlugins()` (`fxt-cli mcp`; `standard()` stays built-in only) via `PluginToolAdapter`. Name
   `<PluginManager.toolPrefix(id)><snake_case>` and read-only, else the plugin fails to register; `available()` is
-  asked when a list is built. FundsXML: `service/fundsxml/knowledge/` (`FundsXmlKnowledge` = Java port of
+  asked when a list is built. Documents only via `documentInputs()`: the adapter adds `<name>_path`/`<name>_content`,
+  reads through `ToolInput`/`WorkspaceAccess` (roots, size limit) and passes `<name>: {text, path}`; a plugin tool
+  never opens files. FundsXML: `service/fundsxml/knowledge/` (`FundsXmlKnowledge` = Java port of
   `lookup.py` in github.com/fundsxml/knowledge, kept in step by `FundsXmlKnowledgeParityTest` with
   `FXT_FUNDSXML_KNOWLEDGE_PACK`; `FundsXmlKnowledgeStore` downloads packs only from the FundsXML download/startup,
   sha256-checked; `FundsXmlKnowledgeTools`), snapshot `src/test/resources/ai/fundsxml-tools.snapshot.json`.

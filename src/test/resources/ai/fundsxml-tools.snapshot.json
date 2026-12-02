@@ -2,7 +2,7 @@
   {
     "name": "fundsxml_overview",
     "read_only": true,
-    "description": "Overview of the FundsXML schema: version, top-level structure, regulatory templates with their versions and container paths, the schema versions that introduced elements, and the versions installed. Call it once to orient before the other fundsxml_ tools. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version, and read no documents.",
+    "description": "Overview of the FundsXML schema: version, top-level structure, regulatory templates with their versions and container paths, the schema versions that introduced elements, and the versions installed. Call it once to orient before the other fundsxml_ tools. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version; only fundsxml_coverage reads a document.",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -17,7 +17,7 @@
   {
     "name": "fundsxml_find_element",
     "read_only": true,
-    "description": "Find FundsXML elements by meaning: words in English or German are matched against element names and documentation (\"initial margin future\", \"Rücknahmepreis\", \"LEI management company\"). Returns the canonical path of each hit, how many places it occurs in, its type, documentation, @since and datapoint codes; 'under' restricts to a subtree such as /FundsXML4/AssetMasterData. Then call fundsxml_describe on the path you want. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version, and read no documents.",
+    "description": "Find FundsXML elements by meaning: words in English or German are matched against element names and documentation (\"initial margin future\", \"Rücknahmepreis\", \"LEI management company\"). Returns the canonical path of each hit, how many places it occurs in, its type, documentation, @since and datapoint codes; 'under' restricts to a subtree such as /FundsXML4/AssetMasterData. Then call fundsxml_describe on the path you want. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version; only fundsxml_coverage reads a document.",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -60,7 +60,7 @@
   {
     "name": "fundsxml_describe",
     "read_only": true,
-    "description": "What the FundsXML schema allows at one element path: type and built-in base, min/max/required, choice alternatives, facets and enumeration codes, documentation, @since/@deprecated, attributes, children with their cardinality, key/keyref constraints, datapoints, and other places the same declaration is used. Give a full path from /FundsXML4 or a unique tail (Position/Future/InitialMargin); 'attribute' (or a trailing /@name) describes an attribute. If the path does not exist, 'found' is false and the nearest existing path is returned with its children. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version, and read no documents.",
+    "description": "What the FundsXML schema allows at one element path: type and built-in base, min/max/required, choice alternatives, facets and enumeration codes, documentation, @since/@deprecated, attributes, children with their cardinality, key/keyref constraints, datapoints, and other places the same declaration is used. Give a full path from /FundsXML4 or a unique tail (Position/Future/InitialMargin); 'attribute' (or a trailing /@name) describes an attribute. If the path does not exist, 'found' is false and the nearest existing path is returned with its children. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version; only fundsxml_coverage reads a document.",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -96,7 +96,7 @@
   {
     "name": "fundsxml_map_field",
     "read_only": true,
-    "description": "Map a regulatory datapoint (EMT, EET, TPT, EPT …) to its FundsXML element, or an element to its datapoints. template: EMT, EET, TPT (Solvency II), EPT (PRIIPs), EFT, KIID, EMIR; code: the datapoint number as in the template (TPT \"12\", EMT \"00096\", EET \"20040\"); version: the template version, e.g. \"4.3\", \"8\", \"1.1.3\" (default: the newest in the schema). Or give path to list the datapoints of an element. EET indicators are documented only as code ranges of a group element: those come back as within_ranges. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version, and read no documents.",
+    "description": "Map a regulatory datapoint (EMT, EET, TPT, EPT …) to its FundsXML element, or an element to its datapoints. template: EMT, EET, TPT (Solvency II), EPT (PRIIPs), EFT, KIID, EMIR; code: the datapoint number as in the template (TPT \"12\", EMT \"00096\", EET \"20040\"); version: the template version, e.g. \"4.3\", \"8\", \"1.1.3\" (default: the newest in the schema). Or give path to list the datapoints of an element. EET indicators are documented only as code ranges of a group element: those come back as within_ranges. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version; only fundsxml_coverage reads a document.",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -127,7 +127,7 @@
   {
     "name": "fundsxml_modelling_guide",
     "read_only": true,
-    "description": "How FundsXML models what the element documentation alone does not explain: document structure, single fund vs umbrella, references (UniqueID/IDREF, benchmark keyref), amounts and currencies, look-through of target funds, core data vs regulatory templates, versions and @deprecated. Give a topic id or a few words in English or German; without topic the list of topics. Read the matching rule before designing a document or a schema change. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version, and read no documents.",
+    "description": "How FundsXML models what the element documentation alone does not explain: document structure, single fund vs umbrella, references (UniqueID/IDREF, benchmark keyref), amounts and currencies, look-through of target funds, core data vs regulatory templates, versions and @deprecated. Give a topic id or a few words in English or German; without topic the list of topics. Read the matching rule before designing a document or a schema change. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version; only fundsxml_coverage reads a document.",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -146,7 +146,7 @@
   {
     "name": "fundsxml_changes",
     "read_only": true,
-    "description": "What changed in the FundsXML schema: the elements added in one version (default: the newest), or in all versions after 'since' (e.g. since \"4.2.9\"), with their paths and the CHANGELOG sections, plus the deprecated elements and what replaces them. Use it before upgrading documents or mappings. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version, and read no documents.",
+    "description": "What changed in the FundsXML schema: the elements added in one version (default: the newest), or in all versions after 'since' (e.g. since \"4.2.9\"), with their paths and the CHANGELOG sections, plus the deprecated elements and what replaces them. Use it before upgrading documents or mappings. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version; only fundsxml_coverage reads a document.",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -176,7 +176,7 @@
   {
     "name": "fundsxml_skeleton",
     "read_only": true,
-    "description": "A minimal FundsXML document to start from, validated: the required elements, plus every element on the way to each path in 'include' (full paths or unique tails, e.g. /FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3, ShareClass/Prices/Price/NavPrice, or /FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position together with /FundsXML4/AssetMasterData/Asset) and their required children. Choices follow the include paths. Values are placeholders of the right type (listed in 'values'); 'validation' is the result against the installed FundsXML schema of that version. Replace the values, then validate again. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version, and read no documents.",
+    "description": "A minimal FundsXML document to start from, validated: the required elements, plus every element on the way to each path in 'include' (full paths or unique tails, e.g. /FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4_3, ShareClass/Prices/Price/NavPrice, or /FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position together with /FundsXML4/AssetMasterData/Asset) and their required children. Choices follow the include paths. Values are placeholders of the right type (listed in 'values'); 'validation' is the result against the installed FundsXML schema of that version. Replace the values, then validate again. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version; only fundsxml_coverage reads a document.",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -187,6 +187,29 @@
             "description": "An element path from /FundsXML4, or a unique tail of one."
           },
           "description": "The paths the document must contain."
+        },
+        "schema_version": {
+          "type": "string",
+          "description": "FundsXML schema version, e.g. 4.2.11 (default: the active FundsXML schema version; fundsxml_overview lists the installed ones)."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "fundsxml_coverage",
+    "read_only": true,
+    "description": "How completely a FundsXML document fills its regulatory templates (EMT, EET, TPT, EPT, EFT …): for each template version in the document, how many datapoints are filled, empty or missing, and the gaps with code, label, path and whether the schema requires them (required gaps first). Give the document as xml_path or xml_content; template and version (the template version, e.g. \"4.3\") restrict the answer. It does not validate: use validate for that. FundsXML is the XML standard for fund data (fund master data, NAVs and prices, portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the fundsxml_ tools answer from its published schema, for one version; only fundsxml_coverage reads a document.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "template": {
+          "type": "string",
+          "description": "Only this template: EMT, EET, TPT, EPT, EFT, KIID, EMIR."
+        },
+        "version": {
+          "type": "string",
+          "description": "Only this template version (not the schema version)."
         },
         "schema_version": {
           "type": "string",

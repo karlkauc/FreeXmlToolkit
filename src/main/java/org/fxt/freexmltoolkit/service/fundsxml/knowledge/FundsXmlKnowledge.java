@@ -1033,6 +1033,148 @@ public final class FundsXmlKnowledge {
         return out;
     }
 
+    // ----------------------------------------------------------------- coverage
+
+    /** How often an element path occurs in a document, and how often with content. */
+    public record Occurrence(int present, int filled) {
+    }
+
+    static final int MAX_GAPS = 150;
+
+    /**
+     * Which datapoints of the regulatory templates in a document are filled: for each template version whose
+     * container occurs (or only {@code template} / {@code templateVersion}), the datapoints that are filled,
+     * empty or missing, and which missing ones the schema requires.
+     *
+     * @param document element path ({@code /FundsXML4/...}) → occurrences, from one pass over the document
+     */
+    public JsonObject coverage(Map<String, Occurrence> document, String template, String templateVersion) {
+        JsonObject out = new JsonObject();
+        String tid = template == null || template.isBlank() ? null : templateId(template);
+        if (template != null && !template.isBlank() && tid == null) {
+            out.addProperty("error", "unknown template " + template);
+            out.add("templates", toJson(new TreeSet<>(templates.stream().map(t -> str(t, "template")).toList())));
+            return out;
+        }
+        String wanted = templateVersion == null || templateVersion.isBlank() ? null
+                : templateVersion.strip().replaceFirst("^[vV]+", "");
+        List<JsonObject> inDocument = new ArrayList<>();
+        JsonArray present = new JsonArray();
+        for (JsonObject t : templates) {
+            if (!document.containsKey(str(t, "container"))) {
+                continue;
+            }
+            present.add(str(t, "template") + " " + str(t, "version"));
+            boolean sameTemplate = tid == null || tid.equals(str(t, "template"));
+            String v = str(t, "version");
+            boolean sameVersion = wanted == null || v.equals(wanted) || v.equals(wanted + ".0");
+            if (sameTemplate && sameVersion) {
+                inDocument.add(t);
+            }
+        }
+        out.addProperty("schema_version", version);
+        if (inDocument.isEmpty()) {
+            out.addProperty("error", (tid == null ? "the document contains no regulatory template"
+                    : "the document contains no " + tid + (wanted == null ? "" : " " + wanted))
+                    + " this schema version knows");
+            out.add("templates_in_document", present);
+            return out;
+        }
+        JsonArray results = new JsonArray();
+        for (JsonObject t : inDocument) {
+            results.add(templateCoverage(document, t));
+        }
+        out.add("templates", results);
+        out.addProperty("message", "filled: the element occurs with content; empty: it occurs without; missing: "
+                + "it does not occur. required: the schema requires it wherever its template occurs.");
+        return out;
+    }
+
+    private JsonObject templateCoverage(Map<String, Occurrence> document, JsonObject t) {
+        String tid = str(t, "template");
+        String tv = str(t, "version");
+        String container = str(t, "container");
+        int filled = 0;
+        int empty = 0;
+        int missing = 0;
+        int requiredMissing = 0;
+        int ranges = 0;
+        int rangesFilled = 0;
+        List<String> filledCodes = new ArrayList<>();
+        List<JsonObject> gaps = new ArrayList<>();
+        for (JsonObject f : fields) {
+            if (!tid.equals(str(f, "template")) || !tv.equals(str(f, "version"))) {
+                continue;
+            }
+            Occurrence o = document.get(str(f, "path"));
+            if ("range".equals(str(f, "kind"))) {
+                ranges++;
+                rangesFilled += o != null && o.filled() > 0 ? 1 : 0;
+                continue;
+            }
+            if (o != null && o.filled() > 0) {
+                filled++;
+                filledCodes.add(str(f, "code"));
+                continue;
+            }
+            boolean required = requiredBelow(container, str(f, "path"));
+            String status = o == null ? "missing" : "empty";
+            if (o == null) {
+                missing++;
+                requiredMissing += required ? 1 : 0;
+            } else {
+                empty++;
+            }
+            JsonObject g = new JsonObject();
+            g.addProperty("code", str(f, "code"));
+            putTruthy(g, "label", clip(str(f, "label"), 80));
+            g.addProperty("path", str(f, "path"));
+            g.addProperty("status", status);
+            g.addProperty("required", required);
+            gaps.add(g);
+        }
+        gaps.sort(Comparator.comparing((JsonObject g) -> !g.get("required").getAsBoolean())
+                .thenComparing(g -> str(g, "code")));
+        JsonObject r = new JsonObject();
+        r.addProperty("template", tid);
+        r.addProperty("version", tv);
+        r.addProperty("container", container);
+        r.addProperty("occurrences", document.get(container).present());
+        r.addProperty("datapoints", filled + empty + missing);
+        r.addProperty("filled", filled);
+        r.addProperty("empty", empty);
+        r.addProperty("missing", missing);
+        r.addProperty("required_missing", requiredMissing);
+        if (ranges > 0) {
+            r.addProperty("ranges", ranges);
+            r.addProperty("ranges_filled", rangesFilled);
+        }
+        r.add("filled_codes", toJson(filledCodes));
+        r.addProperty("gaps_total", gaps.size());
+        r.add("gaps", toJson(gaps.subList(0, Math.min(MAX_GAPS, gaps.size()))));
+        return r;
+    }
+
+    /** Whether every element from below {@code container} down to {@code path} is required (min 1, no choice). */
+    private boolean requiredBelow(String container, String path) {
+        if (!path.startsWith(container + "/")) {
+            return false;
+        }
+        String prefix = container;
+        for (String step : path.substring(container.length() + 1).split("/")) {
+            prefix = prefix + "/" + step;
+            List<String> decls = byPath.get(prefix);
+            if (decls == null || decls.isEmpty()) {
+                return false;
+            }
+            JsonObject e = element(decls.get(0));
+            if (e.get("min").getAsInt() < 1 || truthy(e, "choice")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     // ----------------------------------------------------------------- skeleton
 
     private static final Map<String, String> KNOWN_VALUES = Map.of("ISOCurrencyCodeType", "EUR",

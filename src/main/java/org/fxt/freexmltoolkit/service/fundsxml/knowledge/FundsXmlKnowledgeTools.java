@@ -17,7 +17,7 @@ import org.fxt.freexmltoolkit.plugin.PluginAiTool;
 /**
  * The FundsXML schema knowledge as tools for AI agents ({@code fxt-cli mcp}): overview, find an element by
  * meaning, describe a path, map a FinDatEx datapoint, modelling rules, changes between versions and a validated
- * skeleton document. They answer from the knowledge pack of one schema
+ * skeleton document, and how completely a document fills its regulatory templates. They answer from the knowledge pack of one schema
  * version ({@link FundsXmlKnowledgeStore}), by default the active FundsXML schema version. Read-only; the
  * packs are downloaded with the FundsXML content, never by a tool.
  */
@@ -25,7 +25,8 @@ public final class FundsXmlKnowledgeTools {
 
     static final String CONTEXT = " FundsXML is the XML standard for fund data (fund master data, NAVs and prices, "
             + "portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the "
-            + "fundsxml_ tools answer from its published schema, for one version, and read no documents.";
+            + "fundsxml_ tools answer from its published schema, for one version; only fundsxml_coverage reads a "
+            + "document.";
 
     private static final String VERSION_DOC = "FundsXML schema version, e.g. 4.2.11 (default: the active FundsXML "
             + "schema version; fundsxml_overview lists the installed ones).";
@@ -56,7 +57,7 @@ public final class FundsXmlKnowledgeTools {
 
     public List<PluginAiTool> tools() {
         return List.of(new Overview(), new Find(), new Describe(), new MapField(), new Guide(), new Changes(),
-                new Skeleton());
+                new Skeleton(), new Coverage());
     }
 
     // ------------------------------------------------------------------- base
@@ -475,5 +476,107 @@ public final class FundsXmlKnowledgeTools {
             }
             return out;
         }
+    }
+
+    final class Coverage extends Tool {
+        Coverage() {
+            super("xml", "template", "version", "schema_version");
+        }
+
+        @Override
+        public String name() {
+            return "fundsxml_coverage";
+        }
+
+        @Override
+        public String description() {
+            return "How completely a FundsXML document fills its regulatory templates (EMT, EET, TPT, EPT, EFT …): for "
+                    + "each template version in the document, how many datapoints are filled, empty or missing, and "
+                    + "the gaps with code, label, path and whether the schema requires them (required gaps first). "
+                    + "Give the document as xml_path or xml_content; template and version (the template version, "
+                    + "e.g. \"4.3\") restrict the answer. It does not validate: use validate for that." + CONTEXT;
+        }
+
+        @Override
+        public List<String> documentInputs() {
+            return List.of("xml");
+        }
+
+        @Override
+        public String inputSchema() {
+            return schema(List.of(),
+                    "template", prop("string", "Only this template: EMT, EET, TPT, EPT, EFT, KIID, EMIR."),
+                    "version", prop("string", "Only this template version (not the schema version)."),
+                    "schema_version", prop("string", VERSION_DOC));
+        }
+
+        @Override
+        JsonObject run(FundsXmlKnowledge knowledge, JsonObject args) {
+            JsonElement doc = args.get("xml");
+            if (doc == null || !doc.isJsonObject() || !doc.getAsJsonObject().has("text")) {
+                throw new IllegalArgumentException("give the document as xml_path or xml_content");
+            }
+            java.util.Map<String, FundsXmlKnowledge.Occurrence> occurrences;
+            try {
+                occurrences = occurrences(doc.getAsJsonObject().get("text").getAsString());
+            } catch (Exception e) {
+                JsonObject err = new JsonObject();
+                err.addProperty("error", "the document is not well-formed XML: " + e.getMessage());
+                return err;
+            }
+            if (!occurrences.containsKey(FundsXmlKnowledge.ROOT)) {
+                JsonObject err = new JsonObject();
+                err.addProperty("error", "the document is not FundsXML: its root element is not FundsXML4");
+                return err;
+            }
+            JsonObject out = knowledge.coverage(occurrences, string(args, "template").orElse(null),
+                    string(args, "version").orElse(null));
+            if (doc.getAsJsonObject().has("path")) {
+                out.addProperty("document", doc.getAsJsonObject().get("path").getAsString());
+            }
+            return out;
+        }
+    }
+
+    /** Element path → occurrences with and without content, in one streaming pass (no DTD, no entities). */
+    static java.util.Map<String, FundsXmlKnowledge.Occurrence> occurrences(String xml) throws Exception {
+        java.util.Map<String, int[]> counts = new java.util.HashMap<>();
+        javax.xml.parsers.SAXParser parser = org.fxt.freexmltoolkit.util.SecureXmlFactory.createSecureSAXParser();
+        parser.parse(new org.xml.sax.InputSource(new java.io.StringReader(xml)), new org.xml.sax.helpers.DefaultHandler() {
+            private final java.util.ArrayDeque<String> paths = new java.util.ArrayDeque<>();
+            private final java.util.ArrayDeque<boolean[]> content = new java.util.ArrayDeque<>();
+
+            @Override
+            public void startElement(String uri, String localName, String qName, org.xml.sax.Attributes atts) {
+                String name = qName.contains(":") ? qName.substring(qName.indexOf(':') + 1) : qName;
+                if (!content.isEmpty()) {
+                    content.peek()[0] = true;
+                }
+                paths.push((paths.isEmpty() ? "" : paths.peek()) + "/" + name);
+                content.push(new boolean[] {false});
+            }
+
+            @Override
+            public void characters(char[] ch, int start, int length) {
+                if (!content.isEmpty() && !content.peek()[0]) {
+                    for (int i = start; i < start + length; i++) {
+                        if (!Character.isWhitespace(ch[i])) {
+                            content.peek()[0] = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            @Override
+            public void endElement(String uri, String localName, String qName) {
+                int[] c = counts.computeIfAbsent(paths.pop(), k -> new int[2]);
+                c[0]++;
+                c[1] += content.pop()[0] ? 1 : 0;
+            }
+        });
+        java.util.Map<String, FundsXmlKnowledge.Occurrence> out = new java.util.HashMap<>();
+        counts.forEach((k, v) -> out.put(k, new FundsXmlKnowledge.Occurrence(v[0], v[1])));
+        return out;
     }
 }

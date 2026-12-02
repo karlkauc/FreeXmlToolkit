@@ -225,7 +225,17 @@ plugin registers (a broken rule makes the plugin *Failed*): the name starts with
 characters than letters and digits become `_`) and an underscore, and the tool only reads - no file written, no
 network, no setting changed (`readOnly()` stays `true`). Throw `IllegalArgumentException` for a wrong argument;
 return `Result.failed(…)` when the tool cannot answer (data missing). The name, the arguments and the result fields
-are public API for the agents that use them. The FundsXML extension is the reference: its
+are public API for the agents that use them.
+
+A tool that reads a document never opens the file itself. It names the document in `documentInputs()`:
+
+```java
+public List<String> documentInputs() { return List.of("xml"); }
+```
+
+The application then offers `xml_path` (a file inside the folders the agent may read, within the size limit) and
+`xml_content` (the text), reads the file, and calls your tool with `"xml": {"text": "…", "path": "…"}` (`path` only
+for a file). Leave these three names out of your own input schema. The FundsXML extension is the reference: its
 [schema knowledge tools](../industry/fundsxml.md#schema-knowledge-for-ai-agents).
 
 ### Stylesheets

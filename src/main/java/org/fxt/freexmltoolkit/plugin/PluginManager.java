@@ -488,8 +488,37 @@ public final class PluginManager {
             if (!tool.readOnly()) {
                 throw new IllegalArgumentException("AI tool " + name + ": plugins may add read-only tools only");
             }
+            checkDocumentInputs(tool);
             aiTools.add(tool);
         }
+        /** Document input names are snake_case and not declared by the plugin's own schema. */
+        private static void checkDocumentInputs(PluginAiTool tool) {
+            java.util.List<String> inputs = tool.documentInputs();
+            if (inputs.isEmpty()) {
+                return;
+            }
+            com.google.gson.JsonObject properties;
+            try {
+                com.google.gson.JsonElement p = com.google.gson.JsonParser.parseString(tool.inputSchema())
+                        .getAsJsonObject().get("properties");
+                properties = p != null && p.isJsonObject() ? p.getAsJsonObject() : new com.google.gson.JsonObject();
+            } catch (RuntimeException e) {
+                throw new IllegalArgumentException("AI tool " + tool.name() + ": the input schema is not a JSON object");
+            }
+            for (String input : inputs) {
+                if (input == null || !input.matches("[a-z][a-z0-9_]*")) {
+                    throw new IllegalArgumentException("AI tool " + tool.name() + ": document input " + input
+                            + " must be snake_case");
+                }
+                for (String arg : java.util.List.of(input, input + "_path", input + "_content")) {
+                    if (properties.has(arg)) {
+                        throw new IllegalArgumentException("AI tool " + tool.name() + ": " + arg
+                                + " is added by the application for the document input " + input);
+                    }
+                }
+            }
+        }
+
         @Override public void addSchema(PluginSchema schema) { schemas.add(schema); }
         @Override public <T> T service(Class<T> type) { return ServiceRegistry.get(type); }
     }

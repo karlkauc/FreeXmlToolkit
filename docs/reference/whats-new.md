@@ -12,10 +12,11 @@ running is shown under **Help → About FreeXmlToolkit**.
 
 - **FundsXML schema knowledge for AI agents.** With the FundsXML extension on, `fxt-cli mcp` offers
   `fundsxml_find_element`, `fundsxml_describe`, `fundsxml_map_field`, `fundsxml_overview`,
-  `fundsxml_modelling_guide`, `fundsxml_changes` and `fundsxml_skeleton`: where a value goes, what is allowed at a
-  path, which element carries a TPT, EMT, EET or EPT datapoint, how FundsXML models references and look-through,
-  what a version changed, and a validated minimal document to start from - from the published schema of the
-  active version. Plugins can add such tools too (`PluginContext.addAiTool`).
+  `fundsxml_modelling_guide`, `fundsxml_changes`, `fundsxml_skeleton` and `fundsxml_coverage`: where a value goes,
+  what is allowed at a path, which element carries a TPT, EMT, EET or EPT datapoint, how FundsXML models references
+  and look-through, what a version changed, a validated minimal document to start from, and which template
+  datapoints a document fills - from the published schema of the active version. Plugins can add such tools too
+  (`PluginContext.addAiTool`; documents are read by the application through `documentInputs()`).
   [More](../industry/fundsxml.md#schema-knowledge-for-ai-agents)
 
 - **Minified files open in the Tree view.** An XML, JSON or YAML file with a line of 50,000 characters or more

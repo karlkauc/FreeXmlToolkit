@@ -731,7 +731,7 @@ On Windows the path is typically `C:\Users\<you>\.freeXmlToolkit\fundsxml\`. On 
 
 ## Schema Knowledge for AI Agents
 
-While the extension is on, [`fxt-cli mcp`](../automate/mcp-server.md) offers seven more tools to AI agents such as
+While the extension is on, [`fxt-cli mcp`](../automate/mcp-server.md) offers eight more tools to AI agents such as
 Claude Code. They answer from the published schema of one version - by default the active one - so an agent
 looks up where a value goes instead of guessing:
 
@@ -743,6 +743,7 @@ looks up where a value goes instead of guessing:
 | `fundsxml_map_field` | Which element carries TPT datapoint 12 or EMT field 00096 - and which datapoints an element carries. |
 | `fundsxml_modelling_guide` | How does FundsXML model references, currencies, umbrellas, look-through, core data vs templates, deprecations? |
 | `fundsxml_changes` | What did a schema version add, what has been added since 4.2.9, what is deprecated and what replaces it? |
+| `fundsxml_coverage` | How completely does this document fill its EMT, EET, TPT or EPT? Datapoints filled, empty or missing, required gaps first. Reads the document you name (inside the allowed folders) or its text. |
 | `fundsxml_skeleton` | A minimal document with the required elements and the way to the paths you name, validated against the installed schema of that version. |
 
 The data comes from the knowledge packs of [fundsxml/knowledge](https://github.com/fundsxml/knowledge), one per
