@@ -5274,8 +5274,8 @@ version in the panel binds an unbound document at once; an already bound one fol
 <hr>
 <h2 id="data-quality-checks">Data-Quality Checks<a class="headerlink" href="#data-quality-checks" title="Permanent link">¶</a></h2>
 <p><strong>Run Data Quality Checks</strong> in the FundsXML side panel checks the active FundsXML document with
-54 XQuery checks and opens a report (severity, passed / findings / hints / not run, with every finding). While it
-runs, the panel shows <em>Check 5 of 54: …</em> with a bar and <strong>Cancel</strong> (stops between two checks); downloads, validation,
+64 XQuery checks and opens a report (severity, passed / findings / hints / not run, with every finding). While it
+runs, the panel shows <em>Check 5 of 64: …</em> with a bar and <strong>Cancel</strong> (stops between two checks); downloads, validation,
 grid setup, documentation and <strong>Check Identifiers Online</strong> show their progress the same way.</p>
 <p>Every check has a <strong>severity</strong>: <em>error</em> — the data cannot be right (an asset listed twice, a bond that matures before
 it is issued, a negative exchange rate); <em>warning</em> — most likely wrong, often with a tolerance; <em>info</em> — a <strong>hint</strong>
@@ -5582,6 +5582,61 @@ required elements and attributes) are not repeated.</p>
 </tr>
 </tbody>
 </table>
+<p><strong>Structure and asset types</strong></p>
+<p>The schema checks each element on its own; these checks look at elements together: the asset type against the
+asset details and the position details, currency flags against the currency of the fund, share class or subfund,
+the SingleFundFlag against the fund's structure.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Severity</th>
+<th>What it looks at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Asset types are known codes</td>
+<td>error</td>
+<td>Every AssetType is one of the codes of the schema documentation (EQ, BO, SC, WA, CE, OP, FU, FX, SW, RP, FT, CM, AC, FE, RE, RT, LO, RI, CO, PE, CP, IX, CR); the schema only checks the length.</td>
+</tr>
+<tr>
+<td>Asset details match the asset type</td>
+<td>error</td>
+<td>The child of AssetDetails is the one of the AssetType: Equity for EQ, Bond for BO, ShareClass for SC, Future for FU, Account for AC ...</td>
+</tr>
+<tr>
+<td>Position details match the asset type</td>
+<td>warning</td>
+<td>The type-specific child of a position (Equity, Bond, Future ...) is the one of its asset's AssetType in AssetMasterData.</td>
+</tr>
+<tr>
+<td>Currency flags match the currency</td>
+<td>warning</td>
+<td>An amount marked isFundCcy is in the currency of its fund, one marked isSubfundCcy in that of its subfund and one marked isShareClassCcy in that of its share class.</td>
+</tr>
+<tr>
+<td>SingleFundFlag matches the structure</td>
+<td>error</td>
+<td>A fund with SingleFundFlag true has SingleFund and no Subfunds; one with false has Subfunds and no SingleFund.</td>
+</tr>
+<tr>
+<td>Share classes start after their fund</td>
+<td>warning</td>
+<td>A share class's InceptionDate is not before the InceptionDate of its fund.</td>
+</tr>
+<tr>
+<td>Distributions are paid after ex and record date</td>
+<td>warning</td>
+<td>A distribution's ExDate and RecordDate are not after its PaymentDate.</td>
+</tr>
+<tr>
+<td>Fee minimum not above maximum</td>
+<td>error</td>
+<td>A fee's Minimum is not greater than its Maximum.</td>
+</tr>
+</tbody>
+</table>
 <p><strong>Hints</strong></p>
 <table>
 <thead>
@@ -5621,6 +5676,16 @@ required elements and attributes) are not repeated.</p>
 <td>Recent portfolios</td>
 <td>info</td>
 <td>The latest portfolio of a fund, share class, segment or subfund is more than 31 days older than the ContentDate.</td>
+</tr>
+<tr>
+<td>Coupons are complete</td>
+<td>info</td>
+<td>a bond with a fixed coupon gives its interest rate, one with a floating coupon its reference rate (BaseIndex).</td>
+</tr>
+<tr>
+<td>Security positions give their quantity</td>
+<td>info</td>
+<td>positions in equities, bonds, fund shares, warrants, certificates, options and futures carry their details (units, nominal or contracts), not only a value.</td>
 </tr>
 </tbody>
 </table>
@@ -5789,6 +5854,36 @@ required elements and attributes) are not repeated.</p>
 </code></pre></div>
 <p><strong>Recent portfolios</strong> (<code>stale-navdate</code>, info)</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-53-1" name="__codelineno-53-1" href="#__codelineno-53-1"></a>//Portfolios[/FundsXML4/ControlData/ContentDate castable as xs:date][Portfolio/NavDate[. castable as xs:date]][xs:date(/FundsXML4/ControlData/ContentDate) - max(Portfolio/NavDate[. castable as xs:date] ! xs:date(.)) gt xs:dayTimeDuration('P31D')]
+</code></pre></div>
+<p><strong>Asset types are known codes</strong> (<code>asset-type-code</code>, error)</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-54-1" name="__codelineno-54-1" href="#__codelineno-54-1"></a>/FundsXML4/AssetMasterData/Asset/AssetType[not(. = ('EQ','BO','SC','WA','CE','OP','FU','FX','SW','RP','FT','CM','AC','FE','RE','RT','LO','RI','CO','PE','CP','IX','CR'))]
+</code></pre></div>
+<p><strong>Asset details match the asset type</strong> (<code>asset-details-type</code>, error)</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-55-1" name="__codelineno-55-1" href="#__codelineno-55-1"></a>/FundsXML4/AssetMasterData/Asset/AssetDetails/*[let $types := ('EQ','BO','SC','WA','CE','OP','FU','FX','SW','RP','FT','CM','AC','FE','RE','RT','LO','RI','CO','PE','CP','IX','CR'), $names := ('Equity','Bond','ShareClass','Warrant','Certificate','Option','Future','FXForward','Swap','Repo','FixedTimeDeposit','CallMoney','Account','Fee','RealEstate','REIT','Loan','Right','Commodity','PrivateEquity','CommercialPaper','Index','Crypto'), $i := index-of($types, string(../../AssetType))[1] return exists($i) and local-name() ne $names[$i]]
+</code></pre></div>
+<p><strong>Position details match the asset type</strong> (<code>position-details-type</code>, warning)</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-56-1" name="__codelineno-56-1" href="#__codelineno-56-1"></a>//Portfolios/Portfolio/Positions/Position/*[let $types := ('EQ','BO','SC','WA','CE','OP','FU','FX','SW','RP','FT','CM','AC','FE','RE','RT','LO','RI','CO','PE','CP','IX','CR'), $names := ('Equity','Bond','ShareClass','Warrant','Certificate','Option','Future','FXForward','Swap','Repo','FixedTimeDeposit','CallMoney','Account','Fee','RealEstate','REIT','Loan','Right','Commodity','PrivateEquity','CommercialPaper','Index','Crypto'), $pos := .., $i := index-of($types, string((/FundsXML4/AssetMasterData/Asset[UniqueID = $pos/UniqueID])[1]/AssetType))[1] return exists($i) and local-name() = $names and local-name() ne $names[$i]]
+</code></pre></div>
+<p><strong>Currency flags match the currency</strong> (<code>ccy-flags</code>, warning)</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-57-1" name="__codelineno-57-1" href="#__codelineno-57-1"></a>//Amount[(@isFundCcy = ('true','1') and ancestor::Fund[1]/Currency and @ccy ne string(ancestor::Fund[1]/Currency)) or (@isSubfundCcy = ('true','1') and ancestor::Subfund[Currency][1] and @ccy ne string(ancestor::Subfund[Currency][1]/Currency)) or (@isShareClassCcy = ('true','1') and ancestor::ShareClass[Currency][1] and @ccy ne string(ancestor::ShareClass[Currency][1]/Currency))]
+</code></pre></div>
+<p><strong>SingleFundFlag matches the structure</strong> (<code>single-fund-flag</code>, error)</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-58-1" name="__codelineno-58-1" href="#__codelineno-58-1"></a>/FundsXML4/Funds/Fund[(SingleFundFlag = ('true','1') and Subfunds) or (SingleFundFlag = ('false','0') and SingleFund)]
+</code></pre></div>
+<p><strong>Share classes start after their fund</strong> (<code>share-class-inception</code>, warning)</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-59-1" name="__codelineno-59-1" href="#__codelineno-59-1"></a>//ShareClasses/ShareClass[InceptionDate castable as xs:date][let $fd := ancestor::Fund[1]/FundStaticData/InceptionDate[. castable as xs:date] return exists($fd) and xs:date(InceptionDate) lt xs:date($fd)]
+</code></pre></div>
+<p><strong>Distributions are paid after ex and record date</strong> (<code>distribution-dates</code>, warning)</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-60-1" name="__codelineno-60-1" href="#__codelineno-60-1"></a>//Distributions/Distribution[PaymentDate castable as xs:date]/(ExDate, RecordDate)[. castable as xs:date][xs:date(.) gt xs:date(../PaymentDate)]
+</code></pre></div>
+<p><strong>Fee minimum not above maximum</strong> (<code>fee-range</code>, error)</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-61-1" name="__codelineno-61-1" href="#__codelineno-61-1"></a>//Fees/Fee[Minimum castable as xs:decimal and Maximum castable as xs:decimal][xs:decimal(Minimum) gt xs:decimal(Maximum)]
+</code></pre></div>
+<p><strong>Coupons are complete</strong> (<code>coupon-data</code>, info)</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-62-1" name="__codelineno-62-1" href="#__codelineno-62-1"></a>/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond[(Coupon/Type = 'fix' and empty((Coupon/InterestRate, InterestRate))) or (Coupon/Type = 'float' and empty(Coupon/BaseIndex/*))]
+</code></pre></div>
+<p><strong>Security positions give their quantity</strong> (<code>position-holding-details</code>, info)</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-63-1" name="__codelineno-63-1" href="#__codelineno-63-1"></a>//Portfolios/Portfolio/Positions/Position[let $pos := . return (/FundsXML4/AssetMasterData/Asset[UniqueID = $pos/UniqueID])[1]/AssetType = ('EQ','BO','SC','WA','CE','OP','FU')][not(Equity or Bond or ShareClass or Warrant or Certificate or Option or Future)]
 </code></pre></div>
 </details>
 <p>The checks also run with every validation of a FundsXML document while the extension is on; their
@@ -5992,16 +6087,16 @@ sections:</p>
 <hr>
 <h2 id="where-the-files-are-stored">Where the Files Are Stored<a class="headerlink" href="#where-the-files-are-stored" title="Permanent link">¶</a></h2>
 <p>All FundsXML content is stored under your user home directory:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-54-1" name="__codelineno-54-1" href="#__codelineno-54-1"></a>~/.freeXmlToolkit/fundsxml/
-<a id="__codelineno-54-2" name="__codelineno-54-2" href="#__codelineno-54-2"></a>├── schema/
-<a id="__codelineno-54-3" name="__codelineno-54-3" href="#__codelineno-54-3"></a>│   └── &lt;version&gt;/
-<a id="__codelineno-54-4" name="__codelineno-54-4" href="#__codelineno-54-4"></a>│       ├── FundsXML4.xsd
-<a id="__codelineno-54-5" name="__codelineno-54-5" href="#__codelineno-54-5"></a>│       └── include_files/
-<a id="__codelineno-54-6" name="__codelineno-54-6" href="#__codelineno-54-6"></a>├── examples/        (downloaded XML sample documents)
-<a id="__codelineno-54-7" name="__codelineno-54-7" href="#__codelineno-54-7"></a>├── schematron/      (downloaded .sch rule files)
-<a id="__codelineno-54-8" name="__codelineno-54-8" href="#__codelineno-54-8"></a>├── queries/         (downloaded XPath/XQuery snippets)
-<a id="__codelineno-54-9" name="__codelineno-54-9" href="#__codelineno-54-9"></a>├── knowledge/       (schema knowledge packs for AI agents, one per schema version)
-<a id="__codelineno-54-10" name="__codelineno-54-10" href="#__codelineno-54-10"></a>└── metadata.json    (tracks installed versions and timestamps)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-64-1" name="__codelineno-64-1" href="#__codelineno-64-1"></a>~/.freeXmlToolkit/fundsxml/
+<a id="__codelineno-64-2" name="__codelineno-64-2" href="#__codelineno-64-2"></a>├── schema/
+<a id="__codelineno-64-3" name="__codelineno-64-3" href="#__codelineno-64-3"></a>│   └── &lt;version&gt;/
+<a id="__codelineno-64-4" name="__codelineno-64-4" href="#__codelineno-64-4"></a>│       ├── FundsXML4.xsd
+<a id="__codelineno-64-5" name="__codelineno-64-5" href="#__codelineno-64-5"></a>│       └── include_files/
+<a id="__codelineno-64-6" name="__codelineno-64-6" href="#__codelineno-64-6"></a>├── examples/        (downloaded XML sample documents)
+<a id="__codelineno-64-7" name="__codelineno-64-7" href="#__codelineno-64-7"></a>├── schematron/      (downloaded .sch rule files)
+<a id="__codelineno-64-8" name="__codelineno-64-8" href="#__codelineno-64-8"></a>├── queries/         (downloaded XPath/XQuery snippets)
+<a id="__codelineno-64-9" name="__codelineno-64-9" href="#__codelineno-64-9"></a>├── knowledge/       (schema knowledge packs for AI agents, one per schema version)
+<a id="__codelineno-64-10" name="__codelineno-64-10" href="#__codelineno-64-10"></a>└── metadata.json    (tracks installed versions and timestamps)
 </code></pre></div>
 <p>You can have multiple schema versions installed side by side; each lives in its own <code>schema/&lt;version&gt;/</code> subfolder.</p>
 <p>On Windows the path is typically <code>C:\Users\&lt;you&gt;\.freeXmlToolkit\fundsxml\</code>. On macOS and Linux it is <code>/Users/&lt;you&gt;/.freeXmlToolkit/fundsxml/</code> or <code>/home/&lt;you&gt;/.freeXmlToolkit/fundsxml/</code>.</p>
@@ -6068,24 +6163,24 @@ correctly; with these tools all 45, at a fifth of the cost of letting it read th
 <h2 id="contributing-snippets-upstream">Contributing Snippets Upstream<a class="headerlink" href="#contributing-snippets-upstream" title="Permanent link">¶</a></h2>
 <p>The XPath/XQuery snippets in the <code>queries/</code> folder follow a simple convention so the community can grow them.</p>
 <p>If a <code>queries/index.json</code> manifest is present, it tells FreeXmlToolkit how to label and tag each snippet:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-55-1" name="__codelineno-55-1" href="#__codelineno-55-1"></a><span class="p">{</span>
-<a id="__codelineno-55-2" name="__codelineno-55-2" href="#__codelineno-55-2"></a><span class="w">  </span><span class="nt">"snippets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<a id="__codelineno-55-3" name="__codelineno-55-3" href="#__codelineno-55-3"></a><span class="w">    </span><span class="p">{</span>
-<a id="__codelineno-55-4" name="__codelineno-55-4" href="#__codelineno-55-4"></a><span class="w">      </span><span class="nt">"file"</span><span class="p">:</span><span class="w"> </span><span class="s2">"list-portfolios.xq"</span><span class="p">,</span>
-<a id="__codelineno-55-5" name="__codelineno-55-5" href="#__codelineno-55-5"></a><span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"List all Portfolio IDs"</span><span class="p">,</span>
-<a id="__codelineno-55-6" name="__codelineno-55-6" href="#__codelineno-55-6"></a><span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"xquery"</span><span class="p">,</span>
-<a id="__codelineno-55-7" name="__codelineno-55-7" href="#__codelineno-55-7"></a><span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Returns the unique identifier of every Portfolio in the document."</span><span class="p">,</span>
-<a id="__codelineno-55-8" name="__codelineno-55-8" href="#__codelineno-55-8"></a><span class="w">      </span><span class="nt">"tags"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"fundsxml"</span><span class="p">,</span><span class="w"> </span><span class="s2">"portfolio"</span><span class="p">]</span>
-<a id="__codelineno-55-9" name="__codelineno-55-9" href="#__codelineno-55-9"></a><span class="w">    </span><span class="p">},</span>
-<a id="__codelineno-55-10" name="__codelineno-55-10" href="#__codelineno-55-10"></a><span class="w">    </span><span class="p">{</span>
-<a id="__codelineno-55-11" name="__codelineno-55-11" href="#__codelineno-55-11"></a><span class="w">      </span><span class="nt">"file"</span><span class="p">:</span><span class="w"> </span><span class="s2">"total-nav.xpath"</span><span class="p">,</span>
-<a id="__codelineno-55-12" name="__codelineno-55-12" href="#__codelineno-55-12"></a><span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Total Net Asset Value"</span><span class="p">,</span>
-<a id="__codelineno-55-13" name="__codelineno-55-13" href="#__codelineno-55-13"></a><span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"xpath"</span><span class="p">,</span>
-<a id="__codelineno-55-14" name="__codelineno-55-14" href="#__codelineno-55-14"></a><span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Sum of all NAV values across funds."</span><span class="p">,</span>
-<a id="__codelineno-55-15" name="__codelineno-55-15" href="#__codelineno-55-15"></a><span class="w">      </span><span class="nt">"tags"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"fundsxml"</span><span class="p">,</span><span class="w"> </span><span class="s2">"nav"</span><span class="p">]</span>
-<a id="__codelineno-55-16" name="__codelineno-55-16" href="#__codelineno-55-16"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-55-17" name="__codelineno-55-17" href="#__codelineno-55-17"></a><span class="w">  </span><span class="p">]</span>
-<a id="__codelineno-55-18" name="__codelineno-55-18" href="#__codelineno-55-18"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-65-1" name="__codelineno-65-1" href="#__codelineno-65-1"></a><span class="p">{</span>
+<a id="__codelineno-65-2" name="__codelineno-65-2" href="#__codelineno-65-2"></a><span class="w">  </span><span class="nt">"snippets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-65-3" name="__codelineno-65-3" href="#__codelineno-65-3"></a><span class="w">    </span><span class="p">{</span>
+<a id="__codelineno-65-4" name="__codelineno-65-4" href="#__codelineno-65-4"></a><span class="w">      </span><span class="nt">"file"</span><span class="p">:</span><span class="w"> </span><span class="s2">"list-portfolios.xq"</span><span class="p">,</span>
+<a id="__codelineno-65-5" name="__codelineno-65-5" href="#__codelineno-65-5"></a><span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"List all Portfolio IDs"</span><span class="p">,</span>
+<a id="__codelineno-65-6" name="__codelineno-65-6" href="#__codelineno-65-6"></a><span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"xquery"</span><span class="p">,</span>
+<a id="__codelineno-65-7" name="__codelineno-65-7" href="#__codelineno-65-7"></a><span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Returns the unique identifier of every Portfolio in the document."</span><span class="p">,</span>
+<a id="__codelineno-65-8" name="__codelineno-65-8" href="#__codelineno-65-8"></a><span class="w">      </span><span class="nt">"tags"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"fundsxml"</span><span class="p">,</span><span class="w"> </span><span class="s2">"portfolio"</span><span class="p">]</span>
+<a id="__codelineno-65-9" name="__codelineno-65-9" href="#__codelineno-65-9"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-65-10" name="__codelineno-65-10" href="#__codelineno-65-10"></a><span class="w">    </span><span class="p">{</span>
+<a id="__codelineno-65-11" name="__codelineno-65-11" href="#__codelineno-65-11"></a><span class="w">      </span><span class="nt">"file"</span><span class="p">:</span><span class="w"> </span><span class="s2">"total-nav.xpath"</span><span class="p">,</span>
+<a id="__codelineno-65-12" name="__codelineno-65-12" href="#__codelineno-65-12"></a><span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Total Net Asset Value"</span><span class="p">,</span>
+<a id="__codelineno-65-13" name="__codelineno-65-13" href="#__codelineno-65-13"></a><span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"xpath"</span><span class="p">,</span>
+<a id="__codelineno-65-14" name="__codelineno-65-14" href="#__codelineno-65-14"></a><span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Sum of all NAV values across funds."</span><span class="p">,</span>
+<a id="__codelineno-65-15" name="__codelineno-65-15" href="#__codelineno-65-15"></a><span class="w">      </span><span class="nt">"tags"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"fundsxml"</span><span class="p">,</span><span class="w"> </span><span class="s2">"nav"</span><span class="p">]</span>
+<a id="__codelineno-65-16" name="__codelineno-65-16" href="#__codelineno-65-16"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-65-17" name="__codelineno-65-17" href="#__codelineno-65-17"></a><span class="w">  </span><span class="p">]</span>
+<a id="__codelineno-65-18" name="__codelineno-65-18" href="#__codelineno-65-18"></a><span class="p">}</span>
 </code></pre></div>
 <p>Field reference:</p>
 <table>

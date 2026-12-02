@@ -4702,6 +4702,15 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
 <li>
+<p><strong>10 more FundsXML data-quality checks for the core data.</strong> <em>Run Data Quality Checks</em> and every validation of a
+  FundsXML document now also check elements together that the schema checks only one by one: AssetType is a known
+  code and matches the asset details and the position details, amounts marked isFundCcy (isShareClassCcy,
+  isSubfundCcy) are in that currency, SingleFundFlag matches SingleFund or Subfunds, share classes start after their
+  fund, distributions are paid after ex and record date, a fee's minimum is not above its maximum; hints for
+  incomplete coupons and security positions without units or nominal.
+  <a href="../../industry/fundsxml/#data-quality-checks">More</a></p>
+</li>
+<li>
 <p><strong>FundsXML schema knowledge for AI agents.</strong> With the FundsXML extension on, <code>fxt-cli mcp</code> offers
   <code>fundsxml_find_element</code>, <code>fundsxml_describe</code>, <code>fundsxml_map_field</code>, <code>fundsxml_overview</code>,
   <code>fundsxml_modelling_guide</code>, <code>fundsxml_changes</code>, <code>fundsxml_skeleton</code> and <code>fundsxml_coverage</code>: where a value goes,
