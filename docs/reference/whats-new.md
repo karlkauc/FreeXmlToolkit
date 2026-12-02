@@ -44,7 +44,8 @@ running is shown under **Help → About FreeXmlToolkit**.
 - **Minified files open in the Tree view.** An XML, JSON or YAML file with a line of 50,000 characters or more
   no longer blocks the window while the text editor lays the line out (three times 4.5 s on a Mac for a 100,000
   character line). It opens in the Tree view, and a bar offers to format it - then the text shows - or to show
-  the text as it is. [More](../guides/edit-xml/large-files.md#opening-a-file-in-the-viewer)
+  the text as it is. Pasting such a line into the text view switches to the Tree view the same way (an 8 MB
+  minified JSON pasted into a new document froze the window). [More](../guides/edit-xml/large-files.md#opening-a-file-in-the-viewer)
 
 ## 3.7.0 (2026-12-01)
 

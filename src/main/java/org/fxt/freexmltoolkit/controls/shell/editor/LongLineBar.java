@@ -30,10 +30,18 @@ public final class LongLineBar extends HBox {
      * @param onShowText  shows the text view as it is
      */
     public LongLineBar(int longestLine, boolean canFormat, Runnable onFormat, Runnable onShowText) {
+        this(longestLine, canFormat, false, onFormat, onShowText);
+    }
+
+    /**
+     * @param inserted whether the line came from an edit (a paste) rather than from opening the file
+     */
+    public LongLineBar(int longestLine, boolean canFormat, boolean inserted, Runnable onFormat, Runnable onShowText) {
         this.onFormat = onFormat;
         this.onShowText = onShowText;
         FxmlViews.load(this, "/pages/views/LongLineBar.fxml");
-        message.setText(I18n.t("LongLineBar.message", String.format(java.util.Locale.ROOT, "%,d", longestLine)));
+        message.setText(I18n.t(inserted ? "LongLineBar.inserted" : "LongLineBar.message",
+                String.format(java.util.Locale.ROOT, "%,d", longestLine)));
         formatButton.setVisible(canFormat);
         formatButton.setManaged(canFormat);
     }

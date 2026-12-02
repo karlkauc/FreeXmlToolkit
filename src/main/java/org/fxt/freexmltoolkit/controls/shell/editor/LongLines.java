@@ -37,6 +37,36 @@ public final class LongLines {
         return Math.max(longest, current);
     }
 
+    /**
+     * Whether an edit made a line too long for the text editor: the paragraphs {@code first..last} after the edit,
+     * {@code inserted} characters put in where {@code removed} were. Only a line that <em>became</em> that long
+     * counts (an 8 MB minified JSON pasted into a new document froze the window; telemetry BF, 3.7.0 Windows) —
+     * typing in a long line the user chose to show as text does not.
+     *
+     * @param lengthOf       the length of a paragraph after the edit
+     * @param removedLongest the longest line of the removed text when {@code removed} is at least {@link #THRESHOLD}
+     *                       (a whole document replaced, e.g. undoing a format), else ignored
+     * @return the length of the longest line the edit made too long, or 0
+     */
+    public static int madeTooLong(int first, int last, java.util.function.IntUnaryOperator lengthOf, int inserted,
+                                  int removed, int removedLongest) {
+        if (inserted <= 0 || "false".equalsIgnoreCase(System.getProperty("fxt.longLineTree"))) {
+            return 0;
+        }
+        if (first == last) {
+            int after = lengthOf.applyAsInt(first);
+            // a small edit stays in its line; a large removal may have spanned lines, its own longest line counts
+            int before = removed < THRESHOLD ? after - inserted + removed : removedLongest;
+            return after >= THRESHOLD && before < THRESHOLD ? after : 0;
+        }
+        // several lines inserted: every line but the first was not there before
+        int longest = 0;
+        for (int i = first + 1; i <= last; i++) {
+            longest = Math.max(longest, lengthOf.applyAsInt(i));
+        }
+        return longest >= THRESHOLD ? longest : 0;
+    }
+
     /** @return whether a document whose longest line has this length opens in the Tree view */
     public static boolean opensInTree(int longestLine) {
         return longestLine >= THRESHOLD && !"false".equalsIgnoreCase(System.getProperty("fxt.longLineTree"));

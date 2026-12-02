@@ -582,6 +582,43 @@ public class EditorHost extends BorderPane {
      * @return whether the document was switched to the Tree view
      */
     boolean openLongLineInTree(EditorTab tab, int longestLine) {
+        return openLongLineInTree(tab, longestLine, false);
+    }
+
+    /** Key of the long-line guard in a code area's properties (installed once). */
+    private static final Object LONG_LINE_GUARD = new Object();
+
+    /**
+     * Watches the text editor of {@code tab} for an edit that makes a line too long for it ({@link
+     * LongLines#madeTooLong}): pasting an 8 MB minified JSON into a new document froze the window until the user
+     * killed the application (telemetry BF, 3.7.0 Windows). The editor is hidden at once, still in the edit, so it
+     * never lays the line out; the switch to the Tree view and the {@link LongLineBar} follow right after.
+     */
+    void guardLongLines(EditorTab tab) {
+        org.fxmisc.richtext.CodeArea area = tab.view.getCodeArea();
+        if (area.getProperties().putIfAbsent(LONG_LINE_GUARD, Boolean.TRUE) != null) {
+            return;
+        }
+        org.fxt.freexmltoolkit.controls.v2.editor.TextEdits.of(area).subscribe(edit -> {
+            if (tab.loading || tab.viewMode != ViewMode.TEXT || edit.getInsertedLength() == 0
+                    || !tab.supportsView(ViewMode.TREE)) {
+                return;
+            }
+            int end = edit.getPosition() + edit.getInsertedLength();
+            int first = area.offsetToPosition(edit.getPosition(), org.fxmisc.richtext.model.TwoDimensional.Bias.Forward)
+                    .getMajor();
+            int last = area.offsetToPosition(end, org.fxmisc.richtext.model.TwoDimensional.Bias.Backward).getMajor();
+            int removed = edit.getRemovedLength();
+            int longest = LongLines.madeTooLong(first, last, area::getParagraphLength, edit.getInsertedLength(),
+                    removed, removed >= LongLines.THRESHOLD ? LongLines.longest(edit.getRemoved()) : 0);
+            if (longest > 0) {
+                tab.hideViewsUntilShown();
+                Platform.runLater(() -> openLongLineInTree(tab, longest, true));
+            }
+        });
+    }
+
+    private boolean openLongLineInTree(EditorTab tab, int longestLine, boolean inserted) {
         if (!LongLines.opensInTree(longestLine) || tab.viewMode != ViewMode.TEXT || !tab.supportsView(ViewMode.TREE)) {
             return false;
         }
@@ -595,7 +632,7 @@ public class EditorHost extends BorderPane {
             case XML, XSD, XSLT, SCHEMATRON, XPROC, JSON, YAML -> true;
             default -> false;
         };
-        tab.showTopBar(new LongLineBar(longestLine, canFormat,
+        tab.showTopBar(new LongLineBar(longestLine, canFormat, inserted,
                 () -> {
                     tabPane.getSelectionModel().select(tab);
                     formatActive().thenAccept(formatted -> {
@@ -2097,6 +2134,7 @@ public class EditorHost extends BorderPane {
                 nodeClipboard, this::openNamedTypeEditor, schemaLookup::goToXmlDefinition);
         addTab(tab);
         tab.attachDirtyTracking();
+        guardLongLines(tab);
         UsageEvents.fileOpened(type != null ? type.docKind() : null, -1, UsageEvents.SOURCE_NEW);
         return tab.document;
     }
@@ -2176,6 +2214,7 @@ public class EditorHost extends BorderPane {
         // into it): the preview rendered the still empty text, so render it again now
         tab.refreshPreviewIfActive();
         tab.attachDirtyTracking();
+        guardLongLines(tab);
         tab.document.setDirty(true);
         // a generated document never runs the detection on open that a file gets
         detectGeneratedSchema(tab, displayName, source);

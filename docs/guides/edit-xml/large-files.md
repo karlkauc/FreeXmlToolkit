@@ -18,8 +18,11 @@ want to look at, search, analyse or change a part of a large file.
 - **A file on one line:** an XML, JSON or YAML file with a line of 50,000 characters or more - a
   minified document - opens in the **Tree** view, because the text editor needs seconds to lay out
   such a line. A bar above it offers **Format** (pretty-prints the document as one undo step, then
-  shows the text), **Show as Text** (the text as it is, slow) and **Close**. Start the application
-  with `-Dfxt.longLineTree=false` to open such files in the text view as before.
+  shows the text), **Show as Text** (the text as it is, slow) and **Close**. The same happens when
+  you paste such a line into the text view: the document switches to the Tree view before the line is
+  laid out, and the bar offers to format it. Typing in a long line you chose to show as text does not
+  switch back. Start the application with `-Dfxt.longLineTree=false` to open such files in the text
+  view as before.
 
 The tab is named `<file> (viewer)`. While the file is read for the first time, a progress bar
 shows how far it is (a 1 GB file takes a few seconds on an SSD); **Cancel** stops it. The bar above

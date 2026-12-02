@@ -266,6 +266,7 @@ final class EditorFileSync {
             tab.document.setDiskStamp(stamp);
             tab.loading = false;
             tab.attachDirtyTracking();
+            host.guardLongLines(tab);
             String openSource = tab.openSource;
             tab.openSource = UsageEvents.SOURCE_FILE; // a later reload is no hand-over
             UsageEvents.fileOpened(tab.document.getFileType().docKind(), fileSize,
