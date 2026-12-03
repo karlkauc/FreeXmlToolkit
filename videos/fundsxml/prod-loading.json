@@ -249,7 +249,7 @@
         }
       },
       "say": {
-        "en": "Validate first, load later. A file that fails the schema is not loaded at all, not even partly, because half a delivery is worse than none. The error report is kept with the file, and the sender is told. Remember that FundsXML needs an X S D one point one validator, such as Saxon or Xerces."
+        "en": "Validate first, load later. A file that fails the schema is not loaded at all, not even partly, because half a delivery is worse than none. The error report is kept with the file, and the sender is told. Remember that FundsXML needs an {XSD 1.1|X S D one point one} validator, such as Saxon or Xerces."
       }
     },
     {
@@ -487,7 +487,7 @@
         }
       },
       "say": {
-        "en": "Then the keys. For each asset, the loader looks for it by its I S I N, or by the key built from sender, type and the sender's own identifier. If it is unknown, it creates it. If it is known, it updates its master data with the newer values. New assets are counted in the log, because a sudden flood of new assets often points to a problem in the delivery."
+        "en": "Then the keys. For each asset, the loader looks for it by its {ISIN|I S I N}, or by the key built from sender, type and the sender's own identifier. If it is unknown, it creates it. If it is known, it updates its master data with the newer values. New assets are counted in the log, because a sudden flood of new assets often points to a problem in the delivery."
       }
     },
     {
@@ -544,7 +544,7 @@
         }
       },
       "say": {
-        "en": "Here are the three templates of the example. Each handler names the template and its version, the share class or portfolio it reports on, and the few fields that are kept as columns: the ongoing costs of the E M T, the S F D R product type of the E E T, the number of positions of the T P T. A new template version needs a new line here, not a new table."
+        "en": "Here are the three templates of the example. Each handler names the template and its version, the share class or portfolio it reports on, and the few fields that are kept as columns: the ongoing costs of the EMT, the SFDR product type of the EET, the number of positions of the TPT. A new template version needs a new line here, not a new table."
       }
     },
     {
@@ -609,7 +609,7 @@
         }
       },
       "say": {
-        "en": "Not every problem is a reason to reject a file. A schema error always is. But a business warning, such as an unusually large price change, may be correct; load the data, flag it, and ask. A real business error, such as weights that add up to a hundred and twenty percent, holds the delivery back until the sender corrects it. Agree on these rules with your partners."
+        "en": "Not every problem is a reason to reject a file. A schema error always is. But a business warning, such as an unusually large price change, may be correct; load the data, flag it, and ask. A real business error, such as weights that add up to {120 percent|a hundred and twenty percent}, holds the delivery back until the sender corrects it. Agree on these rules with your partners."
       }
     },
     {
@@ -672,7 +672,7 @@
         }
       },
       "say": {
-        "en": "Here the example loader runs over the landing folder. The month-end file: checked, valid, registered as delivery one, then five funds, eleven share classes, five hundred twenty-two positions, two hundred nine trades and twelve template records in one pass. Every position is linked to its asset, the codes are checked, the four portfolios reconcile, and the delivery is released. Then the daily prices, then the documents."
+        "en": "Here the example loader runs over the landing folder. The month-end file: checked, valid, registered as delivery one, then five funds, eleven share classes, {522|five hundred twenty-two} positions, {209|two hundred nine} trades and twelve template records in one pass. Every position is linked to its asset, the codes are checked, the four portfolios reconcile, and the delivery is released. Then the daily prices, then the documents."
       }
     },
     {
@@ -697,7 +697,7 @@
         }
       },
       "say": {
-        "en": "Then a correction. The amend names the daily file it corrects; the loader marks all sixty-six prices and one hundred fourteen net asset values of that file as replaced, and loads the complete corrected data. A file sent by mistake is taken back by a delete: its rows are marked replaced, and nothing new is loaded. Nothing is overwritten; both stay in the history."
+        "en": "Then a correction. The amend names the daily file it corrects; the loader marks all {66|sixty-six} prices and {114|one hundred fourteen} net asset values of that file as replaced, and loads the complete corrected data. A file sent by mistake is taken back by a delete: its rows are marked replaced, and nothing new is loaded. Nothing is overwritten; both stay in the history."
       }
     },
     {
@@ -744,7 +744,7 @@
         }
       },
       "say": {
-        "en": "And what is in the database now? A look with psql. Six deliveries, five funds, eleven share classes. Two hundred eighty-five net asset values and four hundred eighteen prices: that includes the rows replaced by the correction and the deletion, because nothing is overwritten. Four portfolios with five hundred twenty-two positions, four hundred thirty assets, two hundred nine trades, nine documents and twelve template records. Every number matches the log."
+        "en": "And what is in the database now? A look with psql. Six deliveries, five funds, eleven share classes. {285|Two hundred eighty-five} net asset values and {418|four hundred eighteen} prices: that includes the rows replaced by the correction and the deletion, because nothing is overwritten. Four portfolios with {522|five hundred twenty-two} positions, {430|four hundred thirty} assets, {209|two hundred nine} trades, nine documents and twelve template records. Every number matches the log."
       }
     },
     {
@@ -811,7 +811,7 @@
         }
       },
       "say": {
-        "en": "Before the data is released, reconcile it. Do the position values add up to the total net assets? Do the weights add up to one hundred percent? Are the counts plausible compared with the last delivery? The two subfunds and the two single funds of the month-end file all reconcile to the cent. The data-quality checks of FreeXmlToolkit do the same on the file; the loader repeats them on the data."
+        "en": "Before the data is released, reconcile it. Do the position values add up to the total net assets? Do the weights add up to {100 percent|one hundred percent}? Are the counts plausible compared with the last delivery? The two subfunds and the two single funds of the month-end file all reconcile to the cent. The data-quality checks of FreeXmlToolkit do the same on the file; the loader repeats them on the data."
       }
     },
     {

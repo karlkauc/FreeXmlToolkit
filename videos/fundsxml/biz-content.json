@@ -290,7 +290,7 @@
     {
       "id": "demo-read",
       "say": {
-        "en": "Every value has a clear name. Here is the fund's total net asset value, about two hundred seventy-nine million euro. A machine can process it, and a person can still read it."
+        "en": "Every value has a clear name. Here is the fund's total net asset value, about {279 million|two hundred seventy-nine million} euro. A machine can process it, and a person can still read it."
       }
     },
     {

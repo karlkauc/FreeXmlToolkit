@@ -69,7 +69,7 @@
     {
       "id": "type",
       "say": {
-        "en": "A document starts with its type. The schema lists the common ones: the prospectus, the PRIIPs key information document, the factsheet, annual, half-year, quarterly and monthly reports, audit and valuation reports, marketing material, and the sustainability disclosures under S F D R. A type that is not in the list goes into the element unlisted type, as free text."
+        "en": "A document starts with its type. The schema lists the common ones: the prospectus, the PRIIPs key information document, the factsheet, annual, half-year, quarterly and monthly reports, audit and valuation reports, marketing material, and the sustainability disclosures under SFDR. A type that is not in the list goes into the element unlisted type, as free text."
       }
     },
     {
@@ -81,7 +81,7 @@
     {
       "id": "lang",
       "say": {
-        "en": "Then the language, as an I S O code, such as e n or d e. Whether translations exist. And the countries where the document is published, also as I S O codes. A key information document for Austria and Germany in German, and another one for Luxembourg in English, are two separate Document elements."
+        "en": "Then the language, as an ISO code, such as {en|e n} or {de|d e}. Whether translations exist. And the countries where the document is published, also as ISO codes. A key information document for Austria and Germany in German, and another one for Luxembourg in English, are two separate Document elements."
       }
     },
     {
@@ -193,7 +193,7 @@
         }
       },
       "say": {
-        "en": "A word on signatures. The element Signature says whether the document is signed: not at all, digitally, which means the signature sits inside the P D F, or as a scan of a document signed on paper. This is information for the receiver, not a check. If the whole delivery has to be protected, the FundsXML file itself can carry an XML signature."
+        "en": "A word on signatures. The element Signature says whether the document is signed: not at all, digitally, which means the signature sits inside the PDF, or as a scan of a document signed on paper. This is information for the receiver, not a check. If the whole delivery has to be protected, the FundsXML file itself can carry an XML signature."
       }
     },
     {
@@ -202,13 +202,13 @@
         "en": "Link or embed"
       },
       "say": {
-        "en": "Now the content. There are two ways. The prospectus is delivered as a link: the element Document U R L holds the address where the receiver downloads it. The file stays small, and the document can be updated in one place. But the link must remain reachable, and the receiver needs access to it."
+        "en": "Now the content. There are two ways. The prospectus is delivered as a link: the element {DocumentURL|Document U R L} holds the address where the receiver downloads it. The file stays small, and the document can be updated in one place. But the link must remain reachable, and the receiver needs access to it."
       }
     },
     {
       "id": "embed",
       "say": {
-        "en": "The key information document is embedded. The element Binary Data holds the whole P D F, encoded as base64. The receiver has everything in one file, and nothing can get lost. The price: base64 makes the content about a third larger, and the file grows with every document."
+        "en": "The key information document is embedded. The element Binary Data holds the whole PDF, encoded as base64. The receiver has everything in one file, and nothing can get lost. The price: base64 makes the content about a third larger, and the file grows with every document."
       }
     },
     {
@@ -244,7 +244,7 @@
         }
       },
       "say": {
-        "en": "How does base64 work? It takes three bytes of the file, twenty-four bits, and splits them into four groups of six bits. Each group becomes one of sixty-four safe characters: letters, digits, plus and slash. So three bytes become four characters, which is where the extra third comes from. Line breaks are allowed and are ignored when decoding."
+        "en": "How does base64 work? It takes three bytes of the file, {24 bits|twenty-four bits}, and splits them into four groups of six bits. Each group becomes one of {64|sixty-four} safe characters: letters, digits, plus and slash. So three bytes become four characters, which is where the extra third comes from. Line breaks are allowed and are ignored when decoding."
       }
     },
     {
@@ -325,7 +325,7 @@
     {
       "id": "embedfile",
       "say": {
-        "en": "The other way round: Embed file. Choose a P D F, the document type, the language and the share class it belongs to. The tool adds a new Document element: with the file name, the media type, the size, and the content as base64, wrapped in lines of seventy-six characters. Validation confirms that the file is still valid."
+        "en": "The other way round: Embed file. Choose a PDF, the document type, the language and the share class it belongs to. The tool adds a new Document element: with the file name, the media type, the size, and the content as base64, wrapped in lines of {76|seventy-six} characters. Validation confirms that the file is still valid."
       }
     },
     {
@@ -351,7 +351,7 @@
         }
       },
       "say": {
-        "en": "What does the schema check for documents? That the base64 content is well formed, that the format and the language are there, and that dates are dates. What it cannot check: whether the content really is a P D F, whether the size matches, or whether a link still works. Those are business checks, done by the tool, or by the receiver's own rules."
+        "en": "What does the schema check for documents? That the base64 content is well formed, that the format and the language are there, and that dates are dates. What it cannot check: whether the content really is a PDF, whether the size matches, or whether a link still works. Those are business checks, done by the tool, or by the receiver's own rules."
       }
     },
     {

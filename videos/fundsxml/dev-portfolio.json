@@ -33,7 +33,7 @@
         "en": "A position"
       },
       "say": {
-        "en": "Each position starts with a UniqueID, and identifiers like the ISIN. Then come its currency, here the US dollar, its total value in the fund currency, and its weight: one point two one percent of the net asset value. For a position in a foreign currency, the exchange rate used is given as well. The last block depends on the kind of instrument. For a share, it holds the number of units, the price in dollars, and the market value in both currencies."
+        "en": "Each position starts with a UniqueID, and identifiers like the ISIN. Then come its currency, here the US dollar, its total value in the fund currency, and its weight: {1.21 percent|one point two one percent} of the net asset value. For a position in a foreign currency, the exchange rate used is given as well. The last block depends on the kind of instrument. For a share, it holds the number of units, the price in dollars, and the market value in both currencies."
       }
     },
     {
@@ -115,25 +115,25 @@
         }
       },
       "say": {
-        "en": "An asset has its own fixed shape. The UniqueID is the anchor. Then come its identifiers and its name, its currency, and the asset type, a two-letter code: E Q for equity, B O for bond, S C for a fund's share class, O P for an option, F X for a currency forward, and so on. Asset details hold what is specific to the kind: the issuer of a share, the coupon of a bond, the strike of an option, or the counterparty of a forward."
+        "en": "An asset has its own fixed shape. The UniqueID is the anchor. Then come its identifiers and its name, its currency, and the asset type, a two-letter code: {EQ|E Q} for equity, {BO|B O} for bond, {SC|S C} for a fund's share class, {OP|O P} for an option, {FX|F X} for a currency forward, and so on. Asset details hold what is specific to the kind: the issuer of a share, the coupon of a bond, the strike of an option, or the counterparty of a forward."
       }
     },
     {
       "id": "bond",
       "say": {
-        "en": "Now a bond, from the position to its asset. The position holds a nominal of six point two million euro, at a price of one hundred five point three six percent. Nominal times price gives the market value, and the interest accrued since the last coupon is added on top. On the asset side, the bond is described once: a government bond of a fictional state, with its issuer and the issuer's LEI, the maturity date in October twenty forty-five, and a fixed coupon of three point seven five percent."
+        "en": "Now a bond, from the position to its asset. The position holds a nominal of {6.2 million|six point two million} euro, at a price of {105.36 percent|one hundred five point three six percent}. Nominal times price gives the market value, and the interest accrued since the last coupon is added on top. On the asset side, the bond is described once: a government bond of a fictional state, with its issuer and the issuer's LEI, the maturity date in {October 2045|October twenty forty-five}, and a fixed coupon of {3.75 percent|three point seven five percent}."
       }
     },
     {
       "id": "fundunit",
       "say": {
-        "en": "And a fund unit, here an exchange-traded fund. The position holds about forty-one thousand shares at eighty-three euro eighty. The asset is of type S C, a share class of another fund, with the management company of that fund as its issuer. This is the starting point for look-through: the target fund can be delivered in the same file, with its own portfolio."
+        "en": "And a fund unit, here an exchange-traded fund. The position holds about {41,000|forty-one thousand} shares at {83.80 euro|eighty-three euro eighty}. The asset is of type {SC|S C}, a share class of another fund, with the management company of that fund as its issuer. This is the starting point for look-through: the target fund can be delivered in the same file, with its own portfolio."
       }
     },
     {
       "id": "fxforward",
       "say": {
-        "en": "Here is a currency forward. On the asset side: buy about twenty-one million dollars, sell about eighteen million euro, at an agreed rate, with maturity in December, and the counterparty with its LEI. On the position side, the total value is the forward's current market value, which can also be negative."
+        "en": "Here is a currency forward. On the asset side: buy about {21 million|twenty-one million} dollars, sell about {18 million|eighteen million} euro, at an agreed rate, with maturity in December, and the counterparty with its LEI. On the position side, the total value is the forward's current market value, which can also be negative."
       }
     },
     {

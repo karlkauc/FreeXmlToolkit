@@ -141,7 +141,7 @@
         }
       },
       "say": {
-        "en": "But a valid file can still be wrong. The schema cannot know that the weights of a portfolio should add up to about one hundred percent. It does not see that a price times the number of shares should match the value of the share class. And it does not notice a valuation date in the future. For that, you need business rules."
+        "en": "But a valid file can still be wrong. The schema cannot know that the weights of a portfolio should add up to about {100 percent|one hundred percent}. It does not see that a price times the number of shares should match the value of the share class. And it does not notice a valuation date in the future. For that, you need business rules."
       }
     },
     {

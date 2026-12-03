@@ -158,7 +158,7 @@
         }
       },
       "say": {
-        "en": "Let us try it on a large file. The examples repository also has a script that writes a sample with any number of positions: here half a million, a file of a hundred and five megabytes. The streaming script reads it in about five seconds, with a peak memory of eighteen megabytes. And the weights add up to exactly one hundred percent."
+        "en": "Let us try it on a large file. The examples repository also has a script that writes a sample with any number of positions: here half a million, a file of {105 megabytes|a hundred and five megabytes}. The streaming script reads it in about five seconds, with a peak memory of eighteen megabytes. And the weights add up to exactly {100 percent|one hundred percent}."
       }
     },
     {
@@ -194,7 +194,7 @@
         }
       },
       "say": {
-        "en": "Many teams prefer to work with classes. Generate them from the schema: JAXB for Java, xsdata for Python, or the XML schema tools of dot net for C sharp. The generated code reads and writes valid documents, and the compiler helps you with every field. Because the schema is large, generate only once per version, and keep the classes apart from your own business code."
+        "en": "Many teams prefer to work with classes. Generate them from the schema: JAXB for Java, xsdata for Python, or the XML schema tools of {.NET|dot net} for {C#|C sharp}. The generated code reads and writes valid documents, and the compiler helps you with every field. Because the schema is large, generate only once per version, and keep the classes apart from your own business code."
       }
     },
     {

@@ -72,7 +72,7 @@
         "en": "Static and dynamic data"
       },
       "say": {
-        "en": "FundStaticData holds what rarely changes. Here, the domicile, Austria, the legal structure, UCITS, and the inception date. Further down follow the companies and managers, and the ongoing charges of one point five eight percent, with the date they were published."
+        "en": "FundStaticData holds what rarely changes. Here, the domicile, Austria, the legal structure, UCITS, and the inception date. Further down follow the companies and managers, and the ongoing charges of {1.58 percent|one point five eight percent}, with the date they were published."
       }
     },
     {
@@ -109,7 +109,7 @@
     {
       "id": "nav",
       "say": {
-        "en": "FundDynamicData holds what changes with every valuation. Total asset values list one entry per date. This one is for the thirty-first of October; its nature is official, as opposed to an estimate. The total net asset value is about two hundred seventy-nine million. And every amount carries its currency, in the attribute ccy."
+        "en": "FundDynamicData holds what changes with every valuation. Total asset values list one entry per date. This one is for the thirty-first of October; its nature is official, as opposed to an estimate. The total net asset value is about {279 million|two hundred seventy-nine million}. And every amount carries its currency, in the attribute ccy."
       }
     },
     {
@@ -149,19 +149,19 @@
         "en": "Share classes"
       },
       "say": {
-        "en": "Further down are the share classes. The first one has its own ISIN, a name, and its currency, euro. Its type says retail and accumulating. Its prices are a daily history, one entry per business day: an action code C, for create, a NAV date, the price currency, the nature official, and the NAV price. On the thirty-first of October: one hundred twenty-eight euro and forty-one cents."
+        "en": "Further down are the share classes. The first one has its own ISIN, a name, and its currency, euro. Its type says retail and accumulating. Its prices are a daily history, one entry per business day: an action code C, for create, a NAV date, the price currency, the nature official, and the NAV price. On the thirty-first of October: {128 euro and 41 cents|one hundred twenty-eight euro and forty-one cents}."
       }
     },
     {
       "id": "currencies",
       "say": {
-        "en": "Now the dollar class, hedged against the euro. It gives its total net asset value twice: in its own currency, dollar, marked isShareClassCcy, and in the fund currency, euro, marked isFundCcy. About four hundred sixty-five thousand shares are outstanding. Multiply them by the price, and you get the dollar amount."
+        "en": "Now the dollar class, hedged against the euro. It gives its total net asset value twice: in its own currency, dollar, marked isShareClassCcy, and in the fund currency, euro, marked isFundCcy. About {465,000|four hundred sixty-five thousand} shares are outstanding. Multiply them by the price, and you get the dollar amount."
       }
     },
     {
       "id": "second",
       "say": {
-        "en": "The second share class is for institutional investors, in euro as well. It has its own ISIN, its own name, and a much higher price: one thousand one hundred eighty-six euro. This fund has four share classes: retail and institutional in euro, and two retail classes hedged into Swiss francs and dollars. The same fund, the same portfolio, but different currencies, prices, fees and numbers of shares. That is exactly what share classes are for."
+        "en": "The second share class is for institutional investors, in euro as well. It has its own ISIN, its own name, and a much higher price: {1,186 euro|one thousand one hundred eighty-six euro}. This fund has four share classes: retail and institutional in euro, and two retail classes hedged into Swiss francs and dollars. The same fund, the same portfolio, but different currencies, prices, fees and numbers of shares. That is exactly what share classes are for."
       }
     },
     {
@@ -270,7 +270,7 @@
     {
       "id": "checker",
       "say": {
-        "en": "Is the ISIN of this share class correct? Open the FundsXML panel, and type it into the identifier checker. The checker knows the structure and the check digit of ISINs and LEIs. This one is valid. The letters A T in front stand for Austria; X M P L marks it as an example code."
+        "en": "Is the ISIN of this share class correct? Open the FundsXML panel, and type it into the identifier checker. The checker knows the structure and the check digit of ISINs and LEIs. This one is valid. The letters {AT|A T} in front stand for Austria; {XMPL|X M P L} marks it as an example code."
       }
     },
     {
@@ -282,7 +282,7 @@
     {
       "id": "lei",
       "say": {
-        "en": "The same works for LEIs. Paste the LEI of the fund, and the checker confirms its two check digits. For a whole document, the button Check Identifiers Online looks up all its codes in the public registers. The codes of the example files are made up; FreeXmlToolkit recognises them by the X M P L marker and does not look them up."
+        "en": "The same works for LEIs. Paste the LEI of the fund, and the checker confirms its two check digits. For a whole document, the button Check Identifiers Online looks up all its codes in the public registers. The codes of the example files are made up; FreeXmlToolkit recognises them by the {XMPL|X M P L} marker and does not look them up."
       }
     },
     {

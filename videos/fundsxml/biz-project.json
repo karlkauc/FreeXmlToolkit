@@ -508,7 +508,7 @@
         }
       },
       "say": {
-        "en": "Everything you need to start is free. The schema and the example files are on GitHub. The documentation is on fundsxml dot org. And free tools, such as FreeXmlToolkit, open, check and explore FundsXML files."
+        "en": "Everything you need to start is free. The schema and the example files are on GitHub. The documentation is on {fundsxml.org|fundsxml dot org}. And free tools, such as FreeXmlToolkit, open, check and explore FundsXML files."
       },
       "chapter": {
         "en": "What helps"

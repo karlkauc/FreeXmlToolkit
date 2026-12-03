@@ -346,7 +346,7 @@
         }
       },
       "say": {
-        "en": "What does this look like for a real share class? Here is the retail class of a fictional multi-asset fund, from the FundsXML examples. Its EMT data says the ongoing costs are one point five eight percent a year, and that the class suits retail investors. Its EET data says it is an article six product under the SFDR. And its TPT data lists forty-five positions for the insurer's look-through. Three templates, one share class, and all of it in one delivery."
+        "en": "What does this look like for a real share class? Here is the retail class of a fictional multi-asset fund, from the FundsXML examples. Its EMT data says the ongoing costs are {1.58 percent|one point five eight percent} a year, and that the class suits retail investors. Its EET data says it is an article six product under the SFDR. And its TPT data lists {45|forty-five} positions for the insurer's look-through. Three templates, one share class, and all of it in one delivery."
       }
     },
     {

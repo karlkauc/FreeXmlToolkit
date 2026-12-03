@@ -281,7 +281,7 @@
         }
       },
       "say": {
-        "en": "For daily work, tables are better. Here is the core of the example's model as a diagram. Every delivery is registered first. A fund can point to its umbrella, share classes point to their fund, and prices and net asset values to their share class. A portfolio belongs to a fund and a date, its positions point to the assets, and each asset has its identifiers. Around this core come the transactions, the documents and the regulatory templates: twenty-three tables in all, in eight files."
+        "en": "For daily work, tables are better. Here is the core of the example's model as a diagram. Every delivery is registered first. A fund can point to its umbrella, share classes point to their fund, and prices and net asset values to their share class. A portfolio belongs to a fund and a date, its positions point to the assets, and each asset has its identifiers. Around this core come the transactions, the documents and the regulatory templates: {23|twenty-three} tables in all, in eight files."
       }
     },
     {
@@ -304,7 +304,7 @@
         }
       },
       "say": {
-        "en": "Here is the table definition. The columns follow the FundsXML elements, so that the mapping stays easy to read: the fund has its L E I, its name, its currency and, for a subfund, the umbrella it belongs to. The share class has its I S I N and the fund. A price row has the share class, the date, the nature of the price, the value, and the delivery it came from."
+        "en": "Here is the table definition. The columns follow the FundsXML elements, so that the mapping stays easy to read: the fund has its {LEI|L E I}, its name, its currency and, for a subfund, the umbrella it belongs to. The share class has its {ISIN|I S I N} and the fund. A price row has the share class, the date, the nature of the price, the value, and the delivery it came from."
       }
     },
     {
@@ -431,7 +431,7 @@
         }
       },
       "say": {
-        "en": "Here is what the example deliveries bring. The month-end file holds four funds: an umbrella with two subfunds, and two single funds, so five rows in the fund table. Together that is twenty-four valuation days, two hundred sixty-four prices and five hundred twenty-two positions, in one file. The daily file brings three days, each with an estimated and an official value."
+        "en": "Here is what the example deliveries bring. The month-end file holds four funds: an umbrella with two subfunds, and two single funds, so five rows in the fund table. Together that is {24|twenty-four} valuation days, {264|two hundred sixty-four} prices and {522|five hundred twenty-two} positions, in one file. The daily file brings three days, each with an estimated and an official value."
       }
     },
     {
@@ -574,7 +574,7 @@
         }
       },
       "say": {
-        "en": "A fund of funds can also deliver what its target funds hold: the look-through. These positions have the same shape as the fund's own, so they go into the same table, with a flag. The example has seventy-three of them. The flag matters: the reconciliation counts only the fund's own positions, never the look-through as well."
+        "en": "A fund of funds can also deliver what its target funds hold: the look-through. These positions have the same shape as the fund's own, so they go into the same table, with a flag. The example has {73|seventy-three} of them. The flag matters: the reconciliation counts only the fund's own positions, never the look-through as well."
       }
     },
     {
@@ -669,7 +669,7 @@
         }
       },
       "say": {
-        "en": "And not every asset has an I S I N. Cash accounts, over-the-counter derivatives and currency forwards usually have none; in the example, forty-five of four hundred thirty assets. For them, build a key from the sender, the type of asset and the sender's own identifier. Keep all identifiers of an asset in a table of their own, so that any of them can be used to find it."
+        "en": "And not every asset has an {ISIN|I S I N}. Cash accounts, over-the-counter derivatives and currency forwards usually have none; in the example, {45|forty-five} of {430|four hundred thirty} assets. For them, build a key from the sender, the type of asset and the sender's own identifier. Keep all identifiers of an asset in a table of their own, so that any of them can be used to find it."
       }
     },
     {
@@ -952,7 +952,7 @@
         }
       },
       "say": {
-        "en": "Transactions live in four places in FundsXML, and the model keeps them apart. Subscriptions, redemptions and distributions belong to a share class. The fund's own trades and its income belong to the portfolio of a date. The month-end file of the example brings sixty-seven flows, three distributions, two hundred nine trades and sixty-eight income records. Trades keep their complete XML next to the columns. And the diagram shows where documents and templates attach: documents through a target table to funds and share classes, templates to the share class."
+        "en": "Transactions live in four places in FundsXML, and the model keeps them apart. Subscriptions, redemptions and distributions belong to a share class. The fund's own trades and its income belong to the portfolio of a date. The month-end file of the example brings {67|sixty-seven} flows, three distributions, {209|two hundred nine} trades and {68|sixty-eight} income records. Trades keep their complete XML next to the columns. And the diagram shows where documents and templates attach: documents through a target table to funds and share classes, templates to the share class."
       }
     },
     {
@@ -1056,7 +1056,7 @@
         }
       },
       "say": {
-        "en": "Regulatory templates are a world of their own: hundreds of fields each, and a new version every few years. The example keeps every template record in one table: the template, its version, the share class, the record as XML, and the few fields it reports on as columns, such as the ongoing costs of the E M T or the S F D R product type of the E E T. Avoid one column per field and version; it ends in confusion."
+        "en": "Regulatory templates are a world of their own: hundreds of fields each, and a new version every few years. The example keeps every template record in one table: the template, its version, the share class, the record as XML, and the few fields it reports on as columns, such as the ongoing costs of the EMT or the SFDR product type of the EET. Avoid one column per field and version; it ends in confusion."
       }
     },
     {

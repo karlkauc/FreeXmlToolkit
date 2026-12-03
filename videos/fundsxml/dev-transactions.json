@@ -67,13 +67,13 @@
         "en": "Investor flows"
       },
       "say": {
-        "en": "Here are the flows of the dollar share class of a fictional global equity fund. The container names its reporting period, the month of October. The first flow is a subscription: transaction type S U B, with trade date, accounting date and settlement date, one thousand ninety-five units, and the total value in the share class currency. Optional fields can add the value in the fund currency, the sales channel and the investor's country."
+        "en": "Here are the flows of the dollar share class of a fictional global equity fund. The container names its reporting period, the month of October. The first flow is a subscription: transaction type {SUB|S U B}, with trade date, accounting date and settlement date, {1,095|one thousand ninety-five} units, and the total value in the share class currency. Optional fields can add the value in the fund currency, the sales channel and the investor's country."
       }
     },
     {
       "id": "red",
       "say": {
-        "en": "The third flow is a redemption, transaction type R E D: two thousand one hundred eighty-nine units, paid out of the fund."
+        "en": "The third flow is a redemption, transaction type {RED|R E D}: {2,189|two thousand one hundred eighty-nine} units, paid out of the fund."
       }
     },
     {
@@ -99,7 +99,7 @@
         "en": "Distributions and income"
       },
       "say": {
-        "en": "The institutional euro class distributes its income. Its distribution is official. Then come its dates: announcement, record date, ex-date and payment date, and the payment currency. And the amounts per share: eighteen euro forty gross, and thirteen euro thirty-four net, after tax."
+        "en": "The institutional euro class distributes its income. Its distribution is official. Then come its dates: announcement, record date, ex-date and payment date, and the payment currency. And the amounts per share: {18.40 euro|eighteen euro forty} gross, and {13.34 euro|thirteen euro thirty-four} net, after tax."
       }
     },
     {
@@ -114,7 +114,7 @@
         "en": "Portfolio trades"
       },
       "say": {
-        "en": "Finally, the fund's own trades, in Transactions, for the same period. Here is a buy: two thousand three hundred eleven shares of a fictional American company, with trade date, value date and number of units. Then the price, the market value in dollars and in euro, the settlement amount, the exchange rate and the expenses. And the broker as counterparty, with its LEI, and the trading venue, the New York Stock Exchange. Further up, a sale of a French share, settled in euro. Every trade points to its asset through the asset unique ID."
+        "en": "Finally, the fund's own trades, in Transactions, for the same period. Here is a buy: {2,311|two thousand three hundred eleven} shares of a fictional American company, with trade date, value date and number of units. Then the price, the market value in dollars and in euro, the settlement amount, the exchange rate and the expenses. And the broker as counterparty, with its LEI, and the trading venue, the New York Stock Exchange. Further up, a sale of a French share, settled in euro. Every trade points to its asset through the asset unique ID."
       }
     },
     {

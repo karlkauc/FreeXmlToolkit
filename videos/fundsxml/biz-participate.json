@@ -80,7 +80,7 @@
         }
       },
       "say": {
-        "en": "FundsXML belongs to no single company. It is run by FundsXML dot org, a not-for-profit organisation of the fund industry. Its rules are set out in a charter. At the top stands the FundsXML Standards Committee. A secretariat organises the work, working groups do the work on the standard, and members and the wider community bring in their needs."
+        "en": "FundsXML belongs to no single company. It is run by {FundsXML.org|FundsXML dot org}, a not-for-profit organisation of the fund industry. Its rules are set out in a charter. At the top stands the FundsXML Standards Committee. A secretariat organises the work, working groups do the work on the standard, and members and the wider community bring in their needs."
       }
     },
     {
@@ -115,7 +115,7 @@
         }
       },
       "say": {
-        "en": "The Standards Committee, or F S C, is the governing body. Its members are fund companies, service providers and fund associations from several European countries. It meets at least twice a year. It decides on new members, it sets up the working groups and names their chairs, and it decides when the results of a working group become a new version of the standard."
+        "en": "The Standards Committee, or {FSC|F S C}, is the governing body. Its members are fund companies, service providers and fund associations from several European countries. It meets at least twice a year. It decides on new members, it sets up the working groups and names their chairs, and it decides when the results of a working group become a new version of the standard."
       }
     },
     {
@@ -183,7 +183,7 @@
         }
       },
       "say": {
-        "en": "There are three ways in. First, become an associate member. It is free, any company or person can apply on the website, and members receive the news and invitations of FundsXML. Second, join a working group: on the About page of fundsxml dot org, a short form asks for your name, your e-mail and the group you are interested in. Third, contribute on GitHub, where the schema, the examples and the tools are public."
+        "en": "There are three ways in. First, become an associate member. It is free, any company or person can apply on the website, and members receive the news and invitations of FundsXML. Second, join a working group: on the About page of {fundsxml.org|fundsxml dot org}, a short form asks for your name, your e-mail and the group you are interested in. Third, contribute on GitHub, where the schema, the examples and the tools are public."
       }
     },
     {
@@ -214,7 +214,7 @@
         }
       },
       "say": {
-        "en": "Full membership is meant for fund companies, asset managers and national fund associations. The Standards Committee decides on it, and full members have a vote. More than a hundred and ten companies support FundsXML as associate members today. Both kinds of members are invited to take part in the working groups, and at least once a year there is a meeting for the associate members."
+        "en": "Full membership is meant for fund companies, asset managers and national fund associations. The Standards Committee decides on it, and full members have a vote. More than {110|a hundred and ten} companies support FundsXML as associate members today. Both kinds of members are invited to take part in the working groups, and at least once a year there is a meeting for the associate members."
       }
     },
     {
@@ -355,7 +355,7 @@
         }
       },
       "say": {
-        "en": "An example. Today a document in FundsXML carries its size, but no checksum, so a receiver cannot be sure that an embedded file arrived unchanged. A change request could propose an optional checksum element with the algorithm, for example S H A two five six. Since it is optional and keeps existing files valid, it would count as a small change."
+        "en": "An example. Today a document in FundsXML carries its size, but no checksum, so a receiver cannot be sure that an embedded file arrived unchanged. A change request could propose an optional checksum element with the algorithm, for example {SHA-256|S H A two five six}. Since it is optional and keeps existing files valid, it would count as a small change."
       }
     },
     {
@@ -422,7 +422,7 @@
       "id": "outro",
       "card": "outro",
       "say": {
-        "en": "That was how to take part in FundsXML: the committee, the working groups, membership and change requests. You find the contact form on fundsxml dot org, and the schema on GitHub. The next series shows FundsXML in a real file, for developers. Thanks for watching."
+        "en": "That was how to take part in FundsXML: the committee, the working groups, membership and change requests. You find the contact form on {fundsxml.org|fundsxml dot org}, and the schema on GitHub. The next series shows FundsXML in a real file, for developers. Thanks for watching."
       }
     }
   ]

@@ -78,7 +78,7 @@
         }
       },
       "say": {
-        "en": "Each receiver needs a different part. Platforms and data vendors need prices and master data. Insurers need the full portfolio and the Tripartite Template for Solvency two. Distributors need the European MiFID and E S G templates, and documents. One sender therefore produces several kinds of deliveries from the same data."
+        "en": "Each receiver needs a different part. Platforms and data vendors need prices and master data. Insurers need the full portfolio and the Tripartite Template for Solvency two. Distributors need the European MiFID and ESG templates, and documents. One sender therefore produces several kinds of deliveries from the same data."
       }
     },
     {
@@ -253,7 +253,7 @@
         }
       },
       "say": {
-        "en": "Here is the whole chain on one page. The data rarely comes from one system. Net asset values come from fund accounting, positions from the portfolio system, identifiers and names from master data. A good setup collects them in one place first, often a database, where the data is checked once. From there, a generator writes the file each partner needs, it is validated, and it travels by S F T P, through an A P I or to a portal."
+        "en": "Here is the whole chain on one page. The data rarely comes from one system. Net asset values come from fund accounting, positions from the portfolio system, identifiers and names from master data. A good setup collects them in one place first, often a database, where the data is checked once. From there, a generator writes the file each partner needs, it is validated, and it travels by SFTP, through an {API|A P I} or to a portal."
       }
     },
     {
@@ -412,7 +412,7 @@
         }
       },
       "say": {
-        "en": "How does the file travel? Most often by S F T P, on a fixed schedule. More and more partners offer an A P I. Fund platforms and data vendors often run their own portals. E-mail is still common, but it is hard to automate and to monitor, so it should be the exception."
+        "en": "How does the file travel? Most often by SFTP, on a fixed schedule. More and more partners offer an {API|A P I}. Fund platforms and data vendors often run their own portals. E-mail is still common, but it is hard to automate and to monitor, so it should be the exception."
       }
     },
     {
@@ -447,7 +447,7 @@
         }
       },
       "say": {
-        "en": "With S F T P, a few rules prevent most problems. Agree on file names that contain the sender, the kind of data and the date. Upload under a temporary name and rename the file when it is complete, so that the receiver never picks up half a file. Compress large files. And use keys per partner, never shared passwords."
+        "en": "With SFTP, a few rules prevent most problems. Agree on file names that contain the sender, the kind of data and the date. Upload under a temporary name and rename the file when it is complete, so that the receiver never picks up half a file. Compress large files. And use keys per partner, never shared passwords."
       }
     },
     {
@@ -633,7 +633,7 @@
         }
       },
       "say": {
-        "en": "Technology is only half of it. Someone must own the chain. The data owners answer for the content: whether a price is right, and who corrects it. Operations runs the daily deliveries and talks to the partners. And I T looks after the systems, the transfers and security. When these roles are clear, problems are solved in minutes instead of days."
+        "en": "Technology is only half of it. Someone must own the chain. The data owners answer for the content: whether a price is right, and who corrects it. Operations runs the daily deliveries and talks to the partners. And {IT|I T} looks after the systems, the transfers and security. When these roles are clear, problems are solved in minutes instead of days."
       }
     },
     {

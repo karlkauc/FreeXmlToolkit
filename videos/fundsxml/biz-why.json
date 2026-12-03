@@ -281,7 +281,7 @@
         }
       },
       "say": {
-        "en": "The arithmetic is simple. Ten partners who all exchange data with each other need up to forty five bilateral interfaces: every line in this picture is one, with its own format, its own tests and its own maintenance. With a common format, each partner builds one: to read and write FundsXML. And a new partner no longer means a new project, because it speaks the same format."
+        "en": "The arithmetic is simple. Ten partners who all exchange data with each other need up to {45|forty five} bilateral interfaces: every line in this picture is one, with its own format, its own tests and its own maintenance. With a common format, each partner builds one: to read and write FundsXML. And a new partner no longer means a new project, because it speaks the same format."
       }
     },
     {
@@ -347,7 +347,7 @@
         }
       },
       "say": {
-        "en": "So what is FundsXML? It is open and free: the schema and its documentation are published, and anyone can use them without a licence fee. It was made by the fund industry itself. It started in two thousand and one, when fund houses looked for a common format for the data they exchanged every day. It is run by a not-for-profit association with open membership, and decisions are prepared in working groups by the people who use the standard. And it is built on XML, so every system can read it, and every file can be checked automatically."
+        "en": "So what is FundsXML? It is open and free: the schema and its documentation are published, and anyone can use them without a licence fee. It was made by the fund industry itself. It started in {2001|two thousand and one}, when fund houses looked for a common format for the data they exchanged every day. It is run by a not-for-profit association with open membership, and decisions are prepared in working groups by the people who use the standard. And it is built on XML, so every system can read it, and every file can be checked automatically."
       }
     },
     {
@@ -383,7 +383,7 @@
         }
       },
       "say": {
-        "en": "In short, its history. It began in two thousand and one, with a group of fund houses. In two thousand and three, version one was published under the German fund association, BVI. Over the following years, Austria, the Netherlands, France, Denmark and Luxembourg joined. Today, version four carries the European regulatory templates, and the standard keeps growing with every new requirement."
+        "en": "In short, its history. It began in {2001|two thousand and one}, with a group of fund houses. In {2003|two thousand and three}, version one was published under the German fund association, BVI. Over the following years, Austria, the Netherlands, France, Denmark and Luxembourg joined. Today, version four carries the European regulatory templates, and the standard keeps growing with every new requirement."
       }
     },
     {

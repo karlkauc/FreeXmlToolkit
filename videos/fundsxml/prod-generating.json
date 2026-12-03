@@ -144,7 +144,7 @@
         }
       },
       "say": {
-        "en": "Which data goes to whom? The partner register answers it: which funds a partner receives, which kinds of data, and which templates. In the example, the distributor receives the umbrella and the multi-asset fund, with three days of prices, the documents and the E M T and E E T. The insurer receives two funds with their portfolios and the T P T. Adding a fund for a partner is a change in the register, not in the code."
+        "en": "Which data goes to whom? The partner register answers it: which funds a partner receives, which kinds of data, and which templates. In the example, the distributor receives the umbrella and the multi-asset fund, with three days of prices, the documents and the EMT and EET. The insurer receives two funds with their portfolios and the TPT. Adding a fund for a partner is a change in the register, not in the code."
       }
     },
     {
@@ -178,7 +178,7 @@
         }
       },
       "say": {
-        "en": "There are three common ways to write the file. Templates write the XML directly from the query results; simple and easy to read. X S L T transforms an intermediate XML, for example from the database, into FundsXML. And code generators create classes from the schema, with JAXB in Java or xsdata in Python; the code then fills objects and writes them out."
+        "en": "There are three common ways to write the file. Templates write the XML directly from the query results; simple and easy to read. XSLT transforms an intermediate XML, for example from the database, into FundsXML. And code generators create classes from the schema, with JAXB in Java or xsdata in Python; the code then fills objects and writes them out."
       }
     },
     {
@@ -209,7 +209,7 @@
         }
       },
       "say": {
-        "en": "Which one fits? Templates suit small and medium deliveries and teams that like to see the XML. X S L T suits setups where the data is already XML. Generated code gives type safety, but the FundsXML schema is large, so the generated code is too, and it must be regenerated for every new version."
+        "en": "Which one fits? Templates suit small and medium deliveries and teams that like to see the XML. XSLT suits setups where the data is already XML. Generated code gives type safety, but the FundsXML schema is large, so the generated code is too, and it must be regenerated for every new version."
       }
     },
     {
@@ -262,7 +262,7 @@
         }
       },
       "say": {
-        "en": "The example uses templates written in code. This part writes a share class: the identifiers, the name, the currency, then its prices for every date and nature, its net assets in every currency, its distributions and its flows. The values come from the tables you saw in the earlier films, current and released only. The order of the elements follows the schema exactly, because X S D sequences are strict."
+        "en": "The example uses templates written in code. This part writes a share class: the identifiers, the name, the currency, then its prices for every date and nature, its net assets in every currency, its distributions and its flows. The values come from the tables you saw in the earlier films, current and released only. The order of the elements follows the schema exactly, because XSD sequences are strict."
       }
     },
     {
@@ -317,7 +317,7 @@
         }
       },
       "say": {
-        "en": "From one database, the example writes three quite different files. The distributor's file has an umbrella with two subfunds and a single fund, nine share classes, three days of prices with an estimated and an official value each, and no portfolio. The insurer's file has two funds with their month-end portfolios and the one hundred seventy-seven assets they hold. The data vendor gets everything."
+        "en": "From one database, the example writes three quite different files. The distributor's file has an umbrella with two subfunds and a single fund, nine share classes, three days of prices with an estimated and an official value each, and no portfolio. The insurer's file has two funds with their month-end portfolios and the {177|one hundred seventy-seven} assets they hold. The data vendor gets everything."
       }
     },
     {
@@ -381,7 +381,7 @@
         }
       },
       "say": {
-        "en": "A rule that saves many errors: leave out what you do not have. An empty element is not the same as a missing one, and it often fails validation. Never write placeholders such as N A or zero. In the example, the one function that builds every element returns nothing when there is no value, so an empty element cannot be written at all. And if a required element has no value, the problem is in the data; fix it there."
+        "en": "A rule that saves many errors: leave out what you do not have. An empty element is not the same as a missing one, and it often fails validation. Never write placeholders such as {NA|N A} or zero. In the example, the one function that builds every element returns nothing when there is no value, so an empty element cannot be written at all. And if a required element has no value, the problem is in the data; fix it there."
       }
     },
     {
@@ -422,7 +422,7 @@
         }
       },
       "say": {
-        "en": "Formats are the next source of trouble. Numbers use a decimal point and no thousands separators, whatever the language settings of the server. Dates are written year, month, day. Booleans are true or false. The file is U T F eight. And percentages are plain numbers, without a percent sign."
+        "en": "Formats are the next source of trouble. Numbers use a decimal point and no thousands separators, whatever the language settings of the server. Dates are written year, month, day. Booleans are true or false. The file is {UTF-8|U T F eight}. And percentages are plain numbers, without a percent sign."
       }
     },
     {
@@ -550,7 +550,7 @@
         }
       },
       "say": {
-        "en": "Partners have wishes: one wants the E S G template, another only some share classes, a third no documents. Handle these in configuration, not in code. The register says which blocks and templates each partner gets, and the generator follows it; in the example, the distributor gets documents and the insurer does not. A copy of the generator per partner is the fastest way into the trouble you saw in the first film of this series."
+        "en": "Partners have wishes: one wants the ESG template, another only some share classes, a third no documents. Handle these in configuration, not in code. The register says which blocks and templates each partner gets, and the generator follows it; in the example, the distributor gets documents and the insurer does not. A copy of the generator per partner is the fastest way into the trouble you saw in the first film of this series."
       }
     },
     {
@@ -806,7 +806,7 @@
         }
       },
       "say": {
-        "en": "One more test is cheap and finds a lot: load the generated file again, with the loader of the last film. Every asset must be found again: by its I S I N, or, for assets without one, by the key the generator wrote as other identifier. In the log, the four hundred thirty assets are all known: not one new asset is created. And every portfolio still reconciles to the cent."
+        "en": "One more test is cheap and finds a lot: load the generated file again, with the loader of the last film. Every asset must be found again: by its {ISIN|I S I N}, or, for assets without one, by the key the generator wrote as other identifier. In the log, the {430|four hundred thirty} assets are all known: not one new asset is created. And every portfolio still reconciles to the cent."
       }
     },
     {

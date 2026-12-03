@@ -32,8 +32,10 @@ Steps:
            (<name>.zip + .z01, …) of 10 MiB parts. In a set, the copies start with the film's number ("02-…").
 
 Needs ffmpeg, xvfb-run and Pillow. Piper and the voices are installed on first use into
-~/.cache/fxt-video (venv + voices, about 115 MB per voice). The words in videos/pronunciation.json
-are respelled for the speech only."""
+~/.cache/fxt-video (venv + voices, about 115 MB per voice). A storyboard's "say" is written as the
+subtitles show it (XSD, 4.2.11); the words in videos/pronunciation.json are respelled for the speech only,
+and {written|spoken} gives one place its own spoken form ({US31|U S three one}, {1.58 percent|one point
+five eight percent})."""
 import argparse
 import hashlib
 import json
@@ -110,7 +112,18 @@ def voice_for(board, lang):
     return voice
 
 
+# {written|spoken}: the subtitles show the written form, the voice reads the spoken one (4.2.11, US31, UTF-8)
+MARKUP = re.compile(r"\{([^{}|]*)\|([^{}]*)\}")
+
+
+def written(text):
+    """The text of a scene as the subtitles show it."""
+    return MARKUP.sub(r"\1", text)
+
+
 def respell(text, lang):
+    """The text of a scene as the voice reads it: the spoken side of the markup, then the pronunciation files."""
+    text = MARKUP.sub(r"\2", text)
     words = json.loads((ROOT / "videos" / "pronunciation.json").read_text(encoding="utf-8")).get(lang, {})
     own = BOARDS / "pronunciation.json"
     if BOARDS != ROOT / "videos" and own.exists():
@@ -1123,7 +1136,7 @@ def compose(board, lang, work, out):
     spoken, mix = [], []
     for scene in board["scenes"]:
         sid = scene["id"]
-        spoken.append((scene["_at"], timing[sid]["duration"], scene["say"][lang]))
+        spoken.append((scene["_at"], timing[sid]["duration"], written(scene["say"][lang])))
         inputs += ["-i", timing[sid]["wav"]]
         graph.append(f"[{n}:a]adelay={scene['_at'] * 1000:.0f}:all=1[a{n}]")
         mix.append(f"[a{n}]")

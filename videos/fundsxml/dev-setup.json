@@ -54,7 +54,7 @@
         }
       },
       "say": {
-        "en": "Everything starts with the schema. It is published on GitHub under the MIT licence, in two forms. One flat file, FundsXML4.xsd, contains everything, and is the one to validate against. The modular form splits it into one file per area, which is easier to read and to change. The schema uses XSD version one point one, with assertions and conditional rules. So you need a validator that supports it, such as Saxon, Xerces, or the editor in this film; older tools like xmllint do not."
+        "en": "Everything starts with the schema. It is published on GitHub under the MIT licence, in two forms. One flat file, FundsXML4.xsd, contains everything, and is the one to validate against. The modular form splits it into one file per area, which is easier to read and to change. The schema uses XSD version {1.1|one point one}, with assertions and conditional rules. So you need a validator that supports it, such as Saxon, Xerces, or the editor in this film; older tools like xmllint do not."
       }
     },
     {
@@ -84,7 +84,7 @@
         "en": "The FundsXML panel"
       },
       "say": {
-        "en": "Click it to open the FundsXML panel. At the top, you choose the schema version, here four point two point eleven, the current release. Every check in the panel uses this version."
+        "en": "Click it to open the FundsXML panel. At the top, you choose the schema version, here {4.2.11|four point two point eleven}, the current release. Every check in the panel uses this version."
       }
     },
     {
@@ -114,7 +114,7 @@
         "en": "The schema itself"
       },
       "say": {
-        "en": "You can also read the schema itself. In the FundsXML panel, click Open Schema in Editor. The flat schema opens next to your document. The status bar shows it right away: an XSD one point one schema, so it needs an XSD one point one validator. Below, every element and type comes with its documentation, in English, German and more languages. Search it with Control F, or switch to the graphic view to see the structure as a diagram."
+        "en": "You can also read the schema itself. In the FundsXML panel, click Open Schema in Editor. The flat schema opens next to your document. The status bar shows it right away: an XSD {1.1|one point one} schema, so it needs an XSD {1.1|one point one} validator. Below, every element and type comes with its documentation, in English, German and more languages. Search it with Control F, or switch to the graphic view to see the structure as a diagram."
       }
     },
     {
@@ -164,7 +164,7 @@
         }
       },
       "say": {
-        "en": "FreeXmlToolkit is not the only tool. On the command line, Saxon or Xerces validate files in scripts and build pipelines; both support XSD one point one. Your development environment, such as IntelliJ, VS Code or Eclipse, offers code completion from the schema. And the online documentation shows every element of the schema in the browser. Use whatever fits your work: the files are the same everywhere."
+        "en": "FreeXmlToolkit is not the only tool. On the command line, Saxon or Xerces validate files in scripts and build pipelines; both support XSD {1.1|one point one}. Your development environment, such as IntelliJ, VS Code or Eclipse, offers code completion from the schema. And the online documentation shows every element of the schema in the browser. Use whatever fits your work: the files are the same everywhere."
       }
     },
     {

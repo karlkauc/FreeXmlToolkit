@@ -44,7 +44,7 @@
         }
       },
       "say": {
-        "en": "Validation runs in two stages. Stage one is the schema: structure, data types, code lists and links. It is fast, standard, and every tool can do it, as long as it supports XSD one point one. Stage two are business rules: sums, check digits, dates and consistency. They are written in a rule language such as Schematron, or built into tools. A file should pass both stages before it is sent."
+        "en": "Validation runs in two stages. Stage one is the schema: structure, data types, code lists and links. It is fast, standard, and every tool can do it, as long as it supports XSD {1.1|one point one}. Stage two are business rules: sums, check digits, dates and consistency. They are written in a rule language such as Schematron, or built into tools. A file should pass both stages before it is sent."
       }
     },
     {
@@ -114,7 +114,7 @@
         }
       },
       "say": {
-        "en": "Schema errors come in a few typical forms, and their codes help. Complex type two point four means an element is missing, unexpected, or in the wrong order; the message lists what was expected instead. Datatype errors mean a value has the wrong type, like the amount in words you just saw. Enumeration errors mean a code is not in its list. And an IDREF error means a position points to a security that does not exist."
+        "en": "Schema errors come in a few typical forms, and their codes help. Complex type {2.4|two point four} means an element is missing, unexpected, or in the wrong order; the message lists what was expected instead. Datatype errors mean a value has the wrong type, like the amount in words you just saw. Enumeration errors mean a code is not in its list. And an IDREF error means a position points to a security that does not exist."
       }
     },
     {
@@ -160,13 +160,13 @@
     {
       "id": "weights",
       "say": {
-        "en": "But the Problems panel shows two warnings. They come from the FundsXML data-quality checks: the weights of the positions add up to one hundred and twenty percent."
+        "en": "But the Problems panel shows two warnings. They come from the FundsXML data-quality checks: the weights of the positions add up to {120 percent|one hundred and twenty percent}."
       }
     },
     {
       "id": "fix",
       "say": {
-        "en": "Click the warning about the first position. It claims twenty point four percent, but its value is only zero point four percent of the fund's net asset value. Correct the weight and validate again. Both warnings are gone."
+        "en": "Click the warning about the first position. It claims {20.4 percent|twenty point four percent}, but its value is only {0.4 percent|zero point four percent} of the fund's net asset value. Correct the weight and validate again. Both warnings are gone."
       }
     },
     {
@@ -206,7 +206,7 @@
         }
       },
       "say": {
-        "en": "The checks have three levels. An error means the data cannot be right, for example a wrong check digit. A warning means it is probably wrong, like weights far above one hundred percent. And an info is a hint, for example that derivatives could also report their exposure. Agree with your partners which levels stop a delivery: usually errors always, and warnings after a look."
+        "en": "The checks have three levels. An error means the data cannot be right, for example a wrong check digit. A warning means it is probably wrong, like weights far above {100 percent|one hundred percent}. And an info is a hint, for example that derivatives could also report their exposure. Agree with your partners which levels stop a delivery: usually errors always, and warnings after a look."
       }
     },
     {
@@ -285,7 +285,7 @@
         }
       },
       "say": {
-        "en": "Finally, automate it. On the command line, Saxon or Xerces validate files against the schema; both support XSD one point one. Run the schema check and your Schematron rules in every build and before every delivery, and stop the pipeline when a check fails. Keep a folder of test files, good and bad ones, and run them with every change of your mapping or of the standard."
+        "en": "Finally, automate it. On the command line, Saxon or Xerces validate files against the schema; both support XSD {1.1|one point one}. Run the schema check and your Schematron rules in every build and before every delivery, and stop the pipeline when a check fails. Keep a folder of test files, good and bad ones, and run them with every change of your mapping or of the standard."
       }
     },
     {

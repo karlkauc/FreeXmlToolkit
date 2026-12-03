@@ -55,7 +55,7 @@
     {
       "id": "block",
       "say": {
-        "en": "Here it is in the file, after the asset master data. Regulatory reportings, then direct reporting, and inside it the element EMT V four two: the European MiFID Template in version four point two. This example file is written for FundsXML four point two point nine; newer schema versions add EMT four point three as an element of its own."
+        "en": "Here it is in the file, after the asset master data. Regulatory reportings, then direct reporting, and inside it the element {EMT_V42|EMT V four two}: the European MiFID Template in version {4.2|four point two}. This example file is written for FundsXML {4.2.9|four point two point nine}; newer schema versions add EMT {4.3|four point three} as an element of its own."
       }
     },
     {
@@ -76,7 +76,7 @@
     {
       "id": "emt-costs",
       "say": {
-        "en": "And the ex-ante costs: ongoing costs, management fee, transaction costs and incidental costs, given as decimal fractions of the net asset value. Zero point zero one five eight means one point five eight percent."
+        "en": "And the ex-ante costs: ongoing costs, management fee, transaction costs and incidental costs, given as decimal fractions of the net asset value. {0.0158|Zero point zero one five eight} means {1.58 percent|one point five eight percent}."
       }
     },
     {
@@ -91,13 +91,13 @@
     {
       "id": "tpt-position",
       "say": {
-        "en": "Then the positions. Each one starts with its CIC code, the Complementary Identification Code: four characters for the country of quotation and the kind of instrument. U S three one is a listed equity quoted in the United States, here the same fictional share we met in the portfolio. Then the instrument code and name, and the valuation: quantity, market values in quotation and portfolio currency, and the weight. Credit risk data names the issuer, its country and its economic sector."
+        "en": "Then the positions. Each one starts with its CIC code, the Complementary Identification Code: four characters for the country of quotation and the kind of instrument. {US31|U S three one} is a listed equity quoted in the United States, here the same fictional share we met in the portfolio. Then the instrument code and name, and the valuation: quantity, market values in quotation and portfolio currency, and the weight. Credit risk data names the issuer, its country and its economic sector."
       }
     },
     {
       "id": "tpt-bond",
       "say": {
-        "en": "Further down is a government bond. Its CIC code is D E one one: a government bond quoted in Germany. For bonds, the template adds the interest rate data: rate type, coupon rate and frequency, and the redemption with its maturity date. Together with the modified duration below, that is the information an insurer needs for its interest rate and spread risk."
+        "en": "Further down is a government bond. Its CIC code is {DE11|D E one one}: a government bond quoted in Germany. For bonds, the template adds the interest rate data: rate type, coupon rate and frequency, and the redemption with its maturity date. Together with the modified duration below, that is the information an insurer needs for its interest rate and spread risk."
       }
     },
     {
@@ -169,7 +169,7 @@
         }
       },
       "say": {
-        "en": "Templates follow their own conventions, and they differ from the core of FundsXML. Flags are single letters, Y and N. Percentages are often decimal fractions, where one stands for one hundred percent. And many fields are numbered codes from the template's own lists, for example code one for an ISIN as the identifier type. Read the template's documentation for each field, and do not assume the conventions of the core."
+        "en": "Templates follow their own conventions, and they differ from the core of FundsXML. Flags are single letters, Y and N. Percentages are often decimal fractions, where {1 stands for 100 percent|one stands for one hundred percent}. And many fields are numbered codes from the template's own lists, for example code one for an ISIN as the identifier type. Read the template's documentation for each field, and do not assume the conventions of the core."
       }
     },
     {

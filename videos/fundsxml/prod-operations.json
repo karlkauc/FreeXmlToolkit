@@ -228,7 +228,7 @@
         }
       },
       "say": {
-        "en": "Errors fall into four classes. Technical errors: the transfer failed, or the file is broken. Schema errors: the file is not valid. Business errors: the file is valid, but values are implausible. And missing deliveries. Each class has its own handling and its own owner: operations, I T, or the data team."
+        "en": "Errors fall into four classes. Technical errors: the transfer failed, or the file is broken. Schema errors: the file is not valid. Business errors: the file is valid, but values are implausible. And missing deliveries. Each class has its own handling and its own owner: operations, {IT|I T}, or the data team."
       }
     },
     {
@@ -382,7 +382,7 @@
         }
       },
       "say": {
-        "en": "An example. At ten past seven, the reconciliation raises an alert: the weights of a portfolio add up to a hundred and twenty percent. At twenty past, it is classified as a business error, and the data is held back. At half past, the partner is told, with the document ID. At nine, the correction arrives as an amend delivery, and five minutes later it is loaded, checked and released."
+        "en": "An example. At ten past seven, the reconciliation raises an alert: the weights of a portfolio add up to {120 percent|a hundred and twenty percent}. At twenty past, it is classified as a business error, and the data is held back. At half past, the partner is told, with the document ID. At nine, the correction arrives as an amend delivery, and five minutes later it is loaded, checked and released."
       }
     },
     {
@@ -423,7 +423,7 @@
         }
       },
       "say": {
-        "en": "Reconciliation is the daily safety net. Do the positions add up to the total net assets? Do the weights reach one hundred percent? Did the net asset value move more than usual since the day before? Are the identifiers valid, with correct check digits? FreeXmlToolkit's data-quality checks are a good starting point for these rules."
+        "en": "Reconciliation is the daily safety net. Do the positions add up to the total net assets? Do the weights reach {100 percent|one hundred percent}? Did the net asset value move more than usual since the day before? Are the identifiers valid, with correct check digits? FreeXmlToolkit's data-quality checks are a good starting point for these rules."
       }
     },
     {
@@ -456,7 +456,7 @@
         }
       },
       "say": {
-        "en": "When something is wrong, tell the sender, quickly and precisely: which file, by its document ID, which element, and what was expected. The sender answers with a correction delivery. For feedback from distributors there is even a template of its own, the E F T, which FundsXML carries as well."
+        "en": "When something is wrong, tell the sender, quickly and precisely: which file, by its document ID, which element, and what was expected. The sender answers with a correction delivery. For feedback from distributors there is even a template of its own, the EFT, which FundsXML carries as well."
       }
     },
     {
@@ -908,7 +908,7 @@
       "id": "outro",
       "card": "outro",
       "say": {
-        "en": "That was the last film of the series FundsXML in production. You find the complete example in the FundsXML examples repository on GitHub, and the community and the working groups on fundsxml dot org. Thanks for watching."
+        "en": "That was the last film of the series FundsXML in production. You find the complete example in the FundsXML examples repository on GitHub, and the community and the working groups on {fundsxml.org|fundsxml dot org}. Thanks for watching."
       }
     }
   ]
