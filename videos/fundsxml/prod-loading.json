@@ -487,7 +487,7 @@
         }
       },
       "say": {
-        "en": "Then the keys. For each asset, the loader looks for it by its {ISIN|I S I N}, or by the key built from sender, type and the sender's own identifier. If it is unknown, it creates it. If it is known, it updates its master data with the newer values. New assets are counted in the log, because a sudden flood of new assets often points to a problem in the delivery."
+        "en": "Then the keys. For each asset, the loader looks for it by its ISIN, or by the key built from sender, type and the sender's own identifier. If it is unknown, it creates it. If it is known, it updates its master data with the newer values. New assets are counted in the log, because a sudden flood of new assets often points to a problem in the delivery."
       }
     },
     {

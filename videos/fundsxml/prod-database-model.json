@@ -304,7 +304,7 @@
         }
       },
       "say": {
-        "en": "Here is the table definition. The columns follow the FundsXML elements, so that the mapping stays easy to read: the fund has its {LEI|L E I}, its name, its currency and, for a subfund, the umbrella it belongs to. The share class has its {ISIN|I S I N} and the fund. A price row has the share class, the date, the nature of the price, the value, and the delivery it came from."
+        "en": "Here is the table definition. The columns follow the FundsXML elements, so that the mapping stays easy to read: the fund has its LEI, its name, its currency and, for a subfund, the umbrella it belongs to. The share class has its ISIN and the fund. A price row has the share class, the date, the nature of the price, the value, and the delivery it came from."
       }
     },
     {
@@ -669,7 +669,7 @@
         }
       },
       "say": {
-        "en": "And not every asset has an {ISIN|I S I N}. Cash accounts, over-the-counter derivatives and currency forwards usually have none; in the example, {45|forty-five} of {430|four hundred thirty} assets. For them, build a key from the sender, the type of asset and the sender's own identifier. Keep all identifiers of an asset in a table of their own, so that any of them can be used to find it."
+        "en": "And not every asset has an ISIN. Cash accounts, over-the-counter derivatives and currency forwards usually have none; in the example, {45|forty-five} of {430|four hundred thirty} assets. For them, build a key from the sender, the type of asset and the sender's own identifier. Keep all identifiers of an asset in a table of their own, so that any of them can be used to find it."
       }
     },
     {
