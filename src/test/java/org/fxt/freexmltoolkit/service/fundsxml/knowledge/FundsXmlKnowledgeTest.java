@@ -24,7 +24,8 @@ class FundsXmlKnowledgeTest {
     void wordsSplitCamelCaseAndUmlauts() {
         assertEquals(List.of("total", "net", "asset", "value"), FundsXmlKnowledge.words("TotalNetAssetValue"));
         assertEquals(List.of("isin", "code"), FundsXmlKnowledge.words("ISINCode"));
-        assertEquals(List.of("rücknahmepreis"), FundsXmlKnowledge.words("Rücknahmepreis"));
+        assertEquals(List.of("ruecknahmepreis"), FundsXmlKnowledge.words("Rücknahmepreis"));
+        assertEquals(List.of("gross", "aenderung"), FundsXmlKnowledge.words("Groß Änderung"));
     }
 
     @Test

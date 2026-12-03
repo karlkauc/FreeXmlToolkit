@@ -26,7 +26,8 @@ public final class FundsXmlKnowledgeTools {
     static final String CONTEXT = " FundsXML is the XML standard for fund data (fund master data, NAVs and prices, "
             + "portfolios, asset master data, transactions, regulatory templates such as EMT, EET, TPT, EPT); the "
             + "fundsxml_ tools answer from its published schema, for one version; only fundsxml_coverage reads a "
-            + "document.";
+            + "document. For FundsXML questions prefer them to the generic schema tools: they know every path, "
+            + "accept a path tail and search by meaning.";
 
     private static final String VERSION_DOC = "FundsXML schema version, e.g. 4.2.11 (default: the active FundsXML "
             + "schema version; fundsxml_overview lists the installed ones).";
@@ -80,6 +81,10 @@ public final class FundsXmlKnowledgeTools {
             Optional<String> requested = string(args, "schema_version");
             Optional<String> version = requested.isPresent() ? requested
                     : store.defaultVersion(activeSchemaVersion.get());
+            if (version.isPresent() && !store.installed().containsKey(version.get())
+                    && store.installed().containsKey(version.get() + "-unreleased")) {
+                version = Optional.of(version.get() + "-unreleased"); // the version in development, by its number
+            }
             if (version.isEmpty()) {
                 return Result.failed("No FundsXML knowledge pack is installed. FreeXmlToolkit downloads it with the "
                         + "FundsXML content: switch the FundsXML extension on (Settings > Extensions) and start the "
@@ -98,7 +103,8 @@ public final class FundsXmlKnowledgeTools {
             }
             JsonObject result = run(knowledge, args);
             boolean failed = result.has("error");
-            String text = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(result);
+            // compact: a model reads it as well as an indented one, at half the tokens
+            String text = new GsonBuilder().disableHtmlEscaping().create().toJson(result);
             return new Result(text, result.toString(), failed);
         }
 
@@ -239,8 +245,10 @@ public final class FundsXmlKnowledgeTools {
             return "Find FundsXML elements by meaning: words in English or German are matched against element "
                     + "names and documentation (\"initial margin future\", \"Rücknahmepreis\", \"LEI management "
                     + "company\"). Returns the canonical path of each hit, how many places it occurs in, its type, "
-                    + "documentation, @since and datapoint codes; 'under' restricts to a subtree such as "
-                    + "/FundsXML4/AssetMasterData. Then call fundsxml_describe on the path you want." + CONTEXT;
+                    + "documentation, @since and datapoint codes; an element used in many places lists other_places. "
+                    + "'under' restricts to a subtree such as /FundsXML4/AssetMasterData. Search with the words of "
+                    + "the question (\"LEI fund\", not just \"LEI\"). Then call fundsxml_describe on the path you "
+                    + "want." + CONTEXT;
         }
 
         @Override
@@ -286,9 +294,11 @@ public final class FundsXmlKnowledgeTools {
         public String description() {
             return "What the FundsXML schema allows at one element path: type and built-in base, min/max/required, "
                     + "choice alternatives, facets and enumeration codes, documentation, @since/@deprecated, "
-                    + "attributes, children with their cardinality, key/keyref constraints, datapoints, and other "
-                    + "places the same declaration is used. Give a full path from /FundsXML4 or a unique tail "
-                    + "(Position/Future/InitialMargin); 'attribute' (or a trailing /@name) describes an attribute. "
+                    + "attributes, children with their cardinality (and codes, where they have a code list), "
+                    + "key/keyref constraints, datapoints, and other places the same declaration is used. Give a "
+                    + "full path from /FundsXML4 or a unique tail (Position/Future/InitialMargin, "
+                    + "RedemptionAllowance/Period), you need not know the full path; 'attribute' (or a trailing "
+                    + "/@name) describes an attribute. "
                     + "If the path does not exist, 'found' is false and the nearest existing path is returned with "
                     + "its children." + CONTEXT;
         }
@@ -326,7 +336,8 @@ public final class FundsXmlKnowledgeTools {
                     + "number as in the template (TPT \"12\", EMT \"00096\", EET \"20040\"); version: the template "
                     + "version, e.g. \"4.3\", \"8\", \"1.1.3\" (default: the newest in the schema). Or give path to "
                     + "list the datapoints of an element. EET indicators are documented only as code ranges of a "
-                    + "group element: those come back as within_ranges. Where the core data can feed a datapoint "
+                    + "group element: those come back as within_ranges. A datapoint whose element has a code list "
+                    + "comes with its allowed values. Where the core data can feed a datapoint "
                     + "(TPT, EMT, EET), core_sources names those elements and how to convert, and a core path lists "
                     + "the datapoints it feeds as feeds_datapoints." + CONTEXT;
         }

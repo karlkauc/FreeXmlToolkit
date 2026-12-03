@@ -55,7 +55,12 @@ class FundsXmlKnowledgeToolsTest {
 
         r = tool("fundsxml_overview", true).call("{\"schema_version\": \"4.2.12-unreleased\"}");
         assertTrue(r.text().contains("installed_schema_versions"));
-        assertTrue(r.text().contains("\"schema_version\": \"4.2.12-unreleased\""), r.text());
+        assertTrue(r.text().contains("\"schema_version\":\"4.2.12-unreleased\""), r.text());
+
+        // the version in development, asked for by its number
+        r = tool("fundsxml_overview", true).call("{\"schema_version\": \"4.2.12\"}");
+        assertFalse(r.error(), r.text());
+        assertTrue(r.text().contains("\"schema_version\":\"4.2.12-unreleased\""), r.text());
     }
 
     @Test

@@ -41,6 +41,8 @@ public final class FundsXmlKnowledge {
     static final int MAX_CHILDREN = 200;
     static final int MAX_ENUM = 150;
     static final int MAX_RESULTS = 50;
+    static final int MAX_CHILD_VALUES = 40;
+    static final int MAX_FIELD_VALUES = 60;
 
     /** What people call a template → the template id in the pack. */
     private static final Map<String, String> TEMPLATE_ALIASES = Map.ofEntries(
@@ -86,6 +88,7 @@ public final class FundsXmlKnowledge {
     private final Map<String, List<JsonObject>> sourcesOf = new HashMap<>();
     private final Map<String, List<JsonObject>> derivedFrom = new HashMap<>();
     private final Map<String, Set<String>> codesOf = new HashMap<>();
+    private final Map<String, List<String>> synonyms = new HashMap<>();
     private final List<IndexEntry> index = new ArrayList<>();
     private final Map<String, Double> idf = new HashMap<>();
     private final double idfMax;
@@ -130,6 +133,13 @@ public final class FundsXmlKnowledge {
                 }
             }
         }
+        // curated search synonyms: a query word -> words of element names and documentation
+        JsonObject synonymMap = Objects.requireNonNullElseGet(obj(pack, "synonyms"), JsonObject::new);
+        synonymMap.entrySet().forEach(x -> {
+            List<String> alternatives = new ArrayList<>();
+            x.getValue().getAsJsonArray().forEach(a -> alternatives.add(a.getAsString()));
+            synonyms.put(x.getKey(), alternatives);
+        });
         // search index per declaration: name words, documentation words (en, de), and word rarity
         Map<String, Integer> df = new HashMap<>();
         for (Map.Entry<String, JsonElement> entry : elements.entrySet()) {
@@ -173,8 +183,10 @@ public final class FundsXmlKnowledge {
         }
         String t = CAMEL_1.matcher(text).replaceAll("$1 $2");
         t = CAMEL_2.matcher(t).replaceAll("$1 $2");
+        // ä, ö, ü, ß as ae, oe, ue, ss, as the German documentation of older schema versions writes them
+        t = t.toLowerCase(Locale.ROOT).replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss");
         List<String> out = new ArrayList<>();
-        for (String w : NON_WORD.split(t.toLowerCase(Locale.ROOT))) {
+        for (String w : NON_WORD.split(t)) {
             if (!w.isEmpty()) {
                 out.add(w);
             }
@@ -426,7 +438,19 @@ public final class FundsXmlKnowledge {
         }
         String qJoin = String.join("", qWords);
         String underPrefix = under == null || under.isBlank() ? null : normalisePath(under);
-        double totalWeight = qWords.stream().mapToDouble(w -> idf.getOrDefault(w, idfMax)).sum();
+        // each query word with its synonyms: the group counts once, with the best match, and more when several
+        // of its words match (Rücknahmepreis: redemption and price); weighted by the rarity of the word or, when
+        // the schema does not use it, of its most common synonym
+        List<List<String>> qGroups = new ArrayList<>();
+        List<Double> weights = new ArrayList<>();
+        for (String w : qWords) {
+            List<String> group = new ArrayList<>(List.of(w));
+            synonyms.getOrDefault(w, List.of()).stream().filter(a -> !a.equals(w)).forEach(group::add);
+            qGroups.add(group);
+            weights.add(idf.containsKey(w) ? idf.get(w) : group.stream().skip(1).filter(idf::containsKey)
+                    .mapToDouble(idf::get).min().orElse(idfMax));
+        }
+        double totalWeight = weights.stream().mapToDouble(Double::doubleValue).sum();
         List<Scored> scored = new ArrayList<>();
         for (IndexEntry entry : index) {
             if (underPrefix != null && pathsOf.get(entry.decl()).stream()
@@ -435,17 +459,19 @@ public final class FundsXmlKnowledge {
             }
             double score = 0;
             double covered = 0;
-            for (String w : qWords) {
-                double weight = idf.getOrDefault(w, idfMax);
-                if (entry.nameWords().contains(w)) {
-                    score += 3 * weight;
-                    covered += weight;
-                } else if (w.length() > 3 && entry.nameWords().stream()
-                        .anyMatch(n -> n.startsWith(w) || w.startsWith(n) && n.length() > 3)) {
-                    score += 2 * weight;
-                    covered += weight;
-                } else if (entry.docWords().contains(w)) {
-                    score += weight;
+            for (int g = 0; g < qGroups.size(); g++) {
+                int best = 0;
+                int matched = 0;
+                for (String w : qGroups.get(g)) {
+                    int m = match(w, entry);
+                    if (m > 0) {
+                        best = Math.max(best, m);
+                        matched++;
+                    }
+                }
+                if (matched > 0) {
+                    double weight = weights.get(g);
+                    score += (best + 0.5 * (matched - 1)) * weight;
                     covered += weight;
                 }
             }
@@ -483,12 +509,18 @@ public final class FundsXmlKnowledge {
             r.addProperty("path", first.canonical());
             r.addProperty("places", members.stream().mapToInt(m -> pathsOf.get(m.decl()).size()).sum());
             typeSummary(str(e, "type")).entrySet().forEach(x -> r.add(x.getKey(), x.getValue()));
-            put(r, "doc", doc(e, lang, 240));
+            put(r, "doc", doc(e, lang, 160));
             put(r, "since", since(e));
             put(r, "deprecated", deprecated(e));
             if (members.size() > 1) {
                 put(r, "same_field_elsewhere", members.subList(1, Math.min(6, members.size())).stream()
                         .map(Scored::canonical).toList());
+            } else if (r.get("places").getAsInt() > 1) {
+                r.add("other_places", toJson(pathsOf.get(first.decl()).stream()
+                        .filter(p -> !p.equals(first.canonical()))
+                        .sorted(Comparator.comparingInt(FundsXmlKnowledge::detour)
+                                .thenComparingInt(FundsXmlKnowledge::depth).thenComparing(Comparator.naturalOrder()))
+                        .limit(5).toList()));
             }
             TreeSet<String> codes = new TreeSet<>();
             for (Scored m : members) {
@@ -507,6 +539,18 @@ public final class FundsXmlKnowledge {
         out.addProperty("total", groups.size());
         out.add("results", results);
         return out;
+    }
+
+    /** How a query word matches a declaration: 3 a name word, 2 the start of one, 1 a documentation word. */
+    private static int match(String w, IndexEntry entry) {
+        if (entry.nameWords().contains(w)) {
+            return 3;
+        }
+        if (w.length() > 3 && entry.nameWords().stream()
+                .anyMatch(n -> n.startsWith(w) || w.startsWith(n) && n.length() > 3)) {
+            return 2;
+        }
+        return entry.docWords().contains(w) ? 1 : 0;
     }
 
     /** What is allowed at a path (or one of its attributes). */
@@ -676,7 +720,22 @@ public final class FundsXmlKnowledge {
         }
         put(out, "choice", c.get("choice"));
         put(out, "doc", doc(c, lang, 120));
+        JsonArray codes = enumeration(c);
+        if (!codes.isEmpty() && codes.size() <= MAX_CHILD_VALUES) {
+            JsonArray values = new JsonArray();
+            codes.forEach(v -> values.add(v.getAsJsonObject().get("value")));
+            out.add("values", values);
+        }
         return out;
+    }
+
+    /** The codes of an element of simple type or with simple content, else an empty array. */
+    private JsonArray enumeration(JsonObject e) {
+        JsonObject t = type(str(e, "type"));
+        if (t != null && !"simple".equals(str(t, "kind"))) {
+            t = type(str(t, "text"));
+        }
+        return t == null ? new JsonArray() : arr(t, "enumeration");
     }
 
     private JsonObject simpleDetails(String typeName) {
@@ -784,6 +843,24 @@ public final class FundsXmlKnowledge {
                 sources.add(one);
             }
             out.add("core_sources", sources);
+        }
+        List<String> decls = byPath.getOrDefault(str(f, "path"), List.of());
+        JsonArray codes = decls.isEmpty() ? new JsonArray() : enumeration(element(decls.get(0)));
+        if (!codes.isEmpty()) {
+            JsonArray values = new JsonArray();
+            for (int i = 0; i < Math.min(codes.size(), MAX_FIELD_VALUES); i++) {
+                JsonObject v = codes.get(i).getAsJsonObject();
+                JsonObject o = new JsonObject();
+                o.add("value", v.get("value"));
+                if (truthy(v, "doc")) {
+                    put(o, "doc", clip(str(obj(v, "doc"), "en"), 80));
+                }
+                values.add(o);
+            }
+            out.add("values", values);
+            if (codes.size() > MAX_FIELD_VALUES) {
+                out.addProperty("values_total", codes.size());
+            }
         }
         return out;
     }
