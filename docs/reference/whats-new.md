@@ -13,6 +13,11 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **Guessed paths in the MCP server.** `schema_describe` and `fundsxml_describe` no longer stop at a path that
+  does not exist: a guess close to exactly one element (`/FundsXML4/RedemptionAllowance/Period`,
+  `Asset/AssetDetails/Bond/Issuer/LEI`) describes that element and says so in `requested_path`; otherwise the
+  answer lists `similar_paths`. In `fundsxml_describe`, the codes of child elements come with their meaning.
+  [More](../automate/mcp-server.md)
 - **Software rendering after a drawing error is no longer permanent.** With rendering set to **Auto**, one error of
   the graphics pipeline used to keep the computer on the slower software rendering for good. Now hardware rendering
   is tried again after five starts; only a second error keeps software rendering.

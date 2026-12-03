@@ -43,6 +43,8 @@ public final class FundsXmlKnowledge {
     static final int MAX_RESULTS = 50;
     static final int MAX_CHILD_VALUES = 40;
     static final int MAX_FIELD_VALUES = 60;
+    static final int MAX_SIMILAR = 10;
+    static final int MAX_MEANING = 40;
 
     /** What people call a template → the template id in the pack. */
     private static final Map<String, String> TEMPLATE_ALIASES = Map.ofEntries(
@@ -562,8 +564,15 @@ public final class FundsXmlKnowledge {
             p = slash > 0 ? p.substring(0, slash) : ROOT;
         }
         List<String> matches = resolve(p);
+        String guessed = null;
         if (matches.isEmpty()) {
-            return notFound(p);
+            // a guessed path: if the declared paths most like it are all the same element, describe that one
+            Similar similar = similarPaths(p);
+            if (!similar.close() || similar.paths().stream().map(byPath::get).distinct().count() > 1) {
+                return notFound(p, similar.paths());
+            }
+            matches = similar.paths();
+            guessed = normalisePath(p);
         }
         if (matches.size() > 1 && matches.stream().map(byPath::get).distinct().count() > 1) {
             JsonObject out = new JsonObject();
@@ -576,12 +585,18 @@ public final class FundsXmlKnowledge {
             out.addProperty("total", matches.size());
             return out;
         }
-        String full = matches.size() == 1 ? matches.get(0) : shortestPath(byPath.get(matches.get(0)).get(0));
+        String full = matches.size() == 1 || guessed != null ? matches.get(0)
+                : shortestPath(byPath.get(matches.get(0)).get(0));
         List<String> decls = byPath.get(full);
         JsonObject out = new JsonObject();
         out.addProperty("found", true);
         out.addProperty("schema_version", version);
         out.addProperty("path", full);
+        if (guessed != null) {
+            out.addProperty("requested_path", guessed);
+            out.addProperty("resolved",
+                    "nothing is declared at the requested path; this is the element whose path is most like it");
+        }
         if (decls.size() > 1) {
             out.addProperty("note", "the same name is declared in more than one choice branch; all are described");
         }
@@ -723,8 +738,16 @@ public final class FundsXmlKnowledge {
         JsonArray codes = enumeration(c);
         if (!codes.isEmpty() && codes.size() <= MAX_CHILD_VALUES) {
             JsonArray values = new JsonArray();
-            codes.forEach(v -> values.add(v.getAsJsonObject().get("value")));
+            JsonObject meanings = new JsonObject();
+            codes.forEach(v -> {
+                values.add(v.getAsJsonObject().get("value"));
+                String m = meaning(truthy(v.getAsJsonObject(), "doc") ? str(obj(v.getAsJsonObject(), "doc"), "en") : null);
+                if (m != null && !m.isEmpty()) {
+                    meanings.addProperty(str(v.getAsJsonObject(), "value"), m);
+                }
+            });
             out.add("values", values);
+            put(out, "value_meanings", meanings);
         }
         return out;
     }
@@ -782,7 +805,80 @@ public final class FundsXmlKnowledge {
         return out;
     }
 
-    private JsonObject notFound(String path) {
+    /** A code's meaning in a few words: its English doc up to the first ';', and before a ':' if it has one. */
+    static String meaning(String doc) {
+        if (doc == null || doc.isEmpty()) {
+            return null;
+        }
+        return clip(doc.split(";", 2)[0].split(":", 2)[0].strip(), MAX_MEANING);
+    }
+
+    private record Similar(boolean close, List<String> paths) {
+    }
+
+    /**
+     * For a path that does not exist: the declared paths that end in the same element name and contain the most of
+     * its other names in the same order, gaps allowed, and of those the ones with the fewest names of their own,
+     * shortest first. Names are compared without case, all but the last also with or without a plural s. They are
+     * close with at least two names shared and no more names of their own than shared ones.
+     */
+    private Similar similarPaths(String path) {
+        List<String> names = lowerNames(normalisePath(path));
+        if (names.isEmpty()) {
+            return new Similar(false, List.of());
+        }
+        String last = names.get(names.size() - 1);
+        List<String> wanted = names.subList(0, names.size() - 1);
+        int bestShared = 0;
+        int bestOwn = 0;
+        List<String> found = new ArrayList<>();
+        for (String x : byPath.keySet()) {
+            List<String> have = lowerNames(x);
+            if (have.isEmpty() || !have.get(have.size() - 1).equals(last)) {
+                continue;
+            }
+            int shared = 1 + inOrder(wanted, have.subList(0, have.size() - 1));
+            int own = have.size() - shared;
+            if (shared > bestShared || shared == bestShared && own < bestOwn) {
+                bestShared = shared;
+                bestOwn = own;
+                found.clear();
+                found.add(x);
+            } else if (shared == bestShared && own == bestOwn) {
+                found.add(x);
+            }
+        }
+        found.sort(Comparator.comparingInt(FundsXmlKnowledge::depth).thenComparing(Comparator.naturalOrder()));
+        return new Similar(bestShared >= 2 && bestOwn <= bestShared, found);
+    }
+
+    private static List<String> lowerNames(String path) {
+        String[] parts = path.toLowerCase(Locale.ROOT).split("/");
+        return parts.length <= 2 ? List.of() : List.of(java.util.Arrays.copyOfRange(parts, 2, parts.length));
+    }
+
+    private static boolean sameName(String a, String b) {
+        return a.equals(b) || a.equals(b + "s") || b.equals(a + "s");
+    }
+
+    /** How many of {@code wanted} occur in {@code have} in the same order, matched from the end. */
+    static int inOrder(List<String> wanted, List<String> have) {
+        int n = 0;
+        int j = have.size() - 1;
+        for (int i = wanted.size() - 1; i >= 0; i--) {
+            int k = j;
+            while (k >= 0 && !sameName(have.get(k), wanted.get(i))) {
+                k--;
+            }
+            if (k >= 0) {
+                n++;
+                j = k - 1;
+            }
+        }
+        return n;
+    }
+
+    private JsonObject notFound(String path, List<String> similar) {
         String p = normalisePath(path);
         String[] parts = p.split("/");
         String nearest = ROOT;
@@ -796,16 +892,18 @@ public final class FundsXmlKnowledge {
         JsonObject t = type(str(element(byPath.get(nearest).get(0)), "type"));
         List<String> children = new ArrayList<>();
         arr(t, "children").forEach(c -> children.add(str(element(c.getAsString()), "name")));
-        String last = parts[parts.length - 1].toLowerCase(Locale.ROOT);
-        List<String> similar = index.stream().filter(x -> x.lowerName().equals(last))
-                .map(x -> shortestPath(x.decl())).limit(10).toList();
+        Map<List<String>, String> groups = new LinkedHashMap<>(); // one path for each declaration, shortest first
+        similar.forEach(m -> groups.putIfAbsent(byPath.get(m), m));
         JsonObject out = new JsonObject();
         out.addProperty("found", false);
         out.addProperty("schema_version", version);
         out.addProperty("path", p);
         out.addProperty("nearest_existing_path", nearest);
         out.add("children_of_nearest", toJson(children));
-        put(out, "same_name_elsewhere", similar);
+        put(out, "similar_paths", groups.values().stream().limit(MAX_SIMILAR).toList());
+        if (groups.size() > MAX_SIMILAR) {
+            out.addProperty("similar_paths_total", groups.size());
+        }
         return out;
     }
 

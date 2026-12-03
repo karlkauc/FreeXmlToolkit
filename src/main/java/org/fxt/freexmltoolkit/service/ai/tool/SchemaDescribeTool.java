@@ -15,6 +15,8 @@ public final class SchemaDescribeTool implements AiTool {
 
     private static final Set<String> ARGUMENTS = Set.of("xsd_path", "instance_path", "attribute");
     private static final int MAX_SIMILAR = 10;
+    /** Most similar paths located to tell their declarations apart. */
+    private static final int MAX_LOCATED = 200;
 
     @Override
     public String name() {
@@ -28,9 +30,10 @@ public final class SchemaDescribeTool implements AiTool {
                 + "type, built-in base type, min/max occurrences, nillable, default/fixed, facets, enumeration values, "
                 + "documentation, allowed child elements (choice alternatives marked) and attributes, and the file "
                 + "it is declared in when that is an included or imported schema. If the path does not exist, "
-                + "'found' is false and the nearest path that does is returned with its children, together with "
-                + "declared paths that end in the same element names (so a guessed path like "
-                + "/Order/Price finds /Order/Item/Price).";
+                + "'found' is false and the nearest path that does is returned with its children and the declared paths "
+                + "most like it (same last name, most of the other names in order). A guess close to exactly one "
+                + "element (/Order/Price for /Order/Item/Price) describes that element and says so in "
+                + "'requested_path'.";
     }
 
     @Override
@@ -61,6 +64,23 @@ public final class SchemaDescribeTool implements AiTool {
         if (slice.isPresent()) {
             return ToolResult.ok(context.limits().truncate(slice.get().toText()), slice.get().toJson());
         }
+        boolean elementMissing = XsdInstanceLocator.locateElement(loaded.schema(), path).isEmpty();
+        SchemaSlice.Similar similar = elementMissing ? SchemaSlice.similarPaths(loaded.schema(), path)
+                : new SchemaSlice.Similar(false, List.of());
+        List<List<String>> distinct = oneForEachDeclaration(loaded.schema(), similar.paths());
+        if (similar.close() && distinct.size() == 1) {
+            // a guess near one element: describe that one
+            Optional<SchemaSlice> near = SchemaSlice.describe(loaded.schema(), distinct.get(0), attribute);
+            if (near.isPresent()) {
+                String nearPath = "/" + String.join("/", distinct.get(0));
+                JsonObject json = near.get().toJson();
+                json.addProperty("requested_path", instancePath);
+                json.addProperty("resolved", "nothing is declared at the requested path; this is the element whose "
+                        + "path is most like it");
+                return ToolResult.ok(context.limits().truncate("Nothing is declared at " + instancePath
+                        + "; this is " + nearPath + ", the declared path most like it.\n" + near.get().toText()), json);
+            }
+        }
         List<String> known = attribute != null && SchemaSlice.nearestKnownPath(loaded.schema(), path).size() == path.size()
                 ? path : SchemaSlice.nearestKnownPath(loaded.schema(), path);
         JsonObject result = new JsonObject();
@@ -80,16 +100,28 @@ public final class SchemaDescribeTool implements AiTool {
             text.append(" The nearest declared path is ").append(knownPath).append(", whose children are: ")
                     .append(children.isEmpty() ? "none" : String.join(", ", children)).append('.');
         }
-        if (known.size() < path.size()) {
-            List<String> similar = SchemaSlice.pathsEndingLike(loaded.schema(), path, MAX_SIMILAR);
+        if (!distinct.isEmpty()) {
+            List<String> shown = distinct.stream().limit(MAX_SIMILAR).map(p -> "/" + String.join("/", p)).toList();
             com.google.gson.JsonArray array = new com.google.gson.JsonArray();
-            similar.forEach(array::add);
-            result.add("paths_ending_like", array);
-            if (!similar.isEmpty()) {
-                text.append(" Declared paths that end the same way (describe one of them): ")
-                        .append(String.join(", ", similar));
-            }
+            shown.forEach(array::add);
+            result.add("similar_paths", array);
+            text.append(" Declared paths most like it (describe one of them): ").append(String.join(", ", shown));
         }
         return ToolResult.ok(text.toString(), result);
+    }
+
+    /** The first of {@code paths} for each element declaration they reach, in their order. */
+    private static List<List<String>> oneForEachDeclaration(org.fxt.freexmltoolkit.controls.v2.model.XsdSchema schema,
+                                                            List<List<String>> paths) {
+        java.util.Map<Object, List<String>> first = new java.util.IdentityHashMap<>();
+        List<List<String>> out = new java.util.ArrayList<>();
+        for (List<String> p : paths.subList(0, Math.min(paths.size(), MAX_LOCATED))) {
+            XsdInstanceLocator.locateElement(schema, p).ifPresent(located -> {
+                if (first.putIfAbsent(located.declaration(), p) == null) {
+                    out.add(p);
+                }
+            });
+        }
+        return out;
     }
 }

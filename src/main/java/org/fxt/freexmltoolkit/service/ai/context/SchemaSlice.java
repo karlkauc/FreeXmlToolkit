@@ -8,6 +8,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -71,35 +72,99 @@ public final class SchemaSlice {
         return List.of();
     }
 
-    /** Most element paths collected for one schema by {@link #pathsEndingLike}; a walk stops there. */
+    /** Most element paths collected for one schema by {@link #similarPaths}; a walk stops there. */
     private static final int MAX_PATHS = 200_000;
     private static final Map<XsdSchema, List<List<String>>> ALL_PATHS =
             Collections.synchronizedMap(new WeakHashMap<>());
 
     /**
-     * Declared element paths that end with the same element names as {@code instancePath}, for a path that was
-     * guessed: the longest tail of it that occurs anywhere is used (names compared without case), shortest paths
-     * first. Recursive types are entered once per path.
+     * Declared element paths most like a path that does not exist.
      *
-     * @return at most {@code limit} paths such as {@code /Order/Folder/Name}; empty when not even the last name
-     *         is declared anywhere
+     * @param close whether they are near enough to stand for the guess: at least two names shared and no more
+     *              names of their own than shared ones
+     * @param paths the paths, shortest first, such as {@code [Order, Folder, Name]}
      */
-    public static List<String> pathsEndingLike(XsdSchema schema, List<String> instancePath, int limit) {
+    public record Similar(boolean close, List<List<String>> paths) {
+    }
+
+    /**
+     * For a guessed path: the declared element paths that end in the same element name and contain the most of its
+     * other names in the same order, gaps allowed, and of those the ones with the fewest names of their own. Names
+     * are compared without case, all but the last also with or without a plural s. If the guess without its first
+     * name is the end of declared paths (/Root/Price for /Root/Item/Price), those paths are returned, as close. The
+     * same rules as {@code describe} of the FundsXML knowledge tools. Recursive types are entered once per path.
+     */
+    public static Similar similarPaths(XsdSchema schema, List<String> instancePath) {
+        if (instancePath.isEmpty()) {
+            return new Similar(false, List.of());
+        }
         List<List<String>> all = ALL_PATHS.computeIfAbsent(schema, SchemaSlice::allPaths);
-        List<String> wanted = instancePath.stream().map(String::toLowerCase).toList();
-        for (int length = wanted.size(); length > 0; length--) {
-            List<String> tail = wanted.subList(wanted.size() - length, wanted.size());
-            int n = length;
-            List<String> hits = all.stream()
-                    .filter(p -> p.size() >= n && p.subList(p.size() - n, p.size()).stream()
-                            .map(String::toLowerCase).toList().equals(tail))
-                    .sorted(Comparator.<List<String>>comparingInt(List::size).thenComparing(p -> String.join("/", p)))
-                    .limit(limit).map(p -> "/" + String.join("/", p)).toList();
-            if (!hits.isEmpty()) {
-                return hits;
+        List<String> names = instancePath.stream().map(n -> n.toLowerCase(Locale.ROOT)).toList();
+        Comparator<List<String>> shortestFirst =
+                Comparator.<List<String>>comparingInt(List::size).thenComparing(p -> String.join("/", p));
+        List<String> tail = names.subList(1, names.size());
+        if (!tail.isEmpty()) {
+            List<List<String>> ending = all.stream().filter(p -> endsWith(p, tail)).sorted(shortestFirst).toList();
+            if (!ending.isEmpty()) {
+                return new Similar(true, ending);
             }
         }
-        return List.of();
+        String last = names.get(names.size() - 1);
+        List<String> wanted = names.subList(0, names.size() - 1);
+        int bestShared = 0;
+        int bestOwn = 0;
+        List<List<String>> found = new ArrayList<>();
+        for (List<String> p : all) {
+            if (!p.get(p.size() - 1).toLowerCase(Locale.ROOT).equals(last)) {
+                continue;
+            }
+            int shared = 1 + inOrder(wanted, p.subList(0, p.size() - 1));
+            int own = p.size() - shared;
+            if (shared > bestShared || shared == bestShared && own < bestOwn) {
+                bestShared = shared;
+                bestOwn = own;
+                found.clear();
+                found.add(p);
+            } else if (shared == bestShared && own == bestOwn) {
+                found.add(p);
+            }
+        }
+        found.sort(shortestFirst);
+        return new Similar(bestShared >= 2 && bestOwn <= bestShared, List.copyOf(found));
+    }
+
+    private static boolean endsWith(List<String> path, List<String> tail) {
+        int offset = path.size() - tail.size();
+        if (offset < 0) {
+            return false;
+        }
+        for (int i = 0; i < tail.size(); i++) {
+            if (!path.get(offset + i).toLowerCase(Locale.ROOT).equals(tail.get(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** How many of {@code wanted} (lower case) occur in {@code have} in the same order, matched from the end. */
+    private static int inOrder(List<String> wanted, List<String> have) {
+        int n = 0;
+        int j = have.size() - 1;
+        for (int i = wanted.size() - 1; i >= 0; i--) {
+            int k = j;
+            while (k >= 0 && !sameName(have.get(k).toLowerCase(Locale.ROOT), wanted.get(i))) {
+                k--;
+            }
+            if (k >= 0) {
+                n++;
+                j = k - 1;
+            }
+        }
+        return n;
+    }
+
+    private static boolean sameName(String a, String b) {
+        return a.equals(b) || a.equals(b + "s") || b.equals(a + "s");
     }
 
     private static List<List<String>> allPaths(XsdSchema schema) {

@@ -190,17 +190,21 @@ class SchemaToolsTest {
     }
 
     @Test
-    void anUnknownPathOffersDeclaredPathsWithTheSameEnding() throws Exception {
+    void aGuessNearOneElementDescribesThatElement() throws Exception {
         ToolResult result = new SchemaDescribeTool().call(args("xsd_path", "main.xsd", "instance_path",
-                "/Order/Name"), context(root));
-        assertFalse(result.structured().get("found").getAsBoolean());
-        assertEquals("[\"/Order/Folder/Name\"]", result.structured().get("paths_ending_like").toString());
+                "/Shop/folders/name"), context(root));
+        assertTrue(result.structured().get("found").getAsBoolean(), result.text());
+        assertEquals("/Shop/folders/name", result.structured().get("requested_path").getAsString());
         assertTrue(result.text().contains("/Order/Folder/Name"), result.text());
+    }
 
-        ToolResult wrongRoot = new SchemaDescribeTool().call(args("xsd_path", "main.xsd", "instance_path",
-                "/Shop/folder/name"), context(root));
-        assertEquals("[\"/Order/Folder/Name\"]", wrongRoot.structured().get("paths_ending_like").toString(),
-                "the longest matching tail wins, names compared without case");
+    @Test
+    void aFarGuessOffersSimilarPaths() throws Exception {
+        ToolResult result = new SchemaDescribeTool().call(args("xsd_path", "main.xsd", "instance_path", "/Name"),
+                context(root));
+        assertFalse(result.structured().get("found").getAsBoolean());
+        assertEquals("[\"/Order/Folder/Name\"]", result.structured().get("similar_paths").toString());
+        assertTrue(result.text().contains("/Order/Folder/Name"), result.text());
     }
 
     // ---- sample_xml ----

@@ -125,7 +125,7 @@
   {
     "name": "schema_describe",
     "read_only": true,
-    "description": "Describe what an XSD declares for one place in an instance document, given as a path of element names from the root (/Order/Item/Price; prefixes and [n] are ignored), or an attribute of that element: type, built-in base type, min/max occurrences, nillable, default/fixed, facets, enumeration values, documentation, allowed child elements (choice alternatives marked) and attributes, and the file it is declared in when that is an included or imported schema. If the path does not exist, 'found' is false and the nearest path that does is returned with its children.",
+    "description": "Describe what an XSD declares for one place in an instance document, given as a path of element names from the root (/Order/Item/Price; prefixes and [n] are ignored), or an attribute of that element: type, built-in base type, min/max occurrences, nillable, default/fixed, facets, enumeration values, documentation, allowed child elements (choice alternatives marked) and attributes, and the file it is declared in when that is an included or imported schema. If the path does not exist, 'found' is false and the nearest path that does is returned with its children and the declared paths most like it (same last name, most of the other names in order). A guess close to exactly one element (/Order/Price for /Order/Item/Price) describes that element and says so in 'requested_path'.",
     "input_schema": {
       "type": "object",
       "properties": {

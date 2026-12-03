@@ -255,7 +255,7 @@ Outline an XSD: target namespace, global elements, named types and imports. With
 
 ### `schema_describe`
 
-Describe what an XSD declares for one place in an instance document, given as a path of element names from the root (/Order/Item/Price; prefixes and [n] are ignored), or an attribute of that element: type, built-in base type, min/max occurrences, nillable, default/fixed, facets, enumeration values, documentation, allowed child elements (choice alternatives marked) and attributes, and the file it is declared in when that is an included or imported schema. If the path does not exist, 'found' is false and the nearest path that does is returned with its children.
+Describe what an XSD declares for one place in an instance document, given as a path of element names from the root (/Order/Item/Price; prefixes and [n] are ignored), or an attribute of that element: type, built-in base type, min/max occurrences, nillable, default/fixed, facets, enumeration values, documentation, allowed child elements (choice alternatives marked) and attributes, and the file it is declared in when that is an included or imported schema. If the path does not exist, 'found' is false and the nearest path that does is returned with its children and the declared paths most like it (same last name, most of the other names in order). A guess close to exactly one element (/Order/Price for /Order/Item/Price) describes that element and says so in 'requested_path'.
 
 | Argument | Type | Meaning |
 |---|---|---|
@@ -263,7 +263,7 @@ Describe what an XSD declares for one place in an instance document, given as a 
 | `instance_path` | string | Element path from the document root, e.g. /Order/Item/Price. (required) |
 | `attribute` | string | Name of an attribute of that element to describe instead. |
 
-**Result:** `found`, `kind` (`element` / `attribute`), `name`, `type`, `builtin_base`, `min`, `max`, `nillable` / `use`, `default`, `fixed`, `facets` (name → value, or a list when repeated), `enumeration[]`, `documentation[]` = `{lang, text}`, `children[]` = `{name, type, min, max, choice}`, `attributes[]` = `{name, type, use}`, `declared_in` (the file, for a component of an included or imported schema). When nothing is declared at the path: `found: false`, `nearest_known_path` and `children_of_nearest`.
+**Result:** `found`, `kind` (`element` / `attribute`), `name`, `type`, `builtin_base`, `min`, `max`, `nillable` / `use`, `default`, `fixed`, `facets` (name → value, or a list when repeated), `enumeration[]`, `documentation[]` = `{lang, text}`, `children[]` = `{name, type, min, max, choice}`, `attributes[]` = `{name, type, use}`, `declared_in` (the file, for a component of an included or imported schema). When nothing is declared at the path: `found: false`, `nearest_known_path`, `children_of_nearest` and `similar_paths` (declared paths with the same last name and most of the other names in order, one for each declaration). When the path is a guess close to exactly one element, that element is described with `requested_path` and `resolved` added.
 
 ### `sample_xml`
 

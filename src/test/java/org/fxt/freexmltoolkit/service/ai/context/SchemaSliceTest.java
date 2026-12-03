@@ -1,6 +1,7 @@
 package org.fxt.freexmltoolkit.service.ai.context;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -51,11 +52,18 @@ class SchemaSliceTest {
     }
 
     @Test
-    void pathsEndingLikeEnterRecursiveTypesOnce() {
-        assertEquals(List.of("/Order/Folder/Folder"),
-                SchemaSlice.pathsEndingLike(schema, List.of("X", "Folder", "Folder"), 10));
-        assertEquals(List.of("/Order/Folder", "/Order/Folder/Folder"),
-                SchemaSlice.pathsEndingLike(schema, List.of("Folder"), 10));
-        assertEquals(List.of(), SchemaSlice.pathsEndingLike(schema, List.of("Nope"), 10));
+    void similarPathsShareTheLastNameAndMostOthersInOrder() {
+        SchemaSlice.Similar near = SchemaSlice.similarPaths(schema, List.of("Order", "Name"));
+        assertTrue(near.close());
+        assertEquals(List.of(List.of("Order", "Folder", "Name")), near.paths());
+        // recursive types are entered once per path: Folder/Folder has no Name below it
+        assertEquals(List.of(List.of("Order", "Folder", "Folder")),
+                SchemaSlice.similarPaths(schema, List.of("X", "Folders", "Folder")).paths());
+        assertFalse(SchemaSlice.similarPaths(schema, List.of("Name")).close());
+        // the guess without its first name is the end of a declared path
+        SchemaSlice.Similar tail = SchemaSlice.similarPaths(schema, List.of("Shop", "Folder", "Name"));
+        assertTrue(tail.close());
+        assertEquals(List.of(List.of("Order", "Folder", "Name")), tail.paths());
+        assertEquals(List.of(), SchemaSlice.similarPaths(schema, List.of("Nope")).paths());
     }
 }

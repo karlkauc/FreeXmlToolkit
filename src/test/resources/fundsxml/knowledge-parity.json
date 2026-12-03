@@ -1952,17 +1952,8 @@
      "Subfunds",
      "CountrySpecificData"
     ],
-    "same_name_elsewhere": [
-     "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Prices/Price/OtherPrices/Price",
-     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Underlyings/Underlying/Price",
-     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Bond/Price",
-     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Certificate/Price",
-     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/CommercialPaper/Price",
-     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Equity/Price",
-     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Future/Price",
-     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Loan/Price",
-     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Option/Price",
-     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/REIT/Price"
+    "similar_paths": [
+     "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/Prices/Price"
     ]
    }
   },
@@ -6301,7 +6292,32 @@
        "CP",
        "IX",
        "CR"
-      ]
+      ],
+      "value_meanings": {
+       "EQ": "Equity (share)",
+       "BO": "Bond, including convertible bonds",
+       "SC": "Share class of an investment fund (targ…",
+       "WA": "Warrant",
+       "CE": "Certificate",
+       "OP": "Option",
+       "FU": "Future",
+       "FX": "FX forward (currency forward)",
+       "SW": "Swap",
+       "RP": "Repo (repurchase agreement)",
+       "FT": "Fixed-term deposit",
+       "CM": "Call money (deposit repayable at call)",
+       "AC": "Account",
+       "FE": "Fee",
+       "RE": "Real estate",
+       "RT": "Real estate investment trust (REIT)",
+       "LO": "Loan",
+       "RI": "Subscription right",
+       "CO": "Commodity",
+       "PE": "Private equity (holding in an unlisted…",
+       "CP": "Commercial paper (short-term money-mark…",
+       "IX": "Index, e.g. as an underlying or a refer…",
+       "CR": "Crypto-asset"
+      }
      },
      {
       "name": "AssetDetails",
@@ -6478,6 +6494,249 @@
       "doc": "Additional information which does not fit into the nodes above"
      }
     ]
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "/FundsXML4/Asset/AssetDetails/Bond/Issuer/LEI",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12",
+    "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Bond/Issuer/Identifiers/LEI",
+    "requested_path": "/FundsXML4/Asset/AssetDetails/Bond/Issuer/LEI",
+    "resolved": "nothing is declared at the requested path; this is the element whose path is most like it",
+    "kind": "element",
+    "name": "LEI",
+    "declaration": "IdentifiersType/LEI",
+    "module": "FundsXML4_Core.xsd",
+    "content": "simple",
+    "builtin_base": "xs:string",
+    "min": 0,
+    "max": 1,
+    "required": false,
+    "doc": "Legal Entity Identification for Financial Contracts (20 chars)",
+    "facets": {
+     "length": 20
+    },
+    "same_declaration_elsewhere": {
+     "total": 192,
+     "paths": [
+      "/FundsXML4/Funds/Fund/Identifiers/LEI",
+      "/FundsXML4/Funds/Fund/FundStaticData/Administrator/Identifiers/LEI",
+      "/FundsXML4/Funds/Fund/FundStaticData/Auditor/Identifiers/LEI",
+      "/FundsXML4/Funds/Fund/FundStaticData/Custodian/Identifiers/LEI",
+      "/FundsXML4/Funds/Fund/FundStaticData/InvestmentCompany/Identifiers/LEI",
+      "/FundsXML4/Funds/Fund/FundStaticData/Companies/Company/Details/Identifiers/LEI",
+      "/FundsXML4/Funds/Fund/FundStaticData/Benchmarks/Benchmark/Provider/Identifiers/LEI",
+      "/FundsXML4/Funds/Fund/FundStaticData/Benchmarks/Benchmark/Provider/ParentCompany/Identifiers/LEI"
+     ]
+    }
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "Fund/Identifier/LEI",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12",
+    "path": "/FundsXML4/Funds/Fund/Identifiers/LEI",
+    "requested_path": "/FundsXML4/Fund/Identifier/LEI",
+    "resolved": "nothing is declared at the requested path; this is the element whose path is most like it",
+    "kind": "element",
+    "name": "LEI",
+    "declaration": "IdentifiersType/LEI",
+    "module": "FundsXML4_Core.xsd",
+    "content": "simple",
+    "builtin_base": "xs:string",
+    "min": 0,
+    "max": 1,
+    "required": false,
+    "doc": "Legal Entity Identification for Financial Contracts (20 chars)",
+    "facets": {
+     "length": 20
+    },
+    "same_declaration_elsewhere": {
+     "total": 192,
+     "paths": [
+      "/FundsXML4/Funds/Fund/FundStaticData/Administrator/Identifiers/LEI",
+      "/FundsXML4/Funds/Fund/FundStaticData/Auditor/Identifiers/LEI",
+      "/FundsXML4/Funds/Fund/FundStaticData/Custodian/Identifiers/LEI",
+      "/FundsXML4/Funds/Fund/FundStaticData/InvestmentCompany/Identifiers/LEI",
+      "/FundsXML4/Funds/Fund/FundStaticData/Companies/Company/Details/Identifiers/LEI",
+      "/FundsXML4/Funds/Fund/FundStaticData/Benchmarks/Benchmark/Provider/Identifiers/LEI",
+      "/FundsXML4/Funds/Fund/FundStaticData/Benchmarks/Benchmark/Provider/ParentCompany/Identifiers/LEI",
+      "/FundsXML4/Funds/Fund/FundStaticData/Benchmarks/Benchmark/BenchmarkComponents/BenchmarkComponent/Provider/Identifiers/LEI"
+     ]
+    }
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "/FundsXML4/Fund/ShareClass/RedemptionAllowance/Period",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": true,
+    "schema_version": "4.2.12",
+    "path": "/FundsXML4/Funds/Fund/SingleFund/ShareClasses/ShareClass/RedemptionRestrictions/RedemptionAllowance/Period",
+    "requested_path": "/FundsXML4/Fund/ShareClass/RedemptionAllowance/Period",
+    "resolved": "nothing is declared at the requested path; this is the element whose path is most like it",
+    "kind": "element",
+    "name": "Period",
+    "declaration": "{{ShareClassType/RedemptionRestrictions}/RedemptionAllowance}/Period",
+    "module": "FundsXML4_ShareClassData.xsd",
+    "content": "simple",
+    "builtin_base": "xs:string",
+    "min": 1,
+    "max": 1,
+    "required": true,
+    "doc": "Period the allowance refers to.",
+    "enumeration": [
+     {
+      "value": "CALENDAR_HALF_YEAR"
+     },
+     {
+      "value": "CALENDAR_YEAR"
+     },
+     {
+      "value": "CALENDAR_MONTH"
+     }
+    ],
+    "same_declaration_elsewhere": {
+     "total": 3,
+     "paths": [
+      "/FundsXML4/Funds/Fund/SingleFund/Segments/Segment/ShareClasses/ShareClass/RedemptionRestrictions/RedemptionAllowance/Period",
+      "/FundsXML4/Funds/Fund/Subfunds/Subfund/ShareClasses/ShareClass/RedemptionRestrictions/RedemptionAllowance/Period",
+      "/FundsXML4/Funds/Fund/Subfunds/Subfund/Segments/Segment/ShareClasses/ShareClass/RedemptionRestrictions/RedemptionAllowance/Period"
+     ]
+    }
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "/FundsXML4/Portfolio/Position/UniqueID",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": false,
+    "schema_version": "4.2.12",
+    "path": "/FundsXML4/Portfolio/Position/UniqueID",
+    "nearest_existing_path": "/FundsXML4",
+    "children_of_nearest": [
+     "ControlData",
+     "Funds",
+     "AssetMgmtCompanyDynData",
+     "AssetMasterData",
+     "Documents",
+     "RegulatoryReportings",
+     "CountrySpecificData",
+     "Signature"
+    ],
+    "similar_paths": [
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/UniqueID"
+    ]
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "/FundsXML4/Funds/Fund/UniqueID",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": false,
+    "schema_version": "4.2.12",
+    "path": "/FundsXML4/Funds/Fund/UniqueID",
+    "nearest_existing_path": "/FundsXML4/Funds/Fund",
+    "children_of_nearest": [
+     "Identifiers",
+     "Names",
+     "Currency",
+     "SingleFundFlag",
+     "DataSupplier",
+     "FundStaticData",
+     "FundDynamicData",
+     "SingleFund",
+     "Subfunds",
+     "CountrySpecificData"
+    ],
+    "similar_paths": [
+     "/FundsXML4/Funds/Fund/FundDynamicData/Benchmarks/Benchmark/Constituents/Position/UniqueID"
+    ]
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "/FundsXML4/Portfolio/Position/SecurityMasterData",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": false,
+    "schema_version": "4.2.12",
+    "path": "/FundsXML4/Portfolio/Position/SecurityMasterData",
+    "nearest_existing_path": "/FundsXML4",
+    "children_of_nearest": [
+     "ControlData",
+     "Funds",
+     "AssetMgmtCompanyDynData",
+     "AssetMasterData",
+     "Documents",
+     "RegulatoryReportings",
+     "CountrySpecificData",
+     "Signature"
+    ]
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "LEI",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": false,
+    "ambiguous": true,
+    "schema_version": "4.2.12",
+    "message": "223 paths with different declarations end with this suffix; give more of the path",
+    "candidates": [
+     "/FundsXML4/AssetMasterData/Asset/Identifiers/LEI",
+     "/FundsXML4/Funds/Fund/Identifiers/LEI",
+     "/FundsXML4/AssetMasterData/Asset/RealEstateCompany/Identifiers/LEI",
+     "/FundsXML4/AssetMgmtCompanyDynData/AssetMgmtCompanyDynDataSet/Company/Identifiers/LEI",
+     "/FundsXML4/Documents/Document/Fund/Identifiers/LEI",
+     "/FundsXML4/AssetMasterData/Asset/AssetDetails/Loan/CorrespondingRealEstate/LEI",
+     "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/SecurityIDPledge/LEI",
+     "/FundsXML4/Documents/Document/ShareClasses/ShareClass/Identifiers/LEI",
+     "/FundsXML4/Documents/Document/Subfunds/Subfund/Identifiers/LEI",
+     "/FundsXML4/Funds/Fund/FundStaticData/Administrator/Identifiers/LEI",
+     "/FundsXML4/Funds/Fund/FundStaticData/Auditor/Identifiers/LEI",
+     "/FundsXML4/Funds/Fund/FundStaticData/Custodian/Identifiers/LEI",
+     "/FundsXML4/Funds/Fund/FundStaticData/InvestmentCompany/Identifiers/LEI",
+     "/FundsXML4/Funds/Fund/SingleFund/SingleFundStaticData/IsFeederFor/LEI",
+     "/FundsXML4/Funds/Fund/SingleFund/SingleFundStaticData/IsMasterFor/LEI",
+     "/FundsXML4/Funds/Fund/Subfunds/Subfund/Identifiers/LEI",
+     "/FundsXML4/RegulatoryReportings/DirectReporting/EFTs/EFT/FundOrShareClassIdentifiers/LEI",
+     "/FundsXML4/RegulatoryReportings/DirectReporting/EMIR/EMIR_Report/FundOrShareClassIdentifiers/LEI",
+     "/FundsXML4/RegulatoryReportings/DirectReporting/EMT/FinancialInstrument/FundOrShareClassIdentifiers/LEI",
+     "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V3/FinancialInstrument/FundOrShareClassIdentifiers/LEI"
+    ],
+    "total": 223
    }
   }
  ]

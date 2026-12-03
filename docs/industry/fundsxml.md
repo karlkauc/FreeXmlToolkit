@@ -818,7 +818,7 @@ looks up where a value goes instead of guessing:
 |---|---|
 | `fundsxml_overview` | Which schema version, which top-level blocks, which regulatory templates in which versions? |
 | `fundsxml_find_element` | Where does a value go? Words in English or German against element names and documentation. |
-| `fundsxml_describe` | What is allowed at this path? Type, cardinality, codes, documentation, `@since`/`@deprecated`, children. |
+| `fundsxml_describe` | What is allowed at this path? Type, cardinality, codes with their meaning, documentation, `@since`/`@deprecated`, children. A guessed path close to a real one describes the real one. |
 | `fundsxml_map_field` | Which element carries TPT datapoint 12 or EMT field 00096 - and which datapoints an element carries. For TPT, EMT and EET it also names the core elements (asset master data, positions, fund and share class data) a datapoint can be generated from, and which datapoints a core element feeds. |
 | `fundsxml_modelling_guide` | How does FundsXML model references, currencies, umbrellas, look-through, core data vs templates, deprecations? |
 | `fundsxml_changes` | What did a schema version add, what has been added since 4.2.9, what is deprecated and what replaces it? |
