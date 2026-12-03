@@ -13,6 +13,10 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **Software rendering after a drawing error is no longer permanent.** With rendering set to **Auto**, one error of
+  the graphics pipeline used to keep the computer on the slower software rendering for good. Now hardware rendering
+  is tried again after five starts; only a second error keeps software rendering.
+  [More](settings.md)
 - **MIC codes in the identifier check.** Market identifier codes (ISO 10383) are checked too: **Check Identifiers
   Online**, the identifier checker of the FundsXML, ESMA Reporting and KAG-Meldewesen panels (**Look up in the MIC
   list**), optionally every validation, and `fxt-cli mic` / `validate --mic`. MICs are found in FundsXML `StockMarket`

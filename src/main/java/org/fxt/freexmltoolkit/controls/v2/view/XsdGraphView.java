@@ -914,7 +914,7 @@ public class XsdGraphView extends BorderPane implements PropertyChangeListener,
      * is cheap regardless of schema size — and the small backing texture never exhausts GPU VRAM.
      */
     private void renderViewport() {
-        if (rootNode == null) {
+        if (rootNode == null || CanvasThreadGuard.offFxThread("xsd-graph", this::renderViewport)) {
             return;
         }
         positionViewportCanvas();
@@ -979,6 +979,9 @@ public class XsdGraphView extends BorderPane implements PropertyChangeListener,
      * region so partially-overlapping neighbours and connector lines are not corrupted.
      */
     private void repaintRegion(double rx, double ry, double rw, double rh) {
+        if (CanvasThreadGuard.offFxThread("xsd-graph", () -> repaintRegion(rx, ry, rw, rh))) {
+            return;
+        }
         DiagramGraphics gc = new FxDiagramGraphics(canvas.getGraphicsContext2D());
         gc.save();
         try {

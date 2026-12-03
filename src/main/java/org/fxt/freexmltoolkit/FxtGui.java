@@ -831,7 +831,7 @@ public class FxtGui extends Application {
     }
 
     /** Setting: why AUTO rendering fell back to software (set after a render-pipeline error). */
-    static final String RENDERING_FALLBACK_KEY = "rendering.autoFallback";
+    static final String RENDERING_FALLBACK_KEY = org.fxt.freexmltoolkit.app.RenderingFallback.KEY;
 
     /**
      * A render-pipeline error (from {@link org.fxt.freexmltoolkit.app.RenderErrorMonitor}): reported anonymously; in
@@ -843,18 +843,21 @@ public class FxtGui extends Application {
             Telemetry.reportError(error, "render");
             String mode = PropertiesServiceImpl.getInstance().getRenderingMode();
             boolean auto = !"SOFTWARE".equals(mode) && !"HARDWARE".equals(mode);
+            boolean permanent = false;
             if (auto && !RenderingPipelineDetector.ORDER_SOFTWARE.equals(System.getProperty("prism.order"))) {
-                PropertiesService props = PropertiesServiceImpl.getInstance();
-                props.set("rendering.autoDetected.order", RenderingPipelineDetector.ORDER_SOFTWARE);
-                props.set(RENDERING_FALLBACK_KEY, java.time.LocalDate.now() + " " + error.getMessage());
+                // software rendering from the next start on; tried again after a few starts (RenderingFallback)
+                permanent = org.fxt.freexmltoolkit.app.RenderingFallback.fellBack(PropertiesServiceImpl.getInstance(),
+                        error.getMessage());
             }
+            String explanation = !auto ? "FxtGui.render-error.manual"
+                    : permanent ? "FxtGui.render-error.auto-permanent" : "FxtGui.render-error.auto";
             javafx.application.Platform.runLater(() -> {
                 try {
                     var alert = org.fxt.freexmltoolkit.util.DialogHelper.createStyledAlert(
                             javafx.scene.control.Alert.AlertType.WARNING,
                             org.fxt.freexmltoolkit.i18n.I18n.t("FxtGui.render-error.title"),
                             org.fxt.freexmltoolkit.i18n.I18n.t("FxtGui.render-error.header"),
-                            org.fxt.freexmltoolkit.i18n.I18n.t(auto ? "FxtGui.render-error.auto" : "FxtGui.render-error.manual"));
+                            org.fxt.freexmltoolkit.i18n.I18n.t(explanation));
                     alert.initModality(javafx.stage.Modality.NONE);
                     alert.show();
                 } catch (Throwable ignored) {
@@ -908,6 +911,8 @@ public class FxtGui extends Application {
         String signature = System.getProperty("os.name", "") + "|" + System.getProperty("os.arch", "");
         try {
             PropertiesService props = PropertiesServiceImpl.getInstance();
+            // after a render-pipeline error: software rendering for a few starts, then hardware again
+            org.fxt.freexmltoolkit.app.RenderingFallback.onStart(props);
             String cachedSignature = props.get("rendering.autoDetected.signature");
             String cachedOrder = props.get("rendering.autoDetected.order");
             if (signature.equals(cachedSignature) && cachedOrder != null && !cachedOrder.isBlank()) {

@@ -286,8 +286,9 @@ Notes:
   dedicated GPU falls back to software rendering. If your dedicated GPU is not detected,
   switch the mode to **Hardware**.
 - When the graphics card fails to draw the window (an error of the render pipeline, e.g. while scrolling a very large
-  HTML report in the preview), the application says so once. With **Auto** it uses software rendering from the next
-  start on; with **Hardware** it suggests switching to **Software**.
+  HTML report in the preview), the application says so once. With **Auto** it uses software rendering for the next five
+  starts and then tries hardware rendering again; if hardware rendering fails a second time, software rendering
+  stays. With **Hardware** it suggests switching to **Software**.
 
 ## Managing your templates
 
