@@ -126,6 +126,23 @@ class JsonGridAdapterEditTest {
     }
 
     @Test
+    void sortingAColumnAlreadyInThatOrderChangesNothing() {
+        // "items" is already ascending by id: before, the command failed and was reported as an error
+        RepeatingElementsTable table = row("items").getRepeatingTable();
+        var telemetry = new org.fxt.freexmltoolkit.service.telemetry.RecordingTelemetryService();
+        org.fxt.freexmltoolkit.service.telemetry.Telemetry.install(telemetry);
+        try {
+            adapter.sortTable(table, "id", true);
+            assertTrue(telemetry.errorReports().isEmpty(), "no failed command: " + telemetry.errorReports());
+        } finally {
+            org.fxt.freexmltoolkit.service.telemetry.Telemetry.install(null);
+        }
+        assertFalse(context.canUndo(), "no undo step for nothing");
+        assertTrue(table.isSortedBy("id"), "the header still shows the sort");
+        assertTrue(table.isSortAscending());
+    }
+
+    @Test
     void valueEditsAreOnlyOfferedForScalars() {
         assertTrue(adapter.canEditValue(row("name")));
         assertFalse(adapter.canEditValue(row("items")));

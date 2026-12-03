@@ -68,6 +68,19 @@ class SortArrayCommandTest {
     }
 
     @Test
+    void changesOrderSaysWhetherThereIsAnythingToDo() {
+        // the grid asks this first: an already sorted column is no failed command (telemetry 3.7.0)
+        assertFalse(new SortArrayCommand(array("[{\"n\": 1}, {\"n\": 2}]"), "n", true, ColumnDataType.NUMERIC)
+                .changesOrder());
+        assertFalse(new SortArrayCommand(array("[{\"n\": 1}]"), "n", true, ColumnDataType.NUMERIC).changesOrder());
+        JsonArray items = array("[{\"n\": 2}, {\"n\": 1}]");
+        SortArrayCommand sort = new SortArrayCommand(items, "n", true, ColumnDataType.NUMERIC);
+        assertTrue(sort.changesOrder());
+        assertTrue(sort.execute());
+        assertEquals(List.of("1", "2"), column(items, "n"));
+    }
+
+    @Test
     void itemsKeepTheirParentAfterSorting() {
         JsonArray items = array("[{\"n\": 2}, {\"n\": 1}]");
         new SortArrayCommand(items, "n", true, ColumnDataType.NUMERIC).execute();

@@ -717,7 +717,10 @@ public class JsonGridAdapter implements GridModelAdapter<JsonNode> {
         if (nodes.isEmpty() || !(nodes.get(0) instanceof JsonNode first) || !(first.getParent() instanceof JsonArray array)) {
             return;
         }
-        context.executeCommand(new SortArrayCommand(array, columnName, ascending, table.detectColumnDataType(columnName)));
+        SortArrayCommand sort = new SortArrayCommand(array, columnName, ascending, table.detectColumnDataType(columnName));
+        if (sort.changesOrder()) { // already in that order: nothing to do, no undo step
+            context.executeCommand(sort);
+        }
         table.setSortState(columnName, ascending);
     }
 

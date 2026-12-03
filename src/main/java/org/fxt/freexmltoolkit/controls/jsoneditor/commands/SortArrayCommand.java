@@ -32,17 +32,33 @@ public class SortArrayCommand implements JsonCommand {
         this.originalOrder = new ArrayList<>(array.getChildren());
     }
 
+    /** The order after sorting, computed once. */
+    private List<JsonNode> sortedOrder;
+
+    /**
+     * Whether sorting changes the order. Sorting a column that is already in that order is no failure, only
+     * nothing to do: callers ask this first, so the command manager does not record it as a failed command
+     * (telemetry 3.7.0: {@code command.failed} for a click on an already sorted column).
+     */
+    public boolean changesOrder() {
+        return originalOrder.size() >= 2 && !sorted().equals(originalOrder);
+    }
+
+    private List<JsonNode> sorted() {
+        if (sortedOrder == null) {
+            List<JsonNode> sorted = new ArrayList<>(originalOrder);
+            sorted.sort(Comparator.comparing(this::columnValue, GridColumnSort.comparator(dataType, ascending)));
+            sortedOrder = sorted;
+        }
+        return sortedOrder;
+    }
+
     @Override
     public boolean execute() {
-        if (originalOrder.size() < 2) {
+        if (!changesOrder()) {
             return false;
         }
-        List<JsonNode> sorted = new ArrayList<>(originalOrder);
-        sorted.sort(Comparator.comparing(this::columnValue, GridColumnSort.comparator(dataType, ascending)));
-        if (sorted.equals(originalOrder)) {
-            return false;
-        }
-        reorder(sorted);
+        reorder(sorted());
         return true;
     }
 

@@ -942,8 +942,11 @@ public class JsonGridContextMenu implements GridContextMenu<JsonNode> {
             return;
         }
         logger.info("Sorting column '{}' {}", clickedColumnName, ascending ? "ascending" : "descending");
-        context.executeCommand(new SortArrayCommand(array, clickedColumnName, ascending,
-                clickedTable.detectColumnDataType(clickedColumnName)));
+        SortArrayCommand sort = new SortArrayCommand(array, clickedColumnName, ascending,
+                clickedTable.detectColumnDataType(clickedColumnName));
+        if (sort.changesOrder()) { // already in that order: nothing to do, no undo step
+            context.executeCommand(sort);
+        }
         clickedTable.setSortState(clickedColumnName, ascending);
         refresh();
     }
