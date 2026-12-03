@@ -5160,8 +5160,9 @@ The <strong>Mode</strong> dropdown controls this:</p>
   dedicated GPU falls back to software rendering. If your dedicated GPU is not detected,
   switch the mode to <strong>Hardware</strong>.</li>
 <li>When the graphics card fails to draw the window (an error of the render pipeline, e.g. while scrolling a very large
-  HTML report in the preview), the application says so once. With <strong>Auto</strong> it uses software rendering from the next
-  start on; with <strong>Hardware</strong> it suggests switching to <strong>Software</strong>.</li>
+  HTML report in the preview), the application says so once. With <strong>Auto</strong> it uses software rendering for the next five
+  starts and then tries hardware rendering again; if hardware rendering fails a second time, software rendering
+  stays. With <strong>Hardware</strong> it suggests switching to <strong>Software</strong>.</li>
 </ul>
 <h2 id="managing-your-templates">Managing your templates<a class="headerlink" href="#managing-your-templates" title="Permanent link">¶</a></h2>
 <p>The <strong>TEMPLATES</strong> card lets you keep your own starting templates,

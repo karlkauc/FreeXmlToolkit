@@ -4615,6 +4615,10 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 (current release 3.7.0) and <a href="../whats-new-2/">2.x</a>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
+<li><strong>Software rendering after a drawing error is no longer permanent.</strong> With rendering set to <strong>Auto</strong>, one error of
+  the graphics pipeline used to keep the computer on the slower software rendering for good. Now hardware rendering
+  is tried again after five starts; only a second error keeps software rendering.
+  <a href="../settings/">More</a></li>
 <li>
 <p><strong>MIC codes in the identifier check.</strong> Market identifier codes (ISO 10383) are checked too: <strong>Check Identifiers
   Online</strong>, the identifier checker of the FundsXML, ESMA Reporting and KAG-Meldewesen panels (<strong>Look up in the MIC
