@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FundsXML Insights – Video Series</title>
+<!--SEO-->
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#30302E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -11,6 +16,15 @@
   .page { max-width: 1180px; margin: 0 auto; padding: 32px 16px 48px; }
   .page h1 { font-size: 2rem; margin: 0 0 8px; }
   .page > p { margin: 0 0 24px; color: #4b5563; max-width: 760px; line-height: 1.55; }
+  .fxv-all { margin: 40px 0 0; border-top: 1px solid #e5e7eb; padding-top: 16px; }
+  .fxv-all summary { cursor: pointer; font-weight: 600; font-size: 18px; }
+  .fxv-all h3 { font-size: 16px; margin: 20px 0 8px; }
+  .fxv-all ol { margin: 0; padding-left: 22px; }
+  .fxv-all li { margin: 0 0 10px; line-height: 1.5; }
+  .fxv-all a { color: #357ABD; font-weight: 600; text-decoration: none; }
+  .fxv-all a:hover { text-decoration: underline; }
+  .fxv-all li span { color: #6b7280; font-size: 13px; }
+  .fxv-all li p { margin: 2px 0 0; font-size: 14px; color: #4b5563; max-width: 860px; }
 </style>
 </head>
 <body>
@@ -201,12 +215,19 @@
     filter.appendChild(b);
   });
   $('.fxv-note').textContent = DATA.disclaimer.replace(/^Disclaimer:\s*/, 'Note: ');
+  window.addEventListener('hashchange', function () {
+    var id = location.hash.slice(1);   /* a link of the film list below */
+    if (!find(id)) return;
+    if (current) { if (current.id === id) return; }
+    play(id, true);
+  });
   var start = location.hash.slice(1);
   play(find(start) ? start : DATA.series[0].films[0].id, false);
 })();
 </script>
 </div>
 <!-- /widget -->
+<!--INDEX-->
 </div>
 </body>
 </html>

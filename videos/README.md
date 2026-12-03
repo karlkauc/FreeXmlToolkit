@@ -106,6 +106,11 @@ contents of the GitHub Pages repository github.com/fundsxml/videos (served at ht
 the films with `+faststart`, WebVTT subtitles and chapters, posters, `videos.json`, the player page `index.html`
 and `wp-widget.html`, the same player as one HTML block for the draft page "FundsXML Insights – Video Series" on
 fundsxml.org. The player is `videos/web/player.html`; the full series films go to the repository's release.
+The page also gets what search engines and link previews read: description, canonical URL, Open Graph card
+(`og-image.png`), a schema.org `VideoObject` per film, a plain list of all films and a video sitemap
+(`sitemap.xml`, to submit in Google Search Console). The favicon and the preview image are drawn by
+`videos/web/make-icons.py`. `--pages-only` rebuilds the page, the sitemap and the icons from the published
+`videos.json` without the films.
 
 ## How a video is made
 
