@@ -104,7 +104,7 @@ github.com/fundsxml/examples.
 **Publishing.** `python3 scripts/publish-videos.py --set fundsxml --out ../../fundsxml-videos` writes the
 contents of the GitHub Pages repository github.com/fundsxml/videos (served at https://fundsxml.github.io/videos/):
 the films with `+faststart`, WebVTT subtitles and chapters, posters, `videos.json`, the player page `index.html`
-and `wp-widget.html`, the same player as one HTML block for the draft page "FundsXML Training Videos" on
+and `wp-widget.html`, the same player as one HTML block for the draft page "FundsXML Insights – Video Series" on
 fundsxml.org. The player is `videos/web/player.html`; the full series films go to the repository's release.
 
 ## How a video is made
