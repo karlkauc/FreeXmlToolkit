@@ -15,6 +15,12 @@ resolves the version (JAR manifest → `build-info.properties` → fallback),
 so the About dialog, update check, etc. always show the current version —
 including in IDE / `./gradlew run` mode.
 
+**Release notes in the docs:** `docs/reference/whats-new.md` holds only `## Unreleased`. On a
+release, move that section to the top of `docs/reference/whats-new-3.md` (all 3.x versions, newest
+first) as `## X.Y.Z (YYYY-MM-DD)`, leave an empty `## Unreleased` behind, and update "current release
+X.Y.Z" in the intro and the "Released versions" list of `whats-new.md`. A new major version gets its own
+`whats-new-N.md` (nav entry in `mkdocs.yml`, links from `whats-new.md`).
+
 **Release builds** are triggered by creating a GitHub release (`release: created`)
 and are pinned to the tag's commit — a `gh run rerun` rebuilds the OLD commit.
 If the release needs a fix commit: delete the release and tag

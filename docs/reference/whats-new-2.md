@@ -1,6 +1,6 @@
 # What's new: 2.x
 
-Release highlights of the 2.x versions. The current release is on [What's new](whats-new.md).
+Release highlights of the 2.x versions. The current release is on [What's new in 3.x](whats-new-3.md).
 
 ## 2.10.0 (2026-11-05)
 

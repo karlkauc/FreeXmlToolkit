@@ -301,7 +301,7 @@ nav:
     - FAQ & troubleshooting: reference/faq.md
     - What's new:
       - reference/whats-new.md
-      - 3.0 to 3.3: reference/whats-new-3.md
+      - 3.x: reference/whats-new-3.md
       - 2.x: reference/whats-new-2.md
     - Comparison with other editors: reference/comparison.md
     - Accessibility: reference/accessibility.md
