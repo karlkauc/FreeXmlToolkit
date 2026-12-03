@@ -14,12 +14,17 @@ import org.fxt.freexmltoolkit.service.finance.isin.IsinLookup;
 import org.fxt.freexmltoolkit.service.finance.isin.IsinPairs;
 import org.fxt.freexmltoolkit.service.finance.isin.IsinRecord;
 import org.fxt.freexmltoolkit.service.finance.isin.IsinScanner;
+import org.fxt.freexmltoolkit.service.finance.mic.Mic;
+import org.fxt.freexmltoolkit.service.finance.mic.MicElements;
+import org.fxt.freexmltoolkit.service.finance.mic.MicList;
+import org.fxt.freexmltoolkit.service.finance.mic.MicRecord;
 import org.fxt.freexmltoolkit.service.progress.CancelledException;
 import org.fxt.freexmltoolkit.service.progress.Progress;
 import org.fxt.freexmltoolkit.service.progress.ProgressParts;
 
 /**
- * Checks the identifiers of a document online: LEIs at GLEIF, ISINs at ESMA FIRDS (OpenFIGI for the rest). One finding
+ * Checks the identifiers of a document online: LEIs at GLEIF, ISINs at ESMA FIRDS (OpenFIGI for the rest), MICs against
+ * the downloaded ISO 10383 list. One finding
  * per occurrence; a service that cannot be reached is reported in {@link Result#failures()} while the other part
  * still counts. Synthetic example identifiers ({@code XMPL…} LEIs, {@code CCXMPL…} ISINs) are never sent, only
  * counted in {@link Result#examples()}. Shared by the panels, the Tools menu, the validation stage and {@code fxt-cli}.
@@ -33,6 +38,12 @@ public final class IdentifierCheck {
     public static final String CFI_RULE = "ISIN-CFI";
     /** Rule id of a reported issuer LEI that does not agree with ESMA FIRDS. */
     public static final String ISSUER_RULE = "ISIN-ISSUER";
+    /** Source of the MIC findings (the ISO 10383 list, checked on this computer). */
+    public static final String MIC_SOURCE = "MIC";
+    /** Rule id of a MIC that is not in the ISO 10383 list. */
+    public static final String MIC_UNKNOWN_RULE = "MIC-UNKNOWN";
+    /** Rule id of a MIC the list marks as expired. */
+    public static final String MIC_EXPIRED_RULE = "MIC-EXPIRED";
 
     /** Severity of a finding. */
     public enum Severity { ERROR, WARNING, INFO }
@@ -46,7 +57,7 @@ public final class IdentifierCheck {
     }
 
     /** All sources of the findings. */
-    public static final java.util.Set<String> SOURCES = java.util.Set.of(GleifCheck.SOURCE, ISIN_SOURCE);
+    public static final java.util.Set<String> SOURCES = java.util.Set.of(GleifCheck.SOURCE, ISIN_SOURCE, MIC_SOURCE);
 
     /**
      * @param leis     distinct LEIs checked (0 when LEIs were not checked)
@@ -58,10 +69,18 @@ public final class IdentifierCheck {
      * @param examples    distinct synthetic example LEIs and ISINs that were not looked up
      * @param unchecked   identifiers a service could not be asked about (failure or cancellation)
      * @param cancelled   whether the user cancelled the check (the findings cover what was answered before)
+     * @param mics        distinct MICs checked against the ISO 10383 list
+     * @param micRecords  the list's entries for them (a MIC missing here is not in the list)
      */
     public record Result(int leis, int isins, List<Finding> findings, List<Failure> failures,
                          Map<String, LeiRecord> leiRecords, Map<String, IsinRecord> isinRecords, int examples,
-                         int unchecked, boolean cancelled) {
+                         int unchecked, boolean cancelled, int mics, Map<String, MicRecord> micRecords) {
+
+        public Result(int leis, int isins, List<Finding> findings, List<Failure> failures,
+                      Map<String, LeiRecord> leiRecords, Map<String, IsinRecord> isinRecords, int examples,
+                      int unchecked, boolean cancelled) {
+            this(leis, isins, findings, failures, leiRecords, isinRecords, examples, unchecked, cancelled, 0, Map.of());
+        }
 
         public Result(int leis, int isins, List<Finding> findings, List<Failure> failures,
                       Map<String, LeiRecord> leiRecords, Map<String, IsinRecord> isinRecords, int examples) {
@@ -74,7 +93,7 @@ public final class IdentifierCheck {
 
     /** @return whether any online check is allowed */
     public static boolean anyAllowed() {
-        return Gleif.allowed() || Isin.allowed();
+        return Gleif.allowed() || Isin.allowed() || Mic.allowed();
     }
 
     /** Checks with the application's caches; each part only when allowed and asked for. */
@@ -89,8 +108,13 @@ public final class IdentifierCheck {
 
     /** Checks with the application's caches, reporting progress; each part only when allowed and asked for. */
     public static Result check(CharSequence text, boolean leis, boolean isins, Progress progress) {
+        return check(text, leis, isins, false, progress);
+    }
+
+    /** As {@link #check(CharSequence, boolean, boolean, Progress)}, with the MICs against the ISO 10383 list. */
+    public static Result check(CharSequence text, boolean leis, boolean isins, boolean mics, Progress progress) {
         return check(text, leis && Gleif.allowed() ? Gleif.cache() : null, isins && Isin.allowed() ? Isin.cache() : null,
-                progress);
+                mics && Mic.allowed() ? Mic.list() : null, progress);
     }
 
     /**
@@ -100,7 +124,16 @@ public final class IdentifierCheck {
      * only for the rest.
      */
     public static Result check(CharSequence text, LeiCache leiCache, Isin.Cache isinCache, Progress progress) {
-        ProgressParts parts = new ProgressParts(progress, 2);
+        return check(text, leiCache, isinCache, null, progress);
+    }
+
+    /**
+     * As {@link #check(CharSequence, LeiCache, Isin.Cache, Progress)}, and the MICs against {@code micList}
+     * ({@code null} = not checked). Never throws.
+     */
+    public static Result check(CharSequence text, LeiCache leiCache, Isin.Cache isinCache, MicList micList,
+                               Progress progress) {
+        ProgressParts parts = new ProgressParts(progress, 3);
         java.util.concurrent.CompletableFuture<GleifCheck.Result> leiPart = leiCache == null
                 ? java.util.concurrent.CompletableFuture.completedFuture(null)
                 : java.util.concurrent.CompletableFuture.supplyAsync(() -> {
@@ -112,6 +145,8 @@ public final class IdentifierCheck {
                 }, runnable -> Thread.ofVirtual().name("identifier-check-gleif").start(runnable));
         IsinPart isinPart = isinCache == null ? null : checkIsins(text, isinCache, parts.part(1));
         parts.finished(1);
+        MicPart micPart = micList == null ? null : checkMics(text, micList, parts.part(2));
+        parts.finished(2);
         GleifCheck.Result lei = leiPart.join();
 
         List<Finding> findings = new ArrayList<>();
@@ -151,8 +186,58 @@ public final class IdentifierCheck {
             }
             findings.addAll(isinPart.findings());
         }
+        int micCount = 0;
+        Map<String, MicRecord> micRecords = Map.of();
+        if (micPart != null) {
+            micCount = micPart.count();
+            micRecords = micPart.records();
+            if (micPart.failure() != null) {
+                failures.add(new Failure(MIC_SOURCE, withUnchecked(micPart.failure(), micPart.count())));
+                unchecked += micPart.count();
+            }
+            findings.addAll(micPart.findings());
+        }
         findings.sort(Comparator.comparingInt(Finding::line).thenComparingInt(Finding::column));
-        return new Result(leiCount, isinCount, findings, failures, leiRecords, isinRecords, examples, unchecked, cancelled);
+        return new Result(leiCount, isinCount, findings, failures, leiRecords, isinRecords, examples, unchecked, cancelled,
+                micCount, micRecords);
+    }
+
+    /** The outcome of the MIC part. */
+    private record MicPart(int count, Map<String, MicRecord> records, List<Finding> findings, String failure) {
+    }
+
+    /**
+     * The MICs of the document against the ISO 10383 list: not in the list = error, expired = warning; {@code XXXX}
+     * and {@code XOFF} ("no market", "off exchange") are never a finding. Nothing of the document is sent.
+     */
+    private static MicPart checkMics(CharSequence text, MicList list, Progress progress) {
+        progress.message(org.fxt.freexmltoolkit.i18n.I18n.t("Progress.checking-mics"));
+        List<MicElements.Found> found = MicElements.scan(text.toString()).stream()
+                .filter(f -> !MicRecord.isNoMarket(f.mic())).toList();
+        java.util.Set<String> distinct = new java.util.LinkedHashSet<>();
+        found.forEach(f -> distinct.add(f.mic()));
+        if (distinct.isEmpty()) {
+            return new MicPart(0, Map.of(), List.of(), null);
+        }
+        Map<String, MicRecord> records;
+        try {
+            records = list.lookup(distinct, Mic.maxAge());
+        } catch (java.io.IOException | RuntimeException e) {
+            return new MicPart(distinct.size(), Map.of(), List.of(),
+                    "The ISO 10383 MIC list could not be downloaded: " + e.getMessage());
+        }
+        List<Finding> findings = new ArrayList<>();
+        for (MicElements.Found f : found) {
+            MicRecord rec = records.get(f.mic());
+            if (rec == null) {
+                findings.add(new Finding(MIC_SOURCE, MIC_UNKNOWN_RULE, Severity.ERROR, f.line(), f.column(), f.mic(),
+                        MicRecord.unknown(f.mic()).message()));
+            } else if (rec.problem() != null) {
+                findings.add(new Finding(MIC_SOURCE, MIC_EXPIRED_RULE, Severity.WARNING, f.line(), f.column(), f.mic(),
+                        rec.problem().message()));
+            }
+        }
+        return new MicPart(distinct.size(), records, findings, null);
     }
 
     /** The outcome of the ISIN part. */

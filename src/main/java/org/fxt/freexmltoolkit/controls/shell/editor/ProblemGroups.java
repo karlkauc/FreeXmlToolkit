@@ -118,7 +118,7 @@ public final class ProblemGroups {
     public static String ruleKey(ValidationProblem p) {
         ProblemCategory category = p.effectiveCategory();
         if (category.group() == ProblemCategory.Group.LEI || category.group() == ProblemCategory.Group.ISIN
-                || category == ProblemCategory.ONLINE_SERVICE) {
+                || category.group() == ProblemCategory.Group.MIC || category == ProblemCategory.ONLINE_SERVICE) {
             return category.name();
         }
         if (p.ruleId() != null && !p.ruleId().isBlank()) {
@@ -136,7 +136,7 @@ public final class ProblemGroups {
     public static String ruleTitle(ValidationProblem p) {
         ProblemCategory category = p.effectiveCategory();
         if (category.group() == ProblemCategory.Group.LEI || category.group() == ProblemCategory.Group.ISIN
-                || category == ProblemCategory.ONLINE_SERVICE) {
+                || category.group() == ProblemCategory.Group.MIC || category == ProblemCategory.ONLINE_SERVICE) {
             return category.fullTitle();
         }
         String message = p.message() == null ? "" : p.message();

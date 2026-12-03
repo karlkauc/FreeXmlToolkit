@@ -412,6 +412,43 @@ class FundsXmlPanelTest {
     }
 
     @Test
+    void identifierCheckerLooksAMicUpInTheIsoList() throws Exception {
+        org.fxt.freexmltoolkit.service.finance.OnlineFakes.install();
+        try {
+            javafx.scene.Node checker = WaitForAsyncUtils.waitForAsyncFx(3000, () -> new FundsXmlPanel(host));
+            WaitForAsyncUtils.waitForAsyncFx(3000, () -> {
+                @SuppressWarnings("unchecked")
+                var kind = (javafx.scene.control.ComboBox<org.fxt.freexmltoolkit.plugins.IdentifierKind>) checker.lookup("#industry-identifier-kind");
+                kind.setValue(org.fxt.freexmltoolkit.plugins.IdentifierKind.MIC);
+                ((javafx.scene.control.TextField) checker.lookup("#industry-identifier")).setText("WBAH");
+                ((javafx.scene.control.Button) checker.lookup("#industry-identifier-gleif")).fire();
+                return null;
+            });
+            WaitForAsyncUtils.waitFor(5, java.util.concurrent.TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                    () -> ((javafx.scene.layout.VBox) checker.lookup("#industry-identifier-gleif-result")).getChildren().stream()
+                            .anyMatch(n -> n instanceof javafx.scene.control.Label l && l.getText().contains("WIENER BOERSE"))));
+            String lines = WaitForAsyncUtils.waitForAsyncFx(2000, () -> ((javafx.scene.layout.VBox) checker
+                    .lookup("#industry-identifier-gleif-result")).getChildren().stream()
+                    .filter(n -> n instanceof javafx.scene.control.Label).map(n -> ((javafx.scene.control.Label) n).getText())
+                    .reduce("", (a, b) -> a + "\n" + b));
+            org.junit.jupiter.api.Assertions.assertTrue(lines.contains("XWBO"), "a segment names its operating MIC: " + lines);
+
+            // a code that is not in the list
+            WaitForAsyncUtils.waitForAsyncFx(3000, () -> {
+                ((javafx.scene.control.TextField) checker.lookup("#industry-identifier")).setText("XXXY");
+                ((javafx.scene.control.Button) checker.lookup("#industry-identifier-gleif")).fire();
+                return null;
+            });
+            WaitForAsyncUtils.waitFor(5, java.util.concurrent.TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                    () -> ((javafx.scene.layout.VBox) checker.lookup("#industry-identifier-gleif-result")).getChildren().stream()
+                            .anyMatch(n -> n instanceof javafx.scene.control.Label l
+                                    && l.getText().contains("not in the ISO 10383 list"))));
+        } finally {
+            org.fxt.freexmltoolkit.service.finance.OnlineFakes.reset();
+        }
+    }
+
+    @Test
     void identifierCheckerLooksAnIsinUpAtFirds() throws Exception {
         org.fxt.freexmltoolkit.service.finance.OnlineFakes.install();
         try {

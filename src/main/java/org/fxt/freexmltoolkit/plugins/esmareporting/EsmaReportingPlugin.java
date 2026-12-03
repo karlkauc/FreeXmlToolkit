@@ -184,7 +184,7 @@ public final class EsmaReportingPlugin implements FxtPlugin {
                                         "bi-file-earmark-plus", ActionColor.CREATE, ui2 -> openExample(ui2, "sftr-eror-example.xml")),
                                 new IndustryPanel.Action("esma-new-mifir", "New MiFIR Transaction (Example)",
                                         "bi-file-earmark-plus", ActionColor.CREATE, ui2 -> openExample(ui2, "mifir-newt-example.xml"))),
-                        EsmaReportingPlugin::describe, validator, List.of(IdentifierKind.LEI, IdentifierKind.ISIN))
+                        EsmaReportingPlugin::describe, validator, List.of(IdentifierKind.LEI, IdentifierKind.ISIN, IdentifierKind.MIC))
                         .withReport(IndustryPanel.ReportBuilder.withProgress(EsmaReportingPlugin::report), "-check-report.html"),
                 null));
     }

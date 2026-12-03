@@ -1,4 +1,4 @@
-# Online Identifier Lookup (GLEIF, ESMA FIRDS, OpenFIGI)
+# Online Identifier Lookup (GLEIF, ESMA FIRDS, OpenFIGI, ISO 10383)
 
 Check digits only say that an identifier is well-formed. Whether it exists and what it stands for is known online:
 
@@ -7,7 +7,10 @@ Check digits only say that an identifier is well-formed. Whether it exists and w
 - **ISINs** at **ESMA FIRDS** (`registers.esma.europa.eu`, the EU reference data of financial instruments the
   supervisors check against): name, CFI code, issuer LEI, currency, EU trading venues - and, for ISINs FIRDS does
   not know (fund units not traded on an EU venue, instruments outside the EU), at **OpenFIGI** (`api.openfigi.com`,
-  Bloomberg): name, security type, ticker, FIGI.
+  Bloomberg): name, security type, ticker, FIGI;
+- **MICs** (market identifier codes) in the **ISO 10383 list** of the registration authority
+  (`www.iso20022.org`): market name, operating MIC or segment, country, status. The whole public list is downloaded
+  once and renewed after a week; the MICs of a document are checked against it on your computer and **never sent**.
 
 None of the services needs an account. FreeXmlToolkit asks them from the identifier checker of the extensions, for
 every identifier of a document, in a hover in the editor and on the command line.
@@ -15,7 +18,8 @@ every identifier of a document, in a hover in the editor and on the command line
 !!! note "Identifiers leave your computer"
     A lookup sends the LEIs or ISINs to these services (and nothing else from the document). It happens when you click,
     or - only if you turn it on - with every validation and when the mouse rests on an identifier. Administrators can
-    switch it off: `gleif.allowed=false`, `isin.allowed=false`, `isin.openfigi.allowed=false`
+    switch it off: `gleif.allowed=false`, `isin.allowed=false`, `isin.openfigi.allowed=false`; `mic.allowed=false`
+    stops the download of the MIC list
     ([Administration](../administer/policies.md)).
 
 ## Look up one identifier
@@ -33,6 +37,10 @@ right:
 - **ISIN → Look up online** shows the name, CFI code, currency and on how many EU trading venues it is traded now (or
   that it is no longer traded in the EU), with the issuer's LEI as a link that looks it up at GLEIF. An ISIN FIRDS does
   not know shows OpenFIGI's name, security type, ticker and FIGI.
+- **MIC → Look up in the MIC list** shows the market's name, whether it is an operating MIC or a segment (and of
+  which operating MIC, e.g. `WBAH` → `XWBO`), city and country, the operator and its LEI, and whether the code is
+  active or expired, with a link to the ISO 10383 list. Available in the FundsXML, ESMA Reporting and KAG-Meldewesen
+  panels.
 
 ## Check every identifier of a document
 
@@ -54,6 +62,8 @@ occurrence into the **Problems** panel, at its line:
 | Reported CFI code differs from the one in ESMA FIRDS | Warning |
 | Reported issuer LEI differs from the one in ESMA FIRDS | Warning |
 | ISIN not in FIRDS while OpenFIGI is switched off | Warning (*info* on the command line) |
+| MIC not in the ISO 10383 list | Error |
+| MIC expired in the ISO 10383 list | Warning, with the expiry date |
 
 **CFI codes.** In an XML document, a CFI field next to an ISIN - an element named `ClssfctnTp`, `PdctClssfctn`,
 `CFI` or `CFICode` with a six-letter value, and exactly one ISIN in its nearest enclosing elements (up to three levels,
@@ -127,6 +137,19 @@ When the mouse rests on an LEI or ISIN in the text editor, a tooltip shows what 
 the answers already known. **Look up LEIs at GLEIF when the mouse rests on them** / **Look up ISINs when the mouse
 rests on them** (off by default) also ask about identifiers not known yet.
 
+## MICs (market identifier codes)
+
+A MIC is four letters or digits without a check digit, so it is recognised by the element that holds it, not in any
+text: FundsXML `StockMarket` and `Exchange` (type `MICCodeType`), MiFIR / EMIR `TradVn`, `TradgVn`, `MIC`,
+`MICIdentifier`, AIFMD `AIIExchangeCode` and `MarketCode` when its `MarketCodeType` is `MIC`. Free text in an older
+FundsXML `StockMarket` (not four letters or digits) is left to the schema. `XXXX` (no market) and `XOFF` (off
+exchange) are valid and never a finding; a segment MIC (`WBAH`, a segment of the Wiener Börse `XWBO`) counts as known.
+
+The list is kept in `~/.freeXmlToolkit/mic/ISO10383_MIC.csv`. It is downloaded the first time it is needed and
+renewed in the background when it is older than the set number of days (the check then still uses the list on disk);
+**Settings → MIC list → Update now** downloads it at once. When there is no list and it cannot be downloaded, the
+MICs are reported as "not checked" - the other checks still run.
+
 ## Settings
 
 ![GLEIF settings](../img/gleif-settings.png)
@@ -142,8 +165,11 @@ rests on them** (off by default) also ask about identifiers not known yet.
 | Ask OpenFIGI about ISINs that ESMA FIRDS does not know | `isin.openfigi` | on |
 | OpenFIGI API key (stored encrypted) | `isin.openfigi.apiKey` | - |
 | Keep answers (hours), ISINs | `isin.cacheHours` | 24 |
+| Check MICs against the list on every validation (F8) | `mic.onValidation` | off |
+| Renew the MIC list after (days) | `mic.maxAgeDays` | 7 |
 
-**Forget answers** empties the caches (`~/.freeXmlToolkit/gleif/cache.json`, `~/.freeXmlToolkit/isin/cache.json`).
+**Forget answers** empties the caches (`~/.freeXmlToolkit/gleif/cache.json`, `~/.freeXmlToolkit/isin/cache.json`);
+the MIC list is a file of its own (see above).
 Requests go through the proxy of *Settings → HTTP Proxy*. Limits: GLEIF 60 requests a minute (the application sends
 at most one a second, 200 LEIs each); FIRDS one request a second with 100 ISINs; OpenFIGI without an API key 25
 requests a minute with 10 ISINs each, with a key (free at [openfigi.com](https://www.openfigi.com/api)) 100 ISINs per
@@ -156,8 +182,13 @@ fxt-cli lei 506700GE1G29325QX363                  # one or more LEIs
 fxt-cli lei --file report.xml -f json              # every LEI of a file, as JSON
 fxt-cli isin IE00B4L5Y983                          # one or more ISINs
 fxt-cli isin --file holdings.xml --no-openfigi     # every ISIN of a file, FIRDS only
-fxt-cli validate reports/ --gleif --isin           # validation plus the online checks
+fxt-cli mic XLUX WBAH                              # one or more MICs
+fxt-cli mic --file fund.xml -f json                # every MIC of an XML file, as JSON
+fxt-cli validate reports/ --gleif --isin --mic     # validation plus the online checks
 ```
+
+`fxt-cli mic` exits with `1` when a MIC is invalid, not in the list or expired, with `3` when the list cannot be
+downloaded; `validate --mic` adds the findings with source `MIC` (rules `MIC-UNKNOWN`, `MIC-EXPIRED`).
 
 `fxt-cli lei` exits with `1` when an LEI is invalid, unknown, lapsed, retired or annulled or its entity inactive;
 `fxt-cli isin` with `1` when an ISIN is invalid or known to neither service; both with `3` when a service cannot be

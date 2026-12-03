@@ -753,8 +753,8 @@ sections:
 | Section | What you can do |
 |---------|-----------------|
 | **MANAGEMENT** | Pick the **Active version** and force a manual **Download / Update Content**. A **progress bar with stage text** at the bottom of the panel tracks running downloads - including automatic background downloads. |
-| **VALIDATE** | **Validate active document** - check the open XML against the active FundsXML schema. **Run Data Quality Checks**, **Check Identifiers Online** (are the LEIs registered and valid, do the ISINs exist and are they still traded? Findings in the Problems panel - see [Online Identifier Lookup](identifier-lookup.md)), **Add Grid Formulas & Filters**, **Set Position Weights (TotalPercentage)** (see [Position Weights](#position-weights-totalpercentage)) and **Documents (Linked & Embedded)** (see [Documents](#documents-linked-and-embedded)). |
-| **CHECK AN IDENTIFIER** | Checks a pasted ISIN, LEI, BIC or IBAN; LEIs and ISINs can be looked up online ([Online Identifier Lookup](identifier-lookup.md)). |
+| **VALIDATE** | **Validate active document** - check the open XML against the active FundsXML schema. **Run Data Quality Checks**, **Check Identifiers Online** (are the LEIs registered and valid, do the ISINs exist and are they still traded, are the MICs in `StockMarket` and `Exchange` in the ISO 10383 list? Findings in the Problems panel - see [Online Identifier Lookup](identifier-lookup.md)), **Add Grid Formulas & Filters**, **Set Position Weights (TotalPercentage)** (see [Position Weights](#position-weights-totalpercentage)) and **Documents (Linked & Embedded)** (see [Documents](#documents-linked-and-embedded)). |
+| **CHECK AN IDENTIFIER** | Checks a pasted ISIN, LEI, MIC, BIC or IBAN; LEIs and ISINs can be looked up online, MICs in the ISO 10383 list ([Online Identifier Lookup](identifier-lookup.md)). |
 | **DOCS & RESOURCES** | Open the schema and browse the downloaded content (see below). |
 
 The DOCS & RESOURCES buttons:

@@ -10,6 +10,7 @@ public enum IdentifierKind {
     BIC("BIC", FinancialIdentifiers::checkBic),
     LEI("LEI", FinancialIdentifiers::checkLei),
     ISIN("ISIN", FinancialIdentifiers::checkIsin),
+    MIC("MIC (market)", FinancialIdentifiers::checkMic),
     AT_UID("Austrian VAT id (UID)", FinancialIdentifiers::checkAustrianUid);
 
     private final String label;

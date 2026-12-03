@@ -791,7 +791,9 @@ public class EditorHost extends BorderPane {
                 org.fxt.freexmltoolkit.service.finance.gleif.GleifCheck.SOURCE,
                 org.fxt.freexmltoolkit.service.finance.gleif.Gleif.onValidation(),
                 org.fxt.freexmltoolkit.service.finance.IdentifierCheck.ISIN_SOURCE,
-                org.fxt.freexmltoolkit.service.finance.isin.Isin.onValidation());
+                org.fxt.freexmltoolkit.service.finance.isin.Isin.onValidation(),
+                org.fxt.freexmltoolkit.service.finance.IdentifierCheck.MIC_SOURCE,
+                org.fxt.freexmltoolkit.service.finance.mic.Mic.onValidation());
         checkedByValidation.forEach((source, checked) -> {
             if (!checked && problems.stream().noneMatch(p -> source.equals(p.source()))) {
                 last.problems().stream().filter(p -> source.equals(p.source())).forEach(carried::add);

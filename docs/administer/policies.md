@@ -91,6 +91,7 @@ Any key of the user's settings file works. These are the ones most often managed
 | `gleif.onValidation`, `gleif.hover` | `true` / `false` | Check LEIs at GLEIF with every validation / when hovering (Settings → GLEIF; default off) |
 | `gleif.cacheHours` | `1`–`720` | How long GLEIF's answers are used (default 24) |
 | `isin.allowed` | `false` | No [ISIN lookups](../industry/identifier-lookup.md) at ESMA FIRDS or OpenFIGI: no ISIN lookup buttons, hover or validation stage; `fxt-cli isin` and `validate --isin` refuse |
+| `mic.allowed` | `false` | No [ISO 10383 MIC list](../industry/identifier-lookup.md#mics-market-identifier-codes): the list is not downloaded, no MIC lookup button, validation stage or check; `fxt-cli mic` and `validate --mic` refuse |
 | `isin.openfigi.allowed` | `false` | ISINs are looked up at ESMA FIRDS only, never at OpenFIGI (Bloomberg) |
 | `isin.onValidation`, `isin.hover`, `isin.openfigi` | `true` / `false` | Check ISINs online with every validation / when hovering (default off); ask OpenFIGI about ISINs FIRDS does not know (default on) |
 | `isin.cacheHours` | `1`–`720` | How long ISIN answers are used (default 24); the OpenFIGI API key `isin.openfigi.apiKey` is read from the user's settings only |

@@ -32,7 +32,8 @@ public final class IdentifierDocumentCheck {
         List<ValidationProblem> problems = new ArrayList<>(existing.stream()
                 .filter(p -> !IdentifierCheck.SOURCES.contains(p.source())).toList());
         problems.addAll(ValidationRunner.toProblems(new IdentifierCheck.Result(result.leis(), result.isins(),
-                result.findings(), List.of(), result.leiRecords(), result.isinRecords(), result.examples())));
+                result.findings(), List.of(), result.leiRecords(), result.isinRecords(), result.examples(), 0, false,
+                result.mics(), result.micRecords())));
         return problems;
     }
 
@@ -77,15 +78,15 @@ public final class IdentifierDocumentCheck {
     /** @return the outcome of a check (the findings are published separately) */
     static Outcome outcomeOf(IdentifierCheck.Result result) {
         if (result.cancelled()) {
-            int all = result.leis() + result.isins();
+            int all = result.leis() + result.isins() + result.mics();
             String message = I18n.t("IdentifierDocumentCheck.cancelled", Math.max(0, all - result.unchecked()), all)
                     + (result.findings().isEmpty() ? "" : " " + I18n.t("IdentifierDocumentCheck.cancelled-findings",
                     result.findings().size()));
             return new Outcome(Kind.CANCELLED, message, result.leis(), result.isins(), result.findings().size());
         }
         String failures = String.join(" ", result.failures().stream().map(IdentifierCheck.Failure::message).toList());
-        boolean asked = result.leis() + result.isins() > 0;
-        int askedServices = (result.leis() > 0 ? 1 : 0) + (result.isins() > 0 ? 1 : 0);
+        boolean asked = result.leis() + result.isins() + result.mics() > 0;
+        int askedServices = (result.leis() > 0 ? 1 : 0) + (result.isins() > 0 ? 1 : 0) + (result.mics() > 0 ? 1 : 0);
         if (asked && result.failures().size() >= askedServices) { // every service asked failed
             return new Outcome(Kind.FAILED, failures, result.leis(), result.isins(), 0);
         }
@@ -94,7 +95,9 @@ public final class IdentifierDocumentCheck {
                     ? I18n.t("IdentifierDocumentCheck.only-examples", result.examples())
                     : I18n.t("IdentifierDocumentCheck.none"), 0, 0, 0);
         }
-        String counted = I18n.t("IdentifierDocumentCheck.counted", result.leis(), result.isins());
+        String counted = result.mics() > 0
+                ? I18n.t("IdentifierDocumentCheck.counted-mics", result.leis(), result.isins(), result.mics())
+                : I18n.t("IdentifierDocumentCheck.counted", result.leis(), result.isins());
         String tail = (failures.isEmpty() ? "" : " - " + failures)
                 + (result.examples() > 0 ? " " + I18n.t("IdentifierDocumentCheck.examples", result.examples()) : "");
         if (result.findings().isEmpty()) {
@@ -125,9 +128,9 @@ public final class IdentifierDocumentCheck {
         }
         EditorHost.ValidationTarget target = host.validationTarget();
         FxtGui.executorService.submit(() -> {
-            IdentifierCheck.Result result = IdentifierCheck.check(text, true, true, progress);
+            IdentifierCheck.Result result = IdentifierCheck.check(text, true, true, true, progress);
             Platform.runLater(() -> {
-                if (result.leis() + result.isins() > 0) {
+                if (result.leis() + result.isins() + result.mics() > 0) {
                     publish(host, target, result);
                 }
                 done.accept(outcomeOf(result));

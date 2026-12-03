@@ -13,6 +13,14 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **MIC codes in the identifier check.** Market identifier codes (ISO 10383) are checked too: **Check Identifiers
+  Online**, the identifier checker of the FundsXML, ESMA Reporting and KAG-Meldewesen panels (**Look up in the MIC
+  list**), optionally every validation, and `fxt-cli mic` / `validate --mic`. MICs are found in FundsXML `StockMarket`
+  and `Exchange`, MiFIR/EMIR `TradVn`/`TradgVn`/`MIC` and AIFMD market codes; a MIC not in the list is an error, an
+  expired one a warning. The public list is downloaded from www.iso20022.org and renewed after a week - no code of a
+  document leaves the computer. Settings → MIC list, policy `mic.allowed`.
+  [More](../industry/identifier-lookup.md#mics-market-identifier-codes)
+
 - **Sitemap for the HTML documentation.** With a site address (*Site URL* on the Documentation page,
   `--site-url` in `fxt-cli xsd-doc`), the generated site gets a `sitemap.xml` for search engines: the start page,
   the type lists, the data dictionary, the schema diagram and every named complex and simple type. The element

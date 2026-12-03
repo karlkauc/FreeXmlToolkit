@@ -352,8 +352,9 @@ public final class ValidationRunner {
         }
         boolean leis = org.fxt.freexmltoolkit.service.finance.gleif.Gleif.onValidation();
         boolean isins = org.fxt.freexmltoolkit.service.finance.isin.Isin.onValidation();
-        if (leis || isins) {
-            problems.addAll(identifierProblems(xml, leis, isins));
+        boolean mics = org.fxt.freexmltoolkit.service.finance.mic.Mic.onValidation();
+        if (leis || isins || mics) {
+            problems.addAll(identifierProblems(xml, leis, isins, mics));
         }
         return new RunResult(problems, reportData, xsdMillis, schematronMillis, failure, error);
     }
@@ -364,7 +365,13 @@ public final class ValidationRunner {
      * infos (pending registrations, instruments no longer traded, a service not reachable) are warnings here.
      */
     public static List<ValidationProblem> identifierProblems(String text, boolean leis, boolean isins) {
-        var result = org.fxt.freexmltoolkit.service.finance.IdentifierCheck.check(text, leis, isins, ONLINE_PROGRESS.get());
+        return identifierProblems(text, leis, isins, false);
+    }
+
+    /** As {@link #identifierProblems(String, boolean, boolean)}, with the MICs against the ISO 10383 list. */
+    public static List<ValidationProblem> identifierProblems(String text, boolean leis, boolean isins, boolean mics) {
+        var result = org.fxt.freexmltoolkit.service.finance.IdentifierCheck.check(text, leis, isins, mics,
+                ONLINE_PROGRESS.get());
         List<ValidationProblem> problems = toProblems(result);
         if (result.cancelled()) {
             problems.add(0, new ValidationProblem(org.fxt.freexmltoolkit.service.finance.gleif.GleifCheck.SOURCE, "warning", 0,
@@ -394,7 +401,8 @@ public final class ValidationRunner {
     /** @return whether a validation runs the online stage ("on every validation" settings) */
     public static boolean onlineStageOn() {
         return org.fxt.freexmltoolkit.service.finance.gleif.Gleif.onValidation()
-                || org.fxt.freexmltoolkit.service.finance.isin.Isin.onValidation();
+                || org.fxt.freexmltoolkit.service.finance.isin.Isin.onValidation()
+                || org.fxt.freexmltoolkit.service.finance.mic.Mic.onValidation();
     }
 
     /** @return a plugin validator's problem with its rule, category and subject */
@@ -441,6 +449,10 @@ public final class ValidationRunner {
             var record = result.leiRecords().get(f.id());
             return new ProblemSubject(ProblemSubject.Kind.LEI, f.id(), record == null ? null : record.legalName());
         }
+        if (org.fxt.freexmltoolkit.service.finance.IdentifierCheck.MIC_SOURCE.equals(f.source())) {
+            var record = result.micRecords() == null ? null : result.micRecords().get(f.id());
+            return new ProblemSubject(ProblemSubject.Kind.MIC, f.id(), record == null ? null : record.name());
+        }
         var record = result.isinRecords().get(f.id());
         return new ProblemSubject(ProblemSubject.Kind.ISIN, f.id(), record == null ? null : record.name());
     }
@@ -472,6 +484,9 @@ public final class ValidationRunner {
         if (org.fxt.freexmltoolkit.service.finance.gleif.GleifCheck.SOURCE.equals(f.source())) {
             var r = result.leiRecords() == null ? null : result.leiRecords().get(f.id());
             return r == null ? null : r.searchUrl();
+        }
+        if (org.fxt.freexmltoolkit.service.finance.IdentifierCheck.MIC_SOURCE.equals(f.source())) {
+            return org.fxt.freexmltoolkit.service.finance.mic.MicRecord.LIST_URL; // the list has no page per code
         }
         var r = result.isinRecords() == null ? null : result.isinRecords().get(f.id());
         return r == null ? null : r.searchUrl();

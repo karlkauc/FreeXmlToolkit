@@ -207,7 +207,8 @@ public class IndustryPanel extends VBox {
             addTool(action);
         }
         boolean online = (identifiers.contains(IdentifierKind.LEI) && org.fxt.freexmltoolkit.service.finance.gleif.Gleif.allowed())
-                || (identifiers.contains(IdentifierKind.ISIN) && org.fxt.freexmltoolkit.service.finance.isin.Isin.allowed());
+                || (identifiers.contains(IdentifierKind.ISIN) && org.fxt.freexmltoolkit.service.finance.isin.Isin.allowed())
+                || (identifiers.contains(IdentifierKind.MIC) && org.fxt.freexmltoolkit.service.finance.mic.Mic.allowed());
         if (online) {
             addTool(new Action("industry-identifiers-online", I18n.t("IdentifierDocumentCheck.title"), "bi-globe2",
                     ActionColor.NEUTRAL, u -> checkIdentifiersOnline()));

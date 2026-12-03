@@ -57,6 +57,13 @@ public final class FinancialIdentifiers {
                 : "\"" + value + "\" is not a BIC (8 or 11 characters: bank, country, location, optional branch).";
     }
 
+    /** @return why {@code value} is no MIC (ISO 10383: four capital letters or digits, no check digit), or {@code null} */
+    public static String checkMic(String value) {
+        String mic = value == null ? "" : value.strip();
+        return mic.matches("[A-Z0-9]{4}") ? null
+                : "\"" + value + "\" is not a MIC (4 capital letters or digits, ISO 10383).";
+    }
+
     /** @return why {@code value} is no valid LEI, or {@code null} */
     public static String checkLei(String value) {
         String lei = value == null ? "" : value.strip();

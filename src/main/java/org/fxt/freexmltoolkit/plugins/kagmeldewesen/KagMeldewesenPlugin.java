@@ -204,7 +204,7 @@ public final class KagMeldewesenPlugin implements FxtPlugin {
                                 new IndustryPanel.Action("kag-new-derimv", "New Derivative Risk Report (Example)",
                                         "bi-file-earmark-plus", ActionColor.CREATE, ui2 -> openExample(ui2, "derimv-example.xml"))),
                         KagMeldewesenPlugin::describe, validator,
-                        List.of(IdentifierKind.LEI, IdentifierKind.ISIN, IdentifierKind.BIC))
+                        List.of(IdentifierKind.LEI, IdentifierKind.ISIN, IdentifierKind.MIC, IdentifierKind.BIC))
                         .withReport(IndustryPanel.ReportBuilder.withProgress(KagMeldewesenPlugin::report), "-pruefbericht.html")),
                 null));
     }

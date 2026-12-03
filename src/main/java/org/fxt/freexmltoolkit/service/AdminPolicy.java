@@ -63,6 +63,8 @@ public final class AdminPolicy {
     public static final String KEY_GLEIF_ALLOWED = "gleif.allowed";
     /** {@code false} disables ISIN lookups (ESMA FIRDS and OpenFIGI). */
     public static final String KEY_ISIN_ALLOWED = "isin.allowed";
+    /** {@code false} disables the ISO 10383 MIC list (download of the list, MIC checks, {@code fxt-cli mic}). */
+    public static final String KEY_MIC_ALLOWED = "mic.allowed";
     /** {@code false} keeps ISIN lookups at ESMA FIRDS: OpenFIGI (Bloomberg) is never asked. */
     public static final String KEY_OPENFIGI_ALLOWED = "isin.openfigi.allowed";
     /** Policy only: {@code false} removes every AI feature, including {@code fxt-cli mcp}. */
@@ -304,6 +306,11 @@ public final class AdminPolicy {
     /** @return {@code false} when the administrator disabled the OpenFIGI fallback of ISIN lookups */
     public boolean openFigiAllowed() {
         return !"false".equalsIgnoreCase(locked.getProperty(KEY_OPENFIGI_ALLOWED, "true"));
+    }
+
+    /** @return {@code false} when the administrator disabled the MIC list */
+    public boolean micAllowed() {
+        return !"false".equalsIgnoreCase(locked.getProperty(KEY_MIC_ALLOWED, "true"));
     }
 
     /** @return {@code false} when the administrator disabled GLEIF lookups */

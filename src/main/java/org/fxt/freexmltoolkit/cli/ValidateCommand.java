@@ -144,6 +144,12 @@ final class ValidateCommand implements Callable<Integer> {
                     + "services; answers are cached.")
     boolean isin;
 
+    @Option(names = "--mic",
+            description = "Also check every MIC of the files (StockMarket, Exchange, TradVn, TradgVn, MIC, "
+                    + "AIIExchangeCode, MarketCode) against the ISO 10383 list: unknown MICs are errors, expired ones "
+                    + "warnings. The public list is downloaded once; no code is sent anywhere.")
+    boolean mic;
+
     @Option(names = "--no-openfigi",
             description = "With --isin: ask only ESMA FIRDS, never OpenFIGI.")
     boolean noOpenFigi;
@@ -160,6 +166,7 @@ final class ValidateCommand implements Callable<Integer> {
             org.fxt.freexmltoolkit.service.finance.gleif.Gleif.setValidationOverride(null);
             org.fxt.freexmltoolkit.service.finance.isin.Isin.setValidationOverride(null);
             org.fxt.freexmltoolkit.service.finance.isin.Isin.setOpenFigiOverride(null);
+            org.fxt.freexmltoolkit.service.finance.mic.Mic.setValidationOverride(null);
         }
     }
 
@@ -190,6 +197,12 @@ final class ValidateCommand implements Callable<Integer> {
         // the command line ignores the GUI's "check LEIs on validation" setting; --gleif adds the stage below
         org.fxt.freexmltoolkit.service.finance.gleif.Gleif.setValidationOverride(false);
         org.fxt.freexmltoolkit.service.finance.isin.Isin.setValidationOverride(false);
+        org.fxt.freexmltoolkit.service.finance.mic.Mic.setValidationOverride(false);
+        if (mic && !org.fxt.freexmltoolkit.service.finance.mic.Mic.allowed()) {
+            throw new CommandLine.ParameterException(commandLine,
+                    "--mic: the MIC list is turned off by the administrator ("
+                            + org.fxt.freexmltoolkit.service.AdminPolicy.KEY_MIC_ALLOWED + "=false)");
+        }
         if (noOpenFigi) {
             org.fxt.freexmltoolkit.service.finance.isin.Isin.setOpenFigiOverride(false);
         }
@@ -224,7 +237,7 @@ final class ValidateCommand implements Callable<Integer> {
         List<FileResult> results = new ArrayList<>();
         for (Path file : files) {
             FileResult result = validate(file);
-            results.add(gleif || isin ? withOnlineChecks(result) : result);
+            results.add(gleif || isin || mic ? withOnlineChecks(result) : result);
         }
         ValidationReport report = new ValidationReport(results, (System.nanoTime() - start) / 1_000_000);
 
@@ -294,7 +307,10 @@ final class ValidateCommand implements Callable<Integer> {
         return new FileResult(file, schema, findings, notRun, millisSince(start));
     }
 
-    /** Adds the online findings of the file's LEIs (GLEIF) and ISINs (FIRDS, OpenFIGI) - files below the streaming size. */
+    /**
+     * Adds the online findings of the file's LEIs (GLEIF), ISINs (FIRDS, OpenFIGI) and MICs (ISO 10383 list) - files
+     * below the streaming size.
+     */
     private FileResult withOnlineChecks(FileResult result) {
         if (sizeOf(result.file()) >= streamingBytes) {
             return result;
@@ -308,11 +324,11 @@ final class ValidateCommand implements Callable<Integer> {
         var progress = CliProgress.forTerminal(spec.commandLine().getErr());
         org.fxt.freexmltoolkit.service.finance.IdentifierCheck.Result check;
         try {
-            check = org.fxt.freexmltoolkit.service.finance.IdentifierCheck.check(content, gleif, isin, progress);
+            check = org.fxt.freexmltoolkit.service.finance.IdentifierCheck.check(content, gleif, isin, mic, progress);
         } finally {
             CliProgress.end(progress);
         }
-        if (check.leis() + check.isins() + check.examples() == 0) {
+        if (check.leis() + check.isins() + check.mics() + check.examples() == 0) {
             return result;
         }
         List<Finding> findings = new ArrayList<>(result.findings());

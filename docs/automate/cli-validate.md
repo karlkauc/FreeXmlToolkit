@@ -26,6 +26,7 @@ fxt-cli validate [options] FILE|FOLDER...
 | `--fail-on-warning` | Warnings make a file invalid too |
 | `--gleif` | Also check every LEI of the files at GLEIF ([Online Identifier Lookup](../industry/identifier-lookup.md)); sends the LEIs to `api.gleif.org` |
 | `--isin` | Also check every ISIN of the files at ESMA FIRDS, OpenFIGI for the ISINs FIRDS does not know; sends the ISINs to these services |
+| `--mic` | Also check every MIC of the files (`StockMarket`, `Exchange`, `TradVn`, `TradgVn`, `MIC`, `AIIExchangeCode`, `MarketCode`) against the ISO 10383 list: not in the list = error, expired = warning; only the public list is downloaded |
 | `--no-openfigi` | With `--isin`: ask only ESMA FIRDS |
 | `--xsd-version VERSION` | `auto` (default: XSD 1.1 when the schema uses it), `1.0` or `1.1` |
 | `--xml-version VERSION` | `auto` (default: as declared), `1.0` (a document declared as XML 1.1 is an error) or `1.1` |
@@ -195,3 +196,22 @@ fxt-cli isin [ISIN...] [--file FILE]... [--no-openfigi] [-f text|json]
 An OpenFIGI API key in `FXT_OPENFIGI_APIKEY` raises OpenFIGI's limits. Exit code `0` when every ISIN is known, `1`
 when one is invalid or known to neither service, `3` when a service cannot be reached or the administrator turned
 lookups off (`isin.allowed=false`).
+
+## mic
+
+Looks MICs (market identifier codes) up in the ISO 10383 list: market name, operating MIC or segment, country,
+status. The public list is downloaded once from `www.iso20022.org` and renewed after a week; no code is sent. See
+[Online Identifier Lookup](../industry/identifier-lookup.md#mics-market-identifier-codes).
+
+```bash
+fxt-cli mic [MIC...] [--file FILE]... [-f text|json]
+```
+
+| Option | Meaning |
+|---|---|
+| `MIC...` | MICs to look up |
+| `--file FILE` | Look up every MIC found in the XML file (repeatable) |
+| `-f`, `--format FORMAT` | `text` (default) or `json` |
+
+Exit code `0` when every MIC is in the list and active, `1` when one is invalid, not in the list or expired, `3` when
+the list cannot be downloaded or the administrator turned it off (`mic.allowed=false`).

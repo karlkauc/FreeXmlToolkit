@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.HBox?>
+<?import org.fxt.freexmltoolkit.controls.icons.IconifyIcon?>
+
+<!--
+  Settings → MIC list (ISO 10383): whether a validation checks the document's MICs, how often the downloaded list is
+  renewed, its date, and a button that downloads it now. Loaded by MicSettings (fx:root); changes are saved at once.
+-->
+<fx:root type="javafx.scene.layout.VBox" spacing="6"
+         xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+    <children>
+        <Label text="%MicSettings.intro.text" wrapText="true" minHeight="-Infinity" styleClass="fxt-placeholder-text"/>
+        <Label fx:id="policyNote" id="settings-mic-policy" text="%MicSettings.policyNote.text" wrapText="true"
+               minHeight="-Infinity"/>
+        <CheckBox fx:id="onValidation" id="settings-mic-validation" text="%MicSettings.onValidation.text"
+                  onAction="#onValidationChanged">
+            <tooltip>
+                <Tooltip text="%MicSettings.onValidation.tooltip"/>
+            </tooltip>
+        </CheckBox>
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <children>
+                <Label fx:id="daysLabel" text="%MicSettings.days.text"/>
+                <Spinner fx:id="days" id="settings-mic-days" prefWidth="90" editable="true"/>
+            </children>
+        </HBox>
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <children>
+                <Label fx:id="status" id="settings-mic-status" wrapText="true" minHeight="-Infinity"/>
+                <Button fx:id="updateButton" id="settings-mic-update" text="%MicSettings.updateButton.text"
+                        styleClass="fxt-tool-button" onAction="#onUpdate">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-arrow-clockwise" iconSize="16"/>
+                    </graphic>
+                </Button>
+            </children>
+        </HBox>
+    </children>
+</fx:root>

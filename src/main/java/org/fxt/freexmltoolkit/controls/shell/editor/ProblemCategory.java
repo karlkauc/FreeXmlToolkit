@@ -25,6 +25,9 @@ public enum ProblemCategory {
     ISIN_ISSUER(Group.ISIN),
     ISIN_NOT_TRADED(Group.ISIN),
 
+    MIC_UNKNOWN(Group.MIC),
+    MIC_EXPIRED(Group.MIC),
+
     FMA_MASTER_DATA(Group.FMA),
     FMA_FB800(Group.FMA),
     FMA_RECONCILIATION(Group.FMA),
@@ -42,7 +45,7 @@ public enum ProblemCategory {
 
     /** The groups of the categories, in display order. */
     public enum Group {
-        DOCUMENT, LEI, ISIN, FMA, EXTENSION, OTHER;
+        DOCUMENT, LEI, ISIN, MIC, FMA, EXTENSION, OTHER;
 
         /** @return the group's name in the user's language */
         public String title() {
@@ -120,6 +123,8 @@ public enum ProblemCategory {
                     return ISIN_ISSUER;
                 }
                 return p.level() == ValidationProblem.Level.INFO ? ISIN_NOT_TRADED : ISIN_UNKNOWN;
+            case "MIC":
+                return "MIC-EXPIRED".equals(rule) ? MIC_EXPIRED : MIC_UNKNOWN;
             default:
                 return source.isBlank() ? OTHER : PLUGIN_RULE;
         }

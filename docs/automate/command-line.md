@@ -30,7 +30,7 @@ fxt-cli mcp --root .
 |---|---|---|
 | `validate` | Well-formedness, XSD, DTD, RELAX NG, Schematron, JSON Schema; files, folders, projects | [Validate and query](cli-validate.md#validate) |
 | `query` | XPath, XQuery or JSONPath against files | [Validate and query](cli-validate.md#query) |
-| `lei`, `isin` | Look identifiers up at GLEIF, ESMA FIRDS and OpenFIGI | [Validate and query](cli-validate.md#lei) |
+| `lei`, `isin`, `mic` | Look identifiers up at GLEIF, ESMA FIRDS and OpenFIGI, MICs in the ISO 10383 list | [Validate and query](cli-validate.md#lei) |
 | `transform` | XSLT and XQuery, with parameters and profiling | [Transform and publish](cli-transform.md#transform) |
 | `xsd-doc` | Schema documentation | [Transform and publish](cli-transform.md#xsd-doc) |
 | `xspec` | Run XSpec tests | [Transform and publish](cli-transform.md#xspec) |

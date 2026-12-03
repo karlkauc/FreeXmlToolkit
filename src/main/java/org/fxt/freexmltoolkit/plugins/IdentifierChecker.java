@@ -24,11 +24,14 @@ import org.fxt.freexmltoolkit.service.finance.gleif.Gleif;
 import org.fxt.freexmltoolkit.service.finance.gleif.LeiRecord;
 import org.fxt.freexmltoolkit.service.finance.isin.Isin;
 import org.fxt.freexmltoolkit.service.finance.isin.IsinRecord;
+import org.fxt.freexmltoolkit.service.finance.mic.Mic;
+import org.fxt.freexmltoolkit.service.finance.mic.MicRecord;
 import org.fxt.freexmltoolkit.util.DesktopActions;
 
 /**
- * Checks a pasted identifier (IBAN, BIC, LEI, ISIN, Austrian UID) while it is typed; a valid LEI can be looked up at
- * GLEIF, a valid ISIN at ESMA FIRDS / OpenFIGI (on a click - the value leaves the computer). Shared by {@link IndustryPanel}, the FundsXML and the
+ * Checks a pasted identifier (IBAN, BIC, LEI, ISIN, MIC, Austrian UID) while it is typed; a valid LEI can be looked up at
+ * GLEIF, a valid ISIN at ESMA FIRDS / OpenFIGI (on a click - the value leaves the computer), a MIC in the downloaded
+ * ISO 10383 list (the code stays on this computer). Shared by {@link IndustryPanel}, the FundsXML and the
  * PK-Meldewesen panel.
  */
 public class IdentifierChecker extends VBox {
@@ -76,9 +79,12 @@ public class IdentifierChecker extends VBox {
         result.setText(problem == null ? "✓ Valid " + kind.label() : "✗ " + problem);
         boolean lei = kind == IdentifierKind.LEI && Gleif.allowed();
         boolean isin = kind == IdentifierKind.ISIN && Isin.allowed();
-        gleifButton.setText(I18n.t(isin ? "IdentifierChecker.isinButton.text" : "IndustryPanel.gleifButton.text"));
-        gleifButton.getTooltip().setText(I18n.t(isin ? "IdentifierChecker.isinButton.tooltip" : "IndustryPanel.gleifButton.tooltip"));
-        show(gleifButton, problem == null && (lei || isin));
+        boolean mic = kind == IdentifierKind.MIC && Mic.allowed();
+        gleifButton.setText(I18n.t(mic ? "IdentifierChecker.micButton.text"
+                : isin ? "IdentifierChecker.isinButton.text" : "IndustryPanel.gleifButton.text"));
+        gleifButton.getTooltip().setText(I18n.t(mic ? "IdentifierChecker.micButton.tooltip"
+                : isin ? "IdentifierChecker.isinButton.tooltip" : "IndustryPanel.gleifButton.tooltip"));
+        show(gleifButton, problem == null && (lei || isin || mic));
     }
 
     /** Looks the value up online in the background: an LEI at GLEIF, an ISIN at ESMA FIRDS (OpenFIGI as fallback). */
@@ -89,6 +95,10 @@ public class IdentifierChecker extends VBox {
         }
         if (kindCombo.getValue() == IdentifierKind.ISIN) {
             lookUpIsin(valueField.getText().strip().toUpperCase(Locale.ROOT));
+            return;
+        }
+        if (kindCombo.getValue() == IdentifierKind.MIC) {
+            lookUpMic(valueField.getText().strip());
             return;
         }
         String lei = valueField.getText().strip().toUpperCase(Locale.ROOT);
@@ -143,6 +153,60 @@ public class IdentifierChecker extends VBox {
                 }
             });
         });
+    }
+
+    /** A MIC against the ISO 10383 list (downloaded once; the code itself is not sent anywhere). */
+    private void lookUpMic(String mic) {
+        looking = true;
+        Node icon = gleifButton.getGraphic();
+        ProgressIndicator spinner = new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS);
+        spinner.setPrefSize(14, 14);
+        spinner.setMaxSize(14, 14);
+        gleifButton.setGraphic(spinner);
+        FxtGui.executorService.submit(() -> {
+            MicRecord record = null;
+            String failure = null;
+            try {
+                record = Mic.list().lookup(java.util.Set.of(mic), Mic.maxAge()).get(mic);
+            } catch (Exception e) {
+                failure = e.getMessage();
+            }
+            MicRecord found = record;
+            String error = failure;
+            Platform.runLater(() -> {
+                looking = false;
+                gleifButton.setGraphic(icon);
+                if (mic.equals(valueField.getText().strip())) {
+                    show(mic, found, error);
+                }
+            });
+        });
+    }
+
+    private void show(String mic, MicRecord r, String failure) {
+        gleifResult.getChildren().clear();
+        if (failure != null) {
+            line("✗ " + failure, null);
+            return;
+        }
+        if (r == null) {
+            line(MicRecord.isNoMarket(mic) ? I18n.t("IdentifierChecker.mic-no-market")
+                    : "✗ " + MicRecord.unknown(mic).message(), null);
+        } else {
+            line(r.name(), "fxt-gleif-name");
+            line(r.segment() ? I18n.t("IdentifierChecker.mic-segment", r.operatingMic())
+                    : I18n.t("IdentifierChecker.mic-operating"), null);
+            line(I18n.t("IndustryPanel.gleif-place", r.city(), r.country()), null);
+            if (!r.legalEntity().isBlank()) {
+                line(r.legalEntity() + (r.lei().isBlank() ? "" : " · LEI " + r.lei()), null);
+            }
+            MicRecord.Problem problem = r.problem();
+            line(problem != null ? "✗ " + problem.message() : I18n.t("IdentifierChecker.mic-active"), null);
+        }
+        Hyperlink link = new Hyperlink(I18n.t("IdentifierChecker.mic-open"));
+        link.setId("industry-identifier-mic-link");
+        link.setOnAction(e -> DesktopActions.browse(java.net.URI.create(MicRecord.LIST_URL), ex -> { }));
+        gleifResult.getChildren().add(link);
     }
 
     private void show(IsinRecord r, String failure) {

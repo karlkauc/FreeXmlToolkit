@@ -763,6 +763,9 @@ public class ProblemsPanel extends VBox {
         if (host.endsWith("openfigi.com")) {
             return "OpenFIGI";
         }
+        if (host.endsWith("iso20022.org")) {
+            return "ISO 10383"; // the MIC list
+        }
         return host;
     }
 

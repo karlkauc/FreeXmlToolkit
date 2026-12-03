@@ -72,8 +72,8 @@ public class FundsXmlPanel extends VBox {
         onlineButton.setVisible(online);
         onlineButton.setManaged(online);
         identifierChecker.setKinds(java.util.List.of(org.fxt.freexmltoolkit.plugins.IdentifierKind.ISIN,
-                org.fxt.freexmltoolkit.plugins.IdentifierKind.LEI, org.fxt.freexmltoolkit.plugins.IdentifierKind.BIC,
-                org.fxt.freexmltoolkit.plugins.IdentifierKind.IBAN));
+                org.fxt.freexmltoolkit.plugins.IdentifierKind.LEI, org.fxt.freexmltoolkit.plugins.IdentifierKind.MIC,
+                org.fxt.freexmltoolkit.plugins.IdentifierKind.BIC, org.fxt.freexmltoolkit.plugins.IdentifierKind.IBAN));
         // Initial fill: showing the active version must not count as the user picking one.
         var onVersionSelected = versionCombo.getOnAction();
         versionCombo.setOnAction(null);

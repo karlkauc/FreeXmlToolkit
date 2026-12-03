@@ -17,7 +17,8 @@ import org.fxt.freexmltoolkit.service.finance.isin.IsinLookup;
 /**
  * Online identifier services without the network, for tests: GLEIF answers with the saved record of GLEIF itself
  * ({@code gleif/lei-records.json}), ESMA FIRDS with Apple and an iShares ETF ({@code isin/firds-select.json}), OpenFIGI
- * knows nothing ("No identifier found." per job). Every request is recorded.
+ * knows nothing ("No identifier found." per job), the MIC list is an excerpt of the real one ({@code mic/ISO10383_MIC.csv}).
+ * Every request is recorded.
  */
 public final class OnlineFakes {
 
@@ -57,11 +58,27 @@ public final class OnlineFakes {
             return new GleifClient.Response(200, resource("/gleif/lei-records.json"));
         }, Clock.systemUTC()), null, Clock.systemUTC(), Duration.ofHours(1)));
         Isin.setCache(new Isin.Cache(null, Clock.systemUTC(), Duration.ofHours(1), () -> isinLookup(Isin.openFigi())));
+        org.fxt.freexmltoolkit.service.finance.mic.MicList.setShared(micList());
+    }
+
+    /** @return a MIC list on an excerpt of the real one ({@code mic/ISO10383_MIC.csv}), downloaded into a temp folder */
+    public static org.fxt.freexmltoolkit.service.finance.mic.MicList micList() {
+        try {
+            java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("fxt-mic");
+            dir.toFile().deleteOnExit();
+            return new org.fxt.freexmltoolkit.service.finance.mic.MicList(dir.resolve("ISO10383_MIC.csv"), uri -> {
+                REQUESTS.add(uri.toString());
+                return resource("/mic/ISO10383_MIC.csv");
+            });
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     /** Back to the application's caches. */
     public static void reset() {
         Gleif.setCache(null);
         Isin.setCache(null);
+        org.fxt.freexmltoolkit.service.finance.mic.MicList.setShared(null);
     }
 }

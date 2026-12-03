@@ -1,7 +1,7 @@
 package org.fxt.freexmltoolkit.controls.shell.editor;
 
 /**
- * What a problem is about: a security (ISIN), a legal entity (LEI), a reported asset (an internal asset id) or a
+ * What a problem is about: a security (ISIN), a legal entity (LEI), a market (MIC), a reported asset (an internal asset id) or a
  * record of the report. Problems with the same subject are grouped in the PROBLEMS panel, so a security that occurs
  * a hundred times is fixed once.
  *
@@ -12,7 +12,7 @@ package org.fxt.freexmltoolkit.controls.shell.editor;
 public record ProblemSubject(Kind kind, String key, String label) {
 
     /** What a subject's key identifies. */
-    public enum Kind { ISIN, LEI, ASSET, RECORD }
+    public enum Kind { ISIN, LEI, MIC, ASSET, RECORD }
 
     public ProblemSubject {
         if (kind == null || key == null || key.isBlank()) {
@@ -41,7 +41,7 @@ public record ProblemSubject(Kind kind, String key, String label) {
 
     /** @return "ISIN XS1234567890 · Name"; an asset or record without the kind ("VRG 1", "FUND-0815 · Name") */
     public String display() {
-        String head = kind == Kind.ISIN || kind == Kind.LEI ? kind + " " + key : key;
+        String head = kind == Kind.ISIN || kind == Kind.LEI || kind == Kind.MIC ? kind + " " + key : key;
         return head + (label == null ? "" : " · " + label);
     }
 }
