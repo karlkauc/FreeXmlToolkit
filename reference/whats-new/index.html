@@ -4616,6 +4616,12 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
 <li>
+<p><strong>Sitemap for the HTML documentation.</strong> With a site address (<em>Site URL</em> on the Documentation page,
+  <code>--site-url</code> in <code>fxt-cli xsd-doc</code>), the generated site gets a <code>sitemap.xml</code> for search engines: the start page,
+  the type lists, the data dictionary, the schema diagram and every named complex and simple type. The element
+  pages are left out. <a href="../../automate/cli-transform/#xsd-doc">More</a></p>
+</li>
+<li>
 <p><strong>Schematron code lists.</strong> A code list a Schematron loads with <code>doc()</code> or <code>document()</code> that is missing is now
   reported with the path where it was looked for (next to the Schematron), not a path in the application's folder.
   A code list given as a URL is no longer read as an empty document - which made every value "unknown" - but
