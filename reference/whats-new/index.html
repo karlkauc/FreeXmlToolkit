@@ -4616,6 +4616,15 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
 <li>
+<p><strong>MIC codes in the identifier check.</strong> Market identifier codes (ISO 10383) are checked too: <strong>Check Identifiers
+  Online</strong>, the identifier checker of the FundsXML, ESMA Reporting and KAG-Meldewesen panels (<strong>Look up in the MIC
+  list</strong>), optionally every validation, and <code>fxt-cli mic</code> / <code>validate --mic</code>. MICs are found in FundsXML <code>StockMarket</code>
+  and <code>Exchange</code>, MiFIR/EMIR <code>TradVn</code>/<code>TradgVn</code>/<code>MIC</code> and AIFMD market codes; a MIC not in the list is an error, an
+  expired one a warning. The public list is downloaded from www.iso20022.org and renewed after a week - no code of a
+  document leaves the computer. Settings → MIC list, policy <code>mic.allowed</code>.
+  <a href="../../industry/identifier-lookup/#mics-market-identifier-codes">More</a></p>
+</li>
+<li>
 <p><strong>Sitemap for the HTML documentation.</strong> With a site address (<em>Site URL</em> on the Documentation page,
   <code>--site-url</code> in <code>fxt-cli xsd-doc</code>), the generated site gets a <code>sitemap.xml</code> for search engines: the start page,
   the type lists, the data dictionary, the schema diagram and every named complex and simple type. The element

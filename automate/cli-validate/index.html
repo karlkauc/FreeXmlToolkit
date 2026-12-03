@@ -3201,6 +3201,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#mic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mic
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4660,6 +4671,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#mic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mic
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4746,6 +4768,10 @@ against a JSON Schema, with the validators of the <a href="../../guides/validate
 <tr>
 <td><code>--isin</code></td>
 <td>Also check every ISIN of the files at ESMA FIRDS, OpenFIGI for the ISINs FIRDS does not know; sends the ISINs to these services</td>
+</tr>
+<tr>
+<td><code>--mic</code></td>
+<td>Also check every MIC of the files (<code>StockMarket</code>, <code>Exchange</code>, <code>TradVn</code>, <code>TradgVn</code>, <code>MIC</code>, <code>AIIExchangeCode</code>, <code>MarketCode</code>) against the ISO 10383 list: not in the list = error, expired = warning; only the public list is downloaded</td>
 </tr>
 <tr>
 <td><code>--no-openfigi</code></td>
@@ -4981,6 +5007,36 @@ at OpenFIGI (name, security type, ticker, FIGI). See <a href="../../industry/ide
 <p>An OpenFIGI API key in <code>FXT_OPENFIGI_APIKEY</code> raises OpenFIGI's limits. Exit code <code>0</code> when every ISIN is known, <code>1</code>
 when one is invalid or known to neither service, <code>3</code> when a service cannot be reached or the administrator turned
 lookups off (<code>isin.allowed=false</code>).</p>
+<h2 id="mic">mic<a class="headerlink" href="#mic" title="Permanent link">¶</a></h2>
+<p>Looks MICs (market identifier codes) up in the ISO 10383 list: market name, operating MIC or segment, country,
+status. The public list is downloaded once from <code>www.iso20022.org</code> and renewed after a week; no code is sent. See
+<a href="../../industry/identifier-lookup/#mics-market-identifier-codes">Online Identifier Lookup</a>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>fxt-cli<span class="w"> </span>mic<span class="w"> </span><span class="o">[</span>MIC...<span class="o">]</span><span class="w"> </span><span class="o">[</span>--file<span class="w"> </span>FILE<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>-f<span class="w"> </span>text<span class="p">|</span>json<span class="o">]</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MIC...</code></td>
+<td>MICs to look up</td>
+</tr>
+<tr>
+<td><code>--file FILE</code></td>
+<td>Look up every MIC found in the XML file (repeatable)</td>
+</tr>
+<tr>
+<td><code>-f</code>, <code>--format FORMAT</code></td>
+<td><code>text</code> (default) or <code>json</code></td>
+</tr>
+</tbody>
+</table>
+<p>Exit code <code>0</code> when every MIC is in the list and active, <code>1</code> when one is invalid, not in the list or expired, <code>3</code> when
+the list cannot be downloaded or the administrator turned it off (<code>mic.allowed=false</code>).</p>
 
 
 

@@ -5022,6 +5022,11 @@ forward slashes (<code>C:/Schemas</code>). Characters outside Latin-1 have to be
 <td>No <a href="../../industry/identifier-lookup/">ISIN lookups</a> at ESMA FIRDS or OpenFIGI: no ISIN lookup buttons, hover or validation stage; <code>fxt-cli isin</code> and <code>validate --isin</code> refuse</td>
 </tr>
 <tr>
+<td><code>mic.allowed</code></td>
+<td><code>false</code></td>
+<td>No <a href="../../industry/identifier-lookup/#mics-market-identifier-codes">ISO 10383 MIC list</a>: the list is not downloaded, no MIC lookup button, validation stage or check; <code>fxt-cli mic</code> and <code>validate --mic</code> refuse</td>
+</tr>
+<tr>
 <td><code>isin.openfigi.allowed</code></td>
 <td><code>false</code></td>
 <td>ISINs are looked up at ESMA FIRDS only, never at OpenFIGI (Bloomberg)</td>

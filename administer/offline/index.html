@@ -4811,6 +4811,14 @@ back to its cache; the application is never blocked.</p>
 <td>Error in the panel, a warning in the validation</td>
 </tr>
 <tr>
+<td>MIC list (ISO 10383)</td>
+<td><code>www.iso20022.org</code> - downloads the public list only, no code of a document is sent</td>
+<td>When MICs are checked (<strong>Look up in the MIC list</strong>, <strong>Check Identifiers Online</strong>, <code>fxt-cli mic</code>, <code>validate --mic</code>, the validation setting) and there is no list or it is older than the set days (default 7)</td>
+<td><strong>Off</strong> (on every validation); the list is downloaded on first use</td>
+<td>Settings → MIC list; <code>mic.allowed=false</code> (policy)</td>
+<td>MICs reported as "not checked"; an older list on disk is used</td>
+</tr>
+<tr>
 <td>AI assistant</td>
 <td>The base URL of the provider you configured (e.g. <code>localhost:11434</code> for Ollama)</td>
 <td>Only when you start an AI action, test a provider or load its models</td>
