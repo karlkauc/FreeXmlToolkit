@@ -3,6 +3,7 @@ package org.fxt.freexmltoolkit.service.ai.context;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 import org.fxt.freexmltoolkit.controls.shell.schema.SchemaFacets;
 import org.fxt.freexmltoolkit.controls.shell.schema.XsdInstanceLocator;
@@ -67,6 +69,70 @@ public final class SchemaSlice {
             }
         }
         return List.of();
+    }
+
+    /** Most element paths collected for one schema by {@link #pathsEndingLike}; a walk stops there. */
+    private static final int MAX_PATHS = 200_000;
+    private static final Map<XsdSchema, List<List<String>>> ALL_PATHS =
+            Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * Declared element paths that end with the same element names as {@code instancePath}, for a path that was
+     * guessed: the longest tail of it that occurs anywhere is used (names compared without case), shortest paths
+     * first. Recursive types are entered once per path.
+     *
+     * @return at most {@code limit} paths such as {@code /Order/Folder/Name}; empty when not even the last name
+     *         is declared anywhere
+     */
+    public static List<String> pathsEndingLike(XsdSchema schema, List<String> instancePath, int limit) {
+        List<List<String>> all = ALL_PATHS.computeIfAbsent(schema, SchemaSlice::allPaths);
+        List<String> wanted = instancePath.stream().map(String::toLowerCase).toList();
+        for (int length = wanted.size(); length > 0; length--) {
+            List<String> tail = wanted.subList(wanted.size() - length, wanted.size());
+            int n = length;
+            List<String> hits = all.stream()
+                    .filter(p -> p.size() >= n && p.subList(p.size() - n, p.size()).stream()
+                            .map(String::toLowerCase).toList().equals(tail))
+                    .sorted(Comparator.<List<String>>comparingInt(List::size).thenComparing(p -> String.join("/", p)))
+                    .limit(limit).map(p -> "/" + String.join("/", p)).toList();
+            if (!hits.isEmpty()) {
+                return hits;
+            }
+        }
+        return List.of();
+    }
+
+    private static List<List<String>> allPaths(XsdSchema schema) {
+        List<List<String>> paths = new ArrayList<>();
+        for (XsdNode child : schema.getChildren()) {
+            if (child.getNodeType() == XsdNodeType.ELEMENT) {
+                collectPaths(schema, child, new ArrayList<>(), Collections.newSetFromMap(new IdentityHashMap<>()),
+                        paths);
+            }
+        }
+        return List.copyOf(paths);
+    }
+
+    private static void collectPaths(XsdSchema schema, XsdNode particle, List<String> parent, Set<XsdNode> onPath,
+                                     List<List<String>> paths) {
+        if (paths.size() >= MAX_PATHS) {
+            return;
+        }
+        List<String> path = new ArrayList<>(parent);
+        path.add(XsdInstanceLocator.instanceName(particle));
+        paths.add(List.copyOf(path));
+        XsdNode declaration = XsdInstanceLocator.declarationOf(particle, schema);
+        if (declaration == null) {
+            return;
+        }
+        XsdNode key = Optional.ofNullable(XsdInstanceLocator.namedTypeOf(declaration, schema)).orElse(declaration);
+        if (!onPath.add(key)) {
+            return;
+        }
+        for (XsdNode child : XsdInstanceLocator.childElements(declaration, schema)) {
+            collectPaths(schema, child, path, onPath, paths);
+        }
+        onPath.remove(key);
     }
 
     /** The names of the elements allowed below {@code instancePath}, or an empty list. */

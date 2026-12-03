@@ -49,4 +49,13 @@ class SchemaSliceTest {
                 SchemaSlice.nearestKnownPath(schema, List.of("Order", "Folder", "Nope", "X")));
         assertEquals(List.of(), SchemaSlice.nearestKnownPath(schema, List.of("Nope")));
     }
+
+    @Test
+    void pathsEndingLikeEnterRecursiveTypesOnce() {
+        assertEquals(List.of("/Order/Folder/Folder"),
+                SchemaSlice.pathsEndingLike(schema, List.of("X", "Folder", "Folder"), 10));
+        assertEquals(List.of("/Order/Folder", "/Order/Folder/Folder"),
+                SchemaSlice.pathsEndingLike(schema, List.of("Folder"), 10));
+        assertEquals(List.of(), SchemaSlice.pathsEndingLike(schema, List.of("Nope"), 10));
+    }
 }

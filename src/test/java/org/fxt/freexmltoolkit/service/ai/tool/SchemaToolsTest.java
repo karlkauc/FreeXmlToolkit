@@ -189,6 +189,20 @@ class SchemaToolsTest {
         assertTrue(result.text().contains("Name"), "lists the children that do exist: " + result.text());
     }
 
+    @Test
+    void anUnknownPathOffersDeclaredPathsWithTheSameEnding() throws Exception {
+        ToolResult result = new SchemaDescribeTool().call(args("xsd_path", "main.xsd", "instance_path",
+                "/Order/Name"), context(root));
+        assertFalse(result.structured().get("found").getAsBoolean());
+        assertEquals("[\"/Order/Folder/Name\"]", result.structured().get("paths_ending_like").toString());
+        assertTrue(result.text().contains("/Order/Folder/Name"), result.text());
+
+        ToolResult wrongRoot = new SchemaDescribeTool().call(args("xsd_path", "main.xsd", "instance_path",
+                "/Shop/folder/name"), context(root));
+        assertEquals("[\"/Order/Folder/Name\"]", wrongRoot.structured().get("paths_ending_like").toString(),
+                "the longest matching tail wins, names compared without case");
+    }
+
     // ---- sample_xml ----
 
     @Test

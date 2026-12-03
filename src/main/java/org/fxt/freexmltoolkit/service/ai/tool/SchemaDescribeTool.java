@@ -14,6 +14,7 @@ import com.google.gson.JsonObject;
 public final class SchemaDescribeTool implements AiTool {
 
     private static final Set<String> ARGUMENTS = Set.of("xsd_path", "instance_path", "attribute");
+    private static final int MAX_SIMILAR = 10;
 
     @Override
     public String name() {
@@ -27,7 +28,9 @@ public final class SchemaDescribeTool implements AiTool {
                 + "type, built-in base type, min/max occurrences, nillable, default/fixed, facets, enumeration values, "
                 + "documentation, allowed child elements (choice alternatives marked) and attributes, and the file "
                 + "it is declared in when that is an included or imported schema. If the path does not exist, "
-                + "'found' is false and the nearest path that does is returned with its children.";
+                + "'found' is false and the nearest path that does is returned with its children, together with "
+                + "declared paths that end in the same element names (so a guessed path like "
+                + "/Order/Price finds /Order/Item/Price).";
     }
 
     @Override
@@ -75,7 +78,17 @@ public final class SchemaDescribeTool implements AiTool {
             children.forEach(array::add);
             result.add("children_of_nearest", array);
             text.append(" The nearest declared path is ").append(knownPath).append(", whose children are: ")
-                    .append(children.isEmpty() ? "none" : String.join(", ", children));
+                    .append(children.isEmpty() ? "none" : String.join(", ", children)).append('.');
+        }
+        if (known.size() < path.size()) {
+            List<String> similar = SchemaSlice.pathsEndingLike(loaded.schema(), path, MAX_SIMILAR);
+            com.google.gson.JsonArray array = new com.google.gson.JsonArray();
+            similar.forEach(array::add);
+            result.add("paths_ending_like", array);
+            if (!similar.isEmpty()) {
+                text.append(" Declared paths that end the same way (describe one of them): ")
+                        .append(String.join(", ", similar));
+            }
         }
         return ToolResult.ok(text.toString(), result);
     }
