@@ -56,6 +56,7 @@ public final class DocumentationRunner {
         if (options.favicon() != null) {
             service.setFaviconPath(options.favicon().getAbsolutePath());
         }
+        service.setSiteUrl(options.siteUrl());
         service.setMethod(options.imageFormat());
         if (listener != null) {
             service.setProgressListener(listener);

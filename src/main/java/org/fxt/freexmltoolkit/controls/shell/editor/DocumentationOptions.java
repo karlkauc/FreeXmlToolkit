@@ -40,6 +40,8 @@ public final class DocumentationOptions {
     /** HTML: write into a folder that holds other files (they are kept; files of the same name are replaced). */
     private boolean allowNonEmptyFolder;
     private File favicon;
+    /** HTML: the address the site is published at; with it a sitemap.xml is written. */
+    private String siteUrl;
 
     private final PdfDocumentationConfig pdf = new PdfDocumentationConfig();
     private final WordDocumentationConfig word = new WordDocumentationConfig();
@@ -200,6 +202,16 @@ public final class DocumentationOptions {
 
     public DocumentationOptions favicon(File favicon) {
         this.favicon = favicon;
+        return this;
+    }
+
+    /** The address the HTML site is published at, or {@code null}: then no sitemap.xml is written. */
+    public String siteUrl() {
+        return siteUrl;
+    }
+
+    public DocumentationOptions siteUrl(String siteUrl) {
+        this.siteUrl = siteUrl == null || siteUrl.isBlank() ? null : siteUrl.strip();
         return this;
     }
 

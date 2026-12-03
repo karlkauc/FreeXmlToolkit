@@ -315,6 +315,11 @@ final class XsdDocCommand implements Callable<Integer> {
         @Option(names = "--favicon", paramLabel = "FILE", description = "Favicon of the site (.ico, .png, .svg).")
         Path favicon;
 
+        @Option(names = "--site-url", paramLabel = "URL",
+                description = "Address the site is published at, e.g. https://example.org/schema/. "
+                        + "Writes a sitemap.xml of the overview and type pages for search engines.")
+        String siteUrl;
+
         @Option(names = "--allow-non-empty",
                 description = "Write into a folder that holds other files; they are kept, files of the same name are replaced.")
         boolean allowNonEmpty;
@@ -446,7 +451,7 @@ final class XsdDocCommand implements Callable<Integer> {
 
     /** Options that only one or two formats use, with the formats they apply to. */
     private static final String[] HTML_ONLY = {"--fallback-language", "--svg-overview", "--metadata", "--favicon",
-            "--allow-non-empty"};
+            "--site-url", "--allow-non-empty"};
     private static final String[] DOCUMENT_ONLY = {"--page-size", "--landscape", "--cover-page", "--toc",
             "--data-dictionary", "--schema-diagram", "--element-diagrams", "--element-reference", "--source-code"};
     private static final String[] PDF_ONLY = {"--color-scheme", "--watermark", "--page-numbers",
@@ -512,6 +517,10 @@ final class XsdDocCommand implements Callable<Integer> {
         if (h.favicon != null && !java.nio.file.Files.isRegularFile(h.favicon)) {
             throw new CommandLine.ParameterException(commandLine, "Favicon not found: " + h.favicon);
         }
+        if (h.siteUrl != null && !h.siteUrl.matches("(?i)https?://\\S+")) {
+            throw new CommandLine.ParameterException(commandLine,
+                    "--site-url must be an http or https address, not " + h.siteUrl);
+        }
 
         DocumentationOptions options = new DocumentationOptions()
                 .format(switch (target) {
@@ -538,6 +547,7 @@ final class XsdDocCommand implements Callable<Integer> {
                 .metadata(h.metadata)
                 .allowNonEmptyFolder(h.allowNonEmpty)
                 .favicon(h.favicon == null ? null : h.favicon.toAbsolutePath().toFile())
+                .siteUrl(h.siteUrl)
                 .pageSize(doc.pageSize.size)
                 .landscape(doc.landscape)
                 .coverPage(doc.coverPage)

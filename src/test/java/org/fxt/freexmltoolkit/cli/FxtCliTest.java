@@ -892,6 +892,33 @@ class FxtCliTest {
         }
 
         @Test
+        @DisplayName("--site-url writes a sitemap of the overview and type pages, not of the element pages")
+        void sitemap() throws Exception {
+            Path schema = write("typed.xsd", """
+                    <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+                      <xs:element name="Order" type="OrderType"/>
+                      <xs:complexType name="OrderType">
+                        <xs:sequence><xs:element name="Code" type="CodeType"/></xs:sequence>
+                      </xs:complexType>
+                      <xs:simpleType name="CodeType"><xs:restriction base="xs:string"/></xs:simpleType>
+                    </xs:schema>
+                    """);
+            Path site = dir.resolve("mapped");
+            assertEquals(ExitCodes.OK, run("xsd-doc", schema, "-o", site, "--site-url", "https://example.org/schema"), err);
+            String map = Files.readString(site.resolve("sitemap.xml"));
+            assertTrue(map.contains("<loc>https://example.org/schema/</loc>"), map);
+            assertTrue(map.contains("<loc>https://example.org/schema/complexTypes.html</loc>"), map);
+            assertTrue(map.contains("<loc>https://example.org/schema/complexTypes/OrderType.html</loc>"), map);
+            assertTrue(map.contains("<loc>https://example.org/schema/simpleTypes/CodeType.html</loc>"), map);
+            assertFalse(map.contains("/details/"), map);
+
+            Path plain = dir.resolve("unmapped");
+            assertEquals(ExitCodes.OK, run("xsd-doc", schema, "-o", plain), err);
+            assertFalse(Files.exists(plain.resolve("sitemap.xml")), "no sitemap without --site-url");
+            assertEquals(ExitCodes.USAGE, run("xsd-doc", schema, "-o", dir.resolve("bad"), "--site-url", "example.org"));
+        }
+
+        @Test
         @DisplayName("HTML into a folder with other files: refused, or kept with --allow-non-empty")
         void htmlNeverDeletesOtherFiles() throws Exception {
             Path desktop = dir.resolve("desktop");

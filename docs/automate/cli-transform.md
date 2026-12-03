@@ -93,6 +93,7 @@ writes there anyway, keeping its files (a file with the name of a documentation 
 | `--[no-]svg-overview` | Page with the diagram of the whole schema | on |
 | `--[no-]metadata` | Generator, date and schema metadata | on |
 | `--favicon FILE` | Favicon of the site (`.ico`, `.png`, `.svg`) | |
+| `--site-url URL` | Address the site is published at (e.g. `https://example.org/schema/`): writes a `sitemap.xml` of the start page, type lists, data dictionary and type pages for search engines; the element pages are left out | |
 | `--allow-non-empty` | Write into a folder that holds other files; they are kept, files of the same name are replaced | |
 
 **PDF and Word**

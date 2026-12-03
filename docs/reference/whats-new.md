@@ -13,6 +13,11 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **Sitemap for the HTML documentation.** With a site address (*Site URL* on the Documentation page,
+  `--site-url` in `fxt-cli xsd-doc`), the generated site gets a `sitemap.xml` for search engines: the start page,
+  the type lists, the data dictionary, the schema diagram and every named complex and simple type. The element
+  pages are left out. [More](../automate/cli-transform.md#xsd-doc)
+
 - **Schematron code lists.** A code list a Schematron loads with `doc()` or `document()` that is missing is now
   reported with the path where it was looked for (next to the Schematron), not a path in the application's folder.
   A code list given as a URL is no longer read as an empty document - which made every value "unknown" - but

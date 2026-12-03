@@ -11,6 +11,7 @@
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.control.Tooltip?>
@@ -173,6 +174,13 @@
                                                                    onAction="#onClearFavicon"/>
                                                     </children>
                                                 </HBox>
+                                                <Label text="%DocumentationView.site-url.text" styleClass="fxt-sig-field-label"/>
+                                                <TextField fx:id="siteUrl" id="docgen-site-url"
+                                                           promptText="%DocumentationView.site-url.prompt">
+                                                    <tooltip>
+                                                        <Tooltip text="%DocumentationView.site-url.tooltip"/>
+                                                    </tooltip>
+                                                </TextField>
                                             </children>
                                         </VBox>
 

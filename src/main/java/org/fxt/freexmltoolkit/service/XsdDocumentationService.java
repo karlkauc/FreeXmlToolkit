@@ -261,6 +261,7 @@ public class XsdDocumentationService {
     private boolean generateSvgOverviewPage = true; // Whether to generate the schema-svg.html overview page
     private boolean addMetadataInOutput = false; // Whether to add metadata comments to generated HTML files
     private String faviconPath = null; // Optional path to custom favicon for HTML documentation
+    private String siteUrl = null; // Optional address the HTML site is published at: then sitemap.xml is written
     private boolean deduplicateDataDictionaryByType = false; // List each named type only once in the data dictionary
 
     // Per-run memo of XPath-independent identity-constraint results, keyed by the source DOM node.
@@ -437,6 +438,21 @@ public class XsdDocumentationService {
     }
 
     /**
+     * Sets the address the HTML site is published at (such as {@code https://example.org/schema/}). With it, the
+     * generator writes a sitemap.xml of the overview and type pages; null or blank writes none.
+     *
+     * @param siteUrl absolute http(s) address of the folder index.html is served from
+     */
+    public void setSiteUrl(String siteUrl) {
+        this.siteUrl = siteUrl;
+    }
+
+    /** @return the site address, or null */
+    public String getSiteUrl() {
+        return siteUrl;
+    }
+
+    /**
      * Returns the configured favicon path.
      *
      * @return Path to the favicon file, or null if not set
@@ -589,6 +605,7 @@ public class XsdDocumentationService {
         xsdDocumentationHtmlService.setIncludedLanguages(this.includedLanguages);
         xsdDocumentationHtmlService.setAddMetadataInOutput(this.addMetadataInOutput);
         xsdDocumentationHtmlService.setFaviconPath(this.faviconPath);
+        xsdDocumentationHtmlService.setSiteUrl(this.siteUrl);
         xsdDocumentationHtmlService.setDeduplicateDataDictionaryByType(this.deduplicateDataDictionaryByType);
 
         xsdDocumentationSvgService.setOutputDirectory(outputDirectory);
@@ -620,6 +637,10 @@ public class XsdDocumentationService {
             executeAndTrack("Generating detail pages for complex types", xsdDocumentationHtmlService::generateComplexTypePages);
             executeAndTrack("Generating detail pages for simple types", xsdDocumentationHtmlService::generateSimpleTypePages);
             executeAndTrack("Generating detail pages for elements", xsdDocumentationHtmlService::generateDetailPages);
+        }
+
+        if (siteUrl != null && !siteUrl.isBlank()) {
+            executeAndTrack("Generating sitemap.xml", xsdDocumentationHtmlService::generateSitemap);
         }
 
         // Generate languages.json for JavaScript-based language switching

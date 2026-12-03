@@ -140,6 +140,33 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
     // When true, the data dictionary lists each named complex/simple type only once.
     private boolean deduplicateDataDictionaryByType = false;
 
+    // Where the site is published (ends with '/'), or null: then no sitemap.xml is written.
+    private String siteUrl;
+
+    /**
+     * Sets the address the site is published at, such as {@code https://example.org/schema/}. With it,
+     * {@link #generateSitemap()} writes a sitemap.xml for search engines; without it (null or blank) none is written.
+     *
+     * @param siteUrl the absolute http(s) address of the folder index.html is served from
+     */
+    public void setSiteUrl(String siteUrl) {
+        this.siteUrl = normalizeSiteUrl(siteUrl);
+    }
+
+    /** @return the site address ending with '/', or null */
+    public String getSiteUrl() {
+        return siteUrl;
+    }
+
+    /** A site address ending with '/', or null when blank. */
+    static String normalizeSiteUrl(String siteUrl) {
+        if (siteUrl == null || siteUrl.isBlank()) {
+            return null;
+        }
+        String url = siteUrl.strip();
+        return url.endsWith("/") ? url : url + "/";
+    }
+
     /**
      * Sets the path to a custom favicon file for HTML documentation.
      * Supported formats: .ico, .png, .svg
@@ -918,6 +945,65 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
             }
             excelExportFuture = null;
         }
+    }
+
+    /**
+     * Writes sitemap.xml when a {@link #setSiteUrl site address} is set: the overview pages (start page, type
+     * lists, data dictionary, schema diagram) and the page of every named complex and simple type. The element
+     * pages under details/ are left out: there are tens of thousands of them and their file names carry a hash.
+     */
+    void generateSitemap() {
+        if (siteUrl == null) {
+            return;
+        }
+        List<String> pages = new ArrayList<>();
+        pages.add("");
+        for (String page : List.of("complexTypes.html", "simpleTypes.html", "dataDictionary.html", "schema-svg.html")) {
+            if (Files.isRegularFile(outputDirectory.toPath().resolve(page))) {
+                pages.add(page);
+            }
+        }
+        pages.addAll(typePages("complexTypes", xsdDocumentationData.getGlobalComplexTypes()));
+        pages.addAll(typePages("simpleTypes", xsdDocumentationData.getGlobalSimpleTypes()));
+        String today = LocalDate.now().toString();
+        StringBuilder xml = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+                .append("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
+        for (String page : pages) {
+            xml.append("  <url><loc>").append(xmlEscape(siteUrl + urlPath(page))).append("</loc><lastmod>")
+                    .append(today).append("</lastmod></url>\n");
+        }
+        xml.append("</urlset>\n");
+        try {
+            Files.writeString(outputDirectory.toPath().resolve("sitemap.xml"), xml.toString(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new RuntimeException("Could not write sitemap.xml", e);
+        }
+    }
+
+    /** The pages of the named types, written to folder/&lt;name&gt;.html, sorted by name. */
+    private List<String> typePages(String folder, List<Node> types) {
+        if (types == null) {
+            return List.of();
+        }
+        return types.stream()
+                .map(type -> getAttributeValue(type, "name"))
+                .filter(name -> name != null && !name.isBlank())
+                .distinct()
+                .sorted()
+                .filter(name -> Files.isRegularFile(outputDirectory.toPath().resolve(folder).resolve(name + ".html")))
+                .map(name -> folder + "/" + name + ".html")
+                .toList();
+    }
+
+    /** A relative path as it goes into a URL: every segment percent-encoded, '/' kept. */
+    static String urlPath(String path) {
+        return java.util.Arrays.stream(path.split("/", -1))
+                .map(segment -> java.net.URLEncoder.encode(segment, StandardCharsets.UTF_8).replace("+", "%20"))
+                .collect(Collectors.joining("/"));
+    }
+
+    private static String xmlEscape(String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     void generateSearchIndex() {

@@ -20,6 +20,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
@@ -62,14 +63,27 @@ public class DocumentationView extends BorderPane {
                       boolean svgOverview, boolean addMetadata, boolean deduplicateDataDictionaryByType,
                       String imageFormat,
                       Set<String> languages, String fallbackLanguage, boolean openAfter,
-                      File favicon, FormatOptions formatOptions) {
+                      File favicon, FormatOptions formatOptions, String siteUrl) {
+
+        /** The options without a site address (no sitemap.xml). */
+        DocOptions(File xsd, File output, String format, XsdDocumentationService.MarkdownMode markdown,
+                   boolean includeTypeDefs, boolean showDocInSvg, boolean showConstraintsInSvg,
+                   boolean showRootConstraintsInSvg, boolean showConstraintTargets,
+                   boolean svgOverview, boolean addMetadata, boolean deduplicateDataDictionaryByType,
+                   String imageFormat, Set<String> languages, String fallbackLanguage, boolean openAfter,
+                   File favicon, FormatOptions formatOptions) {
+            this(xsd, output, format, markdown, includeTypeDefs, showDocInSvg, showConstraintsInSvg,
+                    showRootConstraintsInSvg, showConstraintTargets, svgOverview, addMetadata,
+                    deduplicateDataDictionaryByType, imageFormat, languages, fallbackLanguage, openAfter, favicon,
+                    formatOptions, null);
+        }
 
         /** @return the same options with another output */
         DocOptions withOutput(File other) {
             return new DocOptions(xsd, other, format, markdown, includeTypeDefs, showDocInSvg, showConstraintsInSvg,
                     showRootConstraintsInSvg, showConstraintTargets, svgOverview, addMetadata,
                     deduplicateDataDictionaryByType, imageFormat, languages, fallbackLanguage, openAfter, favicon,
-                    formatOptions);
+                    formatOptions, siteUrl);
         }
     }
 
@@ -114,6 +128,7 @@ public class DocumentationView extends BorderPane {
     @FXML private ComboBox<String> fallbackLanguage;
     @FXML private Label languagesStatus;
     @FXML private Label faviconName;
+    @FXML private TextField siteUrl;
     // PDF/Word detail options (the section shows only for those formats).
     @FXML private Label formatOptionsLabel;
     @FXML private VBox formatOptionsBox;
@@ -253,7 +268,8 @@ public class DocumentationView extends BorderPane {
                 showConstraintTargetsInSvg.isSelected(),
                 svgOverview.isSelected(), addMetadata.isSelected(), dedupDataDictionary.isSelected(),
                 imageFormat.getValue(),
-                languages, fallbackLanguage.getValue(), openAfter.isSelected(), faviconFile, format);
+                languages, fallbackLanguage.getValue(), openAfter.isSelected(), faviconFile, format,
+                siteUrl.getText());
     }
 
     /** @return the Markdown mode currently selected in the form. */
@@ -549,6 +565,7 @@ public class DocumentationView extends BorderPane {
                 .languages(options.languages())
                 .fallbackLanguage(options.fallbackLanguage())
                 .favicon(options.favicon() != null && options.favicon().isFile() ? options.favicon() : null)
+                .siteUrl(options.siteUrl())
                 .imageFormat(switch (options.imageFormat() != null ? options.imageFormat() : "SVG") {
                     case "PNG" -> XsdDocumentationService.ImageOutputMethod.PNG;
                     case "JPG" -> XsdDocumentationService.ImageOutputMethod.JPG;
