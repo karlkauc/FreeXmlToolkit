@@ -11,14 +11,17 @@ set (series*.json) in watching order:
     <lang>/<NN>-<id>-chapters.vtt   chapters (from the chapter list of the .txt)
     posters/<NN>-<id>.jpg           a frame of the title card
     videos.json                     the manifest: series, films, titles, descriptions, durations, chapters
-    index.html                      a standalone player page (videos/web/player.html)
+    index.html                      the overview: the player and a list of all films (videos/web/player.html)
+    <id>/index.html                 a page per film at its own address: the same player starting with the film,
+                                    its description, chapters (?t=seconds opens a chapter) and transcript
     wp-widget.html                  the same player as one block for a WordPress page (absolute URLs)
     sitemap.xml                     a video sitemap of the page (for Google Search Console)
     favicon.*, apple-touch-icon.png, og-image.png   the icons and the social preview (videos/web/make-icons.py)
 
-index.html carries what search engines and link previews read: description, canonical URL, Open Graph and
-Twitter card, a schema.org VideoObject per film (JSON-LD) and a plain list of all films with their
-descriptions. A film's publication date (uploadDate) stays the date it first went online: kept from the
+The pages carry what search engines and link previews read: description, canonical URL, Open Graph and
+Twitter card, on the overview a schema.org ItemList of the film pages, on a film page a VideoObject with its
+chapters as clips and a breadcrumb, and on every page a plain list of all films. Choosing a film in the player
+moves to the film's address (history.pushState); the WordPress block keeps the film in the hash. A film's publication date (uploadDate) stays the date it first went online: kept from the
 published videos.json, else the date git first saw its MP4 in the Pages repository, else today.
 
     python3 scripts/publish-videos.py --set fundsxml --out ../fundsxml-videos --pages-only
@@ -245,108 +248,230 @@ def clock(seconds):
     return f"{seconds // 60}:{seconds % 60:02d}"
 
 
-def page_description(manifest):
-    films = sum(len(s["films"]) for s in manifest["series"])
-    return (f"{films} free films on FundsXML, the open XML standard for fund data exchange: fund master data, "
-            "NAVs, portfolios, regulatory templates (EMT, EET, TPT) and running FundsXML in production. "
-            "For business, data specialists and engineers.")
-
-
-def seo_head(manifest, base):
-    """Description, canonical URL, Open Graph, Twitter card and a schema.org VideoObject per film."""
-    desc = page_description(manifest)
-    e = lambda t: html.escape(t, quote=True)
-    tags = [
-        f'<meta name="description" content="{e(desc)}">',
-        f'<link rel="canonical" href="{e(base)}">',
-        f'<link rel="sitemap" type="application/xml" href="{e(base)}sitemap.xml">',
-        '<meta property="og:type" content="website">',
-        '<meta property="og:site_name" content="FundsXML">',
-        f'<meta property="og:title" content="{e(SITE_TITLE)}">',
-        f'<meta property="og:description" content="{e(desc)}">',
-        f'<meta property="og:url" content="{e(base)}">',
-        f'<meta property="og:image" content="{e(base)}og-image.png">',
-        '<meta property="og:image:width" content="1200">',
-        '<meta property="og:image:height" content="630">',
-        f'<meta property="og:image:alt" content="{e(SITE_TITLE)}">',
-        f'<meta property="og:locale" content="{"en_GB" if manifest["lang"] == "en" else manifest["lang"]}">',
-        '<meta name="twitter:card" content="summary_large_image">',
-    ]
-    publisher = {"@type": "Organization", "name": "FundsXML", "url": "https://www.fundsxml.org/"}
-    videos, position = [], 0
+def all_films(manifest):
     for series in manifest["series"]:
         for film in series["films"]:
-            position += 1
-            videos.append({"@type": "ListItem", "position": position, "item": {
-                "@type": "VideoObject", "@id": base + "#" + film["id"], "url": base + "#" + film["id"],
-                "name": film["title"], "description": film["description"],
-                "thumbnailUrl": [base + film["poster"]], "uploadDate": film["published"],
-                "duration": iso_duration(film["duration"]), "contentUrl": base + film["mp4"],
-                "inLanguage": manifest["lang"], "isFamilyFriendly": True,
-                "license": "https://creativecommons.org/licenses/by/4.0/", "publisher": publisher,
-                "isPartOf": {"@type": "CreativeWorkSeries", "name": series["title"]}}})
-    graph = {"@context": "https://schema.org", "@graph": [
+            yield series, film
+
+
+def short(text, limit=158):
+    """A meta description: at most limit characters, cut at a word."""
+    return text if len(text) <= limit else text[:limit - 1].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
+def page_description(manifest):
+    films = sum(len(s["films"]) for s in manifest["series"])
+    return (f"{films} free films on FundsXML, the XML standard for fund data: NAVs, portfolios, EMT, EET, TPT "
+            "and production. For business, data specialists and engineers.")
+
+
+PUBLISHER = {"@type": "Organization", "name": "FundsXML", "url": "https://www.fundsxml.org/"}
+
+
+def json_ld(data):
+    ld = json.dumps(data, ensure_ascii=False, indent=1).replace("</", "<\\/")
+    return f'<script type="application/ld+json">\n{ld}\n</script>'
+
+
+def meta_tags(manifest, title, desc, url, image, size, og_type, extra=()):
+    e = lambda t: html.escape(str(t), quote=True)
+    tags = [f'<meta name="description" content="{e(desc)}">',
+            f'<link rel="canonical" href="{e(url)}">',
+            f'<meta property="og:type" content="{og_type}">',
+            '<meta property="og:site_name" content="FundsXML">',
+            f'<meta property="og:title" content="{e(title)}">',
+            f'<meta property="og:description" content="{e(desc)}">',
+            f'<meta property="og:url" content="{e(url)}">',
+            f'<meta property="og:image" content="{e(image)}">',
+            f'<meta property="og:image:width" content="{size[0]}">',
+            f'<meta property="og:image:height" content="{size[1]}">',
+            f'<meta property="og:locale" content="{"en_GB" if manifest["lang"] == "en" else manifest["lang"]}">']
+    tags += [f'<meta property="{k}" content="{e(v)}">' for k, v in extra]
+    tags.append('<meta name="twitter:card" content="summary_large_image">')
+    return tags
+
+
+def overview_head(manifest, base):
+    """The overview: a collection page whose list points to the film pages."""
+    desc = page_description(manifest)
+    # the overview moves to a film's address when a film is chosen: links and files stay relative to it
+    tags = ['<base href="./">']
+    tags += meta_tags(manifest, SITE_TITLE, desc, base, base + "og-image.png", (1200, 630), "website")
+    items = [{"@type": "ListItem", "position": i, "url": f"{base}{film['id']}/", "name": film["title"]}
+             for i, (_, film) in enumerate(all_films(manifest), 1)]
+    tags.append(json_ld({"@context": "https://schema.org", "@graph": [
         {"@type": "CollectionPage", "@id": base, "url": base, "name": SITE_TITLE, "description": desc,
-         "inLanguage": manifest["lang"], "publisher": publisher, "image": base + "og-image.png",
+         "inLanguage": manifest["lang"], "publisher": PUBLISHER, "image": base + "og-image.png",
          "mainEntity": {"@id": base + "#films"}},
-        {"@type": "ItemList", "@id": base + "#films", "name": SITE_TITLE, "itemListElement": videos}]}
-    ld = json.dumps(graph, ensure_ascii=False, indent=1).replace("</", "<\\/")
-    tags.append(f'<script type="application/ld+json">\n{ld}\n</script>')
+        {"@type": "ItemList", "@id": base + "#films", "name": SITE_TITLE, "itemListElement": items}]}))
     return "\n".join(tags)
 
 
-def film_index(manifest):
-    """All films as plain HTML: readable without JavaScript and for search engines; links play the film."""
+def film_head(manifest, series, film, base):
+    """A film page: Open Graph video, a schema.org VideoObject with its chapters as clips, a breadcrumb."""
+    url = f"{base}{film['id']}/"
+    desc = short(film["description"])
+    video = base + film["mp4"]
+    tags = ['<base href="../">']
+    tags += meta_tags(manifest, film["title"], desc, url, base + film["poster"], (640, 360), "video.other", [
+        ("og:video", video), ("og:video:secure_url", video), ("og:video:type", "video/mp4"),
+        ("og:video:width", 1920), ("og:video:height", 1080), ("video:duration", round(film["duration"]))])
+    chapters = film["chapters"]
+    clips = [{"@type": "Clip", "name": c["title"], "startOffset": c["t"],
+              "endOffset": chapters[i + 1]["t"] if i + 1 < len(chapters) else round(film["duration"]),
+              "url": f"{url}?t={c['t']}"} for i, c in enumerate(chapters)]
+    obj = {"@type": "VideoObject", "@id": url + "#video", "url": url, "name": film["title"],
+           "description": film["description"], "thumbnailUrl": [base + film["poster"]],
+           "uploadDate": film["published"], "duration": iso_duration(film["duration"]), "contentUrl": video,
+           "inLanguage": manifest["lang"], "isFamilyFriendly": True,
+           "license": "https://creativecommons.org/licenses/by/4.0/", "publisher": PUBLISHER,
+           "isPartOf": {"@type": "CreativeWorkSeries", "name": series["title"]}}
+    if clips:
+        obj["hasPart"] = clips
+    crumbs = {"@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": SITE_TITLE, "item": base},
+        {"@type": "ListItem", "position": 2, "name": film["title"], "item": url}]}
+    tags.append(json_ld({"@context": "https://schema.org", "@graph": [obj, crumbs]}))
+    return "\n".join(tags)
+
+
+def film_index(manifest, current=None):
+    """All films as plain HTML: readable without JavaScript, links to the film pages."""
     e = html.escape
-    parts = ['<details class="fxv-all">', "<summary>All films with descriptions</summary>"]
+    parts = [f'<details class="fxv-all"{"" if current else " open"}>', "<summary>All films with descriptions</summary>"]
     for series in manifest["series"]:
-        parts.append(f"<h3>{e(series['title'])}</h3>")
+        parts.append(f"<h2>{e(series['title'])}</h2>")
         parts.append("<ol>")
         for film in series["films"]:
-            parts.append(f'<li><a href="#{e(film["id"])}">{e(film["title"])}</a> '
+            here = ' aria-current="page"' if current == film["id"] else ""
+            parts.append(f'<li><a href="{e(film["id"])}/" data-film="{e(film["id"])}"{here}>{e(film["title"])}</a> '
                          f'<span>({clock(film["duration"])})</span><p>{e(film["description"])}</p></li>')
         parts.append("</ol>")
     parts.append("</details>")
     return "\n".join(parts)
 
 
+def cues(vtt):
+    """(start in seconds, text) of every cue of a WebVTT file."""
+    out = []
+    for block in vtt.read_text(encoding="utf-8").replace("\r\n", "\n").split("\n\n"):
+        lines = [l for l in block.strip().split("\n") if l]
+        for i, line in enumerate(lines):
+            if "-->" in line:
+                h, m, sec = line.split("-->")[0].strip().split(":")
+                out.append((int(h) * 3600 + int(m) * 60 + float(sec), " ".join(lines[i + 1:])))
+                break
+    return out
+
+
+NUMBER_WORDS = {w: str(i) for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+    "seventeen eighteen nineteen twenty".split())}
+_NUM = "(?:" + "|".join(NUMBER_WORDS) + ")"
+
+
+def written(text):
+    """The narration is written for the voice: X S D, one point one. A transcript is read: XSD, 1.1."""
+    text = re.sub(r"\b[A-Z](?: [A-Z]\b)+", lambda m: m.group(0).replace(" ", ""), text)
+    return re.sub(rf"\b{_NUM}(?: point {_NUM})+\b",
+                  lambda m: ".".join(NUMBER_WORDS[w] for w in m.group(0).split(" point ")), text)
+
+
+def transcript(out, film):
+    """The narration of a film from its subtitles, one paragraph per chapter, each heading a link to it."""
+    vtt = out / film["subtitles"]
+    if not vtt.exists():
+        return ""
+    e = html.escape
+    said = cues(vtt)
+    chapters = film["chapters"] or [{"t": 0, "title": film["title"]}]
+    parts = ['<details class="fxv-transcript">', "<summary>Transcript</summary>"]
+    for i, c in enumerate(chapters):
+        stop = chapters[i + 1]["t"] if i + 1 < len(chapters) else float("inf")
+        text = " ".join(t for at, t in said if c["t"] <= at + 0.5 < stop)
+        if not text:
+            continue
+        parts.append(f'<h2><a href="{e(film["id"])}/?t={c["t"]}">{e(c["title"])}</a> <span>{clock(c["t"])}</span></h2>')
+        parts.append(f"<p>{e(written(text))}</p>")
+    parts.append("</details>")
+    return "\n".join(parts)
+
+
+INTRO_START, INTRO_END = "<h1>" + SITE_TITLE + "</h1>", "</p>\n<!-- widget -->"
+
+
+def render(template, manifest, base, data, series=None, film=None, spoken=""):
+    """The overview page (film None) or the page of one film."""
+    page = template.replace("/*VIDEOS*/null", data).replace("/*BASE*/''", "''").replace("/*PAGES*/false", "true")
+    if film is None:
+        return (page.replace("/*START*/null", "null").replace("<!--SEO-->", overview_head(manifest, base))
+                .replace("<!--INDEX-->", film_index(manifest)))
+    e = html.escape
+    films = series["films"]
+    head, rest = page.split(INTRO_START, 1)
+    rest = rest.split(INTRO_END, 1)[1]
+    crumbs = (f'<nav class="fxv-crumbs" aria-label="Breadcrumb"><a href="./">{e(SITE_TITLE)}</a> › '
+              f'<span>{e(series["title"])}</span></nav>')
+    page = head + crumbs + "\n<!-- widget -->" + rest
+    swaps = {
+        f"<title>{SITE_TITLE}</title>": f"<title>{e(film['title'])} – FundsXML Insights</title>",
+        "/*START*/null": json.dumps(film["id"]),
+        "<!--SEO-->": film_head(manifest, series, film, base),
+        '<p class="fxv-kicker"></p>': f'<p class="fxv-kicker">{e(series["title"])} · film '
+                                      f'{films.index(film) + 1} of {len(films)}</p>',
+        '<h2 class="fxv-title"></h2>': f'<h1 class="fxv-title">{e(film["title"])}</h1>',
+        '<p class="fxv-desc"></p>': f'<p class="fxv-desc">{e(film["description"])}</p>',
+        '<video controls preload="metadata"': f'<video src="{e(film["mp4"])}" poster="{e(film["poster"])}" '
+                                              'controls preload="metadata"',
+        "<!--INDEX-->": spoken + "\n" + film_index(manifest, film["id"]),
+    }
+    for old, new in swaps.items():
+        assert page.count(old) == 1, old
+        page = page.replace(old, new)
+    return page
+
+
 def sitemap(manifest, base):
-    """A video sitemap: the one page and every film on it."""
+    """A video sitemap: the overview and every film page with its film."""
     x = lambda t: html.escape(str(t), quote=False)
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"',
              '        xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">',
-             "  <url>", f"    <loc>{x(base)}</loc>"]
-    for series in manifest["series"]:
-        for film in series["films"]:
-            lines += ["    <video:video>",
-                      f"      <video:thumbnail_loc>{x(base + film['poster'])}</video:thumbnail_loc>",
-                      f"      <video:title>{x(film['title'])}</video:title>",
-                      f"      <video:description>{x(film['description'][:2048])}</video:description>",
-                      f"      <video:content_loc>{x(base + film['mp4'])}</video:content_loc>",
-                      f"      <video:duration>{round(film['duration'])}</video:duration>",
-                      f"      <video:publication_date>{x(film['published'])}</video:publication_date>",
-                      "      <video:family_friendly>yes</video:family_friendly>",
-                      "    </video:video>"]
-    lines += ["  </url>", "</urlset>", ""]
+             f"  <url><loc>{x(base)}</loc></url>"]
+    for _, film in all_films(manifest):
+        lines += ["  <url>", f"    <loc>{x(base + film['id'] + '/')}</loc>", "    <video:video>",
+                  f"      <video:thumbnail_loc>{x(base + film['poster'])}</video:thumbnail_loc>",
+                  f"      <video:title>{x(film['title'])}</video:title>",
+                  f"      <video:description>{x(film['description'][:2048])}</video:description>",
+                  f"      <video:content_loc>{x(base + film['mp4'])}</video:content_loc>",
+                  f"      <video:duration>{round(film['duration'])}</video:duration>",
+                  f"      <video:publication_date>{x(film['published'])}</video:publication_date>",
+                  "      <video:family_friendly>yes</video:family_friendly>",
+                  "    </video:video>", "  </url>"]
+    lines += ["</urlset>", ""]
     return "\n".join(lines)
 
 
 def write_pages(manifest, out, base):
-    """videos.json, the player page, the WordPress block, the sitemap and the icons."""
+    """videos.json, the overview, a page per film (<id>/index.html), the WordPress block, the sitemap, the icons."""
     (out / "videos.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     template = TEMPLATE.read_text(encoding="utf-8")
     widget = template.split("<!-- widget -->")[1].split("<!-- /widget -->")[0].strip()
     data = json.dumps(manifest, ensure_ascii=False).replace("</", "<\\/")
-    page = (template.replace("/*VIDEOS*/null", data).replace("/*BASE*/''", "''")
-            .replace("<!--SEO-->", seo_head(manifest, base)).replace("<!--INDEX-->", film_index(manifest)))
-    (out / "index.html").write_text(page, encoding="utf-8")
-    block = widget.replace("/*VIDEOS*/null", data).replace("/*BASE*/''", json.dumps(base))
+    (out / "index.html").write_text(render(template, manifest, base, data), encoding="utf-8")
+    films = list(all_films(manifest))
+    for series, film in films:
+        (out / film["id"]).mkdir(exist_ok=True)
+        page = render(template, manifest, base, data, series, film, transcript(out, film))
+        (out / film["id"] / "index.html").write_text(page, encoding="utf-8")
+    block = (widget.replace("/*VIDEOS*/null", data).replace("/*BASE*/''", json.dumps(base))
+             .replace("/*START*/null", "null"))
     (out / "wp-widget.html").write_text(block + "\n", encoding="utf-8")
     (out / "sitemap.xml").write_text(sitemap(manifest, base), encoding="utf-8")
     for name in ASSETS:
         shutil.copy2(WEB / name, out / name)
-    print("wrote", out / "videos.json", out / "index.html", out / "wp-widget.html", out / "sitemap.xml")
+    print("wrote", out / "index.html", f"and {len(films)} film pages,", out / "wp-widget.html",
+          out / "sitemap.xml")
 
 
 if __name__ == "__main__":
