@@ -94,7 +94,25 @@ public final class AccessibleNames {
     private static void walk(Scene scene, long[] last) {
         last[0] = System.currentTimeMillis();
         if (scene.getRoot() != null) {
-            apply(scene.getRoot());
+            visitShown(scene.getRoot());
+        }
+    }
+
+    /**
+     * The repeated walk: like {@link #apply} but skips hidden subtrees. A {@code TabPane} keeps the content of every
+     * tab as a hidden child, so with many open documents the full walk took seconds on the FX thread (telemetry
+     * 3.5.0-3.7.0: {@code ui_stall} up to 3.9 s with this walk on the stack). Hidden content gets its names in the
+     * walk after it is shown (showing it is a layout change), a focused control at once.
+     */
+    static void visitShown(Node node) {
+        if (!node.isVisible()) {
+            return;
+        }
+        name(node);
+        if (node instanceof Parent parent && !(node instanceof Control control && isVirtual(control))) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                visitShown(child);
+            }
         }
     }
 

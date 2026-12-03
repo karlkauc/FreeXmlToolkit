@@ -54,4 +54,26 @@ class AccessibleNamesTest {
             return null;
         });
     }
+
+    @Test
+    void theRepeatedWalkSkipsHiddenContentUntilItIsShown() throws Exception {
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> {
+            Button shown = new Button();
+            shown.setTooltip(new Tooltip("Shown"));
+            Button hidden = new Button();
+            hidden.setTooltip(new Tooltip("Hidden"));
+            VBox hiddenTab = new VBox(new HBox(hidden));
+            hiddenTab.setVisible(false);
+            VBox root = new VBox(shown, hiddenTab);
+
+            AccessibleNames.visitShown(root);
+            assertEquals("Shown", shown.getAccessibleText());
+            assertNull(hidden.getAccessibleText(), "a hidden tab's content is not walked");
+
+            hiddenTab.setVisible(true);
+            AccessibleNames.visitShown(root);
+            assertEquals("Hidden", hidden.getAccessibleText(), "named once shown");
+            return null;
+        });
+    }
 }
