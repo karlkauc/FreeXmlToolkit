@@ -58,13 +58,15 @@ final class JsonEditorView implements EditorView {
     public void setLinkedNodeLines(int firstLine1, int lastLine1) {
         CodeArea area = editor.getCodeArea();
         int paragraphs = area.getParagraphs().size();
-        for (int i = Math.max(0, linkedFirst); linkedFirst >= 0 && i <= linkedLast && i < paragraphs; i++) {
+        // at most MAX_LINKED_LINES tinted lines: one RichTextFX call per line (10 s for a 5,889-line root node)
+        for (int i = Math.max(0, linkedFirst); linkedFirst >= 0
+                && i <= org.fxt.freexmltoolkit.controls.v2.editor.XmlCodeEditorV2.tintedLast(linkedFirst, linkedLast) && i < paragraphs; i++) {
             area.setParagraphStyle(i, java.util.List.of());
         }
         if (firstLine1 > 0 && lastLine1 > 0) {
             linkedFirst = firstLine1 - 1;
             linkedLast = Math.max(firstLine1, lastLine1) - 1;
-            for (int i = linkedFirst; i <= linkedLast && i < paragraphs; i++) {
+            for (int i = linkedFirst; i <= org.fxt.freexmltoolkit.controls.v2.editor.XmlCodeEditorV2.tintedLast(linkedFirst, linkedLast) && i < paragraphs; i++) {
                 area.setParagraphStyle(i, java.util.List.of("linked-node-line"));
             }
         } else {

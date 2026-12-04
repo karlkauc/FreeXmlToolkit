@@ -273,4 +273,42 @@ class EditorTabViewSyncTest {
         assertArrayEquals(new int[] {line + 1, line + 1},
                 WaitForAsyncUtils.waitForAsyncFx(2000, () -> tab.view.getLinkedNodeLines()), "TemplateCode's line is tinted");
     }
+
+    /** Telemetry 3.7.0: tinting the root node of a 5,889-line JSON file line by line froze the window for 10 s. */
+    @Test
+    void aLargeLinkedNodeTintsOnlyItsFirstLines(@TempDir Path tmp) throws Exception {
+        StringBuilder json = new StringBuilder("[\n");
+        StringBuilder xml = new StringBuilder("<root>\n");
+        for (int i = 0; i < 3000; i++) {
+            json.append("  ").append(i).append(i < 2999 ? ",\n" : "\n");
+            xml.append("  <n>").append(i).append("</n>\n");
+        }
+        json.append("]\n");
+        xml.append("</root>\n");
+        for (String[] file : new String[][] {{"big.json", json.toString()}, {"big.xml", xml.toString()}}) {
+            EditorTab tab = open(tmp, file[0], file[1]);
+            int lines = file[1].split("\n").length;
+            long started = System.nanoTime();
+            WaitForAsyncUtils.waitForAsyncFx(5000, () -> {
+                tab.view.setLinkedNodeLines(1, lines);
+                return null;
+            });
+            long ms = (System.nanoTime() - started) / 1_000_000;
+            assertArrayEquals(new int[] {1, lines}, WaitForAsyncUtils.waitForAsyncFx(2000,
+                    () -> tab.view.getLinkedNodeLines()), file[0] + ": the node's range is kept");
+            var area = tab.view.getCodeArea();
+            int max = org.fxt.freexmltoolkit.controls.v2.editor.XmlCodeEditorV2.MAX_LINKED_LINES;
+            assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, () -> area.getParagraph(max - 1).getParagraphStyle()
+                    .contains("linked-node-line")), file[0] + ": the first lines are tinted");
+            assertFalse(WaitForAsyncUtils.waitForAsyncFx(2000, () -> area.getParagraph(max).getParagraphStyle()
+                    .contains("linked-node-line")), file[0] + ": no tint beyond the cap");
+            assertTrue(ms < 3000, file[0] + ": " + ms + " ms");
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                tab.view.setLinkedNodeLines(-1, -1);
+                return null;
+            });
+            assertFalse(WaitForAsyncUtils.waitForAsyncFx(2000, () -> area.getParagraph(0).getParagraphStyle()
+                    .contains("linked-node-line")), file[0] + ": cleared");
+        }
+    }
 }

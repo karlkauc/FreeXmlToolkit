@@ -301,6 +301,13 @@ public class XmlCodeEditorV2 extends VBox implements org.fxt.freexmltoolkit.cont
         setDebugCurrentLine(-1);
     }
 
+    /**
+     * Lines of a linked node that get the tint. Every tinted line is one {@code setParagraphStyle} call on the FX
+     * thread, twice (set and clear): a root node of a 5,889-line JSON file froze the window for 10 s after a view
+     * switch (telemetry 3.7.0). The rest of a larger node stays untinted; its range still counts for the caret.
+     */
+    public static final int MAX_LINKED_LINES = 200;
+
     /** First and last paragraph (0-based) of the node handed over by a view switch, or -1. */
     private int linkedFirstIndex = -1;
     private int linkedLastIndex = -1;
@@ -323,12 +330,18 @@ public class XmlCodeEditorV2 extends VBox implements org.fxt.freexmltoolkit.cont
             linkedFirstIndex = -1;
             linkedLastIndex = -1;
         }
-        for (int i = Math.max(0, oldFirst); oldFirst >= 0 && i <= oldLast; i++) {
+        for (int i = Math.max(0, oldFirst); oldFirst >= 0 && i <= tintedLast(oldFirst, oldLast); i++) {
             restyleParagraph(i);
         }
-        for (int i = Math.max(0, linkedFirstIndex); linkedFirstIndex >= 0 && i <= linkedLastIndex; i++) {
+        for (int i = Math.max(0, linkedFirstIndex); linkedFirstIndex >= 0
+                && i <= tintedLast(linkedFirstIndex, linkedLastIndex); i++) {
             restyleParagraph(i);
         }
+    }
+
+    /** @return the last tinted paragraph of a linked range: at most {@link #MAX_LINKED_LINES} lines */
+    public static int tintedLast(int first, int last) {
+        return Math.min(last, first + MAX_LINKED_LINES - 1);
     }
 
     /** Removes the {@link #setLinkedNodeRange linked-node} tint. */
@@ -352,7 +365,8 @@ public class XmlCodeEditorV2 extends VBox implements org.fxt.freexmltoolkit.cont
         if (index == currentLineIndex) {
             styles.add("current-line");
         }
-        if (linkedFirstIndex >= 0 && index >= linkedFirstIndex && index <= linkedLastIndex) {
+        if (linkedFirstIndex >= 0 && index >= linkedFirstIndex
+                && index <= tintedLast(linkedFirstIndex, linkedLastIndex)) {
             styles.add("linked-node-line");
         }
         if (index == debugLineIndex) {
