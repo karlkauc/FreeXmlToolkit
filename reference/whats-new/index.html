@@ -4614,7 +4614,20 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <p>Below: what the next release brings. The released versions are on <a href="../whats-new-3/">What's new in 3.x</a>
 (current release 3.8.0) and <a href="../whats-new-2/">2.x</a>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
-<p>Nothing yet.</p>
+<ul>
+<li><strong>Wrong names in <code>fundsxml_describe</code>.</strong> When no element has the last name of a path
+  (<code>.../Position/Security</code>, <code>DirectReporting/EMT_V1_0</code>), the answer lists the elements a search for that name
+  finds (<code>named_like</code>), with their deprecation. The nearest existing path is also found when the path starts
+  wrong: <code>/FundsXML4/Portfolios/Portfolio/Positions/Position/...</code> points to the position of a fund and its
+  children instead of to the root.</li>
+<li><strong>The Tree view of a large XML document opens at once.</strong> From 20,000 shown nodes on, the root and its children
+  are expanded and deeper levels are built when you expand them - before, every node was built at once (5.6 s and
+  4.7 GB of memory for a 126 MB file). What you expanded stays expanded after an edit.
+  <a href="../../guides/edit-xml/large-files/">More</a></li>
+<li><strong>Open from URL takes file addresses and paths.</strong> A <code>file:</code> address or a plain path opens the local file; other
+  addresses (<code>ftp:</code> …) get a message saying that only http and https can be fetched - before, a <code>file:</code> address
+  failed with an internal error.</li>
+</ul>
 <h2 id="released-versions">Released versions<a class="headerlink" href="#released-versions" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../whats-new-3/">3.x</a> - 3.0 to 3.8.0, the current release</li>
