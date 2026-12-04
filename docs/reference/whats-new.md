@@ -18,6 +18,13 @@ Below: what the next release brings. The released versions are on [What's new in
   finds (`named_like`), with their deprecation. The nearest existing path is also found when the path starts
   wrong: `/FundsXML4/Portfolios/Portfolio/Positions/Position/...` points to the position of a fund and its
   children instead of to the root.
+- **The Tree view of a large XML document opens at once.** From 20,000 shown nodes on, the root and its children
+  are expanded and deeper levels are built when you expand them - before, every node was built at once (5.6 s and
+  4.7 GB of memory for a 126 MB file). What you expanded stays expanded after an edit.
+  [More](../guides/edit-xml/large-files.md)
+- **Open from URL takes file addresses and paths.** A `file:` address or a plain path opens the local file; other
+  addresses (`ftp:` …) get a message saying that only http and https can be fetched - before, a `file:` address
+  failed with an internal error.
 
 ## Released versions
 

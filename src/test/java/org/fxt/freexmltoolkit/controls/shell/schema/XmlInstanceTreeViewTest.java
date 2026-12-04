@@ -93,4 +93,73 @@ class XmlInstanceTreeViewTest {
         });
         assertSame(root.getValue(), reported[0], "an attribute row reports its element");
     }
+
+    /** Telemetry 3.8.0: the Tree view of a 126 MB file built every item at once (5.6 s, 4.7 GB heap). */
+    @Test
+    void aLargeDocumentCreatesItemsOnlyWhereItIsExpanded() {
+        StringBuilder xml = new StringBuilder("<root>");
+        for (int i = 0; i < 3000; i++) {
+            xml.append("<row n=\"").append(i).append("\"><a>").append(i).append("</a><b><c><d><e>x</e></d></c></b></row>");
+        }
+        xml.append("</root>");
+        XmlEditorContext ctx = context(xml.toString());
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> {
+            tree.setModel(ctx);
+            return null;
+        });
+        int created = WaitForAsyncUtils.waitForAsyncFx(2000, () -> tree.createdItemCount());
+        // root, 3,000 open rows, their a and b (closed) and what these two hold (prepared to be shown): 15,001
+        // items - not d, e and its text below (24,001 in all)
+        assertEquals(1 + 3000 * 5, created);
+        TreeItem<XmlNode> root = WaitForAsyncUtils.waitForAsyncFx(2000, () -> tree.getRoot());
+        assertTrue(root.isExpanded());
+        TreeItem<XmlNode> firstRow = WaitForAsyncUtils.waitForAsyncFx(2000, () -> root.getChildren().getFirst());
+        assertTrue(firstRow.isExpanded(), "level 2 is open");
+        TreeItem<XmlNode> b = WaitForAsyncUtils.waitForAsyncFx(2000, () -> firstRow.getChildren().stream()
+                .filter(c -> c.getValue() instanceof XmlElement e && "b".equals(e.getQualifiedName()))
+                .findFirst().orElseThrow());
+        assertFalse(b.isExpanded(), "deeper levels open on demand");
+        assertFalse(b.isLeaf(), "but show that they have children");
+
+        // selecting a deep node creates and opens the way to it
+        XmlElement last = (XmlElement) ctx.getDocument().getRootElement().getChildren().getLast();
+        XmlNode c = ((XmlElement) last.getChildren().get(1)).getChildren().getFirst();
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            tree.selectNode(c);
+            return null;
+        });
+        assertSame(c, WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> tree.getSelectionModel().getSelectedItem().getValue()));
+
+        // an edit rebuilds the items: what the user opened stays open, the rest stays closed
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            b.setExpanded(true);
+            tree.rebuildPreservingState(ctx);
+            return null;
+        });
+        assertSame(c, WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> tree.getSelectionModel().getSelectedItem().getValue()), "selection kept");
+        TreeItem<XmlNode> newRoot = WaitForAsyncUtils.waitForAsyncFx(2000, () -> tree.getRoot());
+        TreeItem<XmlNode> newB = WaitForAsyncUtils.waitForAsyncFx(2000, () -> newRoot.getChildren().getFirst()
+                .getChildren().stream().filter(i -> i.getValue() instanceof XmlElement e
+                        && "b".equals(e.getQualifiedName())).findFirst().orElseThrow());
+        assertTrue(newB.isExpanded(), "opened by the user");
+        TreeItem<XmlNode> otherB = WaitForAsyncUtils.waitForAsyncFx(2000, () -> newRoot.getChildren().get(1)
+                .getChildren().stream().filter(i -> i.getValue() instanceof XmlElement e
+                        && "b".equals(e.getQualifiedName())).findFirst().orElseThrow());
+        assertFalse(otherB.isExpanded(), "never opened");
+    }
+
+    @Test
+    void aSmallDocumentStillOpensFullyExpanded() {
+        XmlEditorContext ctx = context("<r><a><b><c>x</c></b></a></r>");
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            tree.setModel(ctx);
+            return null;
+        });
+        TreeItem<XmlNode> c = WaitForAsyncUtils.waitForAsyncFx(2000, () -> tree.getRoot().getChildren().getFirst()
+                .getChildren().getFirst().getChildren().getFirst());
+        assertTrue(c.isExpanded());
+        assertEquals("c", ((XmlElement) c.getValue()).getQualifiedName());
+    }
 }

@@ -23,6 +23,10 @@ want to look at, search, analyse or change a part of a large file.
   laid out, and the bar offers to format it. Typing in a long line you chose to show as text does not
   switch back. Start the application with `-Dfxt.longLineTree=false` to open such files in the text
   view as before.
+- **The Tree view of a large document** (20,000 shown nodes or more) opens with the root and its
+  children expanded; deeper levels are built when you expand them, so the view opens at once even
+  for a file of a hundred megabytes. What you expanded stays expanded after an edit, and selecting a
+  node elsewhere (Go to Definition, a problem, the Text view) opens the way to it.
 
 The tab is named `<file> (viewer)`. While the file is read for the first time, a progress bar
 shows how far it is (a 1 GB file takes a few seconds on an SSD); **Cancel** stops it. The bar above
