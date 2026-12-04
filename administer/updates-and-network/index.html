@@ -4986,11 +4986,11 @@ release; a mismatch aborts the update and deletes the file - see
 </tr>
 <tr>
 <td><strong>macOS</strong></td>
-<td>The new, signed application bundle is put in the place of the installed one in a single step (the old one is restored if that fails), then the new version starts.</td>
+<td>The new, signed application bundle is put in the place of the installed one in a single step (the old one is restored if that fails), then the new version starts. This needs write access to the folder that holds the application (usually <code>/Applications</code>); a standard user without it is told so before anything is downloaded - install the new version by hand or ask an administrator.</td>
 </tr>
 <tr>
 <td><strong>Linux</strong></td>
-<td>The files are copied over the installation folder while the application runs, then the new version starts. This needs write access to the installation folder, as with the portable ZIP in your home folder. A copy installed from the <code>.deb</code> or <code>.rpm</code> package belongs to <code>root</code>: install the new package instead (<code>sudo apt install ./&lt;file&gt;.deb</code>, <code>sudo dnf install &lt;file&gt;.rpm</code>).</td>
+<td>The files are copied over the installation folder while the application runs, then the new version starts. This needs write access to the installation folder, as with the portable ZIP in your home folder. A copy installed from the <code>.deb</code> or <code>.rpm</code> package belongs to <code>root</code>: install the new package instead (<code>sudo apt install ./&lt;file&gt;.deb</code>, <code>sudo dnf install &lt;file&gt;.rpm</code>). Without write access the update is not downloaded; the dialog says so.</td>
 </tr>
 </tbody>
 </table>

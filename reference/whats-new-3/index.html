@@ -4158,6 +4158,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
+  <a href="#380-2026-12-04" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.0 (2026-12-04)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#370-2026-12-01" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4632,6 +4643,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
+  <a href="#380-2026-12-04" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.8.0 (2026-12-04)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#370-2026-12-01" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4742,6 +4764,88 @@
 <h1 id="whats-new-3x">What's new: 3.x<a class="headerlink" href="#whats-new-3x" title="Permanent link">¶</a></h1>
 <p>Release highlights of the 3.x versions, the current release first. What the next release brings is on
 <a href="../whats-new/">What's new</a>.</p>
+<h2 id="380-2026-12-04">3.8.0 (2026-12-04)<a class="headerlink" href="#380-2026-12-04" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>Guessed paths in the MCP server.</strong> <code>schema_describe</code> and <code>fundsxml_describe</code> no longer stop at a path that
+  does not exist: a guess close to exactly one element (<code>/FundsXML4/RedemptionAllowance/Period</code>,
+  <code>Asset/AssetDetails/Bond/Issuer/LEI</code>) describes that element and says so in <code>requested_path</code>; otherwise the
+  answer lists <code>similar_paths</code>. In <code>fundsxml_describe</code>, the codes of child elements come with their meaning.
+  <a href="../../automate/mcp-server/">More</a></li>
+<li><strong>Software rendering after a drawing error is no longer permanent.</strong> With rendering set to <strong>Auto</strong>, one error of
+  the graphics pipeline used to keep the computer on the slower software rendering for good. Now hardware rendering
+  is tried again after five starts; only a second error keeps software rendering.
+  <a href="../settings/">More</a></li>
+<li>
+<p><strong>MIC codes in the identifier check.</strong> Market identifier codes (ISO 10383) are checked too: <strong>Check Identifiers
+  Online</strong>, the identifier checker of the FundsXML, ESMA Reporting and KAG-Meldewesen panels (<strong>Look up in the MIC
+  list</strong>), optionally every validation, and <code>fxt-cli mic</code> / <code>validate --mic</code>. MICs are found in FundsXML <code>StockMarket</code>
+  and <code>Exchange</code>, MiFIR/EMIR <code>TradVn</code>/<code>TradgVn</code>/<code>MIC</code> and AIFMD market codes; a MIC not in the list is an error, an
+  expired one a warning. The public list is downloaded from www.iso20022.org and renewed after a week - no code of a
+  document leaves the computer. Settings → MIC list, policy <code>mic.allowed</code>.
+  <a href="../../industry/identifier-lookup/#mics-market-identifier-codes">More</a></p>
+</li>
+<li>
+<p><strong>Sitemap for the HTML documentation.</strong> With a site address (<em>Site URL</em> on the Documentation page,
+  <code>--site-url</code> in <code>fxt-cli xsd-doc</code>), the generated site gets a <code>sitemap.xml</code> for search engines: the start page,
+  the type lists, the data dictionary, the schema diagram and every named complex and simple type. The element
+  pages are left out. <a href="../../automate/cli-transform/#xsd-doc">More</a></p>
+</li>
+<li>
+<p><strong>Schematron code lists.</strong> A code list a Schematron loads with <code>doc()</code> or <code>document()</code> that is missing is now
+  reported with the path where it was looked for (next to the Schematron), not a path in the application's folder.
+  A code list given as a URL is no longer read as an empty document - which made every value "unknown" - but
+  reported, with how to make it available: next to the Schematron, or mapped in the Schema Library.
+  <a href="../../guides/validate/schematron/#troubleshooting">More</a></p>
+</li>
+<li>
+<p><strong>Better answers from small AI models.</strong> <em>Ask AI</em> in the Query Console no longer offers a query that finds nothing
+  and uses names the document does not have: the model gets the names back with look-alikes and tries again. The
+  outline sent to the model always contains the elements the question names and shrinks to fit the request instead
+  of being left out; the model is told to use only names
+  from it and to answer "how often" questions with counts, most frequent first. When the provider read only part of
+  a request (Ollama with its default context length), the AI panel says so. The reasoning of thinking models
+  (<code>&lt;think&gt;</code>) no longer counts as an answer. <a href="../../guides/ai-assistant/#local-models">More</a></p>
+</li>
+<li>
+<p><strong>10 more FundsXML data-quality checks for the core data.</strong> <em>Run Data Quality Checks</em> and every validation of a
+  FundsXML document now also check elements together that the schema checks only one by one: AssetType is a known
+  code and matches the asset details and the position details, amounts marked isFundCcy (isShareClassCcy,
+  isSubfundCcy) are in that currency, SingleFundFlag matches SingleFund or Subfunds, share classes start after their
+  fund, distributions are paid after ex and record date, a fee's minimum is not above its maximum; hints for
+  incomplete coupons and security positions without units or nominal.
+  <a href="../../industry/fundsxml/#data-quality-checks">More</a></p>
+</li>
+<li>
+<p><strong>FundsXML schema knowledge for AI agents.</strong> With the FundsXML extension on, <code>fxt-cli mcp</code> offers
+  <code>fundsxml_find_element</code>, <code>fundsxml_describe</code>, <code>fundsxml_map_field</code>, <code>fundsxml_overview</code>,
+  <code>fundsxml_modelling_guide</code>, <code>fundsxml_changes</code>, <code>fundsxml_skeleton</code> and <code>fundsxml_coverage</code>: where a value goes,
+  what is allowed at a path, which element carries a TPT, EMT, EET or EPT datapoint, how FundsXML models references
+  and look-through, what a version changed, a validated minimal document to start from, and how completely a document
+  fills its core records (funds, share classes, positions, assets, ...) and its template datapoints - from the published schema of the active version. Plugins can add such tools too
+  (<code>PluginContext.addAiTool</code>; documents are read by the application through <code>documentInputs()</code>).
+  <a href="../../industry/fundsxml/#schema-knowledge-for-ai-agents">More</a></p>
+</li>
+<li>
+<p><strong>Minified files open in the Tree view.</strong> An XML, JSON or YAML file with a line of 50,000 characters or more
+  no longer blocks the window while the text editor lays the line out (three times 4.5 s on a Mac for a 100,000
+  character line). It opens in the Tree view, and a bar offers to format it - then the text shows - or to show
+  the text as it is. Pasting such a line into the text view switches to the Tree view the same way (an 8 MB
+  minified JSON pasted into a new document froze the window). <a href="../../guides/edit-xml/large-files/#opening-a-file-in-the-viewer">More</a></p>
+</li>
+<li>
+<p><strong>Fixes.</strong> Copy Node (XML) on a repeating group in the grid copies every member, not only the first
+  (<a href="../../guides/edit-xml/grid/#copy-xpath-copy-node">More</a>). A remote schema import that cannot be reached no longer
+  costs the connection timeout on every validation (21 s each in one report). A Schematron 1.5 or other non-ISO
+  file is named as such instead of failing to compile. Sorting a JSON grid column that is already in order is no
+  longer reported as a failed command. The XSD diagram draws only on the user-interface thread (two Macs reported a
+  drawing error right after opening the Graphic view). The names for screen readers no longer walk the hidden
+  content of every open tab after each layout change - with many documents open that blocked the window for up to
+  4 seconds. Switching a large JSON or XML file to the Text view tints at most 200 lines of the selected node (the
+  root of a 5,889-line JSON file froze the window for 10 s). When this user may not write to the folder the
+  application is installed in, an update is no longer downloaded first and then refused with "Failed to launch
+  updater script": the update dialog says so at once and points to the download page.</p>
+</li>
+</ul>
 <h2 id="370-2026-12-01">3.7.0 (2026-12-01)<a class="headerlink" href="#370-2026-12-01" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>Fixed: generating the HTML documentation deleted everything in the chosen folder.</strong> Up to 3.6.0 the
