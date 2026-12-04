@@ -4627,6 +4627,11 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <li><strong>Open from URL takes file addresses and paths.</strong> A <code>file:</code> address or a plain path opens the local file; other
   addresses (<code>ftp:</code> …) get a message saying that only http and https can be fetched - before, a <code>file:</code> address
   failed with an internal error.</li>
+<li><strong>Errors in plain words.</strong> Every failure gets a message that says what happened and what to do: a missing file,
+  a file locked by another program, a full or read-only drive, denied access, a document that is not
+  well-formed, a network problem, too little memory. Errors nobody expected - until now only written to the log</li>
+<li>show a notice at the bottom right with <strong>Details</strong> and <strong>Send error report…</strong>, once per error and session.
+  When memory runs out, the notice links to the memory setting. <a href="../faq/">More</a></li>
 </ul>
 <h2 id="released-versions">Released versions<a class="headerlink" href="#released-versions" title="Permanent link">¶</a></h2>
 <ul>
