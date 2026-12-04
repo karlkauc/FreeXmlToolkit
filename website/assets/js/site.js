@@ -105,9 +105,26 @@
     }
   }
 
+  /** The version written into the page when it was built (the static fallback). */
+  function pageVersion() {
+    var n = document.querySelector("[data-fxt-version]");
+    return n ? n.textContent.trim() : "";
+  }
+
+  /** Compares dotted version numbers: negative when a is older than b. */
+  function compareVersions(a, b) {
+    var x = String(a).replace(/^v/, "").split("."), y = String(b).replace(/^v/, "").split(".");
+    for (var i = 0; i < Math.max(x.length, y.length); i++) {
+      var d = (parseInt(x[i], 10) || 0) - (parseInt(y[i], 10) || 0);
+      if (d) return d;
+    }
+    return 0;
+  }
+
   function fetchRelease() {
     var cached = readCache();
-    if (cached) return Promise.resolve(cached);
+    // A release cached before a new one came out must not replace the newer version of the page
+    if (cached && compareVersions(cached.tag, pageVersion()) >= 0) return Promise.resolve(cached);
     if (typeof fetch !== "function") return Promise.reject(new Error("fetch unavailable"));
     return fetch(API_URL, { headers: { Accept: "application/vnd.github+json" } })
       .then(function (r) {
@@ -157,6 +174,8 @@
 
   function applyRelease(release) {
     var version = release.tag.replace(/^v/, "");
+    // An older answer (cache of the GitHub API, a release whose packages are still building) keeps the page as built
+    if (compareVersions(version, pageVersion()) < 0) return;
     if (version) each("[data-fxt-version]", function (n) { n.textContent = version; });
     var date = formatDate(release.publishedAt);
     if (date) each("[data-fxt-date]", function (n) { n.textContent = date; });
