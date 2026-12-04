@@ -44,6 +44,7 @@ public final class FundsXmlKnowledge {
     static final int MAX_CHILD_VALUES = 40;
     static final int MAX_FIELD_VALUES = 60;
     static final int MAX_SIMILAR = 10;
+    static final int MAX_NAMED = 5;
     static final int MAX_MEANING = 40;
 
     /** What people call a template → the template id in the pack. */
@@ -882,10 +883,16 @@ public final class FundsXmlKnowledge {
         String p = normalisePath(path);
         String[] parts = p.split("/");
         String nearest = ROOT;
-        for (int i = parts.length; i > 1; i--) {
+        for (int i = parts.length; i > 2; i--) {
+            // the longest declared start of the path, or the longest start that ends one declared element's paths
             String cand = String.join("/", java.util.Arrays.copyOfRange(parts, 0, i));
             if (byPath.containsKey(cand)) {
                 nearest = cand;
+                break;
+            }
+            List<String> found = resolve(cand);
+            if (!found.isEmpty() && found.stream().map(byPath::get).distinct().count() == 1) {
+                nearest = found.get(0);
                 break;
             }
         }
@@ -903,6 +910,24 @@ public final class FundsXmlKnowledge {
         put(out, "similar_paths", groups.values().stream().limit(MAX_SIMILAR).toList());
         if (groups.size() > MAX_SIMILAR) {
             out.addProperty("similar_paths_total", groups.size());
+        }
+        if (groups.isEmpty() && parts.length > 2) {
+            put(out, "named_like", namedLike(parts[parts.length - 1]));
+        }
+        return out;
+    }
+
+    /** Elements found by searching for the words of a name that no element has. */
+    private JsonArray namedLike(String name) {
+        JsonArray out = new JsonArray();
+        for (JsonElement r : arr(findElement(name, "en", null, MAX_NAMED), "results")) {
+            JsonObject o = new JsonObject();
+            for (String k : List.of("name", "path", "deprecated")) {
+                if (r.getAsJsonObject().has(k)) {
+                    o.add(k, r.getAsJsonObject().get(k));
+                }
+            }
+            out.add(o);
         }
         return out;
     }

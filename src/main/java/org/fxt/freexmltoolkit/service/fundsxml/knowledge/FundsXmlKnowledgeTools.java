@@ -303,7 +303,9 @@ public final class FundsXmlKnowledgeTools {
                     + "/@name) describes an attribute. "
                     + "A guessed path close to a real one (Bond/Issuer/LEI) describes the real one and says so in "
                     + "'requested_path'; otherwise 'found' is false and the nearest existing path is returned with "
-                    + "its children and 'similar_paths'." + CONTEXT;
+                    + "its children and 'similar_paths' (the nearest path is also found from a wrong start, such "
+                    + "as /FundsXML4/Portfolios/...); when no element has the last name, 'named_like' lists "
+                    + "elements found by searching for it." + CONTEXT;
         }
 
         @Override

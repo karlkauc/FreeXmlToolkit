@@ -6699,6 +6699,28 @@
      "RegulatoryReportings",
      "CountrySpecificData",
      "Signature"
+    ],
+    "named_like": [
+     {
+      "name": "AssetUniqueID",
+      "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Repo/CollateralAllocation/CollateralItem/AssetUniqueID"
+     },
+     {
+      "name": "AssetMasterData",
+      "path": "/FundsXML4/AssetMasterData"
+     },
+     {
+      "name": "StructuredSecurity",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V3/FinancialInstrument/TargetMarket/ClientObjectives/ReturnProfile/StructuredSecurity"
+     },
+     {
+      "name": "Asset",
+      "path": "/FundsXML4/AssetMasterData/Asset"
+     },
+     {
+      "name": "UniqueID",
+      "path": "/FundsXML4/AssetMasterData/Asset/UniqueID"
+     }
     ]
    }
   },
@@ -6737,6 +6759,165 @@
      "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V3/FinancialInstrument/FundOrShareClassIdentifiers/LEI"
     ],
     "total": 223
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "/FundsXML4/Portfolios/Portfolio/Positions/Position/Security",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": false,
+    "schema_version": "4.2.12",
+    "path": "/FundsXML4/Portfolios/Portfolio/Positions/Position/Security",
+    "nearest_existing_path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position",
+    "children_of_nearest": [
+     "UniqueID",
+     "Identifiers",
+     "Currency",
+     "TotalValue",
+     "OtherTotalValues",
+     "TotalPercentage",
+     "AveragePurchasePrice",
+     "AveragePurchaseFXRate",
+     "Exposures",
+     "FXRates",
+     "PriceDate",
+     "PricingSource",
+     "Equity",
+     "Bond",
+     "ShareClass",
+     "Warrant",
+     "Certificate",
+     "Option",
+     "Future",
+     "FXForward",
+     "Swap",
+     "Repo",
+     "FixedTimeDeposit",
+     "CallMoney",
+     "Account",
+     "Fee",
+     "RealEstate",
+     "REIT",
+     "Loan",
+     "Right",
+     "Commodity",
+     "PrivateEquity",
+     "CommercialPaper",
+     "CapitalYieldsTaxClaim",
+     "InflationaryAdjustment",
+     "RiskCodes",
+     "Underlyings",
+     "DerivativePurpose",
+     "SystematicRollFlag",
+     "PlaceOfDeposit",
+     "ValuationMethod",
+     "CustomAttributes"
+    ],
+    "named_like": [
+     {
+      "name": "SecurityIDPledge",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetDetails/Repo/SecurityIDPledge"
+     },
+     {
+      "name": "StructuredSecurity",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT/FinancialInstrument/CostsAndChargesExAnte/StructuredSecurity"
+     },
+     {
+      "name": "StructuredSecurity",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V3/FinancialInstrument/TargetMarket/ClientObjectives/ReturnProfile/StructuredSecurity"
+     },
+     {
+      "name": "AssetType",
+      "path": "/FundsXML4/AssetMasterData/Asset/AssetType"
+     },
+     {
+      "name": "CUSIP",
+      "path": "/FundsXML4/AssetMasterData/Asset/Identifiers/CUSIP"
+     }
+    ]
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "/FundsXML4/DirectReporting/EMT_V1_0",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": false,
+    "schema_version": "4.2.12",
+    "path": "/FundsXML4/DirectReporting/EMT_V1_0",
+    "nearest_existing_path": "/FundsXML4/RegulatoryReportings/DirectReporting",
+    "children_of_nearest": [
+     "EMIR",
+     "KIIDs",
+     "PRIIPsKIDs",
+     "EMT",
+     "EMT_V3",
+     "EMT_V4",
+     "EMT_V4_1",
+     "EMT_V4_2",
+     "EMT_V4_3",
+     "EFTs",
+     "EET1.0",
+     "EET1.1",
+     "EET1.1.1",
+     "EET1.1.2",
+     "EET1.1.3"
+    ],
+    "named_like": [
+     {
+      "name": "EMT",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT",
+      "deprecated": "will no longer be supported in a future FundsXML schema version"
+     },
+     {
+      "name": "EMT_V4",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EMT_V4"
+     },
+     {
+      "name": "EFTs",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EFTs"
+     },
+     {
+      "name": "EET1.0",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.0",
+      "deprecated": true
+     },
+     {
+      "name": "SuplementaryFieldsV1.1",
+      "path": "/FundsXML4/RegulatoryReportings/DirectReporting/EET1.1.1/EET1.1.1/SuplementaryFieldsV1.1"
+     }
+    ]
+   }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "Fund/Foo",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": false,
+    "schema_version": "4.2.12",
+    "path": "/FundsXML4/Fund/Foo",
+    "nearest_existing_path": "/FundsXML4",
+    "children_of_nearest": [
+     "ControlData",
+     "Funds",
+     "AssetMgmtCompanyDynData",
+     "AssetMasterData",
+     "Documents",
+     "RegulatoryReportings",
+     "CountrySpecificData",
+     "Signature"
+    ]
    }
   }
  ]

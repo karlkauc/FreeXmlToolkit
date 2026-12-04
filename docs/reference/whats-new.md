@@ -13,7 +13,11 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
-Nothing yet.
+- **Wrong names in `fundsxml_describe`.** When no element has the last name of a path
+  (`.../Position/Security`, `DirectReporting/EMT_V1_0`), the answer lists the elements a search for that name
+  finds (`named_like`), with their deprecation. The nearest existing path is also found when the path starts
+  wrong: `/FundsXML4/Portfolios/Portfolio/Positions/Position/...` points to the position of a fund and its
+  children instead of to the root.
 
 ## Released versions
 
