@@ -6919,6 +6919,67 @@
      "Signature"
     ]
    }
+  },
+  {
+   "call": "describe",
+   "args": {
+    "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Prices/Price/NavPrice",
+    "attribute": null,
+    "lang": "en"
+   },
+   "result": {
+    "found": false,
+    "schema_version": "4.2.12",
+    "path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Prices/Price/NavPrice",
+    "nearest_existing_path": "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position",
+    "children_of_nearest": [
+     "UniqueID",
+     "Identifiers",
+     "Currency",
+     "TotalValue",
+     "OtherTotalValues",
+     "TotalPercentage",
+     "AveragePurchasePrice",
+     "AveragePurchaseFXRate",
+     "Exposures",
+     "FXRates",
+     "PriceDate",
+     "PricingSource",
+     "Equity",
+     "Bond",
+     "ShareClass",
+     "Warrant",
+     "Certificate",
+     "Option",
+     "Future",
+     "FXForward",
+     "Swap",
+     "Repo",
+     "FixedTimeDeposit",
+     "CallMoney",
+     "Account",
+     "Fee",
+     "RealEstate",
+     "REIT",
+     "Loan",
+     "Right",
+     "Commodity",
+     "PrivateEquity",
+     "CommercialPaper",
+     "CapitalYieldsTaxClaim",
+     "InflationaryAdjustment",
+     "RiskCodes",
+     "Underlyings",
+     "DerivativePurpose",
+     "SystematicRollFlag",
+     "PlaceOfDeposit",
+     "ValuationMethod",
+     "CustomAttributes"
+    ],
+    "similar_paths": [
+     "/FundsXML4/Funds/Fund/FundDynamicData/Portfolios/Portfolio/Positions/Position/Bond/OtherPrices/Price/NavPrice"
+    ]
+   }
   }
  ]
 }

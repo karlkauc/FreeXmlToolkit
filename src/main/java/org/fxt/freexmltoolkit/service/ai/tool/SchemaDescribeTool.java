@@ -31,9 +31,9 @@ public final class SchemaDescribeTool implements AiTool {
                 + "documentation, allowed child elements (choice alternatives marked) and attributes, and the file "
                 + "it is declared in when that is an included or imported schema. If the path does not exist, "
                 + "'found' is false and the nearest path that does is returned with its children and the declared paths "
-                + "most like it (same last name, most of the other names in order). A guess close to exactly one "
-                + "element (/Order/Price for /Order/Item/Price) describes that element and says so in "
-                + "'requested_path'.";
+                + "most like it (same last name, most of the other names in order). A guess whose names, the root "
+                + "aside, all occur in order in the path of exactly one element (/Order/Price or /Shop/Item/Price "
+                + "for /Order/Item/Price) describes that element and says so in 'requested_path'.";
     }
 
     @Override

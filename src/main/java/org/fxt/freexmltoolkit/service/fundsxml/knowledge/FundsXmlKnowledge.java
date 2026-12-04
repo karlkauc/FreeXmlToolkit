@@ -821,7 +821,8 @@ public final class FundsXmlKnowledge {
      * For a path that does not exist: the declared paths that end in the same element name and contain the most of
      * its other names in the same order, gaps allowed, and of those the ones with the fewest names of their own,
      * shortest first. Names are compared without case, all but the last also with or without a plural s. They are
-     * close with at least two names shared and no more names of their own than shared ones.
+     * close with at least two names shared, every name of the guess among them, and no more names of their own than
+     * shared ones.
      */
     private Similar similarPaths(String path) {
         List<String> names = lowerNames(normalisePath(path));
@@ -850,7 +851,7 @@ public final class FundsXmlKnowledge {
             }
         }
         found.sort(Comparator.comparingInt(FundsXmlKnowledge::depth).thenComparing(Comparator.naturalOrder()));
-        return new Similar(bestShared >= 2 && bestOwn <= bestShared, found);
+        return new Similar(bestShared >= 2 && bestShared == names.size() && bestOwn <= bestShared, found);
     }
 
     private static List<String> lowerNames(String path) {

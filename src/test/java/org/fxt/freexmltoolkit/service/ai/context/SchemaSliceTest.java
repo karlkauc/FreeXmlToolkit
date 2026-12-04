@@ -65,5 +65,9 @@ class SchemaSliceTest {
         assertTrue(tail.close());
         assertEquals(List.of(List.of("Order", "Folder", "Name")), tail.paths());
         assertEquals(List.of(), SchemaSlice.similarPaths(schema, List.of("Nope")).paths());
+        // a name of the guess that the path lacks (Item) makes it only similar, not the element meant
+        SchemaSlice.Similar lacking = SchemaSlice.similarPaths(schema, List.of("Order", "Item", "Name"));
+        assertFalse(lacking.close());
+        assertEquals(List.of(List.of("Order", "Folder", "Name")), lacking.paths());
     }
 }

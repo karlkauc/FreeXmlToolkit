@@ -80,8 +80,8 @@ public final class SchemaSlice {
     /**
      * Declared element paths most like a path that does not exist.
      *
-     * @param close whether they are near enough to stand for the guess: at least two names shared and no more
-     *              names of their own than shared ones
+     * @param close whether they are near enough to stand for the guess: at least two names shared, every name of
+     *              the guess but the root among them, and no more names of their own than shared ones
      * @param paths the paths, shortest first, such as {@code [Order, Folder, Name]}
      */
     public record Similar(boolean close, List<List<String>> paths) {
@@ -130,7 +130,10 @@ public final class SchemaSlice {
             }
         }
         found.sort(shortestFirst);
-        return new Similar(bestShared >= 2 && bestOwn <= bestShared, List.copyOf(found));
+        // every name of the guess must be in the path, except the root, which a guess may get wrong
+        boolean everyName = !found.isEmpty() && inOrder(wanted.subList(Math.min(1, wanted.size()), wanted.size()),
+                found.get(0).subList(0, found.get(0).size() - 1)) == wanted.size() - Math.min(1, wanted.size());
+        return new Similar(bestShared >= 2 && everyName && bestOwn <= bestShared, List.copyOf(found));
     }
 
     private static boolean endsWith(List<String> path, List<String> tail) {
