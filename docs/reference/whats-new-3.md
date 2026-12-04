@@ -75,7 +75,10 @@ Release highlights of the 3.x versions, the current release first. What the next
   longer reported as a failed command. The XSD diagram draws only on the user-interface thread (two Macs reported a
   drawing error right after opening the Graphic view). The names for screen readers no longer walk the hidden
   content of every open tab after each layout change - with many documents open that blocked the window for up to
-  4 seconds.
+  4 seconds. Switching a large JSON or XML file to the Text view tints at most 200 lines of the selected node (the
+  root of a 5,889-line JSON file froze the window for 10 s). When this user may not write to the folder the
+  application is installed in, an update is no longer downloaded first and then refused with "Failed to launch
+  updater script": the update dialog says so at once and points to the download page.
 
 ## 3.7.0 (2026-12-01)
 

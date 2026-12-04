@@ -286,6 +286,17 @@ class AutoUpdateServiceTest {
         }
 
         @Test
+        @DisplayName("before the download: the bundle's folder on macOS, the app folder on Linux, nothing on Windows")
+        void installWriteTarget() {
+            Path bundle = Path.of("/Applications/FreeXmlToolkit.app");
+            assertEquals(Path.of("/Applications"), AutoUpdateServiceImpl.installWriteTarget(false, true, bundle));
+            Path linux = Path.of("/opt/freexmltoolkit");
+            assertEquals(linux, AutoUpdateServiceImpl.installWriteTarget(false, false, linux));
+            assertNull(AutoUpdateServiceImpl.installWriteTarget(true, false, Path.of("C:/Program Files/FXT")));
+            assertNull(AutoUpdateServiceImpl.installWriteTarget(false, true, null));
+        }
+
+        @Test
         @DisplayName("isAppDirectoryWritable should return false for non-existent directory")
         void testNonExistentDirectory() {
             Path nonExistent = Path.of("/this/path/should/not/exist/fxt-test-" + System.nanoTime());

@@ -52,8 +52,8 @@ What happens next depends on the platform:
 | Platform | Installation |
 |---|---|
 | **Windows** | FreeXmlToolkit closes; a small helper program replaces the files of the installation folder and starts the new version. If your account may not write to the installation folder (for example an MSI installation under `Program Files`), Windows asks for administrator permission first. Files that a virus scanner still holds are retried for up to about three minutes. |
-| **macOS** | The new, signed application bundle is put in the place of the installed one in a single step (the old one is restored if that fails), then the new version starts. |
-| **Linux** | The files are copied over the installation folder while the application runs, then the new version starts. This needs write access to the installation folder, as with the portable ZIP in your home folder. A copy installed from the `.deb` or `.rpm` package belongs to `root`: install the new package instead (`sudo apt install ./<file>.deb`, `sudo dnf install <file>.rpm`). |
+| **macOS** | The new, signed application bundle is put in the place of the installed one in a single step (the old one is restored if that fails), then the new version starts. This needs write access to the folder that holds the application (usually `/Applications`); a standard user without it is told so before anything is downloaded - install the new version by hand or ask an administrator. |
+| **Linux** | The files are copied over the installation folder while the application runs, then the new version starts. This needs write access to the installation folder, as with the portable ZIP in your home folder. A copy installed from the `.deb` or `.rpm` package belongs to `root`: install the new package instead (`sudo apt install ./<file>.deb`, `sudo dnf install <file>.rpm`). Without write access the update is not downloaded; the dialog says so. |
 
 If the update fails, a message names the reason; nothing is lost, and you can try again or
 install the new version by hand from the

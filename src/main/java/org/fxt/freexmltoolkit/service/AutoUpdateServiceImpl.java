@@ -178,6 +178,18 @@ public class AutoUpdateServiceImpl implements AutoUpdateService {
                     return UpdateResult.failure("Could not determine download URL for this platform");
                 }
 
+                // Without write access the update cannot be installed: say so before downloading it
+                // (telemetry: a standard macOS user downloaded the update on every start, then got only
+                // "Failed to launch updater script").
+                Path writeTarget = installWriteTarget(isWindows(), isMacOS(), getApplicationDirectory());
+                if (writeTarget != null && !isAppDirectoryWritable(writeTarget)) {
+                    writeDebugLog(debugLog, "No write access to " + writeTarget + ": update not downloaded");
+                    downloadReported = true;
+                    UpdateFunnel.notWritable(fromVersion, toVersion);
+                    return UpdateResult.failure(org.fxt.freexmltoolkit.i18n.I18n.t("AutoUpdate.not-writable",
+                            writeTarget.toString()));
+                }
+
                 logger.info("Download URL: {}", downloadUrl);
 
                 // Create temp directory for update
@@ -278,7 +290,9 @@ public class AutoUpdateServiceImpl implements AutoUpdateService {
                 if (!updaterLaunched) {
                     UpdateFunnel.clearPending(pendingStore);
                     writeDebugLog(debugLog, "ERROR: Failed to launch updater script");
-                    return UpdateResult.failure("Failed to launch updater script");
+                    String why = launchFailure;
+                    launchFailure = null;
+                    return UpdateResult.failure(why != null ? why : "Failed to launch updater script");
                 }
 
                 // Stage 5: Completed
@@ -560,6 +574,7 @@ public class AutoUpdateServiceImpl implements AutoUpdateService {
             macBundleUpdater(debugLog).install(extractedDir, getApplicationDirectory());
             return true;
         } catch (IOException e) {
+            launchFailure = e.getMessage(); // user-facing (MacBundleUpdater writes its messages for the user)
             writeDebugLog(debugLog, "ERROR in launchUpdaterMac: " + e.getMessage());
             logger.error("macOS updater failed", e);
             return false;
@@ -817,6 +832,21 @@ public class AutoUpdateServiceImpl implements AutoUpdateService {
             }
             throw e;
         }
+    }
+
+    /** Why the last platform updater could not be launched (shown to the user), or null. */
+    private volatile String launchFailure;
+
+    /**
+     * Where installing an update writes, checked before the download: the folder holding the {@code .app} bundle on
+     * macOS (the bundle is swapped), the application directory on Linux. {@code null} on Windows (the helper asks
+     * for elevation) or when the directory is unknown.
+     */
+    static Path installWriteTarget(boolean windows, boolean mac, Path appDir) {
+        if (windows || appDir == null) {
+            return null;
+        }
+        return mac ? appDir.toAbsolutePath().getParent() : appDir;
     }
 
     /**

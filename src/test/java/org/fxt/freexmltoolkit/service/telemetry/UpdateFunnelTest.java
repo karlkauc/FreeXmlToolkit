@@ -82,6 +82,15 @@ class UpdateFunnelTest {
     }
 
     @Test
+    void aFolderWithoutWriteAccessIsTheUsersSetupNotAnError() {
+        UpdateFunnel.notWritable("3.5.0", "3.7.0");
+        TelemetryEvent e = single("update_download");
+        assertEquals(TelemetryEvent.Status.INVALID_INPUT, e.status());
+        assertEquals("not_writable", e.errorCode());
+        assertEquals("3.7.0", e.meta().get("to"));
+    }
+
+    @Test
     void downloadFailureReportsTheExceptionClassOnly() {
         UpdateFunnel.downloaded("2.5.0", "2.6.0", System.nanoTime(), -1,
                 new IOException("secret path /home/user"), false);

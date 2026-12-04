@@ -37,6 +37,8 @@ public final class UpdateFunnel {
 
     /** {@code error_code} of {@code update_installed} when the old version is still running. */
     static final String CODE_VERSION_MISMATCH = "version_mismatch";
+    /** {@code error_code} of {@code update_download} when the installation folder is not writable. */
+    static final String CODE_NOT_WRITABLE = "not_writable";
     /** {@code error_code} of {@code update_apply} when the updater could not be launched. */
     static final String CODE_LAUNCH_FAILED = "launch_failed";
 
@@ -81,6 +83,21 @@ public final class UpdateFunnel {
                 if (startNanos != 0) {
                     b.durationSinceNanos(startNanos);
                 }
+            });
+        } catch (Throwable ignored) {
+            // never disturb the update
+        }
+    }
+
+    /**
+     * The update was not downloaded because the installation folder is not writable for this user: the user's
+     * setup, not an error of the application ({@code update_download}, {@code invalid_input}, {@code not_writable}).
+     */
+    public static void notWritable(String from, String to) {
+        try {
+            Telemetry.get().trackAction("update_download", b -> {
+                versions(b, from, to);
+                b.status(TelemetryEvent.Status.INVALID_INPUT).errorCode(CODE_NOT_WRITABLE);
             });
         } catch (Throwable ignored) {
             // never disturb the update
