@@ -2067,6 +2067,19 @@ public class EditorHost extends BorderPane {
     }
 
     private void fetchUrlAsync(String url) {
+        UrlInput input = UrlInput.of(url);
+        if (input.file() != null) {
+            openFile(input.file());
+            return;
+        }
+        if (input.problem() != null) {
+            // the user's input (a file: URL of a missing file, another scheme): not an application error
+            org.fxt.freexmltoolkit.util.DialogHelper.showActionError(I18n.t("EditorHost.open-from-url"),
+                    I18n.t("EditorHost.could-not-fetch", url),
+                    org.fxt.freexmltoolkit.util.DialogHelper.Remedies.urlFetch(), input.problem(), false);
+            return;
+        }
+        String webUrl = input.web().toString();
         org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
             try {
                 // Go through the ConnectionService so the proxy / authentication / SSL settings
@@ -2074,8 +2087,8 @@ public class EditorHost extends BorderPane {
                 // authenticating proxy).
                 String body = org.fxt.freexmltoolkit.di.ServiceRegistry
                         .get(org.fxt.freexmltoolkit.service.ConnectionService.class)
-                        .getTextContentFromURL(java.net.URI.create(url));
-                String name = urlFileName(url);
+                        .getTextContentFromURL(input.web());
+                String name = urlFileName(webUrl);
                 EditorFileType type = EditorFileType.fromFileName(name);
                 Platform.runLater(() -> openGeneratedDocument(body, type, name, UsageEvents.SOURCE_URL));
             } catch (org.fxt.freexmltoolkit.service.ConnectionService.FetchFailedException e) {

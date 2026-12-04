@@ -376,12 +376,12 @@ public class ConnectionServiceImpl implements ConnectionService {
         ProxySettings settings = ProxySettings.from(properties);
         Proxy proxy = proxyFor(settings, uri);
         URL url = uri.toURL();
-        HttpURLConnection connection;
-        if (proxy == null) {
-            // Delegate to the ProxySelector (the system's with PAC/WPAD, wrapped by SettingsProxySelector)
-            connection = (HttpURLConnection) url.openConnection();
-        } else {
-            connection = (HttpURLConnection) url.openConnection(proxy);
+        // Delegate to the ProxySelector (the system's with PAC/WPAD, wrapped by SettingsProxySelector) without a proxy
+        java.net.URLConnection opened = proxy == null ? url.openConnection() : url.openConnection(proxy);
+        if (!(opened instanceof HttpURLConnection connection)) {
+            // a file:, ftp: or jar: URL (telemetry 3.8.0: ClassCastException from "Open from URL")
+            throw new IllegalArgumentException("Only http and https addresses can be fetched: " + uri.getScheme()
+                    + ":");
         }
         connection.setAuthenticator(ProxyAuthenticator.forSettings(settings));
         connection.setConnectTimeout(settings.connectTimeoutMs());

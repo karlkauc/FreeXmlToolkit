@@ -54,4 +54,15 @@ class ConnectionServiceFetchFailureTest {
                 () -> ConnectionServiceImpl.getInstance().getTextContentFromURL(uri));
         assertEquals(0, e.status());
     }
+
+    @Test
+    void aFileUrlIsAFetchFailureNotAClassCastException(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
+            throws Exception {
+        java.nio.file.Path file = java.nio.file.Files.writeString(dir.resolve("a.xml"), "<a/>");
+        var e = assertThrows(ConnectionService.FetchFailedException.class,
+                () -> ConnectionServiceImpl.getInstance().getTextContentFromURL(file.toUri()));
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            org.junit.jupiter.api.Assertions.assertFalse(t instanceof ClassCastException, "telemetry 3.8.0: " + t);
+        }
+    }
 }
