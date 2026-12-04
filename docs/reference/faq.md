@@ -44,6 +44,9 @@ installed memory) and restart the application. The [Memory and large files](sett
 section lists how large a file each limit allows. To look at, search or copy from a file of any
 size without raising the limit, open it in the [Large File Viewer](../guides/edit-xml/large-files.md).
 
+When memory runs out anyway, FreeXmlToolkit says so in a notice at the bottom right with a **Memory settings**
+link; it keeps a few megabytes in reserve for exactly this moment, so the notice and the error report still work.
+
 ## Network
 
 ### Downloads fail behind a corporate proxy (e.g. HTTP 407)
@@ -128,6 +131,18 @@ In the folder `.freeXmlToolkit/logs` in your home folder (`fxt.log`, older ones 
 `.log.gz`). **Settings → Files & Cache → LOG FILES → Open log folder** opens it; the card also
 shows how many log files there are and how much space they use. Old logs are deleted
 automatically (by default after 14 days or above 100 MB).
+
+### A red notice "An internal error occurred" appeared at the bottom right
+
+Something failed that FreeXmlToolkit did not expect - in a background task or in the code behind a click. The
+notice says what happened in plain words; **Details** shows the technical details and **Send error report…**
+sends them with your description to the developers (anonymously, without file names or document content). If
+error reporting is on (Settings → Privacy), the error was already counted anonymously. The same error is shown
+once per session and at most three notices a minute, so the notice never gets in the way of your work.
+
+Errors with a known cause - a file that is missing, locked by another program or on a full drive, a network
+problem, a document that is not well-formed - are not internal errors: the message of the action says why it
+failed and what to do.
 
 ### A folder `release/examples/templates` appeared next to my XML files
 

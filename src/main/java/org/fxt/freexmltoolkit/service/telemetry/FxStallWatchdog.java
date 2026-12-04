@@ -273,9 +273,21 @@ public final class FxStallWatchdog {
                 freezeGcFrom = gcAtMeasuredFrom;
             }
         }
+        if (freezeStack != null) {
+            // a session killed while frozen is reported with reason "frozen" (outside the lock: file I/O)
+            noteState(SessionMarker.STATE_FROZEN);
+        }
         if (freezeStack != null && !isNativeWait(freezeStack)) {
             // outside the lock: the sink enqueues and flushes
             sink.freezing(freezeMs, freezeStack, memoryLoadSince(freezeGcFrom));
+        }
+    }
+
+    private static void noteState(String state) {
+        try {
+            Telemetry.get().noteSessionState(state);
+        } catch (Throwable ignored) {
+            // the watchdog must never die
         }
     }
 
@@ -292,6 +304,9 @@ public final class FxStallWatchdog {
             capturedStack = null;
             durationMs = elapsedMs(measuredFrom, nanoClock.getAsLong());
             gcFrom = gcAtMeasuredFrom;
+        }
+        if (durationMs >= FREEZE_REPORT_MS) {
+            noteState(""); // the freeze is over
         }
         if (stack != null && durationMs >= STALL_THRESHOLD_MS && !isNativeWait(stack) && !isWarmUp(stack)) {
             sink.stalled(durationMs, stack, memoryLoadSince(gcFrom));

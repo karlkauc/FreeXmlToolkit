@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -50,11 +49,11 @@ public final class BookmarkService {
     /** key → bookmarks sorted by line; insertion order of the keys = order in which files got their first bookmark. */
     private final Map<String, List<Bookmark>> byKey = new LinkedHashMap<>();
     private final List<Consumer<String>> listeners = new CopyOnWriteArrayList<>();
-    private final ScheduledExecutorService saver = Executors.newSingleThreadScheduledExecutor(r -> {
+    private final ScheduledExecutorService saver = org.fxt.freexmltoolkit.service.telemetry.ErrorReportingThreadPoolExecutor.scheduled(1, r -> {
         Thread t = new Thread(r, "bookmark-saver");
         t.setDaemon(true);
         return t;
-    });
+    }, "worker.bookmarkservice");
     private ScheduledFuture<?> pendingSave;
     /** Changes not written yet. */
     private boolean dirty;

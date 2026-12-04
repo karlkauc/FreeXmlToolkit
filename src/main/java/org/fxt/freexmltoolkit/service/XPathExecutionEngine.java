@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.transform.dom.DOMSource;
@@ -72,12 +71,12 @@ public class XPathExecutionEngine {
         xqueryCompiler = saxonProcessor.newXQueryCompiler();
 
         // Background executor
-        executorService = Executors.newCachedThreadPool(r -> {
+        executorService = org.fxt.freexmltoolkit.service.telemetry.ErrorReportingThreadPoolExecutor.cached(r -> {
             Thread t = new Thread(r);
             t.setName("XPath-Execution-Thread");
             t.setDaemon(true);
             return t;
-        });
+        }, "worker.xpathexecutionengine");
 
         // Set up default namespaces
         setupDefaultNamespaces();

@@ -96,6 +96,20 @@ class FxStallWatchdogTest {
     }
 
     @Test
+    void aFreezeIsNotedInTheSessionUntilItEnds() {
+        RecordingTelemetryService telemetry = new RecordingTelemetryService();
+        Telemetry.install(telemetry);
+        watchdog.tick();
+        for (int i = 0; i < 25; i++) {
+            advanceMs(500);
+            watchdog.tick();
+        }
+        assertEquals(List.of(SessionMarker.STATE_FROZEN), telemetry.sessionStates(), "killed now = reason frozen");
+        runFx();
+        assertEquals(List.of(SessionMarker.STATE_FROZEN, ""), telemetry.sessionStates(), "over again");
+    }
+
+    @Test
     void stallShorterThanFreezeThresholdIsNoFreeze() {
         watchdog.tick();
         for (int i = 0; i < 19; i++) {

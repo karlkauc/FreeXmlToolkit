@@ -32,7 +32,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
@@ -114,11 +113,11 @@ public class AutoUpdateServiceImpl implements AutoUpdateService {
      * Private constructor for singleton pattern.
      */
     private AutoUpdateServiceImpl() {
-        this.executorService = Executors.newSingleThreadExecutor(r -> {
+        this.executorService = org.fxt.freexmltoolkit.service.telemetry.ErrorReportingThreadPoolExecutor.fixed(1, r -> {
             Thread t = new Thread(r, "AutoUpdateService-Thread");
             t.setDaemon(true);
             return t;
-        });
+        }, "worker.autoupdateserviceimpl");
     }
 
     @Override

@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
@@ -77,11 +76,11 @@ public class ValidationManagerV2 {
     public ValidationManagerV2(EditorContext editorContext) {
         this.editorContext = editorContext;
         this.codeArea = editorContext.getCodeArea();
-        this.executor = Executors.newSingleThreadExecutor(r -> {
+        this.executor = org.fxt.freexmltoolkit.service.telemetry.ErrorReportingThreadPoolExecutor.fixed(1, r -> {
             Thread t = new Thread(r, "ValidationV2");
             t.setDaemon(true);
             return t;
-        });
+        }, "worker.validationmanagerv2");
 
         // Pre-create and configure SAXParserFactory (thread-safe after configuration)
         this.cachedSaxParserFactory = org.fxt.freexmltoolkit.util.SecureXmlFactory.createSecureSAXParserFactory();

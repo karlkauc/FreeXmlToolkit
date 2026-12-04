@@ -119,6 +119,34 @@ public final class I18n {
         return map.getOrDefault(text, text);
     }
 
+    /** The English texts of the bundle, built on first use. */
+    private static volatile java.util.Set<String> englishTexts;
+
+    /**
+     * @return the English source text of a bundle text (in any interface language), or {@code null} when
+     *         {@code text} is not a bundle text - a title built in code may carry names or paths, which must not
+     *         become a telemetry key
+     */
+    public static String englishIfKnown(String text) {
+        if (text == null) {
+            return null;
+        }
+        java.util.Set<String> english = englishTexts;
+        if (english == null) {
+            english = new java.util.HashSet<>();
+            ResourceBundle bundleEn = load(Locale.ENGLISH);
+            for (String key : java.util.Collections.list(bundleEn.getKeys())) {
+                english.add(bundleEn.getString(key));
+            }
+            englishTexts = english;
+        }
+        if (english.contains(text)) {
+            return text;
+        }
+        String translated = english(text);
+        return translated != null && !translated.equals(text) ? translated : null;
+    }
+
     private static ResourceBundle load(Locale target) {
         // No fallback to the JVM default locale: English is the base bundle itself
         return ResourceBundle.getBundle(BUNDLE, target,

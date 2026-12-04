@@ -104,6 +104,22 @@ public final class PanelStatus {
     }
 
     /**
+     * A failure whose cause is known, in words the user understands: the label says what did not work and why
+     * (missing or locked file, full disk, network, not well-formed XML, memory …), the dialog adds what to do and
+     * the technical details ({@link DialogHelper#showFailure}). Failures caused by the user's input or environment
+     * are not reported as application errors.
+     *
+     * @param whatHappened what did not work, e.g. "The PDF could not be written."
+     * @param cause        the failure
+     */
+    public static void failure(Label status, String dialogTitle, String whatHappened, Throwable cause) {
+        String clean = strip(whatHappened);
+        var explanation = org.fxt.freexmltoolkit.service.ErrorExplanations.explain(cause);
+        apply(status, clean + " " + explanation.what(), ERROR, "bi-x-circle");
+        DialogHelper.showFailure(dialogTitle, clean, cause);
+    }
+
+    /**
      * A failed network action: the label says what did not work, the dialog why and what to do
      * ({@link DialogHelper#showNetworkError}).
      *

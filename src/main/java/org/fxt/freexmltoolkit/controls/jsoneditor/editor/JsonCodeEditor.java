@@ -725,11 +725,11 @@ public class JsonCodeEditor extends VBox {
 
     /** Highlights spans off the FX thread; one daemon thread shared by all JSON editors. */
     private static final java.util.concurrent.ExecutorService HIGHLIGHTER =
-            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+            org.fxt.freexmltoolkit.service.telemetry.ErrorReportingThreadPoolExecutor.fixed(1, r -> {
                 Thread t = new Thread(r, "JsonHighlighter");
                 t.setDaemon(true);
                 return t;
-            });
+            }, "worker.jsoncodeeditor");
 
     /**
      * Highlights the current text without blocking the FX thread: the spans (and the format) are

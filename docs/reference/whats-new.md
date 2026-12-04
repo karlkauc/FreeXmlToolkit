@@ -25,6 +25,11 @@ Below: what the next release brings. The released versions are on [What's new in
 - **Open from URL takes file addresses and paths.** A `file:` address or a plain path opens the local file; other
   addresses (`ftp:` …) get a message saying that only http and https can be fetched - before, a `file:` address
   failed with an internal error.
+- **Errors in plain words.** Every failure gets a message that says what happened and what to do: a missing file,
+  a file locked by another program, a full or read-only drive, denied access, a document that is not
+  well-formed, a network problem, too little memory. Errors nobody expected - until now only written to the log
+  - show a notice at the bottom right with **Details** and **Send error report…**, once per error and session.
+  When memory runs out, the notice links to the memory setting. [More](faq.md)
 
 ## Released versions
 

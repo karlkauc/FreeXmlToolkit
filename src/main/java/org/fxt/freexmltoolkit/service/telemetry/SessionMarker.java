@@ -32,8 +32,14 @@ public final class SessionMarker {
      * @param pid                the process id of that session (the JVM names its crash file after it)
      * @param processStartMillis when that process started (epoch ms), {@code 0} if unknown
      */
-    public record DeadSession(String sessionId, String appVersion, long pid, long processStartMillis) {
+    public record DeadSession(String sessionId, String appVersion, long pid, long processStartMillis, String state) {
     }
+
+    /** {@link #setState} values: what the session was doing when it ended. */
+    public static final String STATE_FROZEN = "frozen";
+    public static final String STATE_OOM = "oom";
+    /** Written by the shutdown hook: the operating system or a signal ended the process (log-off, shutdown). */
+    public static final String STATE_TERMINATED = "terminated";
 
     private final Path dir;
     private final Predicate<Marker> alive;
@@ -41,8 +47,15 @@ public final class SessionMarker {
     /** Set by {@link #end()}; a late {@link #begin} must then not leave a marker behind. */
     private boolean ended;
 
-    record Marker(String sessionId, String appVersion, long pid, long processStartMillis) {
+    record Marker(String sessionId, String appVersion, long pid, long processStartMillis, String state) {
+
+        Marker(String sessionId, String appVersion, long pid, long processStartMillis) {
+            this(sessionId, appVersion, pid, processStartMillis, "");
+        }
     }
+
+    /** The lines of this session's marker (the state is the fifth), kept to rewrite it. */
+    private String header;
 
     /**
      * @param dir   the marker folder (created on demand)
@@ -78,7 +91,8 @@ public final class SessionMarker {
                     Files.deleteIfExists(file);
                     if (marker.isPresent() && dead.size() < MAX_REPORTED) {
                         Marker m = marker.get();
-                        dead.add(new DeadSession(m.sessionId(), m.appVersion(), m.pid(), m.processStartMillis()));
+                        dead.add(new DeadSession(m.sessionId(), m.appVersion(), m.pid(), m.processStartMillis(),
+                                m.state()));
                     }
                 }
             }
@@ -88,8 +102,9 @@ public final class SessionMarker {
             ProcessHandle self = ProcessHandle.current();
             long started = self.info().startInstant().map(Instant::toEpochMilli).orElse(0L);
             own = dir.resolve(sanitize(sessionId) + SUFFIX);
-            Files.writeString(own, String.join("\n", sessionId, String.valueOf(appVersion),
-                    String.valueOf(self.pid()), String.valueOf(started)) + "\n", StandardCharsets.UTF_8);
+            header = String.join("\n", sessionId, String.valueOf(appVersion), String.valueOf(self.pid()),
+                    String.valueOf(started)) + "\n";
+            Files.writeString(own, header, StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException e) {
             // markers are best effort
         }
@@ -117,6 +132,22 @@ public final class SessionMarker {
         return others;
     }
 
+    /**
+     * Notes what this session is doing ({@link #STATE_FROZEN}, {@link #STATE_OOM}, {@link #STATE_TERMINATED}, or
+     * {@code ""} when that is over), so a session that dies is reported with a reason. A fixed word, nothing
+     * personal. No-op without a marker (clean shutdown done). Never throws.
+     */
+    public synchronized void setState(String state) {
+        if (own == null || header == null) {
+            return;
+        }
+        try {
+            Files.writeString(own, header + (state == null ? "" : state) + "\n", StandardCharsets.UTF_8);
+        } catch (IOException | RuntimeException ignored) {
+            // best effort
+        }
+    }
+
     /** Removes this session's marker (clean shutdown). Never throws. */
     public synchronized void end() {
         ended = true;
@@ -138,7 +169,8 @@ public final class SessionMarker {
                 return Optional.empty();
             }
             return Optional.of(new Marker(lines.get(0).strip(), lines.get(1).strip(),
-                    Long.parseLong(lines.get(2).strip()), Long.parseLong(lines.get(3).strip())));
+                    Long.parseLong(lines.get(2).strip()), Long.parseLong(lines.get(3).strip()),
+                    lines.size() > 4 ? lines.get(4).strip() : ""));
         } catch (IOException | RuntimeException e) {
             return Optional.empty();
         }

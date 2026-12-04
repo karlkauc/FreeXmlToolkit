@@ -259,7 +259,14 @@ public class FxtGui extends Application {
      * trace and reports it anonymously ({@code where = "uncaught"}), then delegates to a
      * previously installed default handler, if any. Never throws.
      */
+    private static final java.util.concurrent.atomic.AtomicBoolean UNCAUGHT_HANDLER_INSTALLED =
+            new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** Installs the handler once (from {@code main}, and again harmlessly from {@code init}). */
     static void installUncaughtExceptionHandler() {
+        if (!UNCAUGHT_HANDLER_INSTALLED.compareAndSet(false, true)) {
+            return;
+        }
         Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
             if (Boolean.TRUE.equals(IN_UNCAUGHT_HANDLER.get())) {
@@ -284,6 +291,8 @@ public class FxtGui extends Application {
                 } catch (Throwable ignored) {
                     // logging must not break the handler
                 }
+                // tell the user (a notice, deduplicated) - until now an uncaught error was silent
+                Telemetry.notifyUnexpected(throwable);
                 if (previous != null) {
                     previous.uncaughtException(thread, throwable);
                 }
@@ -453,17 +462,54 @@ public class FxtGui extends Application {
                 org.fxt.freexmltoolkit.service.telemetry.FxStallWatchdog.startForCurrentFxThread();
 
                 org.fxt.freexmltoolkit.controls.shell.ShellBootstrap.getInstance().scheduleStartupTasks();
+                debugFailOn(System.getProperty("fxt.debug.failOn"));
             } catch (Exception | LinkageError e) {
                 // Without this the splash would stay up forever with no window behind it.
                 logger.error("Failed to load main UI", e);
                 Telemetry.reportError(e, "startup");
                 splash.dismiss(null);
-                org.fxt.freexmltoolkit.util.DialogHelper.showError("FreeXmlToolkit",
-                        "The application could not be started",
-                        e + "\n\nDetails are in the log file. Please report this problem.");
+                org.fxt.freexmltoolkit.util.DialogHelper.showErrorAlert("FreeXmlToolkit",
+                        org.fxt.freexmltoolkit.i18n.I18n.t("FxtGui.start-failed"),
+                        org.fxt.freexmltoolkit.util.DialogHelper.explanationText(
+                                org.fxt.freexmltoolkit.service.ErrorExplanations.explain(e))
+                                + "\n\n" + org.fxt.freexmltoolkit.i18n.I18n.t("FxtGui.start-failed-log"));
                 Platform.exit();
             }
         });
+    }
+
+    /**
+     * Developer aid ({@code -Dfxt.debug.failOn=npe|oom|so|task}): five seconds after the start, fails on purpose
+     * so the notice for unexpected errors, the memory reserve and the telemetry can be checked by hand. Does
+     * nothing without the property.
+     */
+    static void debugFailOn(String what) {
+        if (what == null || what.isBlank()) {
+            return;
+        }
+        javafx.animation.PauseTransition delay = new javafx.animation.PauseTransition(javafx.util.Duration.seconds(5));
+        delay.setOnFinished(e -> {
+            logger.warn("fxt.debug.failOn={}: failing on purpose", what);
+            switch (what.strip()) {
+                case "oom" -> {
+                    java.util.List<long[]> hog = new java.util.ArrayList<>();
+                    while (true) {
+                        hog.add(new long[16 * 1024 * 1024]);
+                    }
+                }
+                case "so" -> debugRecurse(0);
+                case "task" -> executorService.submit(() -> {
+                    throw new IllegalStateException("fxt.debug.failOn=task");
+                });
+                default -> throw new NullPointerException("fxt.debug.failOn=" + what);
+            }
+        });
+        delay.play();
+    }
+
+    private static int debugRecurse(int depth) {
+        // never reaches the bound: the stack overflows first (on purpose)
+        return depth == Integer.MAX_VALUE ? depth : debugRecurse(depth + 1) + 1;
     }
 
     /** Hides every showing window as the application quits; never throws. */
@@ -735,6 +781,11 @@ public class FxtGui extends Application {
         // Every logged exception (WARN/ERROR with a throwable) reaches the error telemetry; reports
         // made before the service is installed are buffered. First, so startup failures count too.
         org.fxt.freexmltoolkit.service.telemetry.TelemetryLogAppender.install();
+        // Uncaught exceptions are reported from here on (before: only from init(), after the single-instance check)
+        installUncaughtExceptionHandler();
+        // Memory held back for reporting and showing an OutOfMemoryError; the session notes it (crash reason)
+        org.fxt.freexmltoolkit.app.MemoryReserve.install(() -> Telemetry.get()
+                .noteSessionState(org.fxt.freexmltoolkit.service.telemetry.SessionMarker.STATE_OOM));
         org.fxt.freexmltoolkit.service.telemetry.StartupPhases.markMain();
 
         // Already running: hand the files to that instance instead of starting a second one.

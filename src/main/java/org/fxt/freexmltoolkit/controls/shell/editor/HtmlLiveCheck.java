@@ -3,7 +3,6 @@ package org.fxt.freexmltoolkit.controls.shell.editor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -33,11 +32,11 @@ final class HtmlLiveCheck {
     static final int MAX_CHARS = HtmlIndex.MAX_CHARS;
 
     /** One worker for all tabs: a check waits for the one before. */
-    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
+    private static final ExecutorService WORKER = org.fxt.freexmltoolkit.service.telemetry.ErrorReportingThreadPoolExecutor.fixed(1, r -> {
         Thread t = new Thread(r, "html-live-check");
         t.setDaemon(true);
         return t;
-    });
+    }, "worker.htmllivecheck");
 
     private final EditorHost host;
     private final EditorTab tab;

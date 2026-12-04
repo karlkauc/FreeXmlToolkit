@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -124,11 +123,11 @@ public class XsltTransformationEngine {
         configureXsltCompiler();
 
         // Initialize background executor
-        executorService = Executors.newCachedThreadPool(r -> {
+        executorService = org.fxt.freexmltoolkit.service.telemetry.ErrorReportingThreadPoolExecutor.cached(r -> {
             Thread t = new Thread(r, "XSLTTransformation");
             t.setDaemon(true);
             return t;
-        });
+        }, "worker.xslttransformationengine");
 
         logger.info("XSLT Transformation Engine initialized with Saxon {} (XSLT 3.0 support: {})",
                 saxonProcessor.getSaxonProductVersion(),

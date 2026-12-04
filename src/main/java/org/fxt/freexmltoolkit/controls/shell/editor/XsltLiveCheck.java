@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 
 import javafx.animation.PauseTransition;
@@ -34,11 +33,11 @@ final class XsltLiveCheck {
     static final int MAX_CHARS = 2 * 1024 * 1024;
 
     /** One worker for all tabs: a check waits for the one before. */
-    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
+    private static final ExecutorService WORKER = org.fxt.freexmltoolkit.service.telemetry.ErrorReportingThreadPoolExecutor.fixed(1, r -> {
         Thread t = new Thread(r, "xslt-live-check");
         t.setDaemon(true);
         return t;
-    });
+    }, "worker.xsltlivecheck");
 
     private final EditorHost host;
     private final EditorTab tab;

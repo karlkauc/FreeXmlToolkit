@@ -821,7 +821,8 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
         // faster) HTML rendering instead of blocking it. It is awaited later via
         // awaitDataDictionaryExcel(). The shared lookup caches it touches are thread-safe.
         String excelFileName = "dataDictionary.xlsx";
-        excelExecutor = Executors.newSingleThreadExecutor(r -> {
+        // futures read by the caller: awaitDataDictionaryExcel reports a failure itself (ExecutorGuardTest)
+        excelExecutor = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "data-dictionary-excel");
             t.setDaemon(true);
             return t;

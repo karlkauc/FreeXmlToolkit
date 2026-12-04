@@ -195,18 +195,42 @@ public class ToastNotification extends HBox {
      * stays longer than a plain toast and does not fade while the mouse is over it.
      */
     public static void success(javafx.stage.Window owner, String message, String actionText, Runnable action) {
+        notice(owner, message, Type.SUCCESS, ACTION_DISPLAY_DURATION_MS,
+                java.util.List.of(new Action("toast-action", actionText, action)));
+    }
+
+    /**
+     * A link in a {@link #notice}: its text, the node id tests look it up by, and what it does (the toast closes
+     * first).
+     */
+    public record Action(String id, String text, Runnable run) {
+    }
+
+    /**
+     * A toast anchored to the bottom-right of {@code owner} with links; the message wraps, the toast stays
+     * {@code displayMs} and does not fade while the mouse is over it. No-op when {@code owner} is null or not
+     * showing.
+     *
+     * @return the popup (tests), or null when nothing was shown
+     */
+    public static javafx.stage.Popup notice(javafx.stage.Window owner, String message, Type type, double displayMs,
+                                            java.util.List<Action> actions) {
         if (owner == null || !owner.isShowing()) {
-            return;
+            return null;
         }
-        ToastNotification toast = new ToastNotification(message, Type.SUCCESS);
+        ToastNotification toast = new ToastNotification(message, type);
+        toast.messageLabel.setWrapText(true);
+        toast.messageLabel.setMaxWidth(440);
         javafx.stage.Popup popup = new javafx.stage.Popup();
-        javafx.scene.control.Hyperlink link = new javafx.scene.control.Hyperlink(actionText);
-        link.setId("toast-action");
-        link.setOnAction(e -> {
-            popup.hide();
-            action.run();
-        });
-        toast.getChildren().add(link);
+        for (Action action : actions) {
+            javafx.scene.control.Hyperlink link = new javafx.scene.control.Hyperlink(action.text());
+            link.setId(action.id());
+            link.setOnAction(e -> {
+                popup.hide();
+                action.run().run();
+            });
+            toast.getChildren().add(link);
+        }
         popup.setAutoFix(false);
         popup.setAutoHide(false);
         popup.getContent().add(toast);
@@ -219,7 +243,7 @@ public class ToastNotification extends HBox {
         FadeTransition fadeIn = new FadeTransition(Duration.millis(FADE_DURATION_MS), toast);
         fadeIn.setFromValue(0);
         fadeIn.setToValue(1);
-        PauseTransition pause = new PauseTransition(Duration.millis(ACTION_DISPLAY_DURATION_MS));
+        PauseTransition pause = new PauseTransition(Duration.millis(displayMs));
         FadeTransition fadeOut = new FadeTransition(Duration.millis(FADE_DURATION_MS), toast);
         fadeOut.setFromValue(1);
         fadeOut.setToValue(0);
@@ -231,6 +255,7 @@ public class ToastNotification extends HBox {
         });
         toast.setOnMouseExited(e -> sequence.play());
         sequence.play();
+        return popup;
     }
 
     /** Convenience: show a success toast anchored to {@code owner}. */

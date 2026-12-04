@@ -156,11 +156,11 @@ public class SchemaLibraryServiceImpl implements SchemaLibraryService {
      * mutation call {@link #awaitSave()}.
      */
     private final java.util.concurrent.ExecutorService writer =
-            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+            org.fxt.freexmltoolkit.service.telemetry.ErrorReportingThreadPoolExecutor.fixed(1, r -> {
                 Thread t = new Thread(r, "schema-library-writer");
                 t.setDaemon(true);
                 return t;
-            });
+            }, "worker.schemalibraryserviceimpl");
 
     /** Blocks until every {@link #save()} submitted so far has hit the disk (tests, shutdown). */
     public void awaitSave() {

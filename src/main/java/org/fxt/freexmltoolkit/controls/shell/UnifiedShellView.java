@@ -180,6 +180,8 @@ public class UnifiedShellView extends BorderPane {
      */
     @FXML
     public void initialize() {
+        // Uncaught and background failures: a notice for the user instead of silence
+        UnexpectedErrorNotifier.install(() -> getScene() == null ? null : getScene().getWindow(), this::openSettings);
         // --- Custom controls that need constructor args (not FXML-instantiable) into placeholders ---
         activityBar = new ActivityBar(selectionModel);
         activityBarHost.getChildren().setAll(activityBar);
@@ -1623,6 +1625,15 @@ public class UnifiedShellView extends BorderPane {
     public void openSettings() {
         selectionModel.select(Activity.SETTINGS);
         openSettingsTab();
+    }
+
+    /** Opens the Settings page at a section ({@code appearance} holds the memory setting). */
+    public void openSettings(String section) {
+        selectionModel.select(Activity.SETTINGS);
+        var settings = openSettingsTab();
+        if (settings != null && section != null) {
+            javafx.application.Platform.runLater(() -> settings.showSection(section));
+        }
     }
 
     /**

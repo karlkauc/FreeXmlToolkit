@@ -30,6 +30,7 @@ import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
 import org.fxt.freexmltoolkit.controls.shell.DialogTheming;
 import org.fxt.freexmltoolkit.controls.shell.ThemeManager;
 import org.fxt.freexmltoolkit.i18n.I18n;
+import org.fxt.freexmltoolkit.service.ErrorExplanations;
 import org.fxt.freexmltoolkit.service.NetworkErrors;
 import org.fxt.freexmltoolkit.service.telemetry.Telemetry;
 
@@ -376,14 +377,23 @@ public class DialogHelper {
      */
     public static void showError(String title, String header, String content, Throwable cause) {
         if (cause != null) {
-            Telemetry.reportError(cause, "dialog." + I18n.english(title));
+            Telemetry.reportUnlessUserInput(cause, dialogWhere(title));
         } else {
-            Telemetry.reportError(ERROR_DIALOG_CODE, "dialog." + I18n.english(title));
+            Telemetry.reportError(ERROR_DIALOG_CODE, dialogWhere(title));
         }
         if (Boolean.getBoolean("fxt.suppressErrorDialogs")) {
             return;
         }
         showAlert(Alert.AlertType.ERROR, title, header, content, "bi-x-circle");
+    }
+
+    /**
+     * The telemetry {@code where} of a dialog: {@code dialog.<English title>} for a title from the bundle,
+     * {@code dialog.other} for a title built in code (it may carry names or paths).
+     */
+    static String dialogWhere(String title) {
+        String english = I18n.englishIfKnown(title);
+        return "dialog." + (english == null ? "other" : english);
     }
 
     /** Fixed telemetry error code for plain error alerts that carry no throwable. */
@@ -419,7 +429,7 @@ public class DialogHelper {
     public static void notifyActionFailure(String title, String message, boolean reportError) {
         if (reportError) {
             // Anonymous error telemetry: only a fixed code + the dialog title slug, never the message.
-            Telemetry.reportError(ACTION_FAILED_CODE, "dialog." + I18n.english(title));
+            Telemetry.reportError(ACTION_FAILED_CODE, dialogWhere(title));
         }
         if (Boolean.getBoolean("fxt.suppressErrorDialogs")) {
             return;
@@ -491,6 +501,10 @@ public class DialogHelper {
      */
     public static void showActionError(String title, String whatHappened, String remedy, Throwable detail,
                                        boolean reportError) {
+        if ((remedy == null || remedy.isBlank()) && detail != null) {
+            // no remedy of the caller's own: why it failed and what to do, from the failure itself
+            remedy = explanationText(ErrorExplanations.explain(detail));
+        }
         showActionErrorWithDetail(title, whatHappened, remedy,
                 detail == null ? null : getStackTraceAsString(detail), detail, reportError);
     }
@@ -521,6 +535,38 @@ public class DialogHelper {
     public static void showActionError(String title, String whatHappened, String remedy, String technicalDetail,
                                        boolean reportError) {
         showActionErrorWithDetail(title, whatHappened, remedy, technicalDetail, null, reportError);
+    }
+
+    /**
+     * Shows a failed action in words the user understands, whatever the cause: the header says what did not work
+     * ({@code whatHappened}), the text why and what to do ({@link ErrorExplanations}: missing or locked file, full
+     * disk, network, not well-formed XML, too little memory, an internal error …); the raw failure stays in the
+     * technical details, with "Send error report…". A failure caused by the user's input or environment is not
+     * reported as an application error.
+     *
+     * @param title        the dialog's window title
+     * @param whatHappened what did not work, e.g. "The file could not be saved."
+     * @param cause        the failure (nullable: then only the texts are shown)
+     */
+    public static void showFailure(String title, String whatHappened, Throwable cause) {
+        showFailure(title, whatHappened, cause, true);
+    }
+
+    /**
+     * As {@link #showFailure(String, String, Throwable)}, with control over the error telemetry.
+     *
+     * @param reportError {@code false} when the action's own usage event recorded the failure already
+     */
+    public static void showFailure(String title, String whatHappened, Throwable cause, boolean reportError) {
+        ErrorExplanations.Explanation explanation = ErrorExplanations.explain(cause);
+        showActionErrorWithDetail(title, whatHappened, explanationText(explanation),
+                cause == null ? null : getStackTraceAsString(cause), cause,
+                reportError && !explanation.userInput());
+    }
+
+    /** @return why an action failed and what to do, as the text of an error dialog or a status line */
+    public static String explanationText(ErrorExplanations.Explanation explanation) {
+        return explanation.whatWithDetail() + "\n\n" + explanation.remedy();
     }
 
     /**
@@ -561,9 +607,9 @@ public class DialogHelper {
         // skipped when the action's own usage event already recorded the failure.
         if (reportError) {
             if (cause != null) {
-                Telemetry.reportError(cause, "dialog." + I18n.english(title));
+                Telemetry.reportUnlessUserInput(cause, dialogWhere(title));
             } else {
-                Telemetry.reportError(ACTION_FAILED_CODE, "dialog." + I18n.english(title));
+                Telemetry.reportError(ACTION_FAILED_CODE, dialogWhere(title));
             }
         }
         if (Boolean.getBoolean("fxt.suppressErrorDialogs")) {
@@ -612,7 +658,7 @@ public class DialogHelper {
         if (!ErrorReportDialog.isAvailable()) {
             return;
         }
-        ButtonType reportType = new ButtonType("Send error report…", ButtonBar.ButtonData.LEFT);
+        ButtonType reportType = new ButtonType(I18n.t("DialogHelper.send-error-report"), ButtonBar.ButtonData.LEFT);
         alert.getButtonTypes().add(reportType);
         Button report = (Button) alert.getDialogPane().lookupButton(reportType);
         IconifyIcon icon = new IconifyIcon("bi-send");
@@ -636,11 +682,9 @@ public class DialogHelper {
         }
 
         /** A file could not be read. */
-        public static final String FILE_UNREADABLE =
-                "Check that the file still exists and that you have permission to read it, then try again.";
+        public static final String FILE_UNREADABLE = I18n.t("DialogHelper.remedy-file-unreadable");
         /** A file could not be written / saved. */
-        public static final String FILE_UNWRITABLE =
-                "Check that the target folder exists and is writable (not read-only, and not open in another program), then try again.";
+        public static final String FILE_UNWRITABLE = I18n.t("DialogHelper.remedy-file-unwritable");
         /** @return the remedy when a network / remote resource could not be reached */
         public static String network() {
             return I18n.t("NetworkErrors.generic-remedy");
@@ -651,14 +695,11 @@ public class DialogHelper {
             return I18n.t("DialogHelper.remedy-url-fetch");
         }
         /** A schema was invalid or could not be applied. */
-        public static final String INVALID_SCHEMA =
-                "Open the schema and fix the reported problem, or bind a different schema, then retry.";
+        public static final String INVALID_SCHEMA = I18n.t("DialogHelper.remedy-invalid-schema");
         /** An XSLT / XQuery transformation failed. */
-        public static final String TRANSFORM =
-                "Verify the stylesheet and the input document are valid, then run the transformation again.";
+        public static final String TRANSFORM = I18n.t("DialogHelper.remedy-transform");
         /** An export could not be completed. */
-        public static final String EXPORT =
-                "Choose a different target file or folder (writable and not currently open elsewhere) and export again.";
+        public static final String EXPORT = I18n.t("DialogHelper.remedy-export");
     }
 
     /**
@@ -691,7 +732,7 @@ public class DialogHelper {
         String iconLiteral = iconFor(type);
         if (type == Alert.AlertType.ERROR) {
             // An error the user is shown counts as an error, wherever the alert is built.
-            Telemetry.reportError(ERROR_DIALOG_CODE, "dialog." + I18n.english(title));
+            Telemetry.reportError(ERROR_DIALOG_CODE, dialogWhere(title));
         }
         return createAlert(type, title, header, content, iconLiteral);
     }
@@ -744,7 +785,7 @@ public class DialogHelper {
      * @param exception the exception to display
      */
     public static void showException(String title, String header, Exception exception) {
-        Telemetry.reportError(exception, "dialog." + I18n.english(title));
+        Telemetry.reportError(exception, dialogWhere(title));
         Alert alert = createAlert(Alert.AlertType.ERROR, title, header,
                                   exception.getMessage(), "bi-bug");
 

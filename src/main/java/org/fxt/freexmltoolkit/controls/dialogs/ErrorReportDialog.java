@@ -91,7 +91,7 @@ public final class ErrorReportDialog {
         TelemetryService telemetry = Telemetry.get();
 
         Dialog<ButtonType> dialog = DialogHelper.createDialog(null, null, null);
-        dialog.setTitle("Send Error Report");
+        dialog.setTitle(I18n.t("ErrorReportDialog.title"));
         if (owner != null) {
             dialog.initOwner(owner);
             dialog.initModality(Modality.WINDOW_MODAL);
@@ -117,9 +117,8 @@ public final class ErrorReportDialog {
         TitledPane previewPane = view.previewPane;
         Label status = view.status;
 
-        technical.setText(error != null
-                ? "Include technical details (exception type and stack signature)"
-                : "Include technical details (none available for this report)");
+        technical.setText(I18n.t(error != null ? "ErrorReportDialog.include-technical"
+                : "ErrorReportDialog.include-technical-none"));
         technical.setDisable(error == null);
 
         Runnable refreshPreview = () -> preview.setText(telemetry.previewErrorReport(
@@ -143,7 +142,7 @@ public final class ErrorReportDialog {
         });
         refreshPreview.run();
 
-        ButtonType sendType = new ButtonType("Send", ButtonBar.ButtonData.OK_DONE);
+        ButtonType sendType = new ButtonType(I18n.t("ErrorReportDialog.send"), ButtonBar.ButtonData.OK_DONE);
         pane.getButtonTypes().addAll(sendType, ButtonType.CANCEL);
         Button send = (Button) pane.lookupButton(sendType);
         IconifyIcon sendIcon = new IconifyIcon("bi-send");

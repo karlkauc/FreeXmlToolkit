@@ -52,6 +52,12 @@ public class ErrorReportingThreadPoolExecutor extends ThreadPoolExecutor {
                 new LinkedBlockingQueue<>(), factory, where);
     }
 
+    /** Drop-in replacement for {@code Executors.newCachedThreadPool(factory)}. */
+    public static ErrorReportingThreadPoolExecutor cached(ThreadFactory factory, String where) {
+        return new ErrorReportingThreadPoolExecutor(0, Integer.MAX_VALUE, 60L, TimeUnit.SECONDS,
+                new java.util.concurrent.SynchronousQueue<>(), factory, where);
+    }
+
     /**
      * Drop-in replacement for {@code Executors.newScheduledThreadPool(n, factory)} /
      * {@code newSingleThreadScheduledExecutor(factory)}. A scheduled pool wraps every task — also
@@ -95,6 +101,7 @@ public class ErrorReportingThreadPoolExecutor extends ThreadPoolExecutor {
         if (failure != null && !(failure instanceof InterruptedException)) {
             Telemetry.reportError(failure, where);
             logger.warn("Unhandled exception in background task ({})", where, failure);
+            Telemetry.notifyUnexpected(failure);
         }
     }
 

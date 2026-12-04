@@ -14,7 +14,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Finds the source file of a stack frame ({@code org.fxt.Service.run(Service.java:42)}) under some
@@ -34,11 +33,11 @@ public final class SourceFinder {
 
     private static final Map<Path, Map<String, List<Path>>> INDEX = new ConcurrentHashMap<>();
     private static final Set<Path> RUNNING = ConcurrentHashMap.newKeySet();
-    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
+    private static final ExecutorService WORKER = org.fxt.freexmltoolkit.service.telemetry.ErrorReportingThreadPoolExecutor.fixed(1, r -> {
         Thread t = new Thread(r, "source-finder");
         t.setDaemon(true);
         return t;
-    });
+    }, "worker.sourcefinder");
 
     private SourceFinder() {
     }

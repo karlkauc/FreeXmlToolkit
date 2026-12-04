@@ -281,11 +281,11 @@ public class XPathIntelliSenseEngine {
 
     /** Extracts document names off the FX thread; one daemon thread shared by all query editors. */
     private static final java.util.concurrent.ExecutorService EXTRACTOR =
-            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+            org.fxt.freexmltoolkit.service.telemetry.ErrorReportingThreadPoolExecutor.fixed(1, r -> {
                 Thread t = new Thread(r, "XPathElementExtractor");
                 t.setDaemon(true);
                 return t;
-            });
+            }, "worker.xpathintellisenseengine");
 
     /**
      * Shows the popup near the caret position.

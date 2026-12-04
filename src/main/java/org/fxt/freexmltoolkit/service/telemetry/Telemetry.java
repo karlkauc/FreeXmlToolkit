@@ -91,6 +91,62 @@ public final class Telemetry {
         shuttingDown = false;
     }
 
+    /** Run first when an {@link OutOfMemoryError} is reported: frees the memory reserve so reporting can work. */
+    private static volatile Runnable outOfMemoryHook;
+
+    /** Sets what runs first for a reported {@link OutOfMemoryError} ({@code app.MemoryReserve#release}). */
+    public static void setOutOfMemoryHook(Runnable hook) {
+        outOfMemoryHook = hook;
+    }
+
+    /** Runs the out-of-memory hook when {@code t} or one of its causes is an {@link OutOfMemoryError}. */
+    static void onOutOfMemory(Throwable t) {
+        Runnable hook = outOfMemoryHook;
+        if (hook == null) {
+            return;
+        }
+        for (Throwable c = t; c != null; c = c.getCause() == c ? null : c.getCause()) {
+            if (c instanceof OutOfMemoryError) {
+                try {
+                    hook.run();
+                } catch (Throwable ignored) {
+                    // never disturb the caller
+                }
+                return;
+            }
+        }
+    }
+
+    /** Told about every unexpected failure (uncaught, failed background task) - the notice for the user. */
+    private static volatile java.util.function.Consumer<Throwable> unexpectedFailureListener;
+
+    /**
+     * Sets who is told about unexpected failures ({@link #notifyUnexpected}): the shell shows the user a notice.
+     * {@code null} removes it. The telemetry package stays free of UI code.
+     */
+    public static void setUnexpectedFailureListener(java.util.function.Consumer<Throwable> listener) {
+        unexpectedFailureListener = listener;
+    }
+
+    /**
+     * An unexpected failure the user would otherwise never learn about (an uncaught exception, a background task
+     * that failed): handed to the listener, unless the application is quitting. Never throws.
+     */
+    public static void notifyUnexpected(Throwable failure) {
+        java.util.function.Consumer<Throwable> listener = unexpectedFailureListener;
+        if (failure != null) {
+            onOutOfMemory(failure);
+        }
+        if (listener == null || failure == null || shuttingDown) {
+            return;
+        }
+        try {
+            listener.accept(failure);
+        } catch (Throwable ignored) {
+            // the notice must never break the failing code path
+        }
+    }
+
     /** Set when the application is quitting: stack-less NPEs reported from then on are window teardown noise. */
     public static void markShuttingDown() {
         shuttingDown = true;
@@ -115,6 +171,7 @@ public final class Telemetry {
         if (t == null) {
             return;
         }
+        onOutOfMemory(t); // before anything allocates: free the reserve
         try {
             synchronized (reported) {
                 if (!reported.add(t)) {
@@ -219,6 +276,7 @@ public final class Telemetry {
         } catch (Throwable ignored) {
             // logging must not break the caller
         }
+        notifyUnexpected(t);
         return t;
     }
 

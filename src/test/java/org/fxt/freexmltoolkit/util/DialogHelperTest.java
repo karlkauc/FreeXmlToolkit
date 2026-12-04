@@ -162,6 +162,38 @@ public class DialogHelperTest {
     }
 
     @Test
+    @DisplayName("Ein im Code gebauter Titel (Namen, Pfade) wird nie zum Telemetrie-Schlüssel")
+    void aTitleBuiltInCodeIsNoTelemetryKey() {
+        assertEquals("dialog.other", DialogHelper.dialogWhere("Could not open /home/jane/report.xml"));
+        assertEquals("dialog.Open from URL", DialogHelper.dialogWhere(
+                org.fxt.freexmltoolkit.i18n.I18n.t("EditorHost.open-from-url")));
+    }
+
+    @Test
+    @DisplayName("showFailure: ein Fehler der Eingabe des Nutzers ist kein App-Fehler")
+    void aFailureOfTheUsersInputIsNoApplicationError() {
+        var telemetry = new org.fxt.freexmltoolkit.service.telemetry.RecordingTelemetryService();
+        org.fxt.freexmltoolkit.service.telemetry.Telemetry.reset();
+        org.fxt.freexmltoolkit.service.telemetry.Telemetry.install(telemetry);
+        String previous = System.setProperty("fxt.suppressErrorDialogs", "true");
+        try {
+            runAndWait(() -> {
+                DialogHelper.showFailure("Save", "Not saved", new java.nio.file.AccessDeniedException("a.xml"));
+                assertTrue(telemetry.errorReports().isEmpty(), "denied access is the user's environment");
+                DialogHelper.showFailure("Save", "Not saved", new IllegalStateException());
+                assertEquals(java.util.List.of("dialog.Save"), telemetry.errorReports(), "Save is a bundle text");
+            });
+        } finally {
+            org.fxt.freexmltoolkit.service.telemetry.Telemetry.reset();
+            if (previous == null) {
+                System.clearProperty("fxt.suppressErrorDialogs");
+            } else {
+                System.setProperty("fxt.suppressErrorDialogs", previous);
+            }
+        }
+    }
+
+    @Test
     @DisplayName("notifyActionFailure meldet höchstens einmal - und gar nicht, wenn die Aktion es selbst erfasst")
     void actionFailureDialogsReportAtMostOnce() {
         var telemetry = new org.fxt.freexmltoolkit.service.telemetry.RecordingTelemetryService();

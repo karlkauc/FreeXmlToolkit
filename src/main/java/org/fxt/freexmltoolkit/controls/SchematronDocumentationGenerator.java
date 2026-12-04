@@ -7,7 +7,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -74,12 +73,12 @@ public class SchematronDocumentationGenerator extends VBox {
      * for generating comprehensive documentation from Schematron schemas.
      */
     public SchematronDocumentationGenerator() {
-        this.executor = Executors.newSingleThreadExecutor(r -> {
+        this.executor = org.fxt.freexmltoolkit.service.telemetry.ErrorReportingThreadPoolExecutor.fixed(1, r -> {
             Thread t = new Thread(r);
             t.setDaemon(true);
             t.setName("SchematronDocGen-Worker");
             return t;
-        });
+        }, "worker.schematrondocumentationgenerator");
 
         this.setSpacing(10);
         this.setPadding(new Insets(10));

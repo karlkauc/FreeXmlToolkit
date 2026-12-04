@@ -105,6 +105,14 @@ public interface TelemetryService {
     }
 
     /**
+     * Notes what the session is doing (a fixed word: {@code frozen}, {@code oom}, {@code terminated}; {@code ""} when
+     * it is over), so a session that dies is reported with a reason on the next start. Never throws.
+     */
+    default void noteSessionState(String state) {
+        // no crash detection by default
+    }
+
+    /**
      * Sends a user-written error report asynchronously.
      *
      * @param description             what the user did (required, 1..4000 chars)

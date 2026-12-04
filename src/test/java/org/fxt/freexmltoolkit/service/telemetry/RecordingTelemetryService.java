@@ -15,6 +15,17 @@ public class RecordingTelemetryService implements TelemetryService {
 
     private final List<TelemetryEvent> events = new CopyOnWriteArrayList<>();
     private final List<String> errorReports = new CopyOnWriteArrayList<>();
+    private final List<String> sessionStates = new CopyOnWriteArrayList<>();
+
+    /** @return the session states noted, in order */
+    public List<String> sessionStates() {
+        return sessionStates;
+    }
+
+    @Override
+    public void noteSessionState(String state) {
+        sessionStates.add(state);
+    }
     private final TelemetryService noop = TelemetryService.noop();
 
     /** @return the recorded events in call order */

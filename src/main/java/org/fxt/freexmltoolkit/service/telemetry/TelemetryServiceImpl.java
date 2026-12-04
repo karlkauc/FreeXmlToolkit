@@ -147,8 +147,18 @@ public class TelemetryServiceImpl implements TelemetryService {
         TelemetryServiceImpl service = new TelemetryServiceImpl(TelemetrySettings.of(props), queue,
                 connection::postJson, TelemetryEnvironment.current(), Clock.systemUTC(), killed);
         if (!killed) {
-            service.setSessionMarker(SessionMarker.createDefault());
+            SessionMarker marker = SessionMarker.createDefault();
+            service.setSessionMarker(marker);
             service.setUpdateStore(props);
+            // The operating system (log-off, shutdown) or a signal ends the process without Application.stop():
+            // the marker says so, and the next start does not count it as a crash. A clean exit removed the
+            // marker before (no-op then).
+            try {
+                Runtime.getRuntime().addShutdownHook(Thread.ofPlatform().name("session-marker").unstarted(
+                        () -> marker.setState(SessionMarker.STATE_TERMINATED)));
+            } catch (IllegalStateException | SecurityException ignored) {
+                // already shutting down
+            }
         }
         return service;
     }
@@ -292,10 +302,21 @@ public class TelemetryServiceImpl implements TelemetryService {
                     // library / method and thread name tell what died (no paths, no addresses).
                     JvmCrashLog.Crash crash = crashLogs == null ? null
                             : crashLogs.find(dead.pid(), dead.processStartMillis()).orElse(null);
+                    if (crash == null && SessionMarker.STATE_TERMINATED.equals(dead.state())) {
+                        // ended by the operating system or a signal (log-off, shutdown): not a crash
+                        track("prev_session_ended", TelemetryEvent.Category.LIFECYCLE, b -> b
+                                .meta("prev_session", dead.sessionId())
+                                .meta("prev_version", dead.appVersion())
+                                .meta("reason", "os_terminated"));
+                        continue;
+                    }
+                    String reason = crash != null ? "jvm_crash"
+                            : dead.state() == null || dead.state().isBlank() ? "unknown" : dead.state();
                     track("prev_session_crashed", TelemetryEvent.Category.LIFECYCLE, b -> {
                         b.status(TelemetryEvent.Status.ERROR)
                                 .meta("prev_session", dead.sessionId())
-                                .meta("prev_version", dead.appVersion());
+                                .meta("prev_version", dead.appVersion())
+                                .meta("reason", reason);
                         if (crash != null) {
                             b.meta("jvm_crash", true)
                                     .meta("crash_signal", crash.signal())
@@ -311,6 +332,14 @@ public class TelemetryServiceImpl implements TelemetryService {
     /** Enables the {@code update_installed} report of a pending update (production instance and tests). */
     void setUpdateStore(PropertiesService props) {
         this.updateStore = props;
+    }
+
+    @Override
+    public void noteSessionState(String state) {
+        SessionMarker marker = sessionMarker;
+        if (marker != null) {
+            marker.setState(state);
+        }
     }
 
     /** Enables crash detection (the production instance and tests that cover it). */
@@ -331,11 +360,18 @@ public class TelemetryServiceImpl implements TelemetryService {
         }
     }
 
+    /** Error reports that failed (e.g. under memory pressure); sent with {@code app_exit}. */
+    static final java.util.concurrent.atomic.AtomicInteger LOST_ERRORS = new java.util.concurrent.atomic.AtomicInteger();
+
     @Override
     public void trackAppExit(Duration sessionDuration, Consumer<TelemetryEvent.Builder> summary) {
         long ms = sessionDuration == null ? 0 : Math.max(0, sessionDuration.toMillis());
+        int lost = LOST_ERRORS.getAndSet(0);
         track("app_exit", TelemetryEvent.Category.LIFECYCLE, b -> {
             b.durationMs(ms);
+            if (lost > 0) {
+                b.meta("errors_lost", lost);
+            }
             if (summary != null) {
                 summary.accept(b);
             }
@@ -418,7 +454,9 @@ public class TelemetryServiceImpl implements TelemetryService {
             recordError(sig.errorCode(), sig.detail(), sig.hash(), where,
                     isOutOfMemory(t) ? TelemetryServiceImpl::outOfMemoryContext : null);
         } catch (Throwable ignored) {
-            // never let telemetry throw, least of all from an error path
+            // never let telemetry throw, least of all from an error path; counted (app_exit errors_lost) -
+            // under real memory pressure the report itself can fail
+            LOST_ERRORS.incrementAndGet();
         } finally {
             IN_ERROR.remove();
         }

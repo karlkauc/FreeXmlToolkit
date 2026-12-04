@@ -416,6 +416,42 @@ class TelemetryServiceImplTest {
     }
 
     @Test
+    void aDeadSessionCarriesWhatItWasDoing(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        for (String state : List.of(SessionMarker.STATE_FROZEN, SessionMarker.STATE_OOM, "")) {
+            java.nio.file.Path markers = dir.resolve("m-" + state);
+            SessionMarker old = new SessionMarker(markers, m -> false);
+            old.begin("old-" + state, "3.8.0");
+            old.setState(SessionMarker.STATE_FROZEN);
+            old.setState(state); // the last state counts
+            TelemetryServiceImpl fresh = newService(false);
+            fresh.setSessionMarker(new SessionMarker(markers, m -> false));
+            fresh.setJvmCrashLog(new JvmCrashLog(List.of(dir.resolve("nowhere"))));
+            fresh.trackAppStart();
+            fresh.awaitIdle();
+            TelemetryEvent crashed = fresh.queue().snapshot().stream().map(TelemetryQueue.QueuedEvent::event)
+                    .filter(e -> e.eventType().equals("prev_session_crashed")).findFirst().orElseThrow();
+            assertEquals(state.isEmpty() ? "unknown" : state, crashed.meta().get("reason"));
+        }
+    }
+
+    @Test
+    void aSessionEndedByTheOperatingSystemIsNoCrash(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
+            throws Exception {
+        SessionMarker old = new SessionMarker(dir, m -> false);
+        old.begin("old-session", "3.8.0");
+        old.setState(SessionMarker.STATE_TERMINATED); // the shutdown hook
+        service.setSessionMarker(new SessionMarker(dir, m -> false));
+        service.setJvmCrashLog(new JvmCrashLog(List.of(dir.resolve("nowhere"))));
+        service.trackAppStart();
+        service.awaitIdle();
+        assertTrue(queued().stream().noneMatch(e -> e.eventType().equals("prev_session_crashed")));
+        TelemetryEvent ended = queued().stream().filter(e -> e.eventType().equals("prev_session_ended"))
+                .findFirst().orElseThrow();
+        assertEquals("os_terminated", ended.meta().get("reason"));
+        assertEquals(TelemetryEvent.Status.OK, ended.status());
+    }
+
+    @Test
     void deadSessionWithoutCrashFileHasNoCrashFields(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
             throws Exception {
         new SessionMarker(dir, m -> false).begin("old-session", "2.6.0");

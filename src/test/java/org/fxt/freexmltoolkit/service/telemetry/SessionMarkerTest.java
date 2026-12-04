@@ -105,4 +105,25 @@ class SessionMarkerTest {
         assertTrue(SessionMarker.processAlive(new SessionMarker.Marker("s", "v", pid, 0)));
         assertFalse(SessionMarker.processAlive(new SessionMarker.Marker("s", "v", Long.MAX_VALUE, 0)));
     }
+
+    @Test
+    void theStateIsKeptInTheMarkerAndReadBack(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+        SessionMarker running = new SessionMarker(dir, m -> false);
+        running.begin("s1", "3.8.0");
+        running.setState(SessionMarker.STATE_OOM);
+        var dead = new SessionMarker(dir, m -> false).begin("s2", "3.8.0");
+        assertEquals(1, dead.size());
+        assertEquals(SessionMarker.STATE_OOM, dead.getFirst().state());
+    }
+
+    @Test
+    void anEndedSessionWritesNoState(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        SessionMarker marker = new SessionMarker(dir, m -> false);
+        marker.begin("s1", "3.8.0");
+        marker.end();
+        marker.setState(SessionMarker.STATE_TERMINATED); // the shutdown hook after a clean exit
+        try (var files = java.nio.file.Files.list(dir)) {
+            assertEquals(0, files.count());
+        }
+    }
 }

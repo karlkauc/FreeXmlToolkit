@@ -52,11 +52,11 @@ public class PatternCompletionProvider implements CompletionProvider {
 
     /** Re-parses the names off the FX thread; one daemon thread shared by all editors. */
     private static final java.util.concurrent.ExecutorService PARSER =
-            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+            org.fxt.freexmltoolkit.service.telemetry.ErrorReportingThreadPoolExecutor.fixed(1, r -> {
                 Thread t = new Thread(r, "PatternCompletions");
                 t.setDaemon(true);
                 return t;
-            });
+            }, "worker.patterncompletionprovider");
 
     /**
      * Creates a pattern completion provider.

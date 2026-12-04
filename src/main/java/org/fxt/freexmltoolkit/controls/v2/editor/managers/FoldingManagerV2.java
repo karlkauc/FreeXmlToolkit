@@ -59,11 +59,11 @@ public class FoldingManagerV2 {
 
     /** Computes folding regions off the FX thread; one daemon thread shared by all editors. */
     private static final java.util.concurrent.ExecutorService FOLDING_EXECUTOR =
-            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+            org.fxt.freexmltoolkit.service.telemetry.ErrorReportingThreadPoolExecutor.fixed(1, r -> {
                 Thread t = new Thread(r, "FoldingRegions");
                 t.setDaemon(true);
                 return t;
-            });
+            }, "worker.foldingmanagerv2");
 
     /** Bumped per async request (FX thread); a result for an older request is dropped. */
     private long asyncRequest;

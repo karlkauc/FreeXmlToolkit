@@ -224,14 +224,15 @@ final class EditorFileSync {
             UsageEvents.fileOpenFailed(tab.document.getFileType().docKind(), sizeOrUnknown(path),
                     UsageEvents.SOURCE_FILE, org.fxt.freexmltoolkit.service.telemetry.QueryFailure.of(e));
             Platform.runLater(() -> {
-                tab.view.setText(I18n.t("EditorFileSync.could-not-read", path, e.getMessage()));
+                tab.view.setText(I18n.t("EditorFileSync.could-not-read", path,
+                        org.fxt.freexmltoolkit.service.ErrorExplanations.explain(e).what()));
                 tab.endLoading();
                 tab.document.setDiskStamp(stamp);
                 tab.loading = false;
                 host.publishSchemaStatus(tab, SchemaStatus.NONE);
-                org.fxt.freexmltoolkit.util.DialogHelper.showActionError(I18n.t("EditorFileSync.open-failed"),
-                        I18n.t("EditorFileSync.could-not-read-2", path.getFileName()),
-                        I18n.t("EditorFileSync.check-that-the-file-exists"), e, false);
+                // why (missing, denied, in use …) and what to do, from the failure itself
+                org.fxt.freexmltoolkit.util.DialogHelper.showFailure(I18n.t("EditorFileSync.open-failed"),
+                        I18n.t("EditorFileSync.could-not-read-2", path.getFileName()), e, false);
             });
             return;
         }
@@ -415,15 +416,15 @@ final class EditorFileSync {
         UsageEvents.fileSaveFailed(tab.document.getFileType().docKind(),
                 org.fxt.freexmltoolkit.service.telemetry.QueryFailure.of(cause),
                 tab.document.getEncoding().charset().name());
-        EditorHost.logger.warn("Could not save {}: {}", target, String.valueOf(cause));
+        EditorHost.logger.warn("Could not save {}", target, cause);
         if (cause instanceof java.nio.charset.CharacterCodingException) {
             offerUtf8Save(tab, target);
             return;
         }
         // file_save already carries the failure; the dialog must not report it a second time.
-        org.fxt.freexmltoolkit.util.DialogHelper.showActionError(I18n.t("EditorFileSync.save-failed"),
-                I18n.t("EditorFileSync.could-not-save", target.getFileName()),
-                I18n.t("EditorFileSync.check-that-the-file-is"), cause, false);
+        // why (denied, read-only, disk full, in use …) and what to do, from the failure itself
+        org.fxt.freexmltoolkit.util.DialogHelper.showFailure(I18n.t("EditorFileSync.save-failed"),
+                I18n.t("EditorFileSync.could-not-save", target.getFileName()), cause, false);
     }
 
     /**
