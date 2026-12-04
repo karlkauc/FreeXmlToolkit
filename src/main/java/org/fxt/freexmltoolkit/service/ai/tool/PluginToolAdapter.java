@@ -1,9 +1,10 @@
 package org.fxt.freexmltoolkit.service.ai.tool;
 
+import org.fxt.freexmltoolkit.plugin.PluginAiTool;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import org.fxt.freexmltoolkit.plugin.PluginAiTool;
 
 /**
  * Serves a plugin's {@link PluginAiTool} as an {@link AiTool}: JSON text in and out, documents read by the

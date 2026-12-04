@@ -8,10 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.file.Path;
 import java.util.List;
 
-import com.google.gson.JsonParser;
 import org.fxt.freexmltoolkit.plugin.PluginAiTool;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import com.google.gson.JsonParser;
 
 class FundsXmlKnowledgeToolsTest {
 

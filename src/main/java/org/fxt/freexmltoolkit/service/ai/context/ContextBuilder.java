@@ -5,8 +5,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.Optional;
+import java.util.Set;
 
 import org.fxt.freexmltoolkit.controls.shared.utilities.XmlElementAtCaret;
 import org.fxt.freexmltoolkit.controls.shell.schema.XsdInstanceLocator;

@@ -9,15 +9,15 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-
 import org.fxt.freexmltoolkit.service.AdminPolicy;
 import org.fxt.freexmltoolkit.service.finance.FinancialIdentifiers;
 import org.fxt.freexmltoolkit.service.finance.mic.Mic;
 import org.fxt.freexmltoolkit.service.finance.mic.MicElements;
 import org.fxt.freexmltoolkit.service.finance.mic.MicRecord;
+
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 
 import picocli.CommandLine;
 import picocli.CommandLine.Command;

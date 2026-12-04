@@ -1391,10 +1391,10 @@ public final class FundsXmlKnowledge {
         if (!path.startsWith(container + "/")) {
             return false;
         }
-        String prefix = container;
+        StringBuilder prefix = new StringBuilder(container);
         for (String step : path.substring(container.length() + 1).split("/")) {
-            prefix = prefix + "/" + step;
-            List<String> decls = byPath.get(prefix);
+            prefix.append('/').append(step);
+            List<String> decls = byPath.get(prefix.toString());
             if (decls == null || decls.isEmpty()) {
                 return false;
             }

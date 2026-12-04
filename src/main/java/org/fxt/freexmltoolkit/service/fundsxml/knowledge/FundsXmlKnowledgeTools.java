@@ -7,12 +7,13 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
+import org.fxt.freexmltoolkit.plugin.PluginAiTool;
+
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import org.fxt.freexmltoolkit.plugin.PluginAiTool;
 
 /**
  * The FundsXML schema knowledge as tools for AI agents ({@code fxt-cli mcp}): overview, find an element by
@@ -115,7 +116,7 @@ public final class FundsXmlKnowledgeTools {
             try {
                 parsed = JsonParser.parseString(json == null || json.isBlank() ? "{}" : json);
             } catch (RuntimeException e) {
-                throw new IllegalArgumentException("the arguments are not JSON: " + e.getMessage());
+                throw new IllegalArgumentException("the arguments are not JSON: " + e.getMessage(), e);
             }
             if (!parsed.isJsonObject()) {
                 throw new IllegalArgumentException("the arguments must be a JSON object");
@@ -149,7 +150,7 @@ public final class FundsXmlKnowledgeTools {
             try {
                 return args.get(name).getAsInt();
             } catch (RuntimeException e) {
-                throw new IllegalArgumentException(name + " must be an integer");
+                throw new IllegalArgumentException(name + " must be an integer", e);
             }
         }
 
@@ -273,7 +274,7 @@ public final class FundsXmlKnowledgeTools {
                 try {
                     limit = args.get("limit").getAsInt();
                 } catch (RuntimeException e) {
-                    throw new IllegalArgumentException("limit must be an integer");
+                    throw new IllegalArgumentException("limit must be an integer", e);
                 }
             }
             return knowledge.findElement(query, lang(args), string(args, "under").orElse(null), limit);

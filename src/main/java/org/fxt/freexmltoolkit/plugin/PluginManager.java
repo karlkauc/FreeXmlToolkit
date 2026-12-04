@@ -503,7 +503,7 @@ public final class PluginManager {
                         .getAsJsonObject().get("properties");
                 properties = p != null && p.isJsonObject() ? p.getAsJsonObject() : new com.google.gson.JsonObject();
             } catch (RuntimeException e) {
-                throw new IllegalArgumentException("AI tool " + tool.name() + ": the input schema is not a JSON object");
+                throw new IllegalArgumentException("AI tool " + tool.name() + ": the input schema is not a JSON object", e);
             }
             for (String input : inputs) {
                 if (input == null || !input.matches("[a-z][a-z0-9_]*")) {
