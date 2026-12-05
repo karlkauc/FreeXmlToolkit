@@ -4615,6 +4615,9 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 (current release 3.8.0) and <a href="../whats-new-2/">2.x</a>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
+<li><strong>Empty arguments in the MCP server.</strong> An optional argument given as <code>""</code> counts as not given. Small models fill
+  arguments they do not need with an empty string; <code>schema_describe</code> took <code>"attribute": ""</code> as an attribute
+  named "" and answered that the element has no such attribute instead of describing the element.</li>
 <li><strong>Wrong names in <code>fundsxml_describe</code>.</strong> When no element has the last name of a path
   (<code>.../Position/Security</code>, <code>DirectReporting/EMT_V1_0</code>), the answer lists the elements a search for that name
   finds (<code>named_like</code>), with their deprecation. The nearest existing path is also found when the path starts
