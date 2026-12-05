@@ -50,6 +50,16 @@ class ToolArgsTest {
     }
 
     @Test
+    void aBlankStringCountsAsAbsent() throws Exception {
+        ToolArgs args = new ToolArgs(json("{\"attribute\": \"\", \"element\": \"  \", \"expression\": \"\"}"),
+                Set.of("attribute", "element", "expression"));
+        assertTrue(args.optionalString("attribute").isEmpty());
+        assertTrue(args.optionalString("element").isEmpty());
+        assertTrue(assertThrows(ToolException.class, () -> args.requiredString("expression")).getMessage()
+                .contains("expression"));
+    }
+
+    @Test
     void wrongTypeIsNamed() throws Exception {
         ToolArgs args = new ToolArgs(json("{\"depth\": \"deep\", \"expression\": 5, \"samples\": \"yes\"}"),
                 Set.of("depth", "expression", "samples"));

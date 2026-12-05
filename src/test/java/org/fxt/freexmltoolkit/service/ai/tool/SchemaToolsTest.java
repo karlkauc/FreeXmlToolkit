@@ -170,6 +170,15 @@ class SchemaToolsTest {
     }
 
     @Test
+    void anEmptyAttributeDescribesTheElement() throws Exception {
+        // small models fill optional arguments with "": that is no attribute
+        ToolResult result = new SchemaDescribeTool().call(args("xsd_path", "main.xsd", "instance_path", "/Order/Status",
+                "attribute", ""), context(root));
+        assertTrue(result.structured().get("found").getAsBoolean(), result.text());
+        assertEquals(List.of("OPEN", "CLOSED"), names(result.structured().getAsJsonArray("enumeration")));
+    }
+
+    @Test
     void describeAnAttribute() throws Exception {
         ToolResult result = new SchemaDescribeTool().call(args("xsd_path", "main.xsd", "instance_path", "/Order",
                 "attribute", "version"), context(root));

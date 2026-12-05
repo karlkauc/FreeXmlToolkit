@@ -46,6 +46,10 @@ public final class ToolArgs {
         return optionalString(name).orElseThrow(() -> new ToolException("argument '" + name + "' is required"));
     }
 
+    /**
+     * A string argument, empty when it is absent, {@code null} or blank: models often fill an optional argument
+     * they do not need with {@code ""}, which must not count as a value (an attribute named "", a file named "").
+     */
     public Optional<String> optionalString(String name) throws ToolException {
         if (!has(name)) {
             return Optional.empty();
@@ -54,7 +58,8 @@ public final class ToolArgs {
         if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
             throw new ToolException("argument '" + name + "' must be a string");
         }
-        return Optional.of(value.getAsString());
+        String text = value.getAsString();
+        return text.isBlank() ? Optional.empty() : Optional.of(text);
     }
 
     public int optionalInt(String name, int defaultValue) throws ToolException {

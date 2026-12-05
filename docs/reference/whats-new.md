@@ -13,6 +13,9 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **Empty arguments in the MCP server.** An optional argument given as `""` counts as not given. Small models fill
+  arguments they do not need with an empty string; `schema_describe` took `"attribute": ""` as an attribute
+  named "" and answered that the element has no such attribute instead of describing the element.
 - **Wrong names in `fundsxml_describe`.** When no element has the last name of a path
   (`.../Position/Security`, `DirectReporting/EMT_V1_0`), the answer lists the elements a search for that name
   finds (`named_like`), with their deprecation. The nearest existing path is also found when the path starts
