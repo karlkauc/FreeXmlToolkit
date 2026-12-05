@@ -4744,7 +4744,7 @@ back to its cache; the application is never blocked.</p>
 <td>When a schema is loaded or used for validation</td>
 <td>On</td>
 <td>Map the URL to a local file</td>
-<td>Cached copy, else the import is reported as unresolved; a location that could not be downloaded is not tried again for 10 minutes</td>
+<td>Cached copy, else the import is reported as unresolved; the connection is given at most 8 seconds (less if the proxy setting says so), and a location that could not be downloaded is not tried again for 10 minutes</td>
 </tr>
 <tr>
 <td>Namespace-URL fallback</td>

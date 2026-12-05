@@ -4637,6 +4637,9 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
   well-formed, a network problem, too little memory. Errors nobody expected - until now only written to the log</li>
 <li>show a notice at the bottom right with <strong>Details</strong> and <strong>Send error report…</strong>, once per error and session.
   When memory runs out, the notice links to the memory setting. <a href="../faq/">More</a></li>
+<li><strong>Unreachable schema imports wait 8 seconds, not 30.</strong> An <code>xs:import</code> or <code>xs:include</code> on a server that cannot be
+  reached (firewall, offline) held the first validation up for the full connection timeout (29 s in one report);
+  schema downloads now give the connection at most 8 seconds. <a href="../../administer/offline/">More</a></li>
 </ul>
 <h2 id="released-versions">Released versions<a class="headerlink" href="#released-versions" title="Permanent link">¶</a></h2>
 <ul>
