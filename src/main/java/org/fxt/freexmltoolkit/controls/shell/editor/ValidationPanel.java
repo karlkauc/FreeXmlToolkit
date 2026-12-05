@@ -462,18 +462,27 @@ public class ValidationPanel extends VBox {
                 var probe = org.fxt.freexmltoolkit.service.ExecutionStatsService.getInstance().begin(
                         org.fxt.freexmltoolkit.service.ExecutionStats.OperationType.VALIDATION,
                         documentName != null ? documentName : "document");
-                File schema = schemaSupplier.get();
-                ValidationRunner.RunResult runResult = json
-                        ? new ValidationRunner.RunResult(yaml ? ValidationRunner.validateYaml(content, schema)
-                                : ValidationRunner.validateJson(content, schema), null)
-                        : onlineJob == null
-                        ? ValidationRunner.runWithReport(content, schema, schematron, documentName, documentPath, true,
-                                standardsFor(documentPath))
-                        : ValidationRunner.withOnlineProgress(onlineJob, () -> ValidationRunner.runWithReport(content,
-                                schema, schematron, documentName, documentPath, true, standardsFor(documentPath)));
+                ValidationRunner.RunResult[] ran = new ValidationRunner.RunResult[1];
+                File[] bound = new File[1];
+                // remote imports that could not be fetched during the run explain a slow validation (telemetry)
+                int remoteFailed = org.fxt.freexmltoolkit.service.UnreachableSchemas.track(() -> {
+                    File s = schemaSupplier.get();
+                    bound[0] = s;
+                    return json
+                            ? new ValidationRunner.RunResult(yaml ? ValidationRunner.validateYaml(content, s)
+                                    : ValidationRunner.validateJson(content, s), null)
+                            : onlineJob == null
+                            ? ValidationRunner.runWithReport(content, s, schematron, documentName, documentPath, true,
+                                    standardsFor(documentPath))
+                            : ValidationRunner.withOnlineProgress(onlineJob, () -> ValidationRunner.runWithReport(
+                                    content, s, schematron, documentName, documentPath, true,
+                                    standardsFor(documentPath)));
+                }, r -> ran[0] = r);
+                File schema = bound[0];
+                ValidationRunner.RunResult runResult = ran[0];
                 List<ValidationProblem> result = runResult.problems();
                 UsageEvents.validated(UsageEvents.schemaKind(json, schema != null, !json && schematron != null),
-                        docKind, content, result.size(), t0, runResult.failure(), live);
+                        docKind, content, result.size(), t0, runResult.failure(), live, remoteFailed);
                 probe.phase("XSD", runResult.xsdMillis());
                 probe.phase("Schematron", runResult.schematronMillis());
                 long elapsedMs = probe.finish(content.length(), -1, result.isEmpty(),

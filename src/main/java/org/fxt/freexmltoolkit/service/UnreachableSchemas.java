@@ -21,6 +21,8 @@ public final class UnreachableSchemas {
     public static final Duration TTL = Duration.ofMinutes(10);
 
     private static final Map<String, Long> FAILED_AT = new ConcurrentHashMap<>();
+    /** Remote locations that failed or were skipped during the tracked run on this thread ({@link #track}). */
+    private static final ThreadLocal<int[]> TRACKED = new ThreadLocal<>();
     private static volatile LongSupplier clock = System::nanoTime;
 
     private UnreachableSchemas() {
@@ -48,7 +50,40 @@ public final class UnreachableSchemas {
             FAILED_AT.remove(location.strip(), at);
             return false;
         }
+        count();
         return true;
+    }
+
+    /**
+     * Runs {@code work} and counts the remote schema locations that could not be fetched meanwhile on this thread
+     * (failed now, or skipped because they failed a moment ago) - the {@code remote_failed} of a {@code validate}
+     * event: a slow validation is then explained (telemetry 3.8.0: 29 s, the connect timeout of an unreachable
+     * import).
+     *
+     * @return the count; the work's result is handed to {@code result}
+     */
+    public static <T> int track(java.util.function.Supplier<T> work, java.util.function.Consumer<T> result) {
+        int[] previous = TRACKED.get();
+        int[] counter = new int[1];
+        TRACKED.set(counter);
+        try {
+            result.accept(work.get());
+        } finally {
+            if (previous == null) {
+                TRACKED.remove();
+            } else {
+                TRACKED.set(previous);
+                previous[0] += counter[0];
+            }
+        }
+        return counter[0];
+    }
+
+    private static void count() {
+        int[] counter = TRACKED.get();
+        if (counter != null) {
+            counter[0]++;
+        }
     }
 
     /** Records the outcome of a fetch of a remote location. */
@@ -60,6 +95,7 @@ public final class UnreachableSchemas {
             FAILED_AT.remove(location.strip());
         } else {
             FAILED_AT.put(location.strip(), clock.getAsLong());
+            count();
         }
     }
 

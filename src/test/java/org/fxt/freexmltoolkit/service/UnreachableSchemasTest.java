@@ -1,5 +1,6 @@
 package org.fxt.freexmltoolkit.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -53,5 +54,19 @@ class UnreachableSchemasTest {
         UnreachableSchemas.record("file:///tmp/x.xsd", false);
         assertFalse(UnreachableSchemas.recentlyFailed("schema.xsd"));
         assertFalse(UnreachableSchemas.recentlyFailed("file:///tmp/x.xsd"));
+    }
+
+    @Test
+    void aTrackedRunCountsFailedAndSkippedLocations() {
+        int count = UnreachableSchemas.track(() -> {
+            UnreachableSchemas.record("https://a.example.com/a.xsd", false);  // failed now
+            UnreachableSchemas.recentlyFailed("https://a.example.com/a.xsd"); // skipped next time
+            UnreachableSchemas.record("https://b.example.com/b.xsd", true);   // reached
+            UnreachableSchemas.recentlyFailed("https://c.example.com/c.xsd"); // never failed
+            return "done";
+        }, result -> assertEquals("done", result));
+        assertEquals(2, count);
+        UnreachableSchemas.record("https://d.example.com/d.xsd", false); // outside a run: not counted anywhere
+        assertEquals(0, UnreachableSchemas.track(() -> null, r -> { }));
     }
 }

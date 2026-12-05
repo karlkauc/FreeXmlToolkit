@@ -306,8 +306,13 @@ public class SchemaResourceCache {
      * @throws IOException on a transport-level failure
      */
     private ConnectionService.BinaryResponse fetch(String url) throws IOException {
-        return connectionService().fetchBinary(URI.create(url));
+        // A schema import is fetched in the middle of opening or validating: an unreachable server must not
+        // hold that up for the general 30 s connect timeout (telemetry 3.8.0: a 500-byte XSD validated in 29 s)
+        return connectionService().fetchBinary(URI.create(url), CONNECT_TIMEOUT);
     }
+
+    /** Connection timeout for schema downloads (the read timeout stays the setting's: big schemas take time). */
+    static final java.time.Duration CONNECT_TIMEOUT = java.time.Duration.ofSeconds(8);
 
     /**
      * Resolves the {@link ConnectionService} to use for downloads, lazily falling back to the

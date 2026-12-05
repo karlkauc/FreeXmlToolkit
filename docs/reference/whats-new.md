@@ -35,6 +35,9 @@ Below: what the next release brings. The released versions are on [What's new in
   well-formed, a network problem, too little memory. Errors nobody expected - until now only written to the log
   - show a notice at the bottom right with **Details** and **Send error report…**, once per error and session.
   When memory runs out, the notice links to the memory setting. [More](faq.md)
+- **Unreachable schema imports wait 8 seconds, not 30.** An `xs:import` or `xs:include` on a server that cannot be
+  reached (firewall, offline) held the first validation up for the full connection timeout (29 s in one report);
+  schema downloads now give the connection at most 8 seconds. [More](../administer/offline.md)
 
 ## Released versions
 

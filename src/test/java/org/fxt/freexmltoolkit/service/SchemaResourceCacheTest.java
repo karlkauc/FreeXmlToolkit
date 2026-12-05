@@ -487,4 +487,20 @@ class SchemaResourceCacheTest {
             assertEquals(1, stub.fetches);
         }
     }
+
+    /** Telemetry 3.8.0: an unreachable import held a validation up for the 30 s connect timeout. */
+    @Test
+    void schemaDownloadsWaitAtMostEightSecondsForTheConnection(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
+            throws Exception {
+        java.util.List<java.time.Duration> timeouts = new java.util.ArrayList<>();
+        ConnectionService fake = org.mockito.Mockito.mock(ConnectionService.class);
+        org.mockito.Mockito.when(fake.fetchBinary(org.mockito.ArgumentMatchers.any(java.net.URI.class),
+                org.mockito.ArgumentMatchers.any(java.time.Duration.class))).thenAnswer(inv -> {
+                    timeouts.add(inv.getArgument(1));
+                    return new ConnectionService.BinaryResponse(inv.getArgument(0), 200, java.util.Map.of(),
+                            "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"/>".getBytes());
+                });
+        new SchemaResourceCache(dir, fake).getOrDownload("https://schemas.example.com/a.xsd");
+        assertEquals(java.util.List.of(java.time.Duration.ofSeconds(8)), timeouts);
+    }
 }

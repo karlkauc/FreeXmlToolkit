@@ -376,7 +376,7 @@ public final class UsageEvents {
      */
     public static void validated(String schema, DocKind kind, long inputChars, int errorCount, long startNanos,
                                  QueryFailure failure, boolean live) {
-        validated(schema, kind, inputChars, null, errorCount, startNanos, failure, live);
+        validated(schema, kind, inputChars, null, errorCount, startNanos, failure, live, 0);
     }
 
     /**
@@ -392,13 +392,25 @@ public final class UsageEvents {
      */
     public static void validated(String schema, DocKind kind, CharSequence content, int errorCount,
                                  long startNanos, QueryFailure failure, boolean live) {
+        validated(schema, kind, content, errorCount, startNanos, failure, live, 0);
+    }
+
+    /**
+     * As {@link #validated(String, DocKind, CharSequence, int, long, QueryFailure, boolean)}.
+     *
+     * @param remoteFailed remote schema locations (imports, includes) that could not be fetched during the run
+     *                     ({@code meta.remote_failed}, only when above 0): explains a slow validation
+     */
+    public static void validated(String schema, DocKind kind, CharSequence content, int errorCount,
+                                 long startNanos, QueryFailure failure, boolean live, int remoteFailed) {
         validated(schema, kind, content != null ? content.length() : -1,
                 content != null ? () -> elementCount(kind, content) : null,
-                errorCount, startNanos, failure, live);
+                errorCount, startNanos, failure, live, remoteFailed);
     }
 
     private static void validated(String schema, DocKind kind, long inputChars, IntSupplier elementCount,
-                                  int errorCount, long startNanos, QueryFailure failure, boolean live) {
+                                  int errorCount, long startNanos, QueryFailure failure, boolean live,
+                                  int remoteFailed) {
         boolean failed = failure != null;
         if (live && !failed && !liveRunDue("validate")) {
             return; // a failed live run is never throttled away
@@ -416,6 +428,9 @@ public final class UsageEvents {
             duration(b, startNanos);
             if (live) {
                 b.meta("trigger", "live");
+            }
+            if (remoteFailed > 0) {
+                b.meta("remote_failed", remoteFailed);
             }
         });
         if (failed) {

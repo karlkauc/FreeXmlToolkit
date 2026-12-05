@@ -189,16 +189,24 @@ public final class EditorActions {
         EditorHost.ValidationTarget target = editorHost.validationTarget(); // the result belongs to this document
         FxtGui.executorService.submit(() -> {
             long t0 = System.nanoTime();
-            File schema = schemaSupplier.get();
-            ValidationRunner.RunResult runResult = json
-                    ? new ValidationRunner.RunResult(yaml ? ValidationRunner.validateYaml(content, schema)
-                            : ValidationRunner.validateJson(content, schema), null)
-                    : ValidationRunner.runWithReport(content, schema, schematron, null, documentPath, true,
-                            ValidationPanel.standardsFor(documentPath));
+            ValidationRunner.RunResult[] ran = new ValidationRunner.RunResult[1];
+            File[] bound = new File[1];
+            // remote imports that could not be fetched during the run explain a slow validation (telemetry)
+            int remoteFailed = org.fxt.freexmltoolkit.service.UnreachableSchemas.track(() -> {
+                File s = schemaSupplier.get();
+                bound[0] = s;
+                return json
+                        ? new ValidationRunner.RunResult(yaml ? ValidationRunner.validateYaml(content, s)
+                                : ValidationRunner.validateJson(content, s), null)
+                        : ValidationRunner.runWithReport(content, s, schematron, null, documentPath, true,
+                                ValidationPanel.standardsFor(documentPath));
+            }, r -> ran[0] = r);
+            File schema = bound[0];
+            ValidationRunner.RunResult runResult = ran[0];
             List<ValidationProblem> result = runResult.problems();
             boolean hasSchema = json ? schema != null : (schema != null || schematron != null);
             UsageEvents.validated(UsageEvents.schemaKind(json, schema != null, !json && schematron != null),
-                    docKind, content, result.size(), t0, runResult.failure(), false);
+                    docKind, content, result.size(), t0, runResult.failure(), false, remoteFailed);
             Platform.runLater(() -> {
                 String summary = result.isEmpty()
                         ? (hasSchema ? I18n.t("EditorActions.valid") : WELL_FORMED_NO_SCHEMA)

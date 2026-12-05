@@ -163,6 +163,12 @@ class UsageEventsTest {
     }
 
     @Test
+    void aValidationNamesTheRemoteImportsThatFailed() {
+        UsageEvents.validated("xsd", DocKind.XSD, "<a/>", 0, 0, null, false, 2);
+        assertEquals(2, single("validate").meta().get("remote_failed"));
+    }
+
+    @Test
     void jsonValidationHasNoElementCount() {
         UsageEvents.validated("json", DocKind.JSON, "{\"a\": 1}", 0, 0, null, false);
         TelemetryEvent e = single("validate");

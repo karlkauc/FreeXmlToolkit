@@ -123,6 +123,14 @@ public interface ConnectionService {
     }
 
     /**
+     * As {@link #fetchBinary(URI)}, waiting at most {@code connectTimeout} for the connection (never longer than the
+     * setting): for downloads in the middle of other work, such as a schema import during validation.
+     */
+    default BinaryResponse fetchBinary(URI uri, java.time.Duration connectTimeout) throws IOException {
+        return fetchBinary(uri);
+    }
+
+    /**
      * Result of {@link #postJson(URI, String, Duration)}.
      *
      * @param status the HTTP status code

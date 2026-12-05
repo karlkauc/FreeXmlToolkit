@@ -181,7 +181,20 @@ public class ConnectionServiceImpl implements ConnectionService {
      */
     @Override
     public BinaryResponse fetchBinary(URI uri) throws IOException {
-        Properties properties = propertiesService.loadProperties();
+        return fetchBinary(uri, propertiesService.loadProperties());
+    }
+
+    @Override
+    public BinaryResponse fetchBinary(URI uri, java.time.Duration connectTimeout) throws IOException {
+        Properties properties = new Properties();
+        properties.putAll(propertiesService.loadProperties());
+        int setting = ProxySettings.from(properties).connectTimeoutMs();
+        long shorter = Math.min(setting, Math.max(1000, connectTimeout.toMillis()));
+        properties.setProperty(ProxySettings.KEY_CONNECT_TIMEOUT, String.valueOf(Math.max(1, shorter / 1000)));
+        return fetchBinary(uri, properties);
+    }
+
+    private BinaryResponse fetchBinary(URI uri, Properties properties) throws IOException {
         HttpURLConnection connection = null;
 
         try {
