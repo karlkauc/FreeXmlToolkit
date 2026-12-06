@@ -196,13 +196,17 @@ public class VirtualSchemaFactory {
                 return;
             }
 
-            // 2. Merge structure: Replace all children
-            logger.debug("Merging {} children from modified type to original", modifiedType.getChildren().size());
-            originalType.getChildren().clear();
-
-            // Deep copy children to avoid reference issues
-            for (XsdNode child : modifiedType.getChildren()) {
-                originalType.addChild(child);
+            // 2. Merge structure. The virtual schema holds the original type itself (not a copy), so the editor's
+            //    changes are in it already; replacing the children from itself would empty it. getChildren() is
+            //    read-only: clearing it threw UnsupportedOperationException on every save (telemetry 3.8.0).
+            if (modifiedType != originalType) {
+                logger.debug("Merging {} children from modified type to original", modifiedType.getChildren().size());
+                for (XsdNode child : new java.util.ArrayList<>(originalType.getChildren())) {
+                    originalType.removeChild(child);
+                }
+                for (XsdNode child : new java.util.ArrayList<>(modifiedType.getChildren())) {
+                    originalType.addChild(child);
+                }
             }
 
             // 3. Merge properties
@@ -227,8 +231,9 @@ public class VirtualSchemaFactory {
                     originalType.setDocumentation(null);
                 }
 
-                // Sync documentations list
-                originalType.getDocumentations().clear();
+                // Sync documentations list (getDocumentations() is a copy: clearing it changed nothing, so every
+                // save added the documentations again)
+                originalType.clearDocumentations();
                 if (rootElement.hasDocumentations()) {
                     for (var doc : rootElement.getDocumentations()) {
                         originalType.addDocumentation(doc);
