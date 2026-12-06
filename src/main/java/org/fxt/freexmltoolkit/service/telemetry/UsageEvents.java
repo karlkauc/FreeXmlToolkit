@@ -1312,14 +1312,17 @@ public final class UsageEvents {
      * @param refKind {@link #referenceKind} of the declared location (nullable; only sent on failure).
      *                An unresolved {@code relative} or {@code file} reference names a local file that does
      *                not exist (next to the document, or at an absolute path written on another machine) -
-     *                the document's mistake, reported as {@code invalid_input}, not as an error.
+     *                the document's mistake; an unresolved {@code http} reference points to a server that
+     *                cannot be reached (offline, firewall) - the user's environment. Both are reported as
+     *                {@code invalid_input}, not as an error of the application (telemetry 3.6-3.8: such
+     *                references counted as app errors); {@code ref_kind} still tells them apart.
      */
     public static void schemaBound(DocKind kind, String source, boolean ok, String failure, String refKind,
                                    long startNanos) {
-        boolean missingLocalFile = !ok && "unresolved".equals(failure)
-                && ("relative".equals(refKind) || "file".equals(refKind));
+        boolean usersReference = !ok && "unresolved".equals(failure)
+                && ("relative".equals(refKind) || "file".equals(refKind) || "http".equals(refKind));
         action("schema_bind", b -> {
-            b.docKind(kind).status(missingLocalFile ? TelemetryEvent.Status.INVALID_INPUT : status(ok))
+            b.docKind(kind).status(usersReference ? TelemetryEvent.Status.INVALID_INPUT : status(ok))
                     .meta("source", source);
             if (!ok && failure != null) {
                 b.meta("failure", failure);

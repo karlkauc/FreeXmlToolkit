@@ -203,8 +203,16 @@ class UsageEventsTest {
     }
 
     @Test
-    void unreachableRemoteSchemaStaysAnError() {
-        UsageEvents.schemaBound(DocKind.XML, "declared", false, "unresolved", "http", 0);
+    void anUnreachableRemoteSchemaIsTheUsersEnvironmentNotAnAppError() {
+        UsageEvents.schemaBound(DocKind.SCHEMATRON, "declared", false, "unresolved", "http", 0);
+        TelemetryEvent e = single("schema_bind");
+        assertEquals(TelemetryEvent.Status.INVALID_INPUT, e.status());
+        assertEquals("http", e.meta().get("ref_kind"), "still told apart from a missing local file");
+    }
+
+    @Test
+    void aSchemaThatDoesNotLoadStaysAnError() {
+        UsageEvents.schemaBound(DocKind.XML, "declared", false, "unloadable", "http", 0);
         assertEquals(TelemetryEvent.Status.ERROR, single("schema_bind").status());
     }
 
