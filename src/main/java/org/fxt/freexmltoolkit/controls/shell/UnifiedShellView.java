@@ -612,6 +612,9 @@ public class UnifiedShellView extends BorderPane {
      * workflow colours, "FundsXML" while the FundsXML extension is on and the document is FundsXML),
      * so the user sees that a plugin recognised the document and its checks apply.
      */
+    /** Characters of the active text the document badges see (prolog, comments and the root start tag). */
+    static final int BADGE_TEXT_PREFIX = 64 * 1024;
+
     void updateDocumentBadges() {
         if (statusBadges == null) {
             return;
@@ -621,7 +624,9 @@ public class UnifiedShellView extends BorderPane {
         if (doc == null) {
             return;
         }
-        String text = editorHost.getActiveText().orElse(null);
+        // the badges recognise a document by its root start tag: the start of the text is enough (the whole text
+        // of a 191 MB file took 2.9 s on the FX thread after opening it, telemetry 3.8.0)
+        String text = editorHost.getActiveTextPrefix(BADGE_TEXT_PREFIX).orElse(null);
         for (var badge : org.fxt.freexmltoolkit.plugin.PluginManager.getInstance().badgesFor(doc.getPath(), text)) {
             Label chip = new Label(badge.text());
             chip.getStyleClass().addAll("fxt-status-item", "fxt-status-badge", "fxt-status-document-badge");

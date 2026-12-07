@@ -305,6 +305,16 @@ public class EditorHost extends BorderPane {
     }
 
     /**
+     * @return at most the first {@code maxChars} characters of the active editor's text (cheap even for a huge
+     *         document: the whole text is never built), or empty if no tab is open. For recognisers that need only
+     *         the root start tag (plugin badges: telemetry 3.8.0, 2.9 s on the FX thread for a 191 MB file).
+     */
+    public Optional<String> getActiveTextPrefix(int maxChars) {
+        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        return tab instanceof EditorTab et ? Optional.of(et.textPrefix(maxChars)) : Optional.empty();
+    }
+
+    /**
      * @return the active document's length in characters without building its text (O(1); for the
      *         status bar, which updates on every caret move), or -1 if no editor tab is active
      */

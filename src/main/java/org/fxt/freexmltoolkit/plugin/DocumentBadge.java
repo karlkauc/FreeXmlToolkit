@@ -17,7 +17,8 @@ public interface DocumentBadge {
 
     /**
      * @param path    the file, or {@code null} for an unsaved document
-     * @param content the document's text
+     * @param content the start of the document's text (the first 64 KB: enough for the prolog and the root
+     *                start tag; the whole text of a huge document is never built for a badge)
      * @return the badge to show, or {@code null} when the plugin does not handle this document
      */
     Badge badgeFor(Path path, String content);

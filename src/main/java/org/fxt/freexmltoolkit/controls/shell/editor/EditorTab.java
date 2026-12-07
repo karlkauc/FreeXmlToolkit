@@ -1320,6 +1320,17 @@ final class EditorTab extends Tab {
         return view.getText();
     }
 
+    /** @return at most the first {@code maxChars} characters of {@link #text()}, without building the whole text */
+    String textPrefix(int maxChars) {
+        if (xmlTextBehindModel) {
+            String all = text();
+            return all.length() <= maxChars ? all : all.substring(0, maxChars);
+        }
+        var area = view.getCodeArea();
+        int length = area.getLength();
+        return length <= maxChars ? area.getText() : area.getText(0, maxChars);
+    }
+
     /**
      * Writes deferred grid edits of a large document into the text without blocking the FX thread
      * (Text view switch: serializing, diffing and splitting 150 MB into paragraphs took most of a
