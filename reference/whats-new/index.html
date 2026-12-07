@@ -4643,6 +4643,11 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <li><strong>Unreachable schema imports wait 8 seconds, not 30.</strong> An <code>xs:import</code> or <code>xs:include</code> on a server that cannot be
   reached (firewall, offline) held the first validation up for the full connection timeout (29 s in one report);
   schema downloads now give the connection at most 8 seconds. <a href="../../administer/offline/">More</a></li>
+<li><strong>A schema that is not found is shown clearly and loaded with one click.</strong> When a document refers to a schema
+  that cannot be found, a bar above it names the schema and the reason, with <strong>Locate File…</strong> (remembered in the
+  Schema Library), <strong>Download</strong> / <strong>Try Again</strong> and <strong>Schema Library…</strong> - no dialog. The status bar says
+  "name.xsd missing", PROBLEMS lists it at the reference, and validation no longer says "no schema bound".
+  <a href="../../guides/validate/xsd/#when-the-referenced-schema-is-not-found">More</a></li>
 </ul>
 <h2 id="released-versions">Released versions<a class="headerlink" href="#released-versions" title="Permanent link">¶</a></h2>
 <ul>

@@ -4909,6 +4909,9 @@ the indicator for the resolved location and, for catalog/library bindings, the m
 namespace or catalog target.</p>
 <p>The library is consulted whenever a document needs a schema but doesn't say which one:</p>
 <ul>
+<li><strong>Located schemas</strong> - a schema you pick with <strong>Locate File…</strong> in the bar of a document whose schema was not
+  found is added here as an entry (by the document's namespace or root element), so the next document with the
+  same reference binds by itself; remove it here to undo.</li>
 <li><strong>XML auto-binding</strong> - a document without <code>xsi:schemaLocation</code> /
   <code>xsi:noNamespaceSchemaLocation</code> is looked up by its root element's namespace, or (for
   no-namespace schemas) by the root element's local name.</li>

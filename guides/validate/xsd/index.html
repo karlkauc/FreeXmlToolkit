@@ -1958,6 +1958,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Step 1: Load Your Files">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#when-the-referenced-schema-is-not-found" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the referenced schema is not found
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -4751,6 +4768,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Step 1: Load Your Files">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#when-the-referenced-schema-is-not-found" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the referenced schema is not found
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -4933,6 +4967,24 @@
      panel's XSD source row or onto the status bar's XSD indicator.
      The binding drives both validation and IntelliSense.</li>
 </ol>
+<h4 id="when-the-referenced-schema-is-not-found">When the referenced schema is not found<a class="headerlink" href="#when-the-referenced-schema-is-not-found" title="Permanent link">¶</a></h4>
+<p>If the document refers to a schema that cannot be found - a file that is not where the reference says, or an
+address that cannot be reached - a bar above the document says which schema is missing and why. Nothing blocks:
+you can keep editing, only validation and auto-completion against the schema are off until it is loaded.</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../img/missing-schema-bar.png" data-desc-position="bottom"><img alt="The bar above a document whose schema was not found" src="../../../img/missing-schema-bar.png"></a></p>
+<ul>
+<li><strong>Locate File…</strong> opens a file chooser in the folder where the schema was expected, with its name filled in.
+  The file you pick is bound at once and <strong>remembered in the <a href="../../design-schemas/schema-library/">Schema Library</a></strong>
+  (by the document's namespace, or by its root element when it has none), so the next document with the same
+  reference finds it by itself.</li>
+<li><strong>Download</strong> / <strong>Try Again</strong> (for an <code>http(s)</code> address) loads it again - also when it failed a moment ago.</li>
+<li><strong>Schema Library…</strong> adds an entry for it yourself, prefilled with the namespace and the address.</li>
+<li><strong>Close</strong> hides the bar for this document until the reference changes.</li>
+</ul>
+<p>The status bar shows <strong>"name.xsd missing"</strong> (its tooltip has the address and the reason; a click brings the bar
+back), PROBLEMS lists a warning at the line of the reference with <strong>Load Schema</strong> / <strong>Locate Schema File…</strong> in its
+menu, and a validation reports <em>Well-formed · schema "name.xsd" not found - not checked against it</em> instead of
+"no schema bound".</p>
 <h3 id="step-2-validate">Step 2: Validate<a class="headerlink" href="#step-2-validate" title="Permanent link">¶</a></h3>
 <p>Click the toolbar's <strong>Validate</strong> button or press <strong>F8</strong> to start validation.</p>
 <h3 id="step-3-view-results">Step 3: View Results<a class="headerlink" href="#step-3-view-results" title="Permanent link">¶</a></h3>
