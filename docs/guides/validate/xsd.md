@@ -62,6 +62,27 @@ Use this mode to validate one XML file against a schema.
      panel's XSD source row or onto the status bar's XSD indicator.
      The binding drives both validation and IntelliSense.
 
+#### When the referenced schema is not found
+
+If the document refers to a schema that cannot be found - a file that is not where the reference says, or an
+address that cannot be reached - a bar above the document says which schema is missing and why. Nothing blocks:
+you can keep editing, only validation and auto-completion against the schema are off until it is loaded.
+
+![The bar above a document whose schema was not found](../../img/missing-schema-bar.png)
+
+- **Locate File…** opens a file chooser in the folder where the schema was expected, with its name filled in.
+  The file you pick is bound at once and **remembered in the [Schema Library](../design-schemas/schema-library.md)**
+  (by the document's namespace, or by its root element when it has none), so the next document with the same
+  reference finds it by itself.
+- **Download** / **Try Again** (for an `http(s)` address) loads it again - also when it failed a moment ago.
+- **Schema Library…** adds an entry for it yourself, prefilled with the namespace and the address.
+- **Close** hides the bar for this document until the reference changes.
+
+The status bar shows **"name.xsd missing"** (its tooltip has the address and the reason; a click brings the bar
+back), PROBLEMS lists a warning at the line of the reference with **Load Schema** / **Locate Schema File…** in its
+menu, and a validation reports *Well-formed · schema "name.xsd" not found - not checked against it* instead of
+"no schema bound".
+
 ### Step 2: Validate
 
 Click the toolbar's **Validate** button or press **F8** to start validation.

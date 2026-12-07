@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import org.fxt.freexmltoolkit.controls.icons.IconifyIcon?>
+
+<!--
+  Bar above a document whose schema reference could not be loaded (MissingSchemaBar): which schema, why,
+  and one click to load it. Loaded via the fx:root pattern; texts and button visibility are set in code.
+-->
+<fx:root type="javafx.scene.layout.HBox" id="missing-schema-bar" spacing="10" alignment="CENTER_LEFT"
+         styleClass="fxt-hint-bar, fxt-hint-bar-warning" xmlns="http://javafx.com/javafx/17"
+         xmlns:fx="http://javafx.com/fxml/1">
+    <children>
+        <IconifyIcon iconLiteral="bi-exclamation-triangle" iconSize="16" styleClass="fxt-hint-bar-icon"/>
+        <Label fx:id="message" id="missing-schema-text" wrapText="true" minWidth="0" maxWidth="Infinity"
+               styleClass="fxt-hint-bar-text" HBox.hgrow="ALWAYS"/>
+        <Button fx:id="downloadButton" minWidth="-Infinity" id="missing-schema-download" text="%MissingSchemaBar.download.text"
+                styleClass="fxt-primary-button" onAction="#onDownload">
+            <graphic><IconifyIcon iconLiteral="bi-cloud-download" iconSize="16"/></graphic>
+        </Button>
+        <Button fx:id="locateButton" minWidth="-Infinity" id="missing-schema-locate" text="%MissingSchemaBar.locate.text"
+                styleClass="fxt-tool-button, fxt-tool-neutral" onAction="#onLocate">
+            <graphic><IconifyIcon iconLiteral="bi-folder2-open" iconSize="16"/></graphic>
+        </Button>
+        <Button fx:id="libraryButton" minWidth="-Infinity" id="missing-schema-library" text="%MissingSchemaBar.library.text"
+                styleClass="fxt-tool-button, fxt-tool-neutral" onAction="#onLibrary"/>
+        <Button fx:id="dismissButton" minWidth="-Infinity" id="missing-schema-dismiss" text="%MissingSchemaBar.dismiss.text"
+                styleClass="fxt-tool-button, fxt-tool-neutral" onAction="#onDismiss"/>
+    </children>
+</fx:root>

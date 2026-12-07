@@ -988,12 +988,17 @@ public class XmlServiceImpl implements XmlService {
 
     @Override
     public boolean loadSchemaFromLocation(String schemaLocation) {
+        return loadSchemaFromLocationResult(schemaLocation).loaded();
+    }
+
+    @Override
+    public SchemaLoadResult loadSchemaFromLocationResult(String schemaLocation) {
         var prop = propertiesService.loadProperties();
         logger.debug("Properties: {}", prop);
         this.currentXsdFile = null;
 
         if (schemaLocation == null || schemaLocation.isBlank()) {
-            return false;
+            return SchemaLoadResult.of(SchemaLoadReason.NOT_FOUND);
         }
 
         try {
@@ -1015,16 +1020,16 @@ public class XmlServiceImpl implements XmlService {
             logger.debug("Attempting to load local XSD file: {}", localFile.getAbsolutePath());
             if (!localFile.isFile()) {
                 logger.warn("Local schema file does not exist: {}", localFile.getAbsolutePath());
-                return false;
+                return SchemaLoadResult.of(SchemaLoadReason.NOT_FOUND);
             }
             if (!isSchemaValid(localFile)) {
                 logger.error("Local schema file is not a valid XSD: {}", localFile.getAbsolutePath());
-                return false;
+                return SchemaLoadResult.of(SchemaLoadReason.INVALID_SCHEMA);
             }
             logger.info("Loading local XSD schema: {}", localFile.getAbsolutePath());
             this.setCurrentXsdFile(localFile);
             this.remoteXsdLocation = temp;
-            return true;
+            return SchemaLoadResult.of(SchemaLoadReason.LOADED);
         }
 
         var validUrl = urlValidator.isValid(temp);
@@ -1061,14 +1066,14 @@ public class XmlServiceImpl implements XmlService {
                         this.setCurrentXsdFile(newFile);
                         this.remoteXsdLocation = temp;
 
-                        return true;
+                        return SchemaLoadResult.of(SchemaLoadReason.LOADED);
                     } else {
                         logger.debug("Did not find cached Schema file.");
                         // Opening a document must not make the app call internal or loopback
                         // addresses (SSRF), like every other schema download
                         if (!org.fxt.freexmltoolkit.util.PathValidator.isUrlSafeToAccess(temp)) {
                             logger.warn("Schema location not downloaded (private or loopback address): {}", temp);
-                            return false;
+                            return SchemaLoadResult.of(SchemaLoadReason.BLOCKED);
                         }
                         var pathNew = Path.of(newFile.getAbsolutePath());
 
@@ -1093,14 +1098,15 @@ public class XmlServiceImpl implements XmlService {
                                 // Download imported XSD files recursively
                                 downloadImportedSchemas(textContent, temp, CURRENT_XSD_CACHE_PATH);
 
-                                return true;
+                                return SchemaLoadResult.of(SchemaLoadReason.LOADED);
                             } else {
                                 logger.error("Downloaded schema from {} is not valid and will not be saved.", temp);
-                                return false;
+                                return SchemaLoadResult.of(SchemaLoadReason.NOT_A_SCHEMA);
                             }
                         } catch (Exception e) {
-                            logger.error("Failed to download or process schema from {}: {}", temp, e.getMessage());
-                            return false;
+                            // the user's network or the server, not an application error: logged with its cause
+                            logger.info("Failed to download or process schema from {}", temp, e);
+                            return new SchemaLoadResult(SchemaLoadReason.DOWNLOAD_FAILED, e);
                         }
                     }
                 } else {
@@ -1110,7 +1116,8 @@ public class XmlServiceImpl implements XmlService {
                 logger.error(e.getMessage());
             }
         }
-        return false;
+        // neither a file nor an http(s) URL: a relative location that did not resolve next to the document, urn:, …
+        return SchemaLoadResult.of(validUrl ? SchemaLoadReason.UNSUPPORTED : SchemaLoadReason.NOT_FOUND);
     }
 
     @Override
@@ -1303,7 +1310,7 @@ public class XmlServiceImpl implements XmlService {
      * @return the file (it may not exist), or null for a remote / non-path location or a relative
      *         one without a base directory
      */
-    static File localSchemaFile(String location, File baseDir) {
+    public static File localSchemaFile(String location, File baseDir) {
         String l = location == null ? "" : location.strip();
         if (l.isEmpty()) {
             return null;

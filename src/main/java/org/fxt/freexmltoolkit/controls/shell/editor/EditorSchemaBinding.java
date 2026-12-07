@@ -36,7 +36,7 @@ final class EditorSchemaBinding {
      * detection keeps the source that was tried and why it failed (anonymous telemetry).
      */
     record SchemaDetection(File schema, SchemaStatus status, SchemaSource source, String sourceDetail,
-                                   String failure, String refKind) {
+                                   String failure, String refKind, MissingSchema missing) {
         static final SchemaDetection NOT_FOUND = new SchemaDetection(null, SchemaStatus.NONE, SchemaSource.NONE, null);
         /** {@link #failure} value: the referenced schema could not be resolved / reached. */
         static final String UNRESOLVED = "unresolved";
@@ -44,7 +44,18 @@ final class EditorSchemaBinding {
         static final String UNLOADABLE = "unloadable";
 
         SchemaDetection(File schema, SchemaStatus status, SchemaSource source, String sourceDetail) {
-            this(schema, status, source, sourceDetail, null, null);
+            this(schema, status, source, sourceDetail, null, null, null);
+        }
+
+        SchemaDetection(File schema, SchemaStatus status, SchemaSource source, String sourceDetail, String failure,
+                        String refKind) {
+            this(schema, status, source, sourceDetail, failure, refKind, null);
+        }
+
+        /** The document refers to a schema that was not found: an error with what the user needs to load it. */
+        static SchemaDetection missing(MissingSchema missing) {
+            return new SchemaDetection(null, SchemaStatus.ERROR, SchemaSource.DECLARED, null, UNRESOLVED,
+                    missing.refKind(), missing);
         }
 
         static SchemaDetection failed(SchemaSource source, String failure) {
@@ -56,6 +67,22 @@ final class EditorSchemaBinding {
             return new SchemaDetection(null, SchemaStatus.ERROR, source, null, failure,
                     UsageEvents.referenceKind(location));
         }
+    }
+
+    /** @return a {@link MissingSchema} for a reference of {@code content} that could not be loaded */
+    static MissingSchema missingSchema(String content, String location, String refKind, File tried,
+                                       org.fxt.freexmltoolkit.service.XmlService.SchemaLoadReason reason,
+                                       Throwable cause) {
+        var root = org.fxt.freexmltoolkit.service.XmlRootElementSniffer.sniff(content).orElse(null);
+        // the location as written: an unresolved relative reference comes back as is, a resolved one as file: URI
+        String written = location;
+        if (location != null && location.regionMatches(true, 0, "file:", 0, 5) && tried != null
+                && content != null && !content.contains(location)) {
+            written = tried.getName();
+        }
+        return new MissingSchema(location, refKind, tried == null ? null : tried.toPath().toAbsolutePath(), reason,
+                cause, MissingSchema.lineOf(content, written), root == null ? "" : root.namespace(),
+                root == null ? null : root.localName());
     }
 
     /** A Schema Library / catalog resolution result, carrying provenance for the status bar. */
@@ -252,7 +279,14 @@ final class EditorSchemaBinding {
             return new SchemaDetection(grammar, SchemaStatus.READY, SchemaSource.DECLARED, detail);
         } catch (java.io.IOException | RuntimeException e) {
             EditorHost.logger.info("Declared grammar {} not available: {}", detail, e.getMessage());
-            return SchemaDetection.failed(SchemaSource.DECLARED, SchemaDetection.UNRESOLVED, detail);
+            String refKind = UsageEvents.referenceKind(detail);
+            File tried = "http".equals(refKind) || declared.systemId() == null ? null
+                    : org.fxt.freexmltoolkit.service.XmlServiceImpl.localSchemaFile(declared.systemId(),
+                            pathOrNull != null && pathOrNull.getParent() != null ? pathOrNull.getParent().toFile() : null);
+            return SchemaDetection.missing(missingSchema(content, detail, refKind, tried,
+                    "http".equals(refKind) ? org.fxt.freexmltoolkit.service.XmlService.SchemaLoadReason.DOWNLOAD_FAILED
+                            : org.fxt.freexmltoolkit.service.XmlService.SchemaLoadReason.NOT_FOUND,
+                    "http".equals(refKind) ? e : null));
         }
     }
 
@@ -315,9 +349,13 @@ final class EditorSchemaBinding {
      * validation-time reconcile in {@link #schemaForValidation(String)}.
      */
     public void redetectSchemaForActiveDocument() {
-        if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab tab)) {
-            return;
+        if (host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab tab) {
+            redetectSchemaFor(tab);
         }
+    }
+
+    /** As {@link #redetectSchemaForActiveDocument()}, for a given tab (also when another page is in front). */
+    void redetectSchemaFor(EditorTab tab) {
         if (tab.schemaFile != null || !tab.view.supportsSchema()) {
             return;
         }
@@ -405,6 +443,9 @@ final class EditorSchemaBinding {
         host.publishSchemaStatus(tab, detection != null
                 ? detection.status()
                 : (tab.schemaFile != null ? SchemaStatus.READY : SchemaStatus.NONE));
+        if (detection != null) {
+            host.missingSchemas.publish(tab, detection.missing());
+        }
     }
 
     /**
@@ -579,6 +620,7 @@ final class EditorSchemaBinding {
                         }
                         // Terminal status in every branch, so LOADING never sticks.
                         host.publishSchemaStatus(tab, detection.status());
+                        host.missingSchemas.publish(tab, detection.missing());
                     });
                     return xsd;
                 }
@@ -739,7 +781,11 @@ final class EditorSchemaBinding {
                 // but won't get it), not a silent "No XSD".
                 // A remote location that just failed is not fetched again (it waited for the timeout each time)
                 boolean skipped = org.fxt.freexmltoolkit.service.UnreachableSchemas.recentlyFailed(declared.get());
-                boolean reached = !skipped && service.loadSchemaFromLocation(declared.get());
+                var loadResult = skipped
+                        ? new org.fxt.freexmltoolkit.service.XmlService.SchemaLoadResult(
+                                org.fxt.freexmltoolkit.service.XmlService.SchemaLoadReason.SKIPPED, null)
+                        : service.loadSchemaFromLocationResult(declared.get());
+                boolean reached = loadResult.loaded();
                 if (!skipped) {
                     org.fxt.freexmltoolkit.service.UnreachableSchemas.record(declared.get(), reached);
                 }
@@ -752,9 +798,13 @@ final class EditorSchemaBinding {
                         fallback = fundsXmlSchema(content);
                     }
                     if (fallback == null) {
-                        // referenced, but not resolvable
-                        return SchemaDetection.failed(SchemaSource.DECLARED, SchemaDetection.UNRESOLVED,
-                                declared.get());
+                        // referenced, but not resolvable: keep what the user needs to load it (the bar above the
+                        // editor, the status bar, PROBLEMS)
+                        String location = declared.get();
+                        String refKind = UsageEvents.referenceKind(location);
+                        File tried = org.fxt.freexmltoolkit.service.XmlServiceImpl.localSchemaFile(location, baseDir);
+                        return SchemaDetection.missing(missingSchema(content, location, refKind, tried,
+                                loadResult.reason(), loadResult.cause()));
                     }
                     xsd = fallback.file();
                     source = fallback.source();

@@ -13,6 +13,8 @@ public enum ProblemCategory {
 
     WELL_FORMED(Group.DOCUMENT),
     SCHEMA(Group.DOCUMENT),
+    /** The schema the document refers to was not found ({@link MissingSchema}). */
+    SCHEMA_NOT_FOUND(Group.DOCUMENT),
     SCHEMATRON(Group.DOCUMENT),
 
     LEI_CHECK_DIGITS(Group.LEI),

@@ -238,6 +238,7 @@ public class EditorHost extends BorderPane {
                 activeCaret.set(et.view.getCodeArea().getCaretPosition());
                 activeSchema.set(et.schemaFile);
                 activeSchemaStatus.set(et.schemaStatus);
+                missingSchemas.tabSelected(et);
                 activeSchemaSource.set(et.schemaSource);
                 activeSchemaSourceDetail.set(et.schemaSourceDetail);
                 activeViewMode.set(et.viewMode);
@@ -248,6 +249,7 @@ public class EditorHost extends BorderPane {
                 UsageEvents.activeDocumentChanged(null, null, null);
                 activeSchema.set(null);
                 activeSchemaStatus.set(SchemaStatus.NONE);
+                missingSchemas.tabSelected(null);
                 activeSchemaSource.set(SchemaSource.NONE);
                 activeSchemaSourceDetail.set(null);
             }
@@ -755,6 +757,20 @@ public class EditorHost extends BorderPane {
 
     private void publishValidation(ValidationTarget target, ValidationState state, int problemCount, String summary,
                                    java.util.List<ValidationProblem> problems, boolean carryOnline) {
+        // A schema the document refers to but that was not found: said in PROBLEMS and in the summary, not
+        // "no schema bound" as if there were no reference
+        MissingSchema missing = target != null && target.tab().schemaFile == null ? target.tab().missingSchema : null;
+        if (missing != null) {
+            if (problems != null && problems.stream().noneMatch(p -> p.category() == ProblemCategory.SCHEMA_NOT_FOUND)) {
+                java.util.List<ValidationProblem> withMissing = new java.util.ArrayList<>();
+                withMissing.add(missing.toProblem());
+                withMissing.addAll(problems);
+                problems = withMissing;
+            }
+            if (state == ValidationState.VALID) {
+                summary = missing.summary();
+            }
+        }
         if (carryOnline && target != null && problems != null) {
             java.util.List<ValidationProblem> carried = carriedOnlineFindings(target, problems);
             if (!carried.isEmpty()) {
@@ -4560,6 +4576,39 @@ public class EditorHost extends BorderPane {
         if (tab.isSelected()) {
             activeSchemaStatus.set(status);
         }
+        if (status == SchemaStatus.READY || status == SchemaStatus.NONE) {
+            missingSchemas.publish(tab, null); // bound now, or no reference any more
+        }
+    }
+
+    /** The schema the documents refer to but that was not found: the bar above them and its actions. */
+    final EditorMissingSchema missingSchemas = new EditorMissingSchema(this);
+
+    /** Shows the bar of the active document's missing schema again (after it was closed); false: none. */
+    public boolean showMissingSchemaBar() {
+        if (missingSchemas.activeProperty().get() == null) {
+            return false;
+        }
+        missingSchemas.showAgain();
+        return true;
+    }
+
+    /** The actions of the active document's missing schema, for the PROBLEMS row menu. */
+    MissingSchemaBar.Actions missingSchemaActions() {
+        return missingSchemas;
+    }
+
+    /** @return the schema the active document refers to but that was not found (the status bar), or null */
+    public javafx.beans.property.ReadOnlyObjectProperty<MissingSchema> activeMissingSchemaProperty() {
+        return missingSchemas.activeProperty();
+    }
+
+    /**
+     * Sets what "Schema Library…" in the bar of a missing schema does: open the Schema Library with a new
+     * entry prefilled from the given one (the shell's page). It returns whether an entry was added.
+     */
+    public void setSchemaLibraryOpener(java.util.function.Predicate<org.fxt.freexmltoolkit.domain.SchemaLibraryEntry> opener) {
+        missingSchemas.setLibraryOpener(opener);
     }
 
     /**

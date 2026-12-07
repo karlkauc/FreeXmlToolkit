@@ -99,6 +99,13 @@ public final class UnreachableSchemas {
         }
     }
 
+    /** Forgets the failure of one location: the next attempt fetches it again (the user's "Try again"). */
+    public static void forget(String location) {
+        if (location != null) {
+            FAILED_AT.remove(location.strip());
+        }
+    }
+
     /** Forgets every failure (tests). */
     public static void clear() {
         FAILED_AT.clear();

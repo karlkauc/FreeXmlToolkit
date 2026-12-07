@@ -198,6 +198,8 @@ public class UnifiedShellView extends BorderPane {
         // new-file entry points (toolbar, Explorer, Welcome) share one flow.
         editorHost.setNewDocumentHandler(this::newDocument);
         editorHost.setRevealInExplorerHandler(this::revealInExplorer);
+        // "Schema Library…" in the bar of a schema that was not found: a prefilled new entry
+        editorHost.setSchemaLibraryOpener(entry -> openSchemaLibraryTab().addEntryPrefilled(entry));
         editorHost.setValidateHandler(this::validateActive);
         editorHost.setValidateInPlaceHandler(() -> {
             if (editorHost.getActiveDocument().isPresent()) {
@@ -3035,10 +3037,12 @@ public class UnifiedShellView extends BorderPane {
         // kind matches the active document's kind and silently ignores the mismatch.
         statusSchema.setOnMouseClicked(e -> {
             // An XSD document is a schema itself; its indicator only reports the version.
-            if (!isActiveDocumentXsd()) {
+            // A schema the document refers to but that was not found: the bar above it says what to do.
+            if (!isActiveDocumentXsd() && !editorHost.showMissingSchemaBar()) {
                 setSchema();
             }
         });
+        editorHost.activeMissingSchemaProperty().addListener((obs, o, n) -> updateSchemaStatusIndicator());
         java.util.List<String> schemaDropExtensions = java.util.stream.Stream.concat(
                 org.fxt.freexmltoolkit.service.DragDropService.XSD_EXTENSIONS.stream(),
                 org.fxt.freexmltoolkit.service.DragDropService.JSON_SCHEMA_EXTENSIONS.stream()).toList();
@@ -3099,6 +3103,13 @@ public class UnifiedShellView extends BorderPane {
         statusSchema.setGraphic(icon);
         statusSchema.getStyleClass().add(schemaStatusStyleClass(status));
         statusSchema.setTooltip(new javafx.scene.control.Tooltip(schemaStatusTooltip(status, schema, kind, source, detail)));
+        var missing = editorHost.activeMissingSchemaProperty().get();
+        if (status == org.fxt.freexmltoolkit.controls.shell.editor.EditorHost.SchemaStatus.ERROR && missing != null) {
+            // which schema is missing and why, not only "XSD error"
+            statusSchema.setText(I18n.t("MissingSchema.status", missing.fileName()));
+            statusSchema.setTooltip(new javafx.scene.control.Tooltip(
+                    I18n.t("MissingSchema.status-tip", missing.location(), missing.why())));
+        }
     }
 
     /** Matches {@code vc:minVersion="1.1"} (any prefix) on the schema root. */

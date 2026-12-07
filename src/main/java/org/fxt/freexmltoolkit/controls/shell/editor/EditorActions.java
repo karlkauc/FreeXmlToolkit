@@ -208,8 +208,11 @@ public final class EditorActions {
             UsageEvents.validated(UsageEvents.schemaKind(json, schema != null, !json && schematron != null),
                     docKind, content, result.size(), t0, runResult.failure(), false, remoteFailed);
             Platform.runLater(() -> {
+                // a schema the document refers to but that was not found: said so, not "no schema bound"
+                MissingSchema missing = schema == null && target != null ? target.tab().missingSchema : null;
                 String summary = result.isEmpty()
-                        ? (hasSchema ? I18n.t("EditorActions.valid") : WELL_FORMED_NO_SCHEMA)
+                        ? (missing != null ? missing.summary()
+                                : hasSchema ? I18n.t("EditorActions.valid") : WELL_FORMED_NO_SCHEMA)
                         : problemCount(result.size());
                 editorHost.publishValidation(target,
                         result.isEmpty() ? EditorHost.ValidationState.VALID : EditorHost.ValidationState.INVALID,

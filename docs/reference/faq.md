@@ -97,6 +97,8 @@ Yes: `ai.allowed=false` in the machine-wide `policy.properties` removes the assi
 
 ### My XML document is not bound to its schema
 
+- If the document refers to a schema that was not found, a bar above it says which and why and offers
+  **Locate File…** / **Download** - see [When the referenced schema is not found](../guides/validate/xsd.md#when-the-referenced-schema-is-not-found).
 - Bind one by hand: click the **No XSD** indicator in the status bar or use **Schema ▾ → Set
   XSD Schema…** - see [Binding an XSD Schema](../guides/edit-xml/index.md#binding-an-xsd-schema).
 - Documents without `xsi:schemaLocation` are bound through the

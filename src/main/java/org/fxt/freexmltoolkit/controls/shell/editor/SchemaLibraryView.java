@@ -757,6 +757,26 @@ public class SchemaLibraryView extends VBox {
                 .ifPresent(e -> mappings.getSelectionModel().select(e)));
     }
 
+    /**
+     * Opens the dialog for a new entry prefilled from {@code pre} (the bar of a schema that was not found).
+     *
+     * @return whether an entry was added
+     */
+    public boolean addEntryPrefilled(SchemaLibraryEntry pre) {
+        var added = new SchemaLibraryEntryDialog(library, pre, true).showAndWait();
+        if (added.isEmpty()) {
+            return false;
+        }
+        try {
+            library.addEntry(added.get());
+            setStatus(I18n.t("SchemaLibraryView.added-mapping-for", display(added.get())));
+            return true;
+        } catch (IllegalArgumentException ex) {
+            setStatus(ex.getMessage());
+            return false;
+        }
+    }
+
     @FXML
     public void addCurrentSchema() {
         File xsd = editorHost.activeSchemaProperty().get();

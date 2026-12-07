@@ -3531,15 +3531,43 @@ final class EditorTab extends Tab {
     /** The tab's content: {@link #contentRoot}, with a bar about the document on top. */
     private final javafx.scene.layout.BorderPane contentFrame;
 
-    /** Shows a bar above the document ({@code null} removes it). */
+    /** The bars above the document, one below the other (a long line and a missing schema at the same time). */
+    private final javafx.scene.layout.VBox topBars = new javafx.scene.layout.VBox();
+
+    /**
+     * Shows a bar above the document; a bar with the same {@code id} is replaced, others stay ({@code null}
+     * removes every bar).
+     */
     void showTopBar(javafx.scene.Node bar) {
-        contentFrame.setTop(bar);
+        if (bar == null) {
+            topBars.getChildren().clear();
+        } else {
+            topBars.getChildren().removeIf(b -> b == bar || (bar.getId() != null && bar.getId().equals(b.getId())));
+            topBars.getChildren().add(bar);
+        }
+        contentFrame.setTop(topBars.getChildren().isEmpty() ? null : topBars);
     }
 
-    /** @return the bar above the document, or {@code null} */
-    javafx.scene.Node topBar() {
-        return contentFrame.getTop();
+    /** Removes the bar with this {@code id}, if shown. */
+    void removeTopBar(String id) {
+        topBars.getChildren().removeIf(b -> id.equals(b.getId()));
+        contentFrame.setTop(topBars.getChildren().isEmpty() ? null : topBars);
     }
+
+    /** @return the bar with this {@code id} above the document, or {@code null} */
+    javafx.scene.Node topBar(String id) {
+        return topBars.getChildren().stream().filter(b -> id.equals(b.getId())).findFirst().orElse(null);
+    }
+
+    /** @return the first bar above the document, or {@code null} */
+    javafx.scene.Node topBar() {
+        return topBars.getChildren().isEmpty() ? null : topBars.getChildren().getFirst();
+    }
+
+    /** The schema the document refers to that was not found ({@link MissingSchemaBar}), or {@code null}. */
+    MissingSchema missingSchema;
+    /** The location whose bar the user closed: it stays closed until the reference changes. */
+    String dismissedMissingSchema;
 
     /**
      * Hides every view until the next view switch shows one: the text editor of a document with a

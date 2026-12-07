@@ -41,6 +41,11 @@ Below: what the next release brings. The released versions are on [What's new in
 - **Unreachable schema imports wait 8 seconds, not 30.** An `xs:import` or `xs:include` on a server that cannot be
   reached (firewall, offline) held the first validation up for the full connection timeout (29 s in one report);
   schema downloads now give the connection at most 8 seconds. [More](../administer/offline.md)
+- **A schema that is not found is shown clearly and loaded with one click.** When a document refers to a schema
+  that cannot be found, a bar above it names the schema and the reason, with **Locate File…** (remembered in the
+  Schema Library), **Download** / **Try Again** and **Schema Library…** - no dialog. The status bar says
+  "name.xsd missing", PROBLEMS lists it at the reference, and validation no longer says "no schema bound".
+  [More](../guides/validate/xsd.md#when-the-referenced-schema-is-not-found)
 
 ## Released versions
 

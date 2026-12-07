@@ -36,6 +36,9 @@ namespace or catalog target.
 
 The library is consulted whenever a document needs a schema but doesn't say which one:
 
+- **Located schemas** - a schema you pick with **Locate File…** in the bar of a document whose schema was not
+  found is added here as an entry (by the document's namespace or root element), so the next document with the
+  same reference binds by itself; remove it here to undo.
 - **XML auto-binding** - a document without `xsi:schemaLocation` /
   `xsi:noNamespaceSchemaLocation` is looked up by its root element's namespace, or (for
   no-namespace schemas) by the root element's local name.

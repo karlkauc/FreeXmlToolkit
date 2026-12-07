@@ -6937,9 +6937,11 @@ public class InspectorPanel extends VBox {
         }
         boolean valid = status.state() == EditorHost.ValidationState.VALID;
         // Well-formed without a schema is no "valid": neutral, like the Validation panel.
-        boolean noSchema = valid && org.fxt.freexmltoolkit.controls.shell.editor.EditorActions.WELL_FORMED_NO_SCHEMA
-                .equals(status.summary());
-        IconifyIcon icon = new IconifyIcon(noSchema ? "bi-info-circle-fill"
+        // A schema the document refers to but that was not found: a warning, never a green "valid"
+        boolean schemaMissing = valid && editorHost.activeMissingSchemaProperty().get() != null;
+        boolean noSchema = schemaMissing || (valid
+                && org.fxt.freexmltoolkit.controls.shell.editor.EditorActions.WELL_FORMED_NO_SCHEMA.equals(status.summary()));
+        IconifyIcon icon = new IconifyIcon(schemaMissing ? "bi-exclamation-triangle-fill" : noSchema ? "bi-info-circle-fill"
                 : valid ? "bi-check-circle-fill" : "bi-x-circle-fill");
         icon.setIconSize(12);
         validationBadge.setGraphic(icon);

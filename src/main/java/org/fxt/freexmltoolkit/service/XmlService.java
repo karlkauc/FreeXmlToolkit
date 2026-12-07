@@ -132,6 +132,48 @@ public interface XmlService {
      */
     boolean loadSchemaFromLocation(String schemaLocation);
 
+    /** Why a schema location could not be loaded ({@link #loadSchemaFromLocationResult}). */
+    enum SchemaLoadReason {
+        /** Loaded. */
+        LOADED,
+        /** A local file that does not exist (or a relative location that could not be resolved). */
+        NOT_FOUND,
+        /** The download failed (see the cause). */
+        DOWNLOAD_FAILED,
+        /** Downloaded, but not a schema (an HTML error page, …). */
+        NOT_A_SCHEMA,
+        /** A local file that is not a valid schema. */
+        INVALID_SCHEMA,
+        /** Not fetched: a private or loopback address. */
+        BLOCKED,
+        /** Not tried again: the location failed a moment ago. */
+        SKIPPED,
+        /** A location that is neither a file nor an http(s) URL. */
+        UNSUPPORTED
+    }
+
+    /**
+     * The outcome of {@link #loadSchemaFromLocation}: whether it loaded and, if not, why.
+     *
+     * @param cause the failure of a download, or {@code null}
+     */
+    record SchemaLoadResult(SchemaLoadReason reason, Throwable cause) {
+        /** @return whether the schema was loaded */
+        public boolean loaded() {
+            return reason == SchemaLoadReason.LOADED;
+        }
+
+        static SchemaLoadResult of(SchemaLoadReason reason) {
+            return new SchemaLoadResult(reason, null);
+        }
+    }
+
+    /** As {@link #loadSchemaFromLocation(String)}, telling why it failed. */
+    default SchemaLoadResult loadSchemaFromLocationResult(String schemaLocation) {
+        return SchemaLoadResult.of(loadSchemaFromLocation(schemaLocation) ? SchemaLoadReason.LOADED
+                : SchemaLoadReason.NOT_FOUND);
+    }
+
     Node getNodeFromXpath(String xPath);
 
     Node getNodeFromXpath(String xPath, Node currentNode);

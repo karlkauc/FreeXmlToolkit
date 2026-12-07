@@ -3557,6 +3557,17 @@
     -fx-icon-color: -fxt-danger;
 }
 
+/* A result with a catch (validated, but the referenced schema was not found): warning colour. */
+.fxt-status-warning {
+    -fx-text-fill: -fxt-warning-text;
+    -fx-font-weight: 600;
+    -fx-graphic-text-gap: 6;
+}
+
+.fxt-status-warning .iconify-icon {
+    -fx-icon-color: -fxt-warning-text;
+}
+
 .fxt-status-success .iconify-icon {
     -fx-icon-color: -fxt-success-text;
 }

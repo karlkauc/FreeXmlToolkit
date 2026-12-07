@@ -25,6 +25,7 @@ public final class PanelStatus {
     private static final String INFO = "fxt-status-info";
     private static final String SUCCESS = "fxt-status-success";
     private static final String ERROR = "fxt-status-error";
+    private static final String WARNING = "fxt-status-warning";
 
     private PanelStatus() {
     }
@@ -32,6 +33,11 @@ public final class PanelStatus {
     /** Neutral / progress message (muted, no icon) — e.g. "Generating…". */
     public static void info(Label status, String text) {
         apply(status, text, INFO, null);
+    }
+
+    /** A result with a catch (warning colour and icon) - e.g. "Well-formed · schema "a.xsd" not found". */
+    public static void warning(Label status, String text) {
+        apply(status, text, WARNING, "bi-exclamation-triangle");
     }
 
     /** Success message (green, check icon) — e.g. "Generated: report.pdf". */
@@ -157,7 +163,7 @@ public final class PanelStatus {
 
     private static void apply(Label status, String text, String severityClass, String iconLiteral) {
         status.setText(text);
-        status.getStyleClass().removeAll(INFO, SUCCESS, ERROR);
+        status.getStyleClass().removeAll(INFO, SUCCESS, ERROR, WARNING);
         status.getStyleClass().add(severityClass);
         if (iconLiteral != null) {
             IconifyIcon icon = new IconifyIcon(iconLiteral);

@@ -490,8 +490,11 @@ public class ValidationPanel extends VBox {
                 boolean showStats = org.fxt.freexmltoolkit.service.ExecutionStatsService.getInstance().isEnabled();
                 Platform.runLater(() -> {
                     boolean hasSchema = json ? schema != null : (schema != null || schematron != null);
+                    // a schema the document refers to but that was not found: said so, not "no schema bound"
+                    MissingSchema missing = schema == null && target != null ? target.tab().missingSchema : null;
                     String summary = (result.isEmpty()
-                            ? (hasSchema ? I18n.t("ValidationPanel.valid") : EditorActions.WELL_FORMED_NO_SCHEMA)
+                            ? (missing != null ? missing.summary()
+                                    : hasSchema ? I18n.t("ValidationPanel.valid") : EditorActions.WELL_FORMED_NO_SCHEMA)
                             : EditorActions.problemCount(result.size()))
                             + (showStats ? " · " + elapsedMs + " ms" : "");
                     var state = result.isEmpty() ? EditorHost.ValidationState.VALID : EditorHost.ValidationState.INVALID;
@@ -511,7 +514,9 @@ public class ValidationPanel extends VBox {
                     setProblems(result);
                     lastSchematronReport = runResult.schematronReport();
                     schematronReportButton.setDisable(lastSchematronReport == null);
-                    if (result.isEmpty() && hasSchema) {
+                    if (result.isEmpty() && missing != null) {
+                        PanelStatus.warning(status, summary);
+                    } else if (result.isEmpty() && hasSchema) {
                         PanelStatus.success(status, summary);
                     } else {
                         // Problems, or only well-formedness was checked: neutral (in the latter case the

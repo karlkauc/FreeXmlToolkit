@@ -69,6 +69,11 @@ public final class LongLineBar extends HBox {
             frame.setTop(null);
         } else if (getParent() instanceof javafx.scene.layout.Pane parent) {
             parent.getChildren().remove(this);
+            // the stack of bars above a document: an empty stack takes no room
+            if (parent.getChildren().isEmpty() && parent.getParent() instanceof javafx.scene.layout.BorderPane frame
+                    && frame.getTop() == parent) {
+                frame.setTop(null);
+            }
         }
     }
 

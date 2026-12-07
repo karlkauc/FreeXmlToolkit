@@ -689,6 +689,18 @@ public class ProblemsPanel extends VBox {
         if (item.hasLink()) {
             menu.getItems().addAll(openLinkItem("problems-ctx-open-link", item), new SeparatorMenuItem());
         }
+        MissingSchema missing = item.category() == ProblemCategory.SCHEMA_NOT_FOUND
+                ? editorHost.activeMissingSchemaProperty().get() : null;
+        if (missing != null) {
+            // the same one-click fixes as the bar above the document
+            var actions = editorHost.missingSchemaActions();
+            if (missing.remote()) {
+                menu.getItems().add(menuItem("problems-ctx-load-schema", I18n.t("MissingSchema.load"),
+                        "bi-cloud-download", () -> actions.download(missing)));
+            }
+            menu.getItems().addAll(menuItem("problems-ctx-locate-schema", I18n.t("MissingSchema.locate"),
+                    "bi-folder2-open", () -> actions.locate(missing)), new SeparatorMenuItem());
+        }
         menu.getItems().addAll(
                 menuItem("problems-ctx-copy-message", I18n.t("ProblemsPanel.copy-message"), "bi-clipboard",
                         () -> copyToClipboard(item.message() == null ? "" : item.message())),
