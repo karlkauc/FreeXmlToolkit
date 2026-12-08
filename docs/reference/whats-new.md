@@ -13,6 +13,12 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **The rendering setting works on Windows and Linux.** Settings → Appearance → RENDERING (Auto / Hardware /
+  Software) and the switch to software rendering after a graphics error had no effect there: the graphics pipeline
+  was already chosen before the setting was read, so a machine whose graphics card failed kept failing at every
+  start. The application now starts through a launcher that reads the setting first, as the macOS package already
+  did. [More](settings.md#rendering-mode)
+
 ## Released versions
 
 - [3.x](whats-new-3.md) - 3.0 to 3.9.0, the current release

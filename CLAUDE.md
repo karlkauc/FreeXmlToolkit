@@ -60,9 +60,10 @@ first when a task concerns the topic but no matching file is open yet:
 ## Application Entry Point
 
 **Main Class:** `org.fxt.freexmltoolkit.FxtGui` — extends `javafx.application.Application`, loads `/pages/tab_unified_shell.fxml` (→ `UnifiedShellController` → `UnifiedShellView`), initializes logging, fonts, CSS hot-reloading, platform icons, and `ShellBootstrap` startup tasks.
-The macOS package's jpackage `--main-class` is `FxtMacLauncher` (no `Application` subclass): for an `Application`
-main class the Java launcher starts the toolkit *before* `main`, and AppKit then hands Finder's open-document event
-to Glass at once. JavaFX 25's Glass answers `application:openURLs:` only for an embedded AWT (never `notifyOpenFiles`),
+The main class on every platform (jpackage `--main-class`, jar manifest, `./gradlew run`) is `FxtLauncher` (no
+`Application` subclass): for an `Application` main class the Java launcher starts the toolkit *before* `main`, so
+`prism.order` (rendering setting, software fallback) set in `FxtGui.main` came too late on Windows/Linux, and on
+macOS AppKit hands Finder's open-document event to Glass at once. JavaFX 25's Glass answers `application:openURLs:` only for an embedded AWT (never `notifyOpenFiles`),
 so `FxtGui.main` replaces that method first via `app/MacGlassOpenUrls` (JNA, Objective-C runtime; file URLs →
 `StartupFileOpener`); `MacOpenFilesHandler` covers JavaFX versions that still call `application:openFiles:`.
 `MacGlassOpenUrlsTest` sends the event to Glass on macOS. A local ad-hoc build launched from Finder first shows a

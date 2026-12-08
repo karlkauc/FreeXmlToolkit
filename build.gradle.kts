@@ -66,8 +66,8 @@ repositories {
 // JavaFX is included in Liberica Full JDK - no separate configuration needed
 
 application {
-    mainClass.set("org.fxt.freexmltoolkit.FxtGui")
-    // mainClass.set("org.fxt.freexmltoolkit.demo.IntelliSenseDemo")
+    // not FxtGui: an Application main class makes the launcher start the toolkit before main (see FxtLauncher)
+    mainClass.set("org.fxt.freexmltoolkit.FxtLauncher")
 }
 
 // Patched third-party sources (own license, see src/flowless/PATCHES.md); kept out of src/main/java so the
@@ -1384,9 +1384,9 @@ https://www.freexmltoolkit.org
                 "-Djava.library.path=${'$'}ROOTDIR/runtime/bin\n" +
                 cliPlatformProps)
             val cliLauncherArg = "--add-launcher\nfxt-cli=${cliLauncherFile.absolutePath}"
-            // macOS: a main class that is no javafx.application.Application, so FxtGui.main runs before the
-            // toolkit starts and can take over Finder's open-document event (see FxtMacLauncher)
-            val guiMainClass = if (platform == "macos") "org.fxt.freexmltoolkit.FxtMacLauncher" else "org.fxt.freexmltoolkit.FxtGui"
+            // a main class that is no javafx.application.Application, so FxtGui.main runs before the toolkit starts:
+            // prism.order (rendering setting) and macOS's open-document hand-over take effect (see FxtLauncher)
+            val guiMainClass = "org.fxt.freexmltoolkit.FxtLauncher"
 
             argsFile.writeText("""--type
 $packageType
