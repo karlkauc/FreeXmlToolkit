@@ -4158,6 +4158,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
+  <a href="#390-2026-12-08" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.9.0 (2026-12-08)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#380-2026-12-04" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4643,6 +4654,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
+  <a href="#390-2026-12-08" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.9.0 (2026-12-08)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#380-2026-12-04" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4764,6 +4786,53 @@
 <h1 id="whats-new-3x">What's new: 3.x<a class="headerlink" href="#whats-new-3x" title="Permanent link">¶</a></h1>
 <p>Release highlights of the 3.x versions, the current release first. What the next release brings is on
 <a href="../whats-new/">What's new</a>.</p>
+<h2 id="390-2026-12-08">3.9.0 (2026-12-08)<a class="headerlink" href="#390-2026-12-08" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>ISO Schematron 2025.</strong> Schematron now runs on SchXslt2 and knows the 2025 edition: <code>sch:group</code> (every rule
+  fires), <code>@severity</code> (info / warning / error / fatal, shown as such in PROBLEMS), <code>@visit-each</code>, libraries
+  (<code>sch:library</code>, <code>sch:rules</code>, <code>extends href</code>), schema parameters and typed variables. Completion, Properties, the
+  live check, Quick Fixes, the Schematron documentation and the debugger understand them too. Before, a group was
+  silently ignored. Existing schemas keep working, also those that use <code>xs:</code> without declaring it. In <code>.sch</code> files
+  element completion now offers the children of the element at the caret (it only ever offered <code>schema</code>).
+  <a href="../../guides/validate/schematron/#iso-schematron-2025">More</a></li>
+<li><strong>A schema that is not found is shown clearly and loaded with one click.</strong> When a document refers to a schema
+  that cannot be found, a bar above it names the schema and the reason, with <strong>Locate File…</strong> (remembered in the
+  Schema Library), <strong>Download</strong> / <strong>Try Again</strong> and <strong>Schema Library…</strong> - no dialog. The status bar says
+  "name.xsd missing", PROBLEMS lists it at the reference, and validation no longer says "no schema bound".
+  <a href="../../guides/validate/xsd/#when-the-referenced-schema-is-not-found">More</a></li>
+<li><strong>Errors in plain words.</strong> Every failure gets a message that says what happened and what to do: a missing file,
+  a file locked by another program, a full or read-only drive, denied access, a document that is not
+  well-formed, a network problem, too little memory. Errors nobody expected - until now only written to the log</li>
+<li>show a notice at the bottom right with <strong>Details</strong> and <strong>Send error report…</strong>, once per error and session.
+  When memory runs out, the notice links to the memory setting. <a href="../faq/">More</a></li>
+<li><strong>Saving a complex type in the type editor works again.</strong> Ctrl+S in a type editor tab failed every time with an
+  internal error, and the type could have been left empty. The edits are saved into the schema as they should be.</li>
+<li><strong>The Tree view of a large XML document opens at once.</strong> From 20,000 shown nodes on, the root and its children
+  are expanded and deeper levels are built when you expand them - before, every node was built at once (5.6 s and
+  4.7 GB of memory for a 126 MB file). What you expanded stays expanded after an edit.
+  <a href="../../guides/edit-xml/large-files/">More</a></li>
+<li><strong>No pause after opening a very large file.</strong> The badges in the editor header read only the start of the
+  document instead of its whole text (a 197 MB file held the window up for about 3 seconds).</li>
+<li><strong>Unreachable schema imports wait 8 seconds, not 30.</strong> An <code>xs:import</code> or <code>xs:include</code> on a server that cannot be
+  reached (firewall, offline) held the first validation up for the full connection timeout (29 s in one report);
+  schema downloads now give the connection at most 8 seconds. <a href="../../administer/offline/">More</a></li>
+<li><strong>Open from URL takes file addresses and paths.</strong> A <code>file:</code> address or a plain path opens the local file; other
+  addresses (<code>ftp:</code> …) get a message saying that only http and https can be fetched - before, a <code>file:</code> address
+  failed with an internal error.</li>
+<li><strong>Empty arguments in the MCP server.</strong> An optional argument given as <code>""</code> counts as not given. Small models fill
+  arguments they do not need with an empty string; <code>schema_describe</code> took <code>"attribute": ""</code> as an attribute
+  named "" and answered that the element has no such attribute instead of describing the element.</li>
+<li><strong>Wrong names in <code>fundsxml_describe</code>.</strong> When no element has the last name of a path
+  (<code>.../Position/Security</code>, <code>DirectReporting/EMT_V1_0</code>), the answer lists the elements a search for that name
+  finds (<code>named_like</code>), with their deprecation. The nearest existing path is also found when the path starts
+  wrong: <code>/FundsXML4/Portfolios/Portfolio/Positions/Position/...</code> points to the position of a fund and its
+  children instead of to the root.</li>
+<li><strong>Stricter guesses in <code>schema_describe</code> and <code>fundsxml_describe</code>.</strong> A guessed path is described as another
+  element only when all its names occur, in order, in that element's path (in <code>schema_describe</code> the root
+  aside, which a guess may get wrong). <code>Position/Prices/Price/NavPrice</code> is
+  no longer answered with <code>Position/Bond/OtherPrices/Price/NavPrice</code>, which lacks <code>Prices</code>; it is offered among
+  the similar paths.</li>
+</ul>
 <h2 id="380-2026-12-04">3.8.0 (2026-12-04)<a class="headerlink" href="#380-2026-12-04" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>Guessed paths in the MCP server.</strong> <code>schema_describe</code> and <code>fundsxml_describe</code> no longer stop at a path that
