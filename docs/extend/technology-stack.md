@@ -20,7 +20,7 @@ FreeXmlToolkit is built using modern Java technologies and libraries to provide 
 ### XML Processing
 - **Saxon HE:** 12.10 - XSLT 3.0, XPath 3.1 and XQuery processing engine
 - **XML Calabash:** 3.1.0 - XProc 3.0 pipeline engine (Run Pipeline for `.xpl`/`.xproc` files)
-- **ph-schematron:** 10.3.2 - Schematron validation (pure, XSLT and SchXslt engines)
+- **ph-schematron:** 10.3.4 - Schematron validation with the SchXslt2 compiler (ISO Schematron 2016/2020/2025 to XSLT 3.0)
 - **Jakarta XML Bind API:** 4.0.5 - XML binding and marshalling
 - **Apache Xerces:** 2.12.2 (exist-db fork) - XSD 1.1 validation with assertions support
 

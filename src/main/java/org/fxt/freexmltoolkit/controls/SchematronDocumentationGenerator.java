@@ -392,6 +392,9 @@ public class SchematronDocumentationGenerator extends VBox {
     /**
      * Extract schema information from XML document
      */
+    private static final String SCH_NS = "http://purl.oclc.org/dsdl/schematron";
+    private static final String LEGACY_NS = "http://www.ascc.net/xml/schematron";
+
     private SchemaInfo extractSchemaInfo(Document document) {
         Element root = document.getDocumentElement();
         SchemaInfo info = new SchemaInfo();
@@ -401,6 +404,7 @@ public class SchematronDocumentationGenerator extends VBox {
         info.queryBinding = root.getAttribute("queryBinding");
         info.schemaVersion = root.getAttribute("schemaVersion");
         info.defaultPhase = root.getAttribute("defaultPhase");
+        info.schematronEdition = root.getAttribute("schematronEdition");
 
         // Extract namespaces
         NodeList nsElements = root.getElementsByTagNameNS("*", "ns");
@@ -413,11 +417,20 @@ public class SchematronDocumentationGenerator extends VBox {
             }
         }
 
-        // Extract patterns
-        NodeList patterns = root.getElementsByTagNameNS("*", "pattern");
-        for (int i = 0; i < patterns.getLength(); i++) {
-            Element pattern = (Element) patterns.item(i);
+        // Extract patterns and groups (ISO Schematron 2025: every rule of a group fires), in document order
+        List<Element> patterns = new ArrayList<>();
+        NodeList all = root.getElementsByTagNameNS("*", "*");
+        for (int i = 0; i < all.getLength(); i++) {
+            Element candidate = (Element) all.item(i);
+            // sqf:group is a group of Quick Fixes, not of rules
+            boolean schematron = SCH_NS.equals(candidate.getNamespaceURI()) || LEGACY_NS.equals(candidate.getNamespaceURI());
+            if (schematron && ("pattern".equals(candidate.getLocalName()) || "group".equals(candidate.getLocalName()))) {
+                patterns.add(candidate);
+            }
+        }
+        for (Element pattern : patterns) {
             PatternInfo patternInfo = new PatternInfo();
+            patternInfo.isGroup = "group".equals(pattern.getLocalName());
             patternInfo.id = pattern.getAttribute("id");
             patternInfo.title = getElementText(pattern, "title");
             patternInfo.isAbstract = "true".equals(pattern.getAttribute("abstract"));
@@ -441,6 +454,7 @@ public class SchematronDocumentationGenerator extends VBox {
                     assertInfo.message = assertion.getTextContent().trim();
                     assertInfo.flag = assertion.getAttribute("flag");
                     assertInfo.role = assertion.getAttribute("role");
+                    assertInfo.severity = assertion.getAttribute("severity");
                     ruleInfo.assertions.add(assertInfo);
                 }
 
@@ -453,6 +467,7 @@ public class SchematronDocumentationGenerator extends VBox {
                     reportInfo.message = report.getTextContent().trim();
                     reportInfo.flag = report.getAttribute("flag");
                     reportInfo.role = report.getAttribute("role");
+                    reportInfo.severity = report.getAttribute("severity");
                     ruleInfo.assertions.add(reportInfo);
                 }
 
@@ -506,6 +521,10 @@ public class SchematronDocumentationGenerator extends VBox {
         html.append("            <p><strong>Generated:</strong> ").append(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))).append("</p>\n");
         if (!schema.queryBinding.isEmpty()) {
             html.append("            <p><strong>Query Binding:</strong> ").append(escapeHtml(schema.queryBinding)).append("</p>\n");
+        }
+        if (!schema.schematronEdition.isEmpty()) {
+            html.append("            <p><strong>Schematron Edition:</strong> ").append(escapeHtml(schema.schematronEdition))
+                    .append("</p>\n");
         }
         html.append("        </div>\n");
         html.append("    </header>\n");
@@ -612,13 +631,16 @@ public class SchematronDocumentationGenerator extends VBox {
             if (!pattern.title.isEmpty()) {
                 html.append(escapeHtml(pattern.title));
             } else {
-                html.append("Pattern");
+                html.append(pattern.isGroup ? "Group" : "Pattern");
             }
             if (!pattern.id.isEmpty()) {
                 html.append(" <span class=\"id\">(").append(escapeHtml(pattern.id)).append(")</span>");
             }
             if (pattern.isAbstract) {
                 html.append(" <span class=\"abstract\">Abstract</span>");
+            }
+            if (pattern.isGroup) {
+                html.append(" <span class=\"abstract\">Group - every rule fires</span>");
             }
             html.append("</h3>\n");
 
@@ -650,6 +672,10 @@ public class SchematronDocumentationGenerator extends VBox {
 
                         html.append("                        <p><strong>Message:</strong> ").append(escapeHtml(assertion.message)).append("</p>\n");
 
+                        if (!assertion.severity.isEmpty()) {
+                            html.append("                        <p><strong>Severity:</strong> ")
+                                    .append(escapeHtml(assertion.severity)).append("</p>\n");
+                        }
                         if (!assertion.flag.isEmpty()) {
                             html.append("                        <p><strong>Flag:</strong> ").append(escapeHtml(assertion.flag)).append("</p>\n");
                         }
@@ -717,13 +743,16 @@ public class SchematronDocumentationGenerator extends VBox {
             if (!pattern.title.isEmpty()) {
                 md.append(pattern.title);
             } else {
-                md.append("Pattern");
+                md.append(pattern.isGroup ? "Group" : "Pattern");
             }
             if (!pattern.id.isEmpty()) {
                 md.append(" (").append(pattern.id).append(")");
             }
             if (pattern.isAbstract) {
                 md.append(" [Abstract]");
+            }
+            if (pattern.isGroup) {
+                md.append(" [Group - every rule fires]");
             }
             md.append("\n\n");
 
@@ -738,7 +767,8 @@ public class SchematronDocumentationGenerator extends VBox {
 
                 // Assertions
                 for (AssertionInfo assertion : rule.assertions) {
-                    md.append("- **").append(assertion.type.toUpperCase()).append(":** ");
+                    md.append("- **").append(assertion.type.toUpperCase())
+                            .append(assertion.severity.isEmpty() ? "" : " (" + assertion.severity + ")").append(":** ");
                     if (includeXPathCheckBox.isSelected()) {
                         md.append("`").append(assertion.test).append("` - ");
                     }
@@ -771,7 +801,7 @@ public class SchematronDocumentationGenerator extends VBox {
         txt.append("--------\n\n");
 
         for (PatternInfo pattern : schema.patterns) {
-            txt.append("Pattern: ");
+            txt.append(pattern.isGroup ? "Group (every rule fires): " : "Pattern: ");
             if (!pattern.title.isEmpty()) {
                 txt.append(pattern.title);
             } else {
@@ -785,7 +815,8 @@ public class SchematronDocumentationGenerator extends VBox {
             for (RuleInfo rule : pattern.rules) {
                 txt.append("  Rule: ").append(rule.context).append("\n");
                 for (AssertionInfo assertion : rule.assertions) {
-                    txt.append("    ").append(assertion.type.toUpperCase()).append(": ");
+                    txt.append("    ").append(assertion.type.toUpperCase())
+                            .append(assertion.severity.isEmpty() ? "" : " (" + assertion.severity + ")").append(": ");
                     if (includeXPathCheckBox.isSelected()) {
                         txt.append(assertion.test).append(" - ");
                     }
@@ -963,6 +994,7 @@ public class SchematronDocumentationGenerator extends VBox {
         String queryBinding = "";
         String schemaVersion = "";
         String defaultPhase = "";
+        String schematronEdition = "";
         List<NamespaceInfo> namespaces = new ArrayList<>();
         List<PatternInfo> patterns = new ArrayList<>();
     }
@@ -987,6 +1019,7 @@ public class SchematronDocumentationGenerator extends VBox {
         String id = "";
         String title = "";
         boolean isAbstract = false;
+        boolean isGroup = false;
         List<RuleInfo> rules = new ArrayList<>();
     }
 
@@ -1009,5 +1042,6 @@ public class SchematronDocumentationGenerator extends VBox {
         String message = "";
         String flag = "";
         String role = "";
+        String severity = "";
     }
 }

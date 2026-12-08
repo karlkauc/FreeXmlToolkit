@@ -13,18 +13,18 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import com.helger.schematron.ISchematronResource;
-import com.helger.schematron.schxslt.xslt2.SchematronResourceSchXslt_XSLT2;
-import com.helger.schematron.schxslt.xslt2.SchematronSchXslt_XSLT2Cache;
+import com.helger.schematron.schxslt2.xslt.SchematronResourceSchXslt2;
+import com.helger.schematron.schxslt2.xslt.SchematronSchXslt2Cache;
 import com.helger.schematron.svrl.AbstractSVRLMessage;
 import com.helger.schematron.svrl.SVRLHelper;
 import com.helger.schematron.svrl.SVRLMarshaller;
 import com.helger.schematron.svrl.jaxb.SchematronOutputType;
 
 /**
- * Implementation of SchematronService backed by ph-schematron's SchXslt compiler
- * (XSLT 2.0 based, executed by Saxon). SchXslt resolves {@code sch:include},
- * {@code sch:extends} and abstract patterns itself and supports
- * {@code queryBinding="xslt2"/"xslt3"} rules.
+ * Implementation of SchematronService backed by ph-schematron's SchXslt2 compiler (ISO Schematron
+ * 2016/2020/2025 to XSLT 3.0, executed by Saxon). SchXslt2 resolves {@code sch:include},
+ * {@code sch:extends}, libraries and abstract patterns itself, and knows the 2025 edition's
+ * {@code sch:group}, {@code @visit-each}, {@code @severity}, schema parameters and typed variables.
  */
 public class SchematronServiceImpl implements SchematronService {
 
@@ -92,8 +92,8 @@ public class SchematronServiceImpl implements SchematronService {
     }
 
     /**
-     * The compiled Schematron; {@code binding} is the query binding of a schema without its own
-     * {@code @queryBinding} (a schema's own binding always wins).
+     * The compiled Schematron. SchXslt2 runs every query binding on XSLT 3.0; {@code binding} only keys the
+     * cache (the validation runner enforces the binding's XPath version with SchematronCompatibilityCheck).
      */
     private static ISchematronResource resource(File schematronFile,
                                                 org.fxt.freexmltoolkit.service.standards.SchematronBinding binding) {
@@ -108,30 +108,44 @@ public class SchematronServiceImpl implements SchematronService {
             if (old != null) {
                 // ph-schematron's internal provider cache is keyed by path only and
                 // would keep serving the stale compiled XSLT for the changed file
-                SchematronSchXslt_XSLT2Cache.shared().clear();
+                SchematronSchXslt2Cache.shared().clear();
             }
-            SchematronResourceSchXslt_XSLT2 r = SchematronResourceSchXslt_XSLT2.builderFromFile(schematronFile)
+            SchematronResourceSchXslt2 r = builder(schematronFile)
                     .useCache(true)
-                    // Schematrons without @queryBinding must compile like the previous
-                    // Saxon/XSLT2 skeleton pipeline did, not fail with SchXslt's E0002.
-                    .parameter("schxslt.compile.default-query-binding", queryBinding)
                     // Custom parameters would otherwise disable caching of the compiled XSLT
                     .forceCacheResult(true)
-                    // SchXslt emits svrl:metadata, which the strict SVRL schema check of
-                    // ph-schematron 10 rejects; the report itself is read fine without it.
-                    .validateSVRL(false)
-                    // Untrusted Schematron and documents: no external entities (an entity could read a
-                    // local file into a message), and Saxon gets the application's parser settings and
-                    // blocks remote doc()/document()/unparsed-text() (see docs/administer/threat-model.md)
-                    .entityResolver(NO_EXTERNAL_ENTITIES)
-                    // doc()/document() (code lists): relative to the Schematron, URLs only when mapped to a local
-                    // file; a miss is an error that says where, never a silently empty document
-                    .uriResolver(SchematronResources.resolver(schematronFile))
-                    .transformerFactoryCustomizer(SchematronServiceImpl::secure)
                     .build();
             return new CachedResource(lastModified, queryBinding, r);
         });
         return cached.resource();
+    }
+
+    /** Namespace of SchXslt2's compile parameters. */
+    static final String SCHXSLT = "{http://dmaus.name/ns/2023/schxslt}";
+
+    /**
+     * The SchXslt2 compiler for a Schematron with the application's settings and protections - shared by
+     * the validator and the debugger, so both run the same stylesheet.
+     */
+    static SchematronResourceSchXslt2.Builder builder(File schematronFile) {
+        return SchematronResourceSchXslt2.builder(SchematronSource.of(schematronFile))
+                // an assertion without @severity is an error (SchXslt2's own default is "fatal"); a report
+                // without one stays a warning (toError) - the severity attribute is only copied when set
+                .parameter(SCHXSLT + "default-severity", "error")
+                // a dynamic error (a doc() that cannot be read, a type error) fails the run as before,
+                // instead of an svrl:error element the report would silently carry
+                .parameter(SCHXSLT + "handle-dynamic-errors", Boolean.FALSE)
+                // SchXslt emits svrl:metadata, which the strict SVRL schema check of
+                // ph-schematron 10 rejects; the report itself is read fine without it.
+                .validateSVRL(false)
+                // Untrusted Schematron and documents: no external entities (an entity could read a
+                // local file into a message), and Saxon gets the application's parser settings and
+                // blocks remote doc()/document()/unparsed-text() (see docs/administer/threat-model.md)
+                .entityResolver(NO_EXTERNAL_ENTITIES)
+                // doc()/document() (code lists): relative to the Schematron, URLs only when mapped to a local
+                // file; a miss is an error that says where, never a silently empty document
+                .uriResolver(SchematronResources.resolver(schematronFile))
+                .transformerFactoryCustomizer(SchematronServiceImpl::secure);
     }
 
     @Override
@@ -217,6 +231,9 @@ public class SchematronServiceImpl implements SchematronService {
             return;
         }
         String name = schematronFile.getName();
+        if (ISO_SCHEMATRON_NS.equals(root.getNamespaceURI()) && "library".equals(root.getLocalPart())) {
+            throw new NotIsoSchematronException(org.fxt.freexmltoolkit.i18n.I18n.t("SchematronServiceImpl.library", name));
+        }
         if (SCHEMATRON_15_NS.equals(root.getNamespaceURI())) {
             throw new NotIsoSchematronException(org.fxt.freexmltoolkit.i18n.I18n.t(
                     "SchematronServiceImpl.schematron-15", name, SCHEMATRON_15_NS, ISO_SCHEMATRON_NS));
@@ -287,12 +304,25 @@ public class SchematronServiceImpl implements SchematronService {
                     + ". The file may not be valid XML or contains invalid rules.");
         }
 
-        List<SchematronValidationError> validationEvents = new ArrayList<>();
-        for (AbstractSVRLMessage message : SVRLHelper.getAllFailedAssertions(svrl)) {
-            validationEvents.add(toError(message, "error"));
+        // @severity (ISO Schematron 2025) is not on ph-schematron's message wrapper: read it from the raw
+        // SVRL elements, which come in the same order as the wrappers
+        List<String> assertSeverities = new ArrayList<>();
+        List<String> reportSeverities = new ArrayList<>();
+        for (Object item : svrl.getActivePatternOrActiveGroupAndFiredRule()) {
+            if (item instanceof com.helger.schematron.svrl.jaxb.FailedAssert failed) {
+                assertSeverities.add(failed.getSeverity());
+            } else if (item instanceof com.helger.schematron.svrl.jaxb.SuccessfulReport report) {
+                reportSeverities.add(report.getSeverity());
+            }
         }
-        for (AbstractSVRLMessage message : SVRLHelper.getAllSuccessfulReports(svrl)) {
-            validationEvents.add(toError(message, "warning"));
+        List<SchematronValidationError> validationEvents = new ArrayList<>();
+        List<? extends AbstractSVRLMessage> failedAsserts = SVRLHelper.getAllFailedAssertions(svrl);
+        for (int i = 0; i < failedAsserts.size(); i++) {
+            validationEvents.add(toError(failedAsserts.get(i), at(assertSeverities, i), "error"));
+        }
+        List<? extends AbstractSVRLMessage> reports = SVRLHelper.getAllSuccessfulReports(svrl);
+        for (int i = 0; i < reports.size(); i++) {
+            validationEvents.add(toError(reports.get(i), at(reportSeverities, i), "warning"));
         }
 
         String svrlString = null;
@@ -305,15 +335,35 @@ public class SchematronServiceImpl implements SchematronService {
         return new SchematronReport(validationEvents, svrlString);
     }
 
-    private static SchematronValidationError toError(AbstractSVRLMessage message, String defaultSeverity) {
+    private static String at(List<String> values, int index) {
+        return index < values.size() ? values.get(index) : null;
+    }
+
+    /**
+     * How serious a finding is: its {@code @severity} (ISO Schematron 2025: info, warning, error, fatal), else
+     * its {@code @role} (the older convention), else the default - error for a failed assert, warning for
+     * a successful report.
+     */
+    static String severityOf(String severity, String role, String defaultSeverity) {
+        if (severity != null && !severity.isBlank()) {
+            String value = severity.strip().toLowerCase(java.util.Locale.ROOT);
+            return switch (value) {
+                case "info", "warning", "error", "fatal" -> value;
+                default -> defaultSeverity;
+            };
+        }
+        return role != null && !role.isEmpty() ? role : defaultSeverity;
+    }
+
+    private static SchematronValidationError toError(AbstractSVRLMessage message, String severity,
+                                                     String defaultSeverity) {
         String text = message.getText();
-        String role = message.getRole();
         return new SchematronValidationError(
                 text != null ? text.trim() : "",
                 message.getTest(),
                 message.getLocation(),
                 0, 0,
-                role != null && !role.isEmpty() ? role : defaultSeverity);
+                severityOf(severity, message.getRole(), defaultSeverity));
     }
 
     @Override
@@ -323,7 +373,7 @@ public class SchematronServiceImpl implements SchematronService {
         for (SchematronValidationError error : errors) {
             if ("error".equalsIgnoreCase(error.severity()) || "fatal".equalsIgnoreCase(error.severity())) {
                 result.addError(error.message());
-            } else if ("warning".equalsIgnoreCase(error.severity())) {
+            } else if ("warning".equalsIgnoreCase(error.severity()) || "info".equalsIgnoreCase(error.severity())) {
                 result.addWarning(error.message());
             }
         }

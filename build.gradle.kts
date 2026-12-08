@@ -245,7 +245,7 @@ dependencies {
     runtimeOnly("org.glassfish.jaxb:jaxb-runtime:4.0.9") // JAXB impl for ph-schematron's SVRL marshalling
     implementation("com.helger.schematron:ph-schematron-xslt:10.3.4")
     implementation("com.helger.schematron:ph-schematron-pure:10.3.4")
-    implementation("com.helger.schematron:ph-schematron-schxslt:10.3.4")
+    implementation("com.helger.schematron:ph-schematron-schxslt2:10.3.4")
 }
 
 // Java Toolchain Configuration - Use JDK with JavaFX included

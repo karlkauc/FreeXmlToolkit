@@ -14,12 +14,8 @@ import org.fxt.freexmltoolkit.controls.v2.editor.intellisense.model.CompletionIt
  * Completion provider for Schematron documents.
  * Provides IntelliSense for Schematron elements and attributes.
  *
- * <p>Supports ISO Schematron elements like:</p>
- * <ul>
- *   <li>schema, pattern, rule, assert, report</li>
- *   <li>title, ns, let, value-of, name</li>
- *   <li>Attributes: context, test, id, flag, etc.</li>
- * </ul>
+ * <p>Elements, attributes and values come from {@link SchematronCatalog} (ISO Schematron up to the 2025
+ * edition: {@code group}, {@code library}, {@code rules}, {@code @severity}, {@code @visit-each}, … and SQF).</p>
  */
 public class SchematronCompletionProvider implements CompletionProvider {
 
@@ -33,40 +29,15 @@ public class SchematronCompletionProvider implements CompletionProvider {
         // Default constructor
     }
 
-    // Schematron elements (incl. the SQF quick-fix vocabulary)
-    private static final String[] SCHEMATRON_ELEMENTS = {
-        "schema", "pattern", "rule", "assert", "report",
-        "title", "ns", "let", "value-of", "name",
-        "extends", "param", "phase", "active",
-        "diagnostics", "diagnostic", "properties", "property",
-        "p", "dir", "emph", "span",
-        // SQF (Schematron Quick Fix)
-        "sqf:fixes", "sqf:fix", "sqf:group", "sqf:description", "sqf:title", "sqf:p",
-        "sqf:add", "sqf:delete", "sqf:replace", "sqf:stringReplace",
-        "sqf:user-entry", "sqf:param", "sqf:call-fix", "sqf:with-param",
-        "sqf:keep", "sqf:copy-of"
-    };
+    /** Schematron elements (incl. the SQF quick-fix vocabulary): the catalog's, plus two SQF content elements. */
+    private static final List<String> SCHEMATRON_ELEMENTS;
 
-    // Common Schematron attributes
-    private static final String[] SCHEMA_ATTRIBUTES = {"id", "schemaVersion", "defaultPhase", "queryBinding", "icon", "see", "fpi"};
-    private static final String[] PATTERN_ATTRIBUTES = {"id", "abstract", "is-a"};
-    private static final String[] RULE_ATTRIBUTES = {"context", "id", "abstract", "role", "flag"};
-    private static final String[] ASSERT_REPORT_ATTRIBUTES = {"test", "id", "role", "flag", "diagnostics", "properties", "subject", "sqf:fix", "sqf:default-fix"};
-    private static final String[] NS_ATTRIBUTES = {"prefix", "uri"};
-    private static final String[] LET_ATTRIBUTES = {"name", "value"};
-    private static final String[] VALUE_OF_ATTRIBUTES = {"select"};
-    // SQF attributes
-    private static final String[] SQF_FIX_ATTRIBUTES = {"id", "role", "use-when", "use-for-each"};
-    private static final String[] SQF_GROUP_ATTRIBUTES = {"id", "use-when"};
-    private static final String[] SQF_ADD_ATTRIBUTES = {"match", "node-type", "target", "position", "select", "use-when"};
-    private static final String[] SQF_DELETE_ATTRIBUTES = {"match", "use-when"};
-    private static final String[] SQF_REPLACE_ATTRIBUTES = {"match", "node-type", "target", "select", "use-when"};
-    private static final String[] SQF_STRING_REPLACE_ATTRIBUTES = {"match", "regex", "flags", "select", "use-when"};
-    private static final String[] SQF_USER_ENTRY_ATTRIBUTES = {"name", "default", "type"};
-    private static final String[] SQF_PARAM_ATTRIBUTES = {"name", "default", "type", "required", "abstract"};
-    private static final String[] SQF_CALL_FIX_ATTRIBUTES = {"ref"};
-    private static final String[] SQF_WITH_PARAM_ATTRIBUTES = {"name", "select"};
-    private static final String[] SQF_COPY_OF_ATTRIBUTES = {"select"};
+    static {
+        List<String> names = new ArrayList<>(SchematronCatalog.elementNames());
+        names.add("sqf:keep");
+        names.add("sqf:copy-of");
+        SCHEMATRON_ELEMENTS = List.copyOf(names);
+    }
 
     @Override
     public boolean canProvideCompletions(XmlContext context, EditorMode mode) {
@@ -102,7 +73,9 @@ public class SchematronCompletionProvider implements CompletionProvider {
     private List<CompletionItem> getElementCompletions(XmlContext context) {
         List<CompletionItem> items = new ArrayList<>();
 
-        String currentElement = context.getCurrentElement();
+        // the element the caret is inside (getCurrentElement() is the partly typed name here)
+        String currentElement = context.getXPathContext() == null ? null
+                : context.getXPathContext().getCurrentElement();
 
         for (String element : SCHEMATRON_ELEMENTS) {
             // Filter based on parent context
@@ -153,17 +126,12 @@ public class SchematronCompletionProvider implements CompletionProvider {
         List<CompletionItem> items = new ArrayList<>();
 
         String currentAttribute = context.getCurrentAttribute();
-
-        // Provide some common values
-        if ("queryBinding".equals(currentAttribute)) {
-            items.add(createValueItem("xslt", "XSLT 1.0 query binding"));
-            items.add(createValueItem("xslt2", "XSLT 2.0 query binding"));
-            items.add(createValueItem("xpath", "XPath 1.0 query binding"));
-            items.add(createValueItem("xpath2", "XPath 2.0 query binding"));
-        } else if ("role".equals(currentAttribute)) {
-            items.add(createValueItem("error", "Error severity"));
-            items.add(createValueItem("warning", "Warning severity"));
-            items.add(createValueItem("info", "Information severity"));
+        var attribute = SchematronCatalog.element(catalogKey(context.getCurrentElement()))
+                .flatMap(e -> SchematronCatalog.attribute(e, currentAttribute));
+        if (attribute.isPresent() && !attribute.get().values().isEmpty()) {
+            for (String value : attribute.get().values()) {
+                items.add(createValueItem(value, attribute.get().description()));
+            }
         } else if ("flag".equals(currentAttribute)) {
             items.add(createValueItem("fatal", "Fatal error"));
             items.add(createValueItem("error", "Error"));
@@ -176,24 +144,33 @@ public class SchematronCompletionProvider implements CompletionProvider {
     /**
      * Checks if an element is valid in the current context.
      */
-    private boolean isElementValidInContext(String element, String parent) {
-        // Root element
+    private boolean isElementValidInContext(String element, String parentName) {
+        String parent = parentName == null || parentName.startsWith("sqf:") ? parentName : catalogKey(parentName);
+        // Root element: a schema, or a library of declarations (ISO Schematron 2025)
         if (parent == null || parent.isEmpty()) {
-            return "schema".equals(element);
+            return "schema".equals(element) || "library".equals(element);
         }
 
-        // Schema children
-        if ("schema".equals(parent)) {
-            return "pattern".equals(element) || "title".equals(element) ||
-                   "ns".equals(element) || "phase".equals(element) ||
-                   "diagnostics".equals(element) || "let".equals(element) ||
-                   "sqf:fixes".equals(element);
+        // Schema and library children
+        if ("schema".equals(parent) || "library".equals(parent)) {
+            return List.of("pattern", "group", "rules", "title", "p", "ns", "phase", "diagnostics", "properties",
+                    "let", "param", "include", "extends", "sqf:fixes").contains(element);
         }
 
-        // Pattern children
-        if ("pattern".equals(parent)) {
-            return "rule".equals(element) || "title".equals(element) ||
-                   "let".equals(element) || "param".equals(element);
+        // Pattern and group children
+        if ("pattern".equals(parent) || "group".equals(parent)) {
+            return "rule".equals(element) || "title".equals(element) || "p".equals(element) ||
+                   "let".equals(element) || "param".equals(element) || "include".equals(element);
+        }
+
+        // Container of abstract rules
+        if ("rules".equals(parent)) {
+            return "rule".equals(element) || "include".equals(element);
+        }
+
+        // Phase children
+        if ("phase".equals(parent)) {
+            return "active".equals(element) || "let".equals(element) || "p".equals(element);
         }
 
         // Rule children
@@ -243,27 +220,12 @@ public class SchematronCompletionProvider implements CompletionProvider {
      * Gets attributes for a specific element.
      */
     private String[] getAttributesForElement(String element) {
-        return switch (element) {
-            case "schema" -> SCHEMA_ATTRIBUTES;
-            case "pattern" -> PATTERN_ATTRIBUTES;
-            case "rule" -> RULE_ATTRIBUTES;
-            case "assert", "report" -> ASSERT_REPORT_ATTRIBUTES;
-            case "ns" -> NS_ATTRIBUTES;
-            case "let" -> LET_ATTRIBUTES;
-            case "value-of" -> VALUE_OF_ATTRIBUTES;
-            case "sqf:fix" -> SQF_FIX_ATTRIBUTES;
-            case "sqf:group" -> SQF_GROUP_ATTRIBUTES;
-            case "sqf:add" -> SQF_ADD_ATTRIBUTES;
-            case "sqf:delete" -> SQF_DELETE_ATTRIBUTES;
-            case "sqf:replace" -> SQF_REPLACE_ATTRIBUTES;
-            case "sqf:stringReplace" -> SQF_STRING_REPLACE_ATTRIBUTES;
-            case "sqf:user-entry" -> SQF_USER_ENTRY_ATTRIBUTES;
-            case "sqf:param" -> SQF_PARAM_ATTRIBUTES;
-            case "sqf:call-fix" -> SQF_CALL_FIX_ATTRIBUTES;
-            case "sqf:with-param" -> SQF_WITH_PARAM_ATTRIBUTES;
-            case "sqf:copy-of", "sqf:keep" -> SQF_COPY_OF_ATTRIBUTES;
-            default -> new String[0];
-        };
+        if ("sqf:copy-of".equals(element) || "sqf:keep".equals(element)) {
+            return new String[] {"select"};
+        }
+        return SchematronCatalog.element(catalogKey(element))
+                .map(e -> e.attributes().stream().map(SchematronCatalog.Attribute::name).toArray(String[]::new))
+                .orElse(new String[0]);
     }
 
     /**

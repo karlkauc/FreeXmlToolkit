@@ -27,12 +27,16 @@ public final class SchematronCompatibilityCheck {
 
     /** Expression attributes per Schematron element. */
     private static final Map<String, Set<String>> EXPRESSIONS = Map.of(
-            "rule", Set.of("context"),
+            "rule", Set.of("context", "visit-each"),
             "assert", Set.of("test"),
             "report", Set.of("test"),
             "let", Set.of("value"),
             "value-of", Set.of("select"),
-            "name", Set.of("path"));
+            "name", Set.of("path"),
+            "pattern", Set.of("documents"),
+            "group", Set.of("documents"),
+            // ISO Schematron 2025: restrict a phase to part of the document
+            "phase", Set.of("from", "to", "when"));
 
     /** XSLT functions a Schematron may call that a plain XPath 1.0 engine does not know. */
     private static final Set<String> XSLT_FUNCTIONS = Set.of("current", "key", "document", "format-number",

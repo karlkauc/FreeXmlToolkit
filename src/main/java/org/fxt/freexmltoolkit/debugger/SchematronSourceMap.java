@@ -21,12 +21,13 @@ import net.sf.saxon.s9api.XdmNode;
 import net.sf.saxon.s9api.XdmNodeKind;
 
 /**
- * Maps the lines of the XSLT that SchXslt compiles from a Schematron back to the {@code .sch}
+ * Maps the lines of the XSLT that SchXslt2 compiles from a Schematron back to the {@code .sch}
  * source. The compiled stylesheet carries no source locations, but keeps the structure:
  * per {@code sch:rule} one {@code xsl:template match="<context>"}, per {@code sch:assert} /
  * {@code sch:report} one {@code xsl:if} wrapping {@code svrl:failed-assert} /
- * {@code svrl:successful-report} whose {@code <xsl:attribute name="test">} holds the original
- * test, per {@code sch:let} an {@code xsl:variable} of the same name, and {@code xsl:function}s
+ * {@code svrl:successful-report} (directly or in an {@code xsl:variable}) whose {@code test} attribute
+ * (or {@code <xsl:attribute name="test">}) holds the original test - rules of an {@code sch:group}
+ * and {@code @visit-each} loops keep that shape, per {@code sch:let} an {@code xsl:variable} of the same name, and {@code xsl:function}s
  * copied verbatim. Both documents are walked in document order and paired on that structure;
  * a pair whose text does not agree is skipped, so a changed compiler shape leaves lines
  * unmapped instead of mapping them wrongly.
@@ -296,7 +297,7 @@ public final class SchematronSourceMap implements SourceMapping {
 
         /** An {@code xsl:if} holding a failed-assert / successful-report: pairs it with its assert / report. */
         private boolean check(XdmNode ifElement, int rule) {
-            for (XdmNode svrl : elements(ifElement)) {
+            for (XdmNode svrl : svrlChildren(ifElement)) {
                 if (!SVRL.equals(svrl.getNodeName().getNamespace())) {
                     continue;
                 }
@@ -329,6 +330,27 @@ public final class SchematronSourceMap implements SourceMapping {
                 return true;
             }
             return false;
+        }
+
+        /**
+         * The SVRL elements an {@code xsl:if} writes: its children (SchXslt) or those of an
+         * {@code xsl:variable} it holds them in (SchXslt2: {@code <xsl:variable name="failed-assert">}).
+         */
+        private static List<XdmNode> svrlChildren(XdmNode ifElement) {
+            List<XdmNode> result = new ArrayList<>();
+            for (XdmNode child : elements(ifElement)) {
+                if (SVRL.equals(child.getNodeName().getNamespace())) {
+                    result.add(child);
+                } else if (XSL.equals(child.getNodeName().getNamespace())
+                        && "variable".equals(child.getNodeName().getLocalName())) {
+                    for (XdmNode inner : elements(child)) {
+                        if (SVRL.equals(inner.getNodeName().getNamespace())) {
+                            result.add(inner);
+                        }
+                    }
+                }
+            }
+            return result;
         }
 
         /** An {@code xsl:variable} named like a {@code sch:let} (of the rule, or global ones outside rules). */

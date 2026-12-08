@@ -14,8 +14,8 @@ import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 
 /**
- * What a Schematron schema declares and references, for the Properties pane: patterns (with
- * their rules, abstract / is-a), phases and their active patterns, variables ({@code sch:let}),
+ * What a Schematron schema declares and references, for the Properties pane: patterns and groups
+ * (kind {@code pattern}, with their rules, abstract / is-a), phases and their active patterns, variables ({@code sch:let}),
  * namespace prefixes, diagnostics and Quick Fixes - and where they are used ({@code sqf:fix},
  * {@code diagnostics}, {@code is-a}, {@code sch:active}, {@code $name}, {@code prefix:} in
  * expressions). Lines are those of the start tags' ends. Lenient: a schema that is not
@@ -27,8 +27,11 @@ public final class SchematronIndex {
     private static final String SCH_LEGACY = "http://www.ascc.net/xml/schematron";
     private static final String SQF = "http://www.schematron-quickfix.com/validator/process";
 
-    /** A rule: its context, the pattern it is in (its id, or {@code null}) and its line. */
-    public record Rule(String context, String pattern, int patternLine, int line) {
+    /**
+     * A rule: its context, the pattern or group it is in (its id, or {@code null}), that container's line, its
+     * line and whether the container is an {@code sch:group} (ISO Schematron 2025: every rule fires there).
+     */
+    public record Rule(String context, String pattern, int patternLine, int line, boolean inGroup) {
     }
 
     /** A declaration: kind {@code pattern}, {@code phase}, {@code let}, {@code ns}, {@code diagnostic}, {@code fix}. */
@@ -52,7 +55,9 @@ public final class SchematronIndex {
     /** {@code prefix:name} not preceded by a name character or {@code $}, and not an axis ({@code ::}). */
     private static final Pattern PREFIX_REF = Pattern.compile("(?<![\\p{L}\\p{N}_.\\-$:])([\\p{L}_][\\p{L}\\p{N}_.\\-]*):(?![:=/])");
     private static final java.util.Set<String> EXPRESSION_ATTRIBUTES = java.util.Set.of("test", "context", "select",
-            "value", "use-when", "match", "path", "subject");
+            "value", "use-when", "match", "path", "subject", "visit-each", "documents", "from", "when",
+            // ISO Schematron 2025: evaluated when they are a variable reference
+            "severity", "role", "flag");
 
     private SchematronIndex() {
     }
@@ -94,7 +99,7 @@ public final class SchematronIndex {
         factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
         factory.setProperty(XMLInputFactory.IS_NAMESPACE_AWARE, true);
         XMLStreamReader reader = null;
-        Deque<String[]> patterns = new ArrayDeque<>(); // {id, line} of the open sch:pattern
+        Deque<String[]> patterns = new ArrayDeque<>(); // {id, line, group?} of the open sch:pattern / sch:group
         Deque<String> phases = new ArrayDeque<>();
         Deque<String> open = new ArrayDeque<>();
         try {
@@ -110,8 +115,8 @@ public final class SchematronIndex {
                     String name = reader.getAttributeValue(null, "name");
                     switch (key) {
                         case "schema" -> defaultPhase = reader.getAttributeValue(null, "defaultPhase");
-                        case "pattern" -> {
-                            patterns.push(new String[]{id, Integer.toString(line)});
+                        case "pattern", "group" -> {
+                            patterns.push(new String[]{id, Integer.toString(line), key});
                             if (id != null) {
                                 declarations.add(new Declaration("pattern", id, line));
                             }
@@ -125,7 +130,8 @@ public final class SchematronIndex {
                             String context = reader.getAttributeValue(null, "context");
                             if (context != null) {
                                 rules.add(new Rule(context.strip(), pattern == null ? null : pattern[0],
-                                        pattern == null ? 0 : Integer.parseInt(pattern[1]), line));
+                                        pattern == null ? 0 : Integer.parseInt(pattern[1]), line,
+                                        pattern != null && "group".equals(pattern[2])));
                             }
                         }
                         case "phase" -> {
@@ -140,8 +146,9 @@ public final class SchematronIndex {
                                 references.add(new Reference("active", pattern.trim(), line, phases.peek()));
                             }
                         }
-                        case "let" -> {
-                            if (name != null) {
+                        case "let", "param" -> {
+                            // a schema parameter (ISO Schematron 2025) is a variable like a let
+                            if (name != null && ("let".equals(key) || !open.contains("pattern") && !open.contains("group"))) {
                                 declarations.add(new Declaration("let", name, line));
                             }
                         }
@@ -177,7 +184,7 @@ public final class SchematronIndex {
                     }
                 } else if (event == XMLStreamConstants.END_ELEMENT) {
                     String key = open.isEmpty() ? "" : open.pop();
-                    if (key.equals("pattern") && !patterns.isEmpty()) {
+                    if ((key.equals("pattern") || key.equals("group")) && !patterns.isEmpty()) {
                         patterns.pop();
                     } else if (key.equals("phase") && !phases.isEmpty()) {
                         phases.pop();

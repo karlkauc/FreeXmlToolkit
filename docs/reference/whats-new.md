@@ -13,6 +13,13 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **ISO Schematron 2025.** Schematron now runs on SchXslt2 and knows the 2025 edition: `sch:group` (every rule
+  fires), `@severity` (info / warning / error / fatal, shown as such in PROBLEMS), `@visit-each`, libraries
+  (`sch:library`, `sch:rules`, `extends href`), schema parameters and typed variables. Completion, Properties, the
+  live check, Quick Fixes, the Schematron documentation and the debugger understand them too. Before, a group was
+  silently ignored. Existing schemas keep working, also those that use `xs:` without declaring it. In `.sch` files
+  element completion now offers the children of the element at the caret (it only ever offered `schema`).
+  [More](../guides/validate/schematron.md#iso-schematron-2025)
 - **Empty arguments in the MCP server.** An optional argument given as `""` counts as not given. Small models fill
   arguments they do not need with an empty string; `schema_describe` took `"attribute": ""` as an attribute
   named "" and answered that the element has no such attribute instead of describing the element.

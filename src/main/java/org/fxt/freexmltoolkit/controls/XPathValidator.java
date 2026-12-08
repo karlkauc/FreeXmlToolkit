@@ -257,9 +257,9 @@ public class XPathValidator {
     public List<XPathLocation> extractXPathExpressions(String schematronText) {
         List<XPathLocation> xpathExpressions = new ArrayList<>();
 
-        // Pattern to match test, context, and select attributes
+        // Pattern to match test, context, select and visit-each (ISO Schematron 2025) attributes
         Pattern xpathAttributePattern = Pattern.compile(
-                "(test|context|select)\\s*=\\s*([\"'])([^\"']*?)\\2"
+                "(?<![\\w.:-])(test|context|select|visit-each)\\s*=\\s*([\"'])([^\"']*?)\\2"
         );
 
         Matcher matcher = xpathAttributePattern.matcher(schematronText);

@@ -300,17 +300,46 @@ Common XPath expressions for Schematron rules:
 
 | Format | Support |
 |--------|---------|
-| ISO Schematron (.sch) | Full support |
+| ISO Schematron (.sch), editions 2006, 2016, 2020 and 2025 | Full support |
 | XSLT-based Schematron | Full support |
+| Schematron library (`<library>`, 2025) | Used through `<extends href="…"/>` from a schema; not validated on its own |
 | Schematron 1.5 (namespace `http://www.ascc.net/xml/schematron`) | Not supported: the validation says so and names the ISO namespace. Changing the root's namespace to `http://purl.oclc.org/dsdl/schematron` is usually all that is needed |
 
 !!! note
-    Schematron validation runs on the **SchXslt**
-    compiler (executed by Saxon), which fully resolves `sch:include`,
-    `sch:extends`, and abstract patterns. Schematrons that declare
-    `queryBinding="xslt2"` or `"xslt3"` use XPath 2.0/3.0; files without a
-    `queryBinding` attribute are compiled as `xslt2`, so existing rule files keep
-    working unchanged.
+    Schematron validation runs on the **SchXslt2** compiler (executed by Saxon), which fully resolves
+    `sch:include`, `sch:extends` (also of libraries) and abstract patterns, and compiles every schema to
+    XSLT 3.0. Files without a `queryBinding` attribute keep working unchanged, and so do schemas that use
+    `xs:` types without declaring the prefix.
+
+### ISO Schematron 2025
+
+The 2025 edition (ISO/IEC 19757-3:2025) is supported in validation, the editor (completion, Properties,
+the live check), Quick Fixes, the Schematron documentation and the debugger:
+
+| Feature | What it does |
+|---------|--------------|
+| `<group>` | Like a pattern, but **every** rule fires: two rules on the same context both check it |
+| `@severity` on `assert` / `report` | `info`, `warning`, `error` or `fatal` (also from a variable, `severity="$level"`); PROBLEMS shows `info` as a hint and `warning` as a warning. Without it, `@role` decides as before, else a failed assert is an error and a report a warning |
+| `@visit-each` on `rule` | The rule's checks run once for each node the expression selects, relative to the context |
+| `<library>`, `<rules>`, `<extends href>` at the top level | Share abstract rules, patterns and functions between schemas |
+| `<param>` on `schema` | A schema parameter, usable as `$name` |
+| `let/@as` | A typed variable |
+| `schematronEdition="2025"` | Marks a schema that uses the new features |
+
+```xml
+<schema xmlns="http://purl.oclc.org/dsdl/schematron" queryBinding="xslt3" schematronEdition="2025">
+  <group>
+    <rule context="order">
+      <assert test="@id" severity="error">An order needs an id</assert>
+    </rule>
+    <rule context="order">
+      <assert test="number(@total) ge 0" severity="warning">The total is negative</assert>
+    </rule>
+  </group>
+</schema>
+```
+
+Dynamic phase selection (`phase/@when`) is not evaluated: choose the phase yourself.
 
 ---
 

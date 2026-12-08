@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * The elements and attributes of ISO Schematron (and its Quick Fixes, SQF) with short help texts:
+ * The elements and attributes of ISO Schematron up to the 2025 edition (and its Quick Fixes, SQF) with short help texts:
  * what an element does, its attributes, which are required and which values they take. Shared by
  * the completion and the Properties pane.
  */
@@ -21,7 +21,8 @@ public final class SchematronCatalog {
     public static final String SQF_NAMESPACE = "http://www.schematron-quickfix.com/validator/process";
 
     /** Attributes whose value is an XPath expression (checked by the Properties pane). */
-    public static final Set<String> EXPRESSION_ATTRIBUTES = Set.of("test", "select", "value", "use-when", "match");
+    public static final Set<String> EXPRESSION_ATTRIBUTES = Set.of("test", "select", "value", "use-when", "match",
+            "visit-each", "documents", "from", "to", "when");
 
     /**
      * One attribute.
@@ -58,10 +59,16 @@ public final class SchematronCatalog {
 
     private static final Attribute ID = opt("id", "Unique identifier, referenced by phases, diagnostics and reports");
     private static final List<String> ROLES = List.of("error", "warning", "info", "fatal");
+    /** {@code @severity} of ISO Schematron 2025 (a {@code $variable} is allowed as well). */
+    private static final List<String> SEVERITIES = List.of("info", "warning", "error", "fatal");
+    private static final Attribute SEVERITY = opt("severity",
+            "How serious the finding is (ISO Schematron 2025; also a $variable)", SEVERITIES);
 
     static {
         el("schema", "The Schematron schema: patterns of rules with assertions over a document",
-                opt("queryBinding", "The query language of all expressions", List.of("xslt2", "xslt3", "xslt", "xpath2", "xpath31")),
+                opt("queryBinding", "The query language of all expressions",
+                        List.of("xslt2", "xslt3", "xslt3.1", "xslt", "xpath2", "xpath31")),
+                opt("schematronEdition", "The edition of ISO Schematron the schema uses", List.of("2025")),
                 opt("defaultPhase", "The phase used when none is chosen ('#ALL' for every pattern)"),
                 opt("schemaVersion", "Version of this schema"), ID,
                 opt("see", "URI of further documentation"), opt("icon", "URI of an icon"), opt("fpi", "Formal public identifier"));
@@ -70,38 +77,52 @@ public final class SchematronCatalog {
         el("let", "A variable, usable as $name in the expressions below it",
                 req("name", "The variable name"), opt("value", "XPath expression giving the value (else the content)"),
                 opt("as", "The sequence type of the value"));
-        el("pattern", "A group of rules; in each pattern a node is checked by the first rule whose context matches",
+        el("pattern", "A set of rules; in each pattern a node is checked only by the first rule whose context matches",
                 ID, opt("abstract", "An abstract pattern is a template for patterns with is-a", List.of("true", "false")),
                 opt("is-a", "The abstract pattern this pattern instantiates (with param)"),
                 opt("documents", "XPath selecting other documents to check with this pattern"), opt("see", "URI of documentation"));
-        el("rule", "Assertions and reports about the nodes matching the context (first matching rule of the pattern wins)",
+        el("group", "A set of rules where every rule fires, as if each were in its own pattern (ISO Schematron 2025)",
+                ID, opt("abstract", "An abstract group is a template for groups with is-a", List.of("true", "false")),
+                opt("is-a", "The abstract group this group instantiates (with param)"),
+                opt("documents", "XPath selecting other documents to check with this group"), opt("see", "URI of documentation"));
+        el("library", "A library of declarations (rules, patterns, groups, functions) for schemas that include it "
+                + "with extends href (ISO Schematron 2025)", ID, opt("see", "URI of documentation"));
+        el("rules", "A container of abstract rules, used with extends rule (ISO Schematron 2025)");
+        el("rule", "Assertions and reports about the nodes matching the context (in a pattern the first matching "
+                        + "rule wins, in a group every rule fires)",
                 opt("context", "XSLT pattern selecting the nodes the rule checks (required unless abstract)"), ID,
+                opt("visit-each", "XPath relative to the context: the checks run once for each node it selects "
+                        + "(ISO Schematron 2025)"),
                 opt("abstract", "An abstract rule is included by others with extends", List.of("true", "false")),
                 opt("role", "Severity or role of the findings", ROLES), opt("flag", "A flag set when the rule fires"),
                 opt("subject", "XPath giving the node a finding is about"));
         el("assert", "A condition that must hold: its message is reported when the test is false",
-                req("test", "XPath that must be true for the context node"), ID,
-                opt("role", "Severity of the finding", ROLES), opt("flag", "A flag set when the assertion fails"),
+                req("test", "XPath that must be true for the context node"), ID, SEVERITY,
+                opt("role", "Role of the finding (before 2025 also its severity)", ROLES), opt("flag", "A flag set when the assertion fails"),
                 opt("diagnostics", "IDs of sch:diagnostic elements added to the message"),
                 opt("properties", "IDs of sch:property elements reported with the finding"),
                 opt("subject", "XPath giving the node the finding is about"),
                 opt("sqf:fix", "IDs of the Quick Fixes offered for the finding"),
                 opt("sqf:default-fix", "The Quick Fix applied by default"));
         el("report", "A condition that is reported: its message is reported when the test is true",
-                req("test", "XPath that triggers the report when true"), ID,
-                opt("role", "Severity of the finding", ROLES), opt("flag", "A flag set when the report fires"),
+                req("test", "XPath that triggers the report when true"), ID, SEVERITY,
+                opt("role", "Role of the finding (before 2025 also its severity)", ROLES), opt("flag", "A flag set when the report fires"),
                 opt("diagnostics", "IDs of sch:diagnostic elements added to the message"),
                 opt("properties", "IDs of sch:property elements reported with the finding"),
                 opt("subject", "XPath giving the node the finding is about"),
                 opt("sqf:fix", "IDs of the Quick Fixes offered for the finding"),
                 opt("sqf:default-fix", "The Quick Fix applied by default"));
-        el("extends", "Includes the assertions of an abstract rule", opt("rule", "ID of the abstract rule"),
-                opt("href", "URI of an external rule"));
+        el("extends", "Includes the assertions of an abstract rule, or (at the top level) a library or schema",
+                opt("rule", "ID of the abstract rule"), opt("href", "URI of a library or schema whose declarations are included"));
         el("include", "Includes a part of a schema from another file", req("href", "URI of the included file"));
-        el("param", "A parameter of an abstract pattern instance",
-                req("name", "The parameter name, used as $name in the abstract pattern"), req("value", "The replacement text"));
-        el("phase", "A named set of active patterns, chosen when the schema is run", req("id", "The phase name"));
-        el("active", "Makes a pattern active in its phase", req("pattern", "ID of the pattern"));
+        el("param", "A parameter: of an abstract pattern instance, or of the schema (ISO Schematron 2025: a value "
+                        + "the caller may override)",
+                req("name", "The parameter name, used as $name"), req("value", "The replacement text or default value"),
+                opt("as", "The sequence type of the value"));
+        el("phase", "A named set of active patterns, chosen when the schema is run", req("id", "The phase name"),
+                opt("from", "XPath: validate only the parts of the document it selects (ISO Schematron 2025)"),
+                opt("when", "XPath: the phase is chosen when true (ISO Schematron 2025)"));
+        el("active", "Makes a pattern or group active in its phase", req("pattern", "ID of the pattern or group"));
         el("diagnostics", "Container of diagnostic messages");
         el("diagnostic", "Extra detail for a finding, referenced from assert/report diagnostics", req("id", "The diagnostic's ID"));
         el("properties", "Container of properties");
@@ -167,6 +188,11 @@ public final class SchematronCatalog {
         }
         String key = SQF_NAMESPACE.equals(namespaceUri) ? "sqf:" + localName : localName;
         return isSchematronNamespace(namespaceUri) ? Optional.ofNullable(ELEMENTS.get(key)) : Optional.empty();
+    }
+
+    /** @return every element's catalog name ({@code rule}, {@code sqf:fix}, …) in catalog order */
+    public static List<String> elementNames() {
+        return List.copyOf(ELEMENTS.keySet());
     }
 
     /** @return the element with this catalog name ({@code rule}, {@code sqf:fix}, …) */

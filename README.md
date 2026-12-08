@@ -61,7 +61,7 @@ document XML, XSD, XSLT, XQuery, Schematron and JSON in one application - on Win
 |---|---|---|
 | XML | XML 1.0 (Fifth Edition), XML 1.1, Namespaces in XML, OASIS XML Catalogs 1.1 | Xerces 2.12 |
 | Schemas | **XSD 1.0 and 1.1** (assertions, type alternatives, open content, `xs:override`), DTD, RELAX NG (XML and compact syntax) | Xerces (XSD 1.1 build), Jing, Trang |
-| Business rules | ISO Schematron (query bindings `xslt2` and `xslt3`), Schematron Quick Fixes (SQF) | ph-schematron / SchXslt on Saxon |
+| Business rules | ISO Schematron up to the 2025 edition (groups, severities, libraries), Schematron Quick Fixes (SQF) | ph-schematron / SchXslt2 on Saxon |
 | Transformation | **XSLT 1.0, 2.0 and 3.0** | Saxon HE 12 (not schema-aware, no streaming) |
 | Query | **XPath 1.0 – 3.1**, **XQuery 1.0 – 3.1**, JSONPath | Saxon HE 12, Jayway JsonPath |
 | Pipelines and tests | **XProc 3.0**, XSpec 4 (XSLT, XQuery, Schematron) | XML Calabash 3, XSpec |
@@ -115,7 +115,7 @@ document XML, XSD, XSLT, XQuery, Schematron and JSON in one application - on Win
 ### Validation
 
 - **XSD 1.0 / 1.1** validation with line-precise problems, live while you type
-- **Schematron** (ISO, via SchXslt) with **Schematron Quick Fixes** applied as one undo step
+- **Schematron** (ISO, including the 2025 edition, via SchXslt2) with **Schematron Quick Fixes** applied as one undo step
 - **JSON Schema** (Draft-07, 2019-09, 2020-12)
 - **DTD and RELAX NG** (XML and compact syntax): against the grammar a document declares or one you
   bind, with IntelliSense; DTDs load only from files, catalogs or the schema cache

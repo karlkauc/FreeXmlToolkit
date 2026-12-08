@@ -27,6 +27,7 @@ import org.xml.sax.SAXParseException;
 public class SchematronErrorDetector {
 
     private static final Logger logger = LogManager.getLogger(SchematronErrorDetector.class);
+    private static final String SCH_NS = "http://purl.oclc.org/dsdl/schematron";
 
     // XPath validator for expression validation
     private final XPathValidator xpathValidator;
@@ -142,8 +143,9 @@ public class SchematronErrorDetector {
 
             Element root = document.getDocumentElement();
 
-            // Check root element
-            if (!"schema".equals(root.getLocalName())) {
+            // Check root element: a schema, or a library of declarations (ISO Schematron 2025)
+            boolean library = "library".equals(root.getLocalName());
+            if (!"schema".equals(root.getLocalName()) && !library) {
                 result.addError(new SchematronError(ErrorType.STRUCTURAL, 1, 1,
                         I18n.t("SchematronErrorDetector.root-element-must-be-schema", root.getLocalName()),
                         ErrorSeverity.ERROR));
@@ -156,9 +158,10 @@ public class SchematronErrorDetector {
                         I18n.t("SchematronErrorDetector.missing-schematron-namespace"), ErrorSeverity.WARNING));
             }
 
-            // Check for patterns
+            // Check for patterns (or groups, ISO Schematron 2025); a library may hold only abstract rules
             NodeList patterns = root.getElementsByTagNameNS("*", "pattern");
-            if (patterns.getLength() == 0) {
+            NodeList groups = root.getElementsByTagNameNS("*", "group");
+            if (patterns.getLength() == 0 && groups.getLength() == 0 && !library) {
                 result.addWarning(new SchematronError(ErrorType.STRUCTURAL, 1, 1,
                         I18n.t("SchematronErrorDetector.no-patterns-found"),
                         ErrorSeverity.WARNING));
@@ -168,6 +171,14 @@ public class SchematronErrorDetector {
             for (int i = 0; i < patterns.getLength(); i++) {
                 Element pattern = (Element) patterns.item(i);
                 validatePatternStructure(pattern, result);
+            }
+
+            for (int i = 0; i < groups.getLength(); i++) {
+                Element group = (Element) groups.item(i);
+                // sqf:group is a group of Quick Fixes, not of rules
+                if (SCH_NS.equals(group.getNamespaceURI())) {
+                    validatePatternStructure(group, result);
+                }
             }
 
             // Check for rules
@@ -208,7 +219,9 @@ public class SchematronErrorDetector {
 
         // Check for rules within pattern
         NodeList rules = pattern.getElementsByTagNameNS("*", "rule");
-        if (rules.getLength() == 0 && !"true".equals(pattern.getAttribute("abstract"))) {
+        // an instance of an abstract pattern (is-a) takes its rules from there
+        if (rules.getLength() == 0 && !"true".equals(pattern.getAttribute("abstract"))
+                && pattern.getAttribute("is-a").isEmpty()) {
             result.addWarning(new SchematronError(ErrorType.STRUCTURAL,
                     getLineNumber(pattern), 1,
                     I18n.t("SchematronErrorDetector.pattern-contains-no-rules"),
@@ -226,7 +239,8 @@ public class SchematronErrorDetector {
     private void validateRuleStructure(Element rule, SchematronErrorResult result) {
         // Check for required context attribute
         String context = rule.getAttribute("context");
-        if (context.isEmpty()) {
+        // an abstract rule (also in sch:rules of a library) is included with extends and has no context
+        if (context.isEmpty() && !"true".equals(rule.getAttribute("abstract"))) {
             result.addError(new SchematronError(ErrorType.STRUCTURAL,
                     getLineNumber(rule), 1,
                     I18n.t("SchematronErrorDetector.rule-needs-context"),
@@ -237,7 +251,9 @@ public class SchematronErrorDetector {
         NodeList assertions = rule.getElementsByTagNameNS("*", "assert");
         NodeList reports = rule.getElementsByTagNameNS("*", "report");
 
-        if (assertions.getLength() == 0 && reports.getLength() == 0) {
+        // a rule may take all its checks from an abstract rule (extends)
+        if (assertions.getLength() == 0 && reports.getLength() == 0
+                && rule.getElementsByTagNameNS("*", "extends").getLength() == 0) {
             result.addWarning(new SchematronError(ErrorType.STRUCTURAL,
                     getLineNumber(rule), 1,
                     I18n.t("SchematronErrorDetector.rule-contains-no-asserts"),
@@ -399,6 +415,11 @@ public class SchematronErrorDetector {
      * @param result the result object to collect detected errors
      */
     private void detectUndefinedReferences(String schematronText, SchematronErrorResult result) {
+        // rules may come from an included file or a library (extends href, ISO Schematron 2025): this check sees
+        // only this file, so it would call them undefined
+        if (Pattern.compile("<(?:[\\w.-]+:)?(?:extends|include)\\b[^>]*\\bhref\\s*=").matcher(schematronText).find()) {
+            return;
+        }
         // Extract all defined IDs
         List<String> definedIds = extractDefinedIds(schematronText);
 

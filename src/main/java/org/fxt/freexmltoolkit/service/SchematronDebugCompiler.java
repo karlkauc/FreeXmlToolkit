@@ -8,14 +8,14 @@ import javax.xml.transform.dom.DOMSource;
 import org.fxt.freexmltoolkit.debugger.SchematronSourceMap;
 import org.w3c.dom.Document;
 
-import com.helger.schematron.schxslt.xslt2.SchematronResourceSchXslt_XSLT2;
+import com.helger.schematron.schxslt2.xslt.SchematronResourceSchXslt2;
 
 import net.sf.saxon.s9api.Processor;
 import net.sf.saxon.s9api.SaxonApiException;
 import net.sf.saxon.s9api.Serializer;
 
 /**
- * Compiles a Schematron for the debugger: the XSLT that ph-schematron's SchXslt generates (the
+ * Compiles a Schematron for the debugger: the XSLT that ph-schematron's SchXslt2 generates (the
  * same compiler the validator uses), serialized with indentation so every instruction has its
  * own line, plus the {@link SchematronSourceMap} that maps those lines back to the {@code .sch}.
  * The compiled stylesheet runs under the Schematron's own URI, so relative {@code doc()} calls
@@ -30,18 +30,13 @@ public final class SchematronDebugCompiler {
     }
 
     /**
-     * @param schematron the saved Schematron file (SchXslt resolves its includes from disk)
+     * @param schematron the saved Schematron file (SchXslt2 resolves its includes from disk)
      * @throws IllegalArgumentException when the Schematron does not compile
      */
     public static Compiled compile(File schematron) {
-        SchematronResourceSchXslt_XSLT2 resource = SchematronResourceSchXslt_XSLT2.builderFromFile(schematron)
+        // the validator's compiler and settings, so the debugged stylesheet is the validated one
+        SchematronResourceSchXslt2 resource = SchematronServiceImpl.builder(schematron)
                 .useCache(false)
-                // like the validator: schematrons without @queryBinding compile as xslt2
-                .parameter("schxslt.compile.default-query-binding", "xslt2")
-                .validateSVRL(false)
-                // the same protections as the validator (SchematronServiceImpl): no external entities
-                .entityResolver(SchematronServiceImpl.NO_EXTERNAL_ENTITIES)
-                .transformerFactoryCustomizer(SchematronServiceImpl::secure)
                 .build();
         var provider = resource.getXSLTProvider();
         Document xsltDocument = provider == null ? null : provider.getXSLTDocument();

@@ -4540,7 +4540,8 @@ public class InspectorPanel extends VBox {
                     xsltRow("InspectorPanel.schematron-pattern", self.pattern() == null ? I18n.t("InspectorPanel.schematron-unnamed") : self.pattern());
                     var same = index.rules().stream().filter(r -> r.patternLine() == self.patternLine()
                             && r.context().equals(self.context()) && r.line() != line).toList();
-                    if (!same.isEmpty()) {
+                    // in a group (ISO Schematron 2025) every rule fires: the same context is no shadowing
+                    if (!same.isEmpty() && !self.inGroup()) {
                         xsltLinks("InspectorPanel.schematron-same-context", same.stream()
                                 .map(r -> localLink(r.line(), "context=\"" + r.context() + "\"")).toList(), true);
                         Label note = new Label(I18n.t("InspectorPanel.schematron-same-context-note"));
@@ -4555,7 +4556,7 @@ public class InspectorPanel extends VBox {
                 fixesAndDiagnostics(index, attrs);
             }
             case "assert", "report" -> fixesAndDiagnostics(index, attrs);
-            case "pattern" -> {
+            case "pattern", "group" -> {
                 xsltRow("InspectorPanel.schematron-rules", Long.toString(index.rules().stream()
                         .filter(r -> r.patternLine() == line).count()));
                 String isA = attrs.get("is-a");

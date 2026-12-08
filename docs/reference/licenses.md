@@ -57,7 +57,8 @@ and `bom.xml`.
 
 | Library | Version | License |
 |---------|---------|---------|
-| **ph-schematron** (com.helger.schematron:ph-schematron-pure / -xslt / -schxslt / -api) | 10.3.2 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| **ph-schematron** (com.helger.schematron:ph-schematron-pure / -xslt / -schxslt2 / -api) | 10.3.4 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| **SchXslt2** (name.dmaus.schxslt:schxslt2, ISO Schematron to XSLT 3.0) | 1.11 | [MIT License](https://opensource.org/licenses/MIT) |
 | **JAXB Runtime** (org.glassfish.jaxb:jaxb-runtime, SVRL marshalling) | 4.0.9 | [Eclipse Distribution License 1.0](https://www.eclipse.org/org/documents/edl-v10.php) |
 | **ph-commons** (com.helger.commons:ph-commons / ph-xml / ph-io) | 12.x | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 

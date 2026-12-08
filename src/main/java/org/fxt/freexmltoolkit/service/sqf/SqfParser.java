@@ -114,13 +114,40 @@ public final class SqfParser {
         final Map<String, String> globalScope = new LinkedHashMap<>();
         final List<PendingAssert> pendingAsserts = new ArrayList<>();
         final List<SqfLet> schemaLets = new ArrayList<>();
+        /** Abstract rules of {@code sch:rules} containers (ISO Schematron 2025), also from libraries. */
+        final Map<String, XdmNode> globalAbstractRules = new HashMap<>();
         int keyCounter;
 
         Walk(File schematronFile) {
             this.schematronFile = schematronFile;
         }
 
+        /**
+         * Indexes the abstract rules of {@code sch:rules} (ISO Schematron 2025) in the schema and the libraries or
+         * schemas it pulls in with {@code sch:extends href} / {@code sch:include}, before any rule extends them.
+         */
+        void collectGlobalRules(XdmNode container, File baseFile, int depth, Set<String> includeStack) {
+            for (XdmNode child : childElements(container)) {
+                if (isSch(child, "rules")) {
+                    for (XdmNode rule : childElements(child)) {
+                        if (isSch(rule, "rule") && attr(rule, "id") != null) {
+                            globalAbstractRules.putIfAbsent(attr(rule, "id"), rule);
+                        }
+                    }
+                } else if ((isSch(child, "extends") || isSch(child, "include")) && attr(child, "href") != null) {
+                    resolveInclude(child, baseFile, depth, includeStack, root -> {
+                        if (isSch(root, "schema") || isSch(root, "library")) {
+                            collectGlobalRules(root, includedFile(child, baseFile), depth + 1, includeStack);
+                        }
+                    });
+                }
+            }
+        }
+
         void processSchema(XdmNode schema, File baseFile, int depth, Set<String> includeStack) {
+            if (depth == 0) {
+                collectGlobalRules(schema, baseFile, depth, includeStack);
+            }
             for (XdmNode child : childElements(schema)) {
                 if (isSch(child, "ns")) {
                     String prefix = attr(child, "prefix");
@@ -132,13 +159,21 @@ public final class SqfParser {
                     addLet(schemaLets, child);
                 } else if (isSqf(child, "fixes")) {
                     processFixContainer(child, null, schemaLets, null);
-                } else if (isSch(child, "pattern")) {
+                } else if (isSch(child, "pattern") || isSch(child, "group")) {
+                    // a group (ISO Schematron 2025) holds rules like a pattern; only its firing differs
                     processPattern(child, baseFile, depth, includeStack);
+                } else if (isSch(child, "extends") && attr(child, "href") != null) {
+                    // a library or schema whose declarations are included (ISO Schematron 2025)
+                    resolveInclude(child, baseFile, depth, includeStack, root -> {
+                        if (isSch(root, "schema") || isSch(root, "library")) {
+                            processSchema(root, includedFile(child, baseFile), depth + 1, includeStack);
+                        }
+                    });
                 } else if (isSch(child, "include")) {
                     resolveInclude(child, baseFile, depth, includeStack, root -> {
-                        if (isSch(root, "schema")) {
+                        if (isSch(root, "schema") || isSch(root, "library")) {
                             processSchema(root, includedFile(child, baseFile), depth + 1, includeStack);
-                        } else if (isSch(root, "pattern")) {
+                        } else if (isSch(root, "pattern") || isSch(root, "group")) {
                             processPattern(root, includedFile(child, baseFile), depth + 1, includeStack);
                         } else if (isSqf(root, "fixes")) {
                             processFixContainer(root, null, schemaLets, null);
@@ -154,7 +189,7 @@ public final class SqfParser {
             }
             List<SqfLet> patternLets = new ArrayList<>(schemaLets);
             // Abstract rules may lexically follow their extenders — index them first.
-            Map<String, XdmNode> abstractRules = new HashMap<>();
+            Map<String, XdmNode> abstractRules = new HashMap<>(globalAbstractRules);
             for (XdmNode child : childElements(pattern)) {
                 if (isSch(child, "rule") && "true".equals(attr(child, "abstract"))
                         && attr(child, "id") != null) {
