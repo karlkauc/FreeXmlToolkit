@@ -2291,6 +2291,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Supported Formats">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#iso-schematron-2025" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ISO Schematron 2025
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5233,6 +5250,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Supported Formats">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#iso-schematron-2025" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ISO Schematron 2025
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5704,12 +5738,16 @@ how to author fixes.</p>
 </thead>
 <tbody>
 <tr>
-<td>ISO Schematron (.sch)</td>
+<td>ISO Schematron (.sch), editions 2006, 2016, 2020 and 2025</td>
 <td>Full support</td>
 </tr>
 <tr>
 <td>XSLT-based Schematron</td>
 <td>Full support</td>
+</tr>
+<tr>
+<td>Schematron library (<code>&lt;library&gt;</code>, 2025)</td>
+<td>Used through <code>&lt;extends href="…"/&gt;</code> from a schema; not validated on its own</td>
 </tr>
 <tr>
 <td>Schematron 1.5 (namespace <code>http://www.ascc.net/xml/schematron</code>)</td>
@@ -5719,13 +5757,64 @@ how to author fixes.</p>
 </table>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Schematron validation runs on the <strong>SchXslt</strong>
-compiler (executed by Saxon), which fully resolves <code>sch:include</code>,
-<code>sch:extends</code>, and abstract patterns. Schematrons that declare
-<code>queryBinding="xslt2"</code> or <code>"xslt3"</code> use XPath 2.0/3.0; files without a
-<code>queryBinding</code> attribute are compiled as <code>xslt2</code>, so existing rule files keep
-working unchanged.</p>
+<p>Schematron validation runs on the <strong>SchXslt2</strong> compiler (executed by Saxon), which fully resolves
+<code>sch:include</code>, <code>sch:extends</code> (also of libraries) and abstract patterns, and compiles every schema to
+XSLT 3.0. Files without a <code>queryBinding</code> attribute keep working unchanged, and so do schemas that use
+<code>xs:</code> types without declaring the prefix.</p>
 </div>
+<h3 id="iso-schematron-2025">ISO Schematron 2025<a class="headerlink" href="#iso-schematron-2025" title="Permanent link">¶</a></h3>
+<p>The 2025 edition (ISO/IEC 19757-3:2025) is supported in validation, the editor (completion, Properties,
+the live check), Quick Fixes, the Schematron documentation and the debugger:</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;group&gt;</code></td>
+<td>Like a pattern, but <strong>every</strong> rule fires: two rules on the same context both check it</td>
+</tr>
+<tr>
+<td><code>@severity</code> on <code>assert</code> / <code>report</code></td>
+<td><code>info</code>, <code>warning</code>, <code>error</code> or <code>fatal</code> (also from a variable, <code>severity="$level"</code>); PROBLEMS shows <code>info</code> as a hint and <code>warning</code> as a warning. Without it, <code>@role</code> decides as before, else a failed assert is an error and a report a warning</td>
+</tr>
+<tr>
+<td><code>@visit-each</code> on <code>rule</code></td>
+<td>The rule's checks run once for each node the expression selects, relative to the context</td>
+</tr>
+<tr>
+<td><code>&lt;library&gt;</code>, <code>&lt;rules&gt;</code>, <code>&lt;extends href&gt;</code> at the top level</td>
+<td>Share abstract rules, patterns and functions between schemas</td>
+</tr>
+<tr>
+<td><code>&lt;param&gt;</code> on <code>schema</code></td>
+<td>A schema parameter, usable as <code>$name</code></td>
+</tr>
+<tr>
+<td><code>let/@as</code></td>
+<td>A typed variable</td>
+</tr>
+<tr>
+<td><code>schematronEdition="2025"</code></td>
+<td>Marks a schema that uses the new features</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">&lt;schema</span><span class="w"> </span><span class="na">xmlns=</span><span class="s">"http://purl.oclc.org/dsdl/schematron"</span><span class="w"> </span><span class="na">queryBinding=</span><span class="s">"xslt3"</span><span class="w"> </span><span class="na">schematronEdition=</span><span class="s">"2025"</span><span class="nt">&gt;</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&lt;group&gt;</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nt">&lt;rule</span><span class="w"> </span><span class="na">context=</span><span class="s">"order"</span><span class="nt">&gt;</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">      </span><span class="nt">&lt;assert</span><span class="w"> </span><span class="na">test=</span><span class="s">"@id"</span><span class="w"> </span><span class="na">severity=</span><span class="s">"error"</span><span class="nt">&gt;</span>An<span class="w"> </span>order<span class="w"> </span>needs<span class="w"> </span>an<span class="w"> </span>id<span class="nt">&lt;/assert&gt;</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="nt">&lt;/rule&gt;</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="nt">&lt;rule</span><span class="w"> </span><span class="na">context=</span><span class="s">"order"</span><span class="nt">&gt;</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">      </span><span class="nt">&lt;assert</span><span class="w"> </span><span class="na">test=</span><span class="s">"number(@total) ge 0"</span><span class="w"> </span><span class="na">severity=</span><span class="s">"warning"</span><span class="nt">&gt;</span>The<span class="w"> </span>total<span class="w"> </span>is<span class="w"> </span>negative<span class="nt">&lt;/assert&gt;</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">    </span><span class="nt">&lt;/rule&gt;</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">  </span><span class="nt">&lt;/group&gt;</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="nt">&lt;/schema&gt;</span>
+</code></pre></div>
+<p>Dynamic phase selection (<code>phase/@when</code>) is not evaluated: choose the phase yourself.</p>
 <hr>
 <h2 id="keyboard-shortcuts">Keyboard Shortcuts<a class="headerlink" href="#keyboard-shortcuts" title="Permanent link">¶</a></h2>
 <table>

@@ -5783,14 +5783,14 @@ of its own. Explain Match is for template rules and does not apply.</p>
 <p>A Schematron can be debugged too. Open a saved <code>.sch</code> file and press <strong>Shift+F5</strong> (or
 <strong>Run ▾ → Debug Schematron</strong>, or the <strong>Run</strong> button): the debugger checks the <strong>Input</strong> - the
 most recently active XML document, or the one picked in the Input selector shown for
-Schematron tabs. Behind the scenes SchXslt compiles the Schematron to XSLT (the same compiler
+Schematron tabs. Behind the scenes SchXslt2 compiles the Schematron to XSLT (the same compiler
 validation uses) and the debugger runs that XSLT, but everything you see is the <code>.sch</code>:</p>
 <ul>
 <li><strong>Breakpoints</strong> go into the <code>.sch</code> gutter, including included files (<code>sch:include</code>). A
   breakpoint on an <code>sch:assert</code> or <code>sch:report</code> stops once for every node its rule fires on,
   before the test is evaluated - add a condition (for example <code>$n gt 5</code>) to stop only for some.
   A breakpoint on an <code>sch:rule</code> stops when the rule fires.</li>
-<li><strong>Stepping</strong> goes from rule to <code>sch:let</code> to assert to report; SchXslt's own driver code is
+<li><strong>Stepping</strong> goes from rule to <code>sch:let</code> to assert to report; SchXslt2's own driver code is
   skipped. Functions written in the Schematron (<code>xsl:function</code>) can be stepped into.</li>
 <li><strong>Variables</strong> show the <code>sch:let</code> values of the rule (and the global ones); Watch and hover
   evaluate XPath with the Schematron's <code>sch:ns</code> prefixes.</li>
@@ -5799,7 +5799,8 @@ validation uses) and the debugger runs that XSLT, but everything you see is the 
   Output tab shows the SVRL report.</li>
 </ul>
 <p>The <code>.sch</code> file is compiled as saved - unsaved changes are not included (a note in Messages
-says so). The mapping follows the structure SchXslt produces (one template per rule, one test
+says so). Rules of an ISO Schematron 2025 <code>sch:group</code> and checks run per node of <code>@visit-each</code> stop like those of a
+pattern. The mapping follows the structure SchXslt2 produces (one template per rule, one test
 per assert and report, matched by their text). Rules of abstract patterns (<code>is-a</code>), whose
 context and tests are rewritten by the compiler, have no <code>.sch</code> lines to stop at; abstract
 rules used through <code>sch:extends</code> work, they stop at the abstract rule's asserts. Quick-fix

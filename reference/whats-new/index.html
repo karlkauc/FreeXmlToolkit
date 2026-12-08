@@ -4615,6 +4615,13 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 (current release 3.8.0) and <a href="../whats-new-2/">2.x</a>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
+<li><strong>ISO Schematron 2025.</strong> Schematron now runs on SchXslt2 and knows the 2025 edition: <code>sch:group</code> (every rule
+  fires), <code>@severity</code> (info / warning / error / fatal, shown as such in PROBLEMS), <code>@visit-each</code>, libraries
+  (<code>sch:library</code>, <code>sch:rules</code>, <code>extends href</code>), schema parameters and typed variables. Completion, Properties, the
+  live check, Quick Fixes, the Schematron documentation and the debugger understand them too. Before, a group was
+  silently ignored. Existing schemas keep working, also those that use <code>xs:</code> without declaring it. In <code>.sch</code> files
+  element completion now offers the children of the element at the caret (it only ever offered <code>schema</code>).
+  <a href="../../guides/validate/schematron/#iso-schematron-2025">More</a></li>
 <li><strong>Empty arguments in the MCP server.</strong> An optional argument given as <code>""</code> counts as not given. Small models fill
   arguments they do not need with an empty string; <code>schema_describe</code> took <code>"attribute": ""</code> as an attribute
   named "" and answered that the element has no such attribute instead of describing the element.</li>
