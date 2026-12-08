@@ -4614,6 +4614,13 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <p>Below: what the next release brings. The released versions are on <a href="../whats-new-3/">What's new in 3.x</a>
 (current release 3.9.0) and <a href="../whats-new-2/">2.x</a>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>The rendering setting works on Windows and Linux.</strong> Settings → Appearance → RENDERING (Auto / Hardware /
+  Software) and the switch to software rendering after a graphics error had no effect there: the graphics pipeline
+  was already chosen before the setting was read, so a machine whose graphics card failed kept failing at every
+  start. The application now starts through a launcher that reads the setting first, as the macOS package already
+  did. <a href="../settings/#rendering-mode">More</a></li>
+</ul>
 <h2 id="released-versions">Released versions<a class="headerlink" href="#released-versions" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="../whats-new-3/">3.x</a> - 3.0 to 3.9.0, the current release</li>
