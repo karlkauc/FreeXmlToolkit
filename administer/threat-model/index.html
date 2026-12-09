@@ -4748,7 +4748,7 @@ release, see <a href="../../reference/licenses/#software-bill-of-materials-sbom"
 </tr>
 <tr>
 <td><strong>HTML previews</strong> running scripts or loading remote content</td>
-<td>Previews of HTML files, XSLT output and generated documentation run no JavaScript, open no popups, load images, styles and fonts only from <code>data:</code> URIs or local files (a Content-Security-Policy is added to the page) and do not follow links to remote pages.</td>
+<td>Previews of HTML files, XSLT output and generated documentation run no JavaScript, open no popups, load images, styles and fonts only from <code>data:</code> URIs or local files (a Content-Security-Policy is added to the page) and do not follow links to remote pages. Exception: an HTML report the application itself made (PK rule report, regulatory and FundsXML data-quality reports) runs its own inline script - filters, navigation - under a policy that still loads nothing from the network; the same file saved and opened again previews without it.</td>
 <td><code>security.htmlPreview.allowActiveContent</code> (Settings → Network &amp; Security, default off)</td>
 </tr>
 <tr>
