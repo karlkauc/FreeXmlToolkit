@@ -139,7 +139,7 @@
 			<cond>some $r in ('R000-100', 'R000-110', 'R000-120', 'R000-140', 'R000-150', 'R000-160', 'R000-170', 'R000-180', 'R000-200') satisfies not($has($fact('PK.000.01', $v, $r)/Wert))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -155,7 +155,7 @@ return if (some $r in ('R000-100', 'R000-110', 'R000-120', 'R000-140', 'R000-150
 			<cond>$art($v) = '0' and normalize-space($fact('PK.000.01', $v, 'R000-100')/Wert) ne '0'</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -171,7 +171,7 @@ return if ($art($v) = '0' and normalize-space($fact('PK.000.01', $v, 'R000-100')
 			<cond>$art($v) = '9' and normalize-space($fact('PK.000.01', $v, 'R000-100')/Wert) ne '999'</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -187,7 +187,7 @@ return if ($art($v) = '9' and normalize-space($fact('PK.000.01', $v, 'R000-100')
 			<cond>$art($v) = ('0', '9') and $kons ne 'N'</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -203,7 +203,7 @@ return if ($art($v) = ('0', '9') and $kons ne 'N') then $t else ()</xpath>
 			<cond>$kons = 'J' and not($val('PK.000.01', $v, 'R000-240') lt 1)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -219,7 +219,7 @@ return if ($kons = 'J' and not($val('PK.000.01', $v, 'R000-240') lt 1)) then $t 
 			<cond>$kons = 'J' and not($val('PK.000.01', $v, 'R000-250') le 1)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -235,7 +235,7 @@ return if ($kons = 'J' and not($val('PK.000.01', $v, 'R000-250') le 1)) then $t 
 			<cond>$kons = 'N' and (some $r in ('R000-210', 'R000-220', 'R000-230', 'R000-240', 'R000-250') satisfies $real($fact('PK.000.01', $v, $r)/Wert))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -251,7 +251,7 @@ return if ($kons = 'N' and (some $r in ('R000-210', 'R000-220', 'R000-230', 'R00
 			<cond>$art($v) = ('0', '1', '2', '4', '9') and $real($fact('PK.000.01', $v, 'R000-130')/Wert)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -267,7 +267,7 @@ return if ($art($v) = ('0', '1', '2', '4', '9') and $real($fact('PK.000.01', $v,
 			<cond>$art($v) = '0' and normalize-space($fact('PK.000.01', $v, 'R000-140')/Wert) = 'MIX' and not($num(/*/@DB) gt 0 and $num(/*/@DB) lt 1)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -283,7 +283,7 @@ return if ($art($v) = '0' and normalize-space($fact('PK.000.01', $v, 'R000-140')
 			<cond>$art($v) = '0' and normalize-space($fact('PK.000.01', $v, 'R000-140')/Wert) = 'LO' and $num(/*/@DB) ne 1</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -299,7 +299,7 @@ return if ($art($v) = '0' and normalize-space($fact('PK.000.01', $v, 'R000-140')
 			<cond>$art($v) = '0' and normalize-space($fact('PK.000.01', $v, 'R000-140')/Wert) = 'BO' and $num(/*/@DB) ne 0</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -315,7 +315,7 @@ return if ($art($v) = '0' and normalize-space($fact('PK.000.01', $v, 'R000-140')
 			<cond>$art($v) = ('1', '3', '4', '9') and $val('PK.800.01', $v, 'R800-800') gt 0 and ($kons = 'N' or $val('PK.000.01', $v, 'R000-250') gt 0) and not($has006($v))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -331,7 +331,7 @@ return if ($art($v) = ('1', '3', '4', '9') and $val('PK.800.01', $v, 'R800-800')
 			<cond>$art($v) = ('0', '1', '2', '3', '4') and empty(/*/*[starts-with(name(), 'PK.800.01_')][@VRG = $v])</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -347,7 +347,7 @@ return if ($art($v) = ('0', '1', '2', '3', '4') and empty($doc/*/*[starts-with(n
 			<cond>$art($v) = ('0', '1', '2', '3', '4') and empty(/*/*[starts-with(name(), 'PK.900.01_')][@VRG = $v])</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -363,7 +363,7 @@ return if ($art($v) = ('0', '1', '2', '3', '4') and empty($doc/*/*[starts-with(n
 			<cond>$kons = 'J' and $val('PK.000.01', $v, 'R000-250') = 0 and $has006($v)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -379,7 +379,7 @@ return if ($kons = 'J' and $val('PK.000.01', $v, 'R000-250') = 0 and $has006($v)
 			<cond>$art($v) = '2' and $has006($v)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -395,7 +395,7 @@ return if ($art($v) = '2' and $has006($v)) then $t else ()</xpath>
 			<cond>exists($fact('PK.800.01', $v, 'R800-800')) and $val('PK.800.01', $v, 'R800-800') = 0 and $has006($v)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -411,7 +411,7 @@ return if (exists($fact('PK.800.01', $v, 'R800-800')) and $val('PK.800.01', $v, 
 			<cond>$val('PK.000.01', $v, 'R000-240') gt 0 and $art($v) = '9' and $has006($v)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -427,7 +427,7 @@ return if ($val('PK.000.01', $v, 'R000-240') gt 0 and $art($v) = '9' and $has006
 			<cond>empty($fact('PK.800.01', $v, 'R800-800'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -442,7 +442,7 @@ return if (empty($fact('PK.800.01', $v, 'R800-800'))) then $t else ()</xpath>
 			<cond>empty($fact('PK.800.01', $v, 'R800-810')) or empty($fact('PK.800.01', $v, 'R800-820'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -457,7 +457,7 @@ return if (empty($fact('PK.800.01', $v, 'R800-810')) or empty($fact('PK.800.01',
 			<cond>normalize-space(RowCode) = ('R800-110', 'R800-130', 'R800-180', 'R800-200', 'R800-210', 'R800-220', 'R800-230', 'R800-310', 'R800-315', 'R800-320', 'R800-325', 'R800-330', 'R800-335', 'R800-382', 'R800-384', 'R800-410', 'R800-420', 'R800-430', 'R800-480', 'R800-510', 'R800-580', 'R800-610', 'R800-620', 'R800-630', 'R800-680', 'R800-840', 'R800-850', 'R800-851', 'R800-852', 'R800-853', 'R800-854', 'R800-855', 'R800-856', 'R800-858', 'R800-860', 'R800-861', 'R800-862', 'R800-863', 'R800-864') and $num(Wert) lt 0</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -472,7 +472,7 @@ return $t/*[normalize-space(RowCode) = ('R800-110', 'R800-130', 'R800-180', 'R80
 			<cond>normalize-space(RowCode) = ('R800-140', 'R800-170', 'R800-372', 'R800-374', 'R800-470', 'R800-560', 'R800-570', 'R800-670', 'R800-857') and $num(Wert) gt 0</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -487,7 +487,7 @@ return $t/*[normalize-space(RowCode) = ('R800-140', 'R800-170', 'R800-372', 'R80
 			<cond>normalize-space(RowCode) = ('R800-830', 'R800-835') and $num(Wert) lt 0</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -502,7 +502,7 @@ return $t/*[normalize-space(RowCode) = ('R800-830', 'R800-835') and $num(Wert) l
 			<cond>normalize-space(RowCode) = ('R800-800', 'R800-820') and $num(Wert) lt 0</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -517,7 +517,7 @@ return $t/*[normalize-space(RowCode) = ('R800-800', 'R800-820') and $num(Wert) l
 			<cond>normalize-space(RowCode) = ('R800-810') and $num(Wert) lt 0</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -532,7 +532,7 @@ return $t/*[normalize-space(RowCode) = ('R800-810') and $num(Wert) lt 0]</xpath>
 			<cond>abs($val('PK.800.01', $v, 'R800-200') - sum(for $r in ('R800-210', 'R800-220', 'R800-230') return $val('PK.800.01', $v, $r))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -548,7 +548,7 @@ return if (exists($t/*[normalize-space(RowCode) = ('R800-200', 'R800-210', 'R800
 			<cond>abs($val('PK.800.01', $v, 'R800-300') - sum(for $r in ('R800-310', 'R800-315', 'R800-320', 'R800-325', 'R800-330', 'R800-335', 'R800-372', 'R800-374', 'R800-382', 'R800-384', 'R800-390') return $val('PK.800.01', $v, $r))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -564,7 +564,7 @@ return if (exists($t/*[normalize-space(RowCode) = ('R800-300', 'R800-310', 'R800
 			<cond>abs($val('PK.800.01', $v, 'R800-400') - sum(for $r in ('R800-410', 'R800-420', 'R800-430', 'R800-470', 'R800-480', 'R800-490') return $val('PK.800.01', $v, $r))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -580,7 +580,7 @@ return if (exists($t/*[normalize-space(RowCode) = ('R800-400', 'R800-410', 'R800
 			<cond>abs($val('PK.800.01', $v, 'R800-500') - sum(for $r in ('R800-510', 'R800-560', 'R800-570', 'R800-580', 'R800-590') return $val('PK.800.01', $v, $r))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -596,7 +596,7 @@ return if (exists($t/*[normalize-space(RowCode) = ('R800-500', 'R800-510', 'R800
 			<cond>abs($val('PK.800.01', $v, 'R800-600') - sum(for $r in ('R800-610', 'R800-620', 'R800-630', 'R800-670', 'R800-680', 'R800-690') return $val('PK.800.01', $v, $r))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -612,7 +612,7 @@ return if (exists($t/*[normalize-space(RowCode) = ('R800-600', 'R800-610', 'R800
 			<cond>abs($val('PK.800.01', $v, 'R800-800') - sum(for $h in ('R800-100', 'R800-200', 'R800-300', 'R800-400', 'R800-500', 'R800-600') return $val('PK.800.01', $v, $h))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -627,7 +627,7 @@ return if ($val('PK.800.01', $v, 'R800-800') gt 0 and abs($val('PK.800.01', $v, 
 			<cond>abs($val('PK.800.01', $v, 'R800-100') - sum(for $r in ('R800-110', 'R800-130', 'R800-140', 'R800-160', 'R800-170', 'R800-180', 'R800-190') return $val('PK.800.01', $v, $r))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -643,7 +643,7 @@ return if (exists($t/*[normalize-space(RowCode) = ('R800-100', 'R800-110', 'R800
 			<cond>abs($val('PK.800.01', $v, 'R800-100') - $sumPnr($v, ('R800-110', 'R800-130', 'R800-140', 'R800-160', 'R800-170', 'R800-180', 'R800-190'))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -659,7 +659,7 @@ return if ($art($v) = ('1', '3', '4') and $kons = 'N' and abs($val('PK.800.01', 
 			<cond>abs($val('PK.800.01', $v, 'R800-200') - $sumPnr($v, ('R800-210', 'R800-220', 'R800-230'))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -675,7 +675,7 @@ return if ($art($v) = ('1', '3', '4') and $kons = 'N' and abs($val('PK.800.01', 
 			<cond>abs($val('PK.800.01', $v, 'R800-300') - $sumPnr($v, ('R800-310', 'R800-315', 'R800-320', 'R800-325', 'R800-330', 'R800-335', 'R800-372', 'R800-374', 'R800-382', 'R800-384', 'R800-390'))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -691,7 +691,7 @@ return if ($art($v) = ('1', '3', '4') and $kons = 'N' and abs($val('PK.800.01', 
 			<cond>abs($val('PK.800.01', $v, 'R800-400') - $sumPnr($v, ('R800-410', 'R800-420', 'R800-430', 'R800-470', 'R800-480', 'R800-490'))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -707,7 +707,7 @@ return if ($art($v) = ('1', '3', '4') and $kons = 'N' and abs($val('PK.800.01', 
 			<cond>abs($val('PK.800.01', $v, 'R800-500') - $sumPnr($v, ('R800-510', 'R800-560', 'R800-570', 'R800-580', 'R800-590'))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -723,7 +723,7 @@ return if ($art($v) = ('1', '3', '4') and $kons = 'N' and abs($val('PK.800.01', 
 			<cond>abs($val('PK.800.01', $v, 'R800-600') - $sumPnr($v, ('R800-610', 'R800-620', 'R800-630', 'R800-670', 'R800-680', 'R800-690'))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -739,7 +739,7 @@ return if ($art($v) = ('1', '3', '4') and $kons = 'N' and abs($val('PK.800.01', 
 			<cond>abs(Wert der PNR - $sumPnr($v, PNR)) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -760,7 +760,7 @@ return if ($art($v) = ('1', '3', '4') and $kons = 'N') then (for $pn in ('R800-1
 			<cond>$val('PK.800.01', $v, 'R800-800') gt 0 and abs($val('PK.800.01', $v, 'R800-800') - $sumPnr($v, ('R800-100', 'R800-200', 'R800-300', 'R800-400', 'R800-500', 'R800-600', 'R800-110', 'R800-130', 'R800-140', 'R800-160', 'R800-170', 'R800-180', 'R800-190', 'R800-210', 'R800-220', 'R800-230', 'R800-310', 'R800-315', 'R800-320', 'R800-325', 'R800-330', 'R800-335', 'R800-372', 'R800-374', 'R800-382', 'R800-384', 'R800-390', 'R800-410', 'R800-420', 'R800-430', 'R800-470', 'R800-480', 'R800-490', 'R800-510', 'R800-560', 'R800-570', 'R800-580', 'R800-590', 'R800-610', 'R800-620', 'R800-630', 'R800-670', 'R800-680', 'R800-690'))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -776,7 +776,7 @@ return if ($art($v) = ('1', '3', '4') and $kons = 'N' and $val('PK.800.01', $v, 
 			<cond>$val('PK.800.01', $v, 'R800-800') gt 0 and abs($val('PK.800.01', $v, 'R800-800') - sum(for $x in /*/*[starts-with(name(), 'PK.006.02.01.01_')][@VRG = $v]/Datenpunkt/Wert_C1100PK return $num($x))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -793,7 +793,7 @@ return if ($art($v) = ('1', '3', '4') and $kons = 'N' and $val('PK.800.01', $v, 
   abs($num($p/Wert_C1100PK) - sum(for $x in $lts($vrg, $p/Wert_C0010PK)/Wert_C1100PK return $num($x))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -814,7 +814,7 @@ return if (normalize-space($a/Wert_C1140PK) = ('2', '3') and
 			<cond>$art = '9' and $has($p/Wert_C1120PK) and not(matches(normalize-space($p/Wert_C1120PK), '^R100-(131|132|133|134|135|136|137|138|139|221|222|223|224|230)$'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -835,7 +835,7 @@ return if ($art = '9' and $has($p/Wert_C1120PK) and not(matches(normalize-space(
   if ($art = '3') then '^R800-(110|130|140|160|170|180|190|210|220|230|310|315|320|325|330|335|372|374|382|384|390|410|420|430|470|480|490|510|560|570|580|590|610|620|630|670|680|690)$' else if ($art = '2') then '^R300-(110|130|140|170|180|190|210|220|230|310|315|320|325|330|335|372|374|382|384|390|410|420|430|470|480|490|510|560|570|580|590|610|620|630|670|680|690)$' else '^(R800-(110|130|140|160|170|180|190|210|220|230|310|315|320|325|330|335|372|374|382|384|390|410|420|430|470|480|490|510|560|570|580|590|610|620|630|670|680|690)|R300-(110|130|140|170|180|190|210|220|230|310|315|320|325|330|335|372|374|382|384|390|410|420|430|470|480|490|510|560|570|580|590|610|620|630|670|680|690))$'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -856,7 +856,7 @@ return if ($art = ('1', '2', '3', '4') and $has($p/Wert_C1120PK) and not(matches
 			<cond>$p/Wert_C0020PK = 'CAU/ISIN' and not(matches($p/Wert_C0010PK, '^[A-Z]{2}[0-9A-Z]{8}[0-9]{2}\+[A-Z]{3}$'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -876,7 +876,7 @@ return if ($p/Wert_C0020PK = 'CAU/ISIN' and not(matches($p/Wert_C0010PK, '^[A-Z]
 			<cond>not(string-length($cic) = 4 and $like('11|12|13|14|15|16|17|18|19|21|22|23|24|25|26|27|28|29|31|32|33|34|39|41|42|43|44|45|46|47|48|49|51|52|53|54|55|56|57|58|59|61|62|63|64|65|66|67|68|69|71|72|73|74|75|79|81|82|84|85|86|87|88|89|91|92|93|94|95|96|99|09|A1|A2|A3|A5|A7|A8|A9|B1|B2|B3|B4|B5|B6|B7|B8|B9|C1|C2|C3|C4|C5|C6|C7|C8|C9|D1|D2|D3|D4|D5|D7|D8|D9|E1|E2|E7|E8|E9|F1|F2|F3|F4|F9'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -896,7 +896,7 @@ return if (not(string-length($cic) = 4 and $like('11|12|13|14|15|16|17|18|19|21|
 			<cond>$has($a/Wert_C0370) and $has($a/Wert_C0380)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -916,7 +916,7 @@ return if ($has($a/Wert_C0370) and $has($a/Wert_C0380)) then $p else ()</xpath>
 			<cond>$p/Wert_C0020PK = 'CAU/INST' and not($like('A#|B#|C#|D#|E#|F#')) and not(matches($cic, '^(XL|XT)'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -936,7 +936,7 @@ return if ($p/Wert_C0020PK = 'CAU/INST' and not($like('A#|B#|C#|D#|E#|F#')) and 
 			<cond>(not($like('71|75|8#|95|09'))) and not($has($p/Wert_C0040))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -956,7 +956,7 @@ return if ((not($like('71|75|8#|95|09'))) and not($has($p/Wert_C0040))) then $p 
 			<cond>($like('71|75|8#|95')) and $real($p/Wert_C0040)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -976,7 +976,7 @@ return if (($like('71|75|8#|95')) and $real($p/Wert_C0040)) then $p else ()</xpa
 			<cond>($like('7#|8#|09|A#|B#|C#|D#|E#|F#')) and $real($p/Wert_C0080)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -996,7 +996,7 @@ return if (($like('7#|8#|09|A#|B#|C#|D#|E#|F#')) and $real($p/Wert_C0080)) then 
 			<cond>(not($like('7#|8#|09|A#|B#|C#|D#|E#|F#'))) and not($has($p/Wert_C0080))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1016,7 +1016,7 @@ return if ((not($like('7#|8#|09|A#|B#|C#|D#|E#|F#'))) and not($has($p/Wert_C0080
 			<cond>($like('71|75|9#')) and $real($a/Wert_C0140)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1036,7 +1036,7 @@ return if (($like('71|75|9#')) and $real($a/Wert_C0140)) then $p else ()</xpath>
 			<cond>(not($like('71|75|9#|09'))) and not($has($a/Wert_C0140))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1056,7 +1056,7 @@ return if ((not($like('71|75|9#|09'))) and not($has($a/Wert_C0140))) then $p els
 			<cond>$like('71|75|87|88|9#|09') and ($real($a/Wert_C0170) or $real($a/Wert_C0175))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1076,7 +1076,7 @@ return if ($like('71|75|87|88|9#|09') and ($real($a/Wert_C0170) or $real($a/Wert
 			<cond>not($like('71|75|87|88|9#|09')) and not($has($a/Wert_C0170) or $has($a/Wert_C0175))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1096,7 +1096,7 @@ return if (not($like('71|75|87|88|9#|09')) and not($has($a/Wert_C0170) or $has($
 			<cond>not($like('71|75|87|88|9#|09')) and $real($a/Wert_C0170) and $real($a/Wert_C0175)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1116,7 +1116,7 @@ return if (not($like('71|75|87|88|9#|09')) and $real($a/Wert_C0170) and $real($a
 			<cond>($like('71|75|87|88|9#|09')) and $real($a/Wert_C0210)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1136,7 +1136,7 @@ return if (($like('71|75|87|88|9#|09')) and $real($a/Wert_C0210)) then $p else (
 			<cond>(not($like('71|75|87|88|9#|09'))) and not($has($a/Wert_C0210))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1156,7 +1156,7 @@ return if ((not($like('71|75|87|88|9#|09'))) and not($has($a/Wert_C0210))) then 
 			<cond>($like('75|95|87|88|09')) and $real($a/Wert_C0220)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1176,7 +1176,7 @@ return if (($like('75|95|87|88|09')) and $real($a/Wert_C0220)) then $p else ()</
 			<cond>(not($like('75|95|87|88|09'))) and not($has($a/Wert_C0220))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1196,7 +1196,7 @@ return if ((not($like('75|95|87|88|09'))) and not($has($a/Wert_C0220))) then $p 
 			<cond>($like('(3|7|8|9)#')) and $real($a/Wert_C0270)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1216,7 +1216,7 @@ return if (($like('(3|7|8|9)#')) and $real($a/Wert_C0270)) then $p else ()</xpat
 			<cond>($like('(1|2|5|6)#|42')) and not($has($a/Wert_C0270))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1236,7 +1236,7 @@ return if (($like('(1|2|5|6)#|42')) and not($has($a/Wert_C0270))) then $p else (
 			<cond>($like('3#|4#|71|72|73|75|9#')) and $real($a/Wert_C0280)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1256,7 +1256,7 @@ return if (($like('3#|4#|71|72|73|75|9#')) and $real($a/Wert_C0280)) then $p els
 			<cond>($like('1#|2#|5#|6#|74|79|8#')) and not($has($a/Wert_C0280))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1276,7 +1276,7 @@ return if (($like('1#|2#|5#|6#|74|79|8#')) and not($has($a/Wert_C0280))) then $p
 			<cond>exists($date($a/Wert_C0280)) and $date($a/Wert_C0280) lt $ref</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1296,7 +1296,7 @@ return if (exists($date($a/Wert_C0280)) and $date($a/Wert_C0280) lt $ref) then $
 			<cond>not($like('71|9#|09|A#|B#|C#|D#|E#|F#')) and not($has($p/Wert_C0060) or $has($p/Wert_C0070))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1316,7 +1316,7 @@ return if (not($like('71|9#|09|A#|B#|C#|D#|E#|F#')) and not($has($p/Wert_C0060) 
 			<cond>$has($p/Wert_C0060) and $has($p/Wert_C0070)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1336,7 +1336,7 @@ return if ($has($p/Wert_C0060) and $has($p/Wert_C0070)) then $p else ()</xpath>
 			<cond>not($like('71|9#|09')) and $has($p/Wert_C0060) ne $has($a/Wert_C0370)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1356,7 +1356,7 @@ return if (not($like('71|9#|09')) and $has($p/Wert_C0060) ne $has($a/Wert_C0370)
 			<cond>not($like('71|9#|09')) and $has($p/Wert_C0070) ne $has($a/Wert_C0380)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1376,7 +1376,7 @@ return if (not($like('71|9#|09')) and $has($p/Wert_C0070) ne $has($a/Wert_C0380)
 			<cond>$like('7#') and $num($p/Wert_C1100PK) lt 0</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1398,7 +1398,7 @@ return if ($like('7#') and $num($p/Wert_C1100PK) lt 0) then $p else ()</xpath>
    return abs($num($p/Wert_C1100PK) - $e) ge min((1000, abs($e) * 0.01)))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1422,7 +1422,7 @@ return if (not($like('71|9#|09')) and $has($p/Wert_C0060) and
    return abs($num($p/Wert_C1100PK) - $e) ge min((1000, abs($e) * 0.01)))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1444,7 +1444,7 @@ return if (not($like('71|9#|09')) and $has($p/Wert_C0070) and
 			<cond>($like('(1|2|5|6)#')) and not($has($a/Wert_C0250))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1464,7 +1464,7 @@ return if (($like('(1|2|5|6)#')) and not($has($a/Wert_C0250))) then $p else ()</
 			<cond>($like('(1|2|5|6)#')) and not($has($a/Wert_C0260))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1484,7 +1484,7 @@ return if (($like('(1|2|5|6)#')) and not($has($a/Wert_C0260))) then $p else ()</
 			<cond>$like('72|73|74|75|79|8#') and not(not($has($p/Wert_C0060)) and $has($p/Wert_C0070))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1504,7 +1504,7 @@ return if ($like('72|73|74|75|79|8#') and not(not($has($p/Wert_C0060)) and $has(
 			<cond>($like('71|75|8#|9#|09')) and $real($p/Wert_C0050)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1524,7 +1524,7 @@ return if (($like('71|75|8#|9#|09')) and $real($p/Wert_C0050)) then $p else ()</
 			<cond>(not($like('71|75|8#|9#|09'))) and not($has($p/Wert_C0050))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1544,7 +1544,7 @@ return if ((not($like('71|75|8#|9#|09'))) and not($has($p/Wert_C0050))) then $p 
 			<cond>($like('71|75|87|88|9#')) and $real($a/Wert_C0150PK)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1564,7 +1564,7 @@ return if (($like('71|75|87|88|9#')) and $real($a/Wert_C0150PK)) then $p else ()
 			<cond>(not($like('71|75|87|88|9#|09'))) and not($has($a/Wert_C0150PK))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1584,7 +1584,7 @@ return if ((not($like('71|75|87|88|9#|09'))) and not($has($a/Wert_C0150PK))) the
 			<cond>($like('11|12|13|14|15|17|18|71|75|87|88|9#|09')) and $real($a/Wert_C0180)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1604,7 +1604,7 @@ return if (($like('11|12|13|14|15|17|18|71|75|87|88|9#|09')) and $real($a/Wert_C
 			<cond>(not($like('11|12|13|14|15|17|18|71|75|87|88|9#|09'))) and not($has($a/Wert_C0180))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1624,7 +1624,7 @@ return if ((not($like('11|12|13|14|15|17|18|71|75|87|88|9#|09'))) and not($has($
 			<cond>($like('11|12|13|14|15|17|18|71|75|87|88|9#|09')) and $real($a/Wert_C0190PK)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1644,7 +1644,7 @@ return if (($like('11|12|13|14|15|17|18|71|75|87|88|9#|09')) and $real($a/Wert_C
 			<cond>(not($like('11|12|13|14|15|17|18|71|75|87|88|9#|09'))) and not($has($a/Wert_C0190PK))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1664,7 +1664,7 @@ return if ((not($like('11|12|13|14|15|17|18|71|75|87|88|9#|09'))) and not($has($
 			<cond>($like('71|9#')) and $real($p/Wert_C0060)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1684,7 +1684,7 @@ return if (($like('71|9#')) and $real($p/Wert_C0060)) then $p else ()</xpath>
 			<cond>($like('71|09|9#')) and $real($p/Wert_C0070)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1704,7 +1704,7 @@ return if (($like('71|09|9#')) and $real($p/Wert_C0070)) then $p else ()</xpath>
 			<cond>($like('4#')) and $real($p/Wert_C1120PK)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1724,7 +1724,7 @@ return if (($like('4#')) and $real($p/Wert_C1120PK)) then $p else ()</xpath>
 			<cond>not($like('4#')) and normalize-space($a/Wert_C1140PK) ne '1'</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1744,7 +1744,7 @@ return if (not($like('4#')) and normalize-space($a/Wert_C1140PK) ne '1') then $p
 			<cond>$like('4#') and not(normalize-space($a/Wert_C1140PK) = ('2', '3'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1764,7 +1764,7 @@ return if ($like('4#') and not(normalize-space($a/Wert_C1140PK) = ('2', '3'))) t
 			<cond>$has($a/Wert_EC0041) and normalize-space($a/Wert_EC0041) = $cic</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1784,7 +1784,7 @@ return if ($has($a/Wert_EC0041) and normalize-space($a/Wert_EC0041) = $cic) then
 			<cond>$art = '9' and not($like('7#')) and not(ends-with(normalize-space($p/Wert_C0075), 'x5004'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1804,7 +1804,7 @@ return if ($art = '9' and not($like('7#')) and not(ends-with(normalize-space($p/
 			<cond>normalize-space($p/Wert_C1130PK) = 'J' and not(ends-with(normalize-space($p/Wert_C0075), 'x5004'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1825,7 +1825,7 @@ return if (normalize-space($p/Wert_C1130PK) = 'J' and not(ends-with(normalize-sp
   return count($p/../Datenpunkt[$sig(.) = $sig($p)]) gt 1)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1846,7 +1846,7 @@ return if ((let $sig := function($d) { string-join(for $n in ('C0010PK', 'C0020P
 			<cond>$has($a/Wert_C0380) and not($num($a/Wert_C0380) gt 0 and $num($a/Wert_C0380) lt 10)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1866,7 +1866,7 @@ return if ($has($a/Wert_C0380) and not($num($a/Wert_C0380) gt 0 and $num($a/Wert
 			<cond>$like('(1|2|5|6)#') and not($has($a/Wert_C1150PK) and normalize-space($a/Wert_C1150PK) ne '9')</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1886,7 +1886,7 @@ return if ($like('(1|2|5|6)#') and not($has($a/Wert_C1150PK) and normalize-space
 			<cond>$like('(1|2|5|6)#') and not($has($a/Wert_C1160PK) and normalize-space($a/Wert_C1160PK) ne '9')</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1906,7 +1906,7 @@ return if ($like('(1|2|5|6)#') and not($has($a/Wert_C1160PK) and normalize-space
 			<cond>($isin) and $real($a/Wert_EC0212)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1926,7 +1926,7 @@ return if (($isin) and $real($a/Wert_EC0212)) then $p else ()</xpath>
 			<cond>(not($isin) and $like('(1|2|5|6|8)#')) and not($has($a/Wert_EC0212))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1946,7 +1946,7 @@ return if ((not($isin) and $like('(1|2|5|6|8)#')) and not($has($a/Wert_EC0212)))
 			<cond>($isin) and $real($a/Wert_EC0310)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1966,7 +1966,7 @@ return if (($isin) and $real($a/Wert_EC0310)) then $p else ()</xpath>
 			<cond>(not($isin) and $like('(1|2|5|6|8)#')) and not($has($a/Wert_EC0310))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -1986,7 +1986,7 @@ return if ((not($isin) and $like('(1|2|5|6|8)#')) and not($has($a/Wert_EC0310)))
 			<cond>not($like('9#')) and (some $f in ('C2010PK', 'C2020PK', 'C2025PK', 'C2030PK', 'C2035PK', 'C2040PK') satisfies $real($a/*[local-name() = 'Wert_' || $f]))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2006,7 +2006,7 @@ return if (not($like('9#')) and (some $f in ('C2010PK', 'C2020PK', 'C2025PK', 'C
 			<cond>$like('9#') and (some $f in ('C2010PK', 'C2020PK', 'C2025PK', 'C2030PK', 'C2035PK', 'C2040PK') satisfies not($has($a/*[local-name() = 'Wert_' || $f])))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2026,7 +2026,7 @@ return if ($like('9#') and (some $f in ('C2010PK', 'C2020PK', 'C2025PK', 'C2030P
 			<cond>not($like('3#')) and (some $f in ('C2060PK', 'C2070PK', 'C2080PK', 'C2090PK') satisfies $real($a/*[local-name() = 'Wert_' || $f]))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2046,7 +2046,7 @@ return if (not($like('3#')) and (some $f in ('C2060PK', 'C2070PK', 'C2080PK', 'C
 			<cond>$like('3#') and (some $f in ('C2060PK', 'C2070PK', 'C2080PK', 'C2090PK') satisfies not($has($a/*[local-name() = 'Wert_' || $f])))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2066,7 +2066,7 @@ return if ($like('3#') and (some $f in ('C2060PK', 'C2070PK', 'C2080PK', 'C2090P
 			<cond>(not($like('13|14'))) and $real($a/Wert_C3010PK)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2086,7 +2086,7 @@ return if ((not($like('13|14'))) and $real($a/Wert_C3010PK)) then $p else ()</xp
 			<cond>($like('13|14')) and not($has($a/Wert_C3010PK))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2106,7 +2106,7 @@ return if (($like('13|14')) and not($has($a/Wert_C3010PK))) then $p else ()</xpa
 			<cond>not($like('9#')) and ($real($a/Wert_C3020PK) or $real($a/Wert_C3030PK))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2126,7 +2126,7 @@ return if (not($like('9#')) and ($real($a/Wert_C3020PK) or $real($a/Wert_C3030PK
 			<cond>$like('9#') and not($has($a/Wert_C3020PK) and $has($a/Wert_C3030PK))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2146,7 +2146,7 @@ return if ($like('9#') and not($has($a/Wert_C3020PK) and $has($a/Wert_C3030PK)))
 			<cond>$like('4#') and empty($lts($vrg, $p/Wert_C0010PK))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2166,7 +2166,7 @@ return if ($like('4#') and empty($lts($vrg, $p/Wert_C0010PK))) then $p else ()</
 			<cond>$like('A#|B#|C#|D#|E#|F#') and empty(/*/*[starts-with(name(), 'PK.008.01.01.01_')][@VRG = $vrg]/Datenpunkt[Wert_C0010PK = $p/Wert_C0010PK])</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2186,7 +2186,7 @@ return if ($like('A#|B#|C#|D#|E#|F#') and empty($doc/*/*[starts-with(name(), 'PK
 			<cond>$like('A#|B#|C#|D#|E#|F#') and empty(/*/*[starts-with(name(), 'PK.008.01.01.02_')][@VRG = $vrg]/Datenpunkt[Wert_C0010PK = $p/Wert_C0010PK])</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2206,7 +2206,7 @@ return if ($like('A#|B#|C#|D#|E#|F#') and empty($doc/*/*[starts-with(name(), 'PK
 			<cond>$like('A#|B#|C#|D#|E#|F#') and count(/*/*[starts-with(name(), 'PK.008.01.01.01_')][@VRG = $vrg]/Datenpunkt[Wert_C0010PK = $p/Wert_C0010PK]) gt 1</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2226,7 +2226,7 @@ return if ($like('A#|B#|C#|D#|E#|F#') and count($doc/*/*[starts-with(name(), 'PK
 			<cond>$like('A#|B#|C#|D#|E#|F#') and count(/*/*[starts-with(name(), 'PK.008.01.01.02_')][@VRG = $vrg]/Datenpunkt[Wert_C0010PK = $p/Wert_C0010PK]) gt 1</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2246,7 +2246,7 @@ return if ($like('A#|B#|C#|D#|E#|F#') and count($doc/*/*[starts-with(name(), 'PK
 			<cond>count(/*/*[starts-with(name(), 'PK.006.02.01.02_')][@VRG = $vrg]/Datenpunkt[Wert_C0010PK = $p/Wert_C0010PK]) ne 1</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2266,7 +2266,7 @@ return if (count($doc/*/*[starts-with(name(), 'PK.006.02.01.02_')][@VRG = $vrg]/
 			<cond>exists($a) and (matches(string($a/Wert_C0130), '^\s|\s$') or matches(string($a/Wert_C0140), '^\s|\s$'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2286,7 +2286,7 @@ return if (exists($a) and (matches(string($a/Wert_C0130), '^\s|\s$') or matches(
 			<cond>exists($date($a/Wert_EC0271)) and $date($a/Wert_EC0271) gt $ref</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2306,7 +2306,7 @@ return if (exists($date($a/Wert_EC0271)) and $date($a/Wert_EC0271) gt $ref) then
 			<cond>($like('8#') or ($like('(1|2|3|5|6)#') and normalize-space($a/Wert_EC0232) = ('A2N', 'A30'))) and not($has($p/Wert_EC0141))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2326,7 +2326,7 @@ return if (($like('8#') or ($like('(1|2|3|5|6)#') and normalize-space($a/Wert_EC
 			<cond>($like('A#|B#|C#|D#|E#|F#|4#|9#|09') or ($isin and $like('(1|2|3|5|6)#'))) and $real($a/Wert_EC0172)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2346,7 +2346,7 @@ return if (($like('A#|B#|C#|D#|E#|F#|4#|9#|09') or ($isin and $like('(1|2|3|5|6)
 			<cond>($like('8#') or (not($isin) and $like('(1|2|3|5|6)#'))) and not(normalize-space($a/Wert_EC0172) = ('S12K', 'S124', 'S120', 'S128', 'S129', 'S11', 'S13', 'S1M'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2366,7 +2366,7 @@ return if (($like('8#') or (not($isin) and $like('(1|2|3|5|6)#'))) and not(norma
 			<cond>$like('72|73|74') and not(normalize-space($a/Wert_EC0172) = ('S12K', 'S124', 'S120', 'S128', 'S129', 'S11', 'S13', 'S1M'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2386,7 +2386,7 @@ return if ($like('72|73|74') and not(normalize-space($a/Wert_EC0172) = ('S12K', 
 			<cond>($like('(7|8)#') or (not($isin) and $like('(1|2|3|5|6)#'))) and not($has($a/Wert_EC0172))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2406,7 +2406,7 @@ return if (($like('(7|8)#') or (not($isin) and $like('(1|2|3|5|6)#'))) and not($
 			<cond>(not($like('4#')) and $isin) and $real($a/Wert_EC0211)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2426,7 +2426,7 @@ return if ((not($like('4#')) and $isin) and $real($a/Wert_EC0211)) then $p else 
 			<cond>($like('4#') and not($isin)) and not($has($a/Wert_EC0211))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2446,7 +2446,7 @@ return if (($like('4#') and not($isin)) and not($has($a/Wert_EC0211))) then $p e
 			<cond>(not($isin)) and not($has($a/Wert_EC0232))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2466,7 +2466,7 @@ return if ((not($isin)) and not($has($a/Wert_EC0232))) then $p else ()</xpath>
 			<cond>$like('(1|2|3|5|6)#') and not($isin) and not(normalize-space($a/Wert_EC0232) = ('A2N', 'A30', 'A52', 'A51', 'A53'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2486,7 +2486,7 @@ return if ($like('(1|2|3|5|6)#') and not($isin) and not(normalize-space($a/Wert_
 			<cond>exists($date($a/Wert_EC0271)) and exists($date($a/Wert_C0280)) and $date($a/Wert_EC0271) gt $date($a/Wert_C0280)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2506,7 +2506,7 @@ return if (exists($date($a/Wert_EC0271)) and exists($date($a/Wert_C0280)) and $d
 			<cond>exists($date($a/Wert_EC0271)) and exists($date($a/Wert_EC0290)) and $date($a/Wert_EC0271) gt $date($a/Wert_EC0290)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2526,7 +2526,7 @@ return if (exists($date($a/Wert_EC0271)) and exists($date($a/Wert_EC0290)) and $
 			<cond>($like('8#') or (not($isin) and $like('(1|2|5|6)#'))) and not($has($a/Wert_EC0271))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2546,7 +2546,7 @@ return if (($like('8#') or (not($isin) and $like('(1|2|5|6)#'))) and not($has($a
 			<cond>($like('3#|4#|7#|9#|09') or ($isin and $like('(1|2|5|6)#'))) and $real($a/Wert_EC0271)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2566,7 +2566,7 @@ return if (($like('3#|4#|7#|9#|09') or ($isin and $like('(1|2|5|6)#'))) and $rea
 			<cond>$has($a/Wert_EC0290) ne $has($a/Wert_EC0300)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2586,7 +2586,7 @@ return if ($has($a/Wert_EC0290) ne $has($a/Wert_EC0300)) then $p else ()</xpath>
 			<cond>$p/Wert_C0020PK = 'CAU/INST' and ($has($a/Wert_EC0290) or $has($a/Wert_EC0300)) and not($like('3#|4#'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2606,7 +2606,7 @@ return if ($p/Wert_C0020PK = 'CAU/INST' and ($has($a/Wert_EC0290) or $has($a/Wer
 			<cond>$has($a/Wert_EC0272) and $has($p/Wert_C0090)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -2626,7 +2626,7 @@ return if ($has($a/Wert_EC0272) and $has($p/Wert_C0090)) then $p else ()</xpath>
 			<cond>$l/Wert_C0020PK = 'CAU/ISIN' and not(matches($l/Wert_C0010PK, '^[A-Z]{2}[0-9A-Z]{8}[0-9]{2}\+[A-Z]{3}$'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 }
 return for $l in $doc/*/*[starts-with(name(), 'PK.006.03_')]/Datenpunkt
 return let $cat := normalize-space($l/Wert_C0030PK)
@@ -2637,7 +2637,7 @@ return if ($l/Wert_C0020PK = 'CAU/ISIN' and not(matches($l/Wert_C0010PK, '^[A-Z]
 			<cond>$cat = ('8', '9') and $real($l/Wert_C0040PK)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 }
 return for $l in $doc/*/*[starts-with(name(), 'PK.006.03_')]/Datenpunkt
 return let $cat := normalize-space($l/Wert_C0030PK)
@@ -2648,7 +2648,7 @@ return if ($cat = ('8', '9') and $real($l/Wert_C0040PK)) then $l else ()</xpath>
 			<cond>$cat = '3L' and normalize-space($l/Wert_C1090PK) ne 'J'</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 }
 return for $l in $doc/*/*[starts-with(name(), 'PK.006.03_')]/Datenpunkt
 return let $cat := normalize-space($l/Wert_C0030PK)
@@ -2659,7 +2659,7 @@ return if ($cat = '3L' and normalize-space($l/Wert_C1090PK) ne 'J') then $l else
 			<cond>$cat = '3X' and normalize-space($l/Wert_C1090PK) ne 'N'</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 }
 return for $l in $doc/*/*[starts-with(name(), 'PK.006.03_')]/Datenpunkt
 return let $cat := normalize-space($l/Wert_C0030PK)
@@ -2670,7 +2670,7 @@ return if ($cat = '3X' and normalize-space($l/Wert_C1090PK) ne 'N') then $l else
 			<cond>normalize-space($l/Wert_C1120PK) = ('R800-110', 'R800-130', 'R800-140', 'R800-160', 'R300-110', 'R300-130', 'R300-140', 'R300-160') and $num($l/Wert_C1100PK) lt 0 and not($cat = ('L', 'A', 'B', 'C', 'D', 'E', 'F'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 }
 return for $l in $doc/*/*[starts-with(name(), 'PK.006.03_')]/Datenpunkt
 return let $cat := normalize-space($l/Wert_C0030PK)
@@ -2692,18 +2692,18 @@ return if (count(distinct-values($g/Wert_C0030PK ! normalize-space())) gt 1) the
 			<cond>$cat = '9' and $real($l/Wert_C1050PK)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 }
 return for $l in $doc/*/*[starts-with(name(), 'PK.006.03_')]/Datenpunkt
 return let $cat := normalize-space($l/Wert_C0030PK)
 return if ($cat = '9' and $real($l/Wert_C1050PK)) then $l else ()</xpath>
 		</rule>
 		<rule id="PK_258" old="" grp="lt" sev="W" name="Issuer Sector SubBestand" msg="Bei Kategorie 0 - Sonstige Anlagen und Kategorie 9 - Immobilien ist das Element leer zu belassen.">
-			<note>Kategorie 0 und 9: Emittentensektor (C1070PK) leer lassen („Not applicable“ ist zulässig).</note>
+			<note>Kategorie 0 und 9: Emittentensektor (C1070PK) leer lassen („Not applicable“ bzw. der Code x0 ist zulässig).</note>
 			<cond>$cat = ('0', '9') and $real($l/Wert_C1070PK)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 }
 return for $l in $doc/*/*[starts-with(name(), 'PK.006.03_')]/Datenpunkt
 return let $cat := normalize-space($l/Wert_C0030PK)
@@ -2714,7 +2714,7 @@ return if ($cat = ('0', '9') and $real($l/Wert_C1070PK)) then $l else ()</xpath>
 			<cond>$cat = ('1', '2', '5', '6') and not($has($l/Wert_C1150PK))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 }
 return for $l in $doc/*/*[starts-with(name(), 'PK.006.03_')]/Datenpunkt
 return let $cat := normalize-space($l/Wert_C0030PK)
@@ -2725,7 +2725,7 @@ return if ($cat = ('1', '2', '5', '6') and not($has($l/Wert_C1150PK))) then $l e
 			<cond>not($cat = ('1', '2', '5', '6')) and normalize-space($l/Wert_C1150PK) = '9'</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 }
 return for $l in $doc/*/*[starts-with(name(), 'PK.006.03_')]/Datenpunkt
 return let $cat := normalize-space($l/Wert_C0030PK)
@@ -2736,7 +2736,7 @@ return if (not($cat = ('1', '2', '5', '6')) and normalize-space($l/Wert_C1150PK)
 			<cond>$cat = ('1', '2', '5', '6') and not($has($l/Wert_C1160PK))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 }
 return for $l in $doc/*/*[starts-with(name(), 'PK.006.03_')]/Datenpunkt
 return let $cat := normalize-space($l/Wert_C0030PK)
@@ -2747,7 +2747,7 @@ return if ($cat = ('1', '2', '5', '6') and not($has($l/Wert_C1160PK))) then $l e
 			<cond>not($cat = ('1', '2', '5', '6')) and normalize-space($l/Wert_C1160PK) = '9'</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 }
 return for $l in $doc/*/*[starts-with(name(), 'PK.006.03_')]/Datenpunkt
 return let $cat := normalize-space($l/Wert_C0030PK)
@@ -2776,7 +2776,7 @@ return if ($cic ne '' and not(matches(substring($cic, 3, 2), '^4.$'))) then ($t/
 			<cond>some $r in ('R900-100', 'R900-110', 'R900-120') satisfies empty($fact('PK.900.01', $v, $r))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -2791,7 +2791,7 @@ return if (some $r in ('R900-100', 'R900-110', 'R900-120') satisfies empty($fact
 			<cond>$val('PK.900.01', $v, 'R900-100') ne $val('PK.900.01', $v, 'R900-110') + $val('PK.900.01', $v, 'R900-120')</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -2806,7 +2806,7 @@ return if ($val('PK.900.01', $v, 'R900-100') ne $val('PK.900.01', $v, 'R900-110'
 			<cond>$kons = 'J' and $val('PK.900.01', $v, 'R900-300') ne $val('PK.900.01', $v, 'R900-310') + $val('PK.900.01', $v, 'R900-320')</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -2821,7 +2821,7 @@ return if ($kons = 'J' and $val('PK.900.01', $v, 'R900-300') ne $val('PK.900.01'
 			<cond>$art($v) = ('1', '2', '3', '4') and $kons = 'J' and (some $r in ('R900-300', 'R900-310', 'R900-320') satisfies empty($fact('PK.900.01', $v, $r)))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -2836,7 +2836,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $kons = 'J' and (some $r in ('R90
 			<cond>$art($v) = ('1', '2', '3', '4') and $kons = 'N' and (some $r in ('R900-300', 'R900-310', 'R900-320') satisfies exists($fact('PK.900.01', $v, $r)))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -2851,7 +2851,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $kons = 'N' and (some $r in ('R90
 			<cond>abs($val(310 bzw. 320) - $val(110 bzw. 120) * R000-240) gt 0.999</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -2868,7 +2868,7 @@ return if ($kons = 'J') then (for $pair in (['R900-310', 'R900-110'], ['R900-320
 			<cond>abs(Wert VRG 0 - Summe VRG-Art 1, 2, 4) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -2885,7 +2885,7 @@ return if (exists($doc/*/*[starts-with(name(), 'PK.000.01_')][@VRG = '0']) and e
 			<cond>abs(Wert VRG mit Sub-VG - Summe ihrer Sub-VG) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -2906,7 +2906,7 @@ return if (exists(($m, $children) ! $fact('PK.800.01', ., $rc)) and
 			<cond>abs(Wert VRG 0 - Summe VRG-Art 1, 2, 4) ne 0</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -2923,7 +2923,7 @@ return if (exists($doc/*/*[starts-with(name(), 'PK.000.01_')][@VRG = '0']) and e
 			<cond>abs(Wert VRG mit Sub-VG - Summe ihrer Sub-VG) ne 0</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -2944,7 +2944,7 @@ return if (exists(($m, $children) ! $fact('PK.900.01', ., $rc)) and
 			<cond>Datum im Dateinamen ne Stichtag</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -2958,7 +2958,7 @@ return if (exists($fd) and $fd ne format-date($ref, '[Y0001][M01][D01]')) then $
 			<cond>/*/@PK-Nummer = '1'</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -2971,7 +2971,7 @@ return if (string($doc/*/@PK-Nummer) = '1') then $doc/* else ()</xpath>
 			<cond>xs:integer(LEI in Ziffern) mod 97 ne 1</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -2986,7 +2986,7 @@ return if ($lei ne '' and (if (not(matches($lei, '^[A-Z0-9]{18}[0-9]{2}$'))) the
 			<cond>count(PK.000.01[@VRG = $v]) gt 1</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3000,7 +3000,7 @@ return if (count($doc/*/*[starts-with(name(), 'PK.000.01_')][@VRG = $v]) gt 1) t
 			<cond>replace(normalize-space(/*/@LEI), '^LEI/', '') = ''</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3013,7 +3013,7 @@ return if (replace(normalize-space($doc/*/@LEI), '^LEI/', '') = '') then $doc/* 
 			<cond>tokenize(Dateiname, '_')[2] ne @PK-Nummer</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3028,7 +3028,7 @@ return if (matches($file, '^\d+_\d+_') and tokenize($file, '_')[2] ne string($do
   return count($codes) ne count(distinct-values($codes)))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3052,7 +3052,7 @@ return if ((let $codes := $doc/*/*[@VRG = $v][starts-with(name(), 'PK.000.01_') 
   return (10 - $sum mod 10) mod 10 ne xs:integer(substring($s, 12, 1)))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -3079,7 +3079,7 @@ return if ($isin and (let $s := substring($p/Wert_C0010PK, 1, 12) return
 			<cond>normalize-space($fact('PK.000.01', $v, 'R000-100')/Wert) ne $v</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3096,7 +3096,7 @@ return if (normalize-space($fact('PK.000.01', $v, 'R000-100')/Wert) ne $v) then 
   return not(exists(/*/*[@VRG = $par]) and $art($par) = '2'))</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3135,7 +3135,7 @@ return if (empty($doc/*/*[starts-with(name(), 'PK.006.02.01.01_')][@VRG = $a/../
 			<cond>exists($lts($vrg, $p/Wert_C0010PK)) and abs($num($p/Wert_C1110PK) - sum(for $x in $lts($vrg, $p/Wert_C0010PK)/Wert_C1110PK return $num($x))) gt 0.99</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -3156,7 +3156,7 @@ return if (exists($lts($vrg, $p/Wert_C0010PK)) and abs($num($p/Wert_C1110PK) - s
   return $fb ne 0 and sum(for $x in $lts($vrg, $p/Wert_C0010PK)[normalize-space(Wert_C0030PK) = '4']/Wert_C1110PK return $num($x)) div $fb * 100 gt 2)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $date := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:date) then xs:date($s) else () },
     $ref := xs:date($doc/*/@GJ || map { 'Q1': '-03-31', 'Q2': '-06-30', 'Q3': '-09-30', 'Q4': '-12-31' }(string($doc/*/@Stichtag))),
@@ -3177,7 +3177,7 @@ return if (exists($lts($vrg, $p/Wert_C0010PK)) and (let $fb := $num($doc/*/*[sta
 			<cond>$val('PK.800.01', $v, 'R800-800') ne 0 and exists(/*/*[starts-with(name(), 'PK.006.03_')][@VRG = $v]/Datenpunkt) and sum(for $x in /*/*[starts-with(name(), 'PK.006.03_')][@VRG = $v]/Datenpunkt[normalize-space(Wert_C0030PK) = '4']/Wert_C1110PK return $num($x)) div $val('PK.800.01', $v, 'R800-800') * 100 gt 10</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3192,7 +3192,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 			<cond>$val('PK.800.01', $v, 'R800-300') ne 0 and (sum(for $r in ('R800-315', 'R800-325', 'R800-335') return $val('PK.800.01', $v, $r)) div $val('PK.800.01', $v, 'R800-300') * 100) gt 25</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3207,7 +3207,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-300')
 			<cond>PNR 830 div PNR 800 * 100</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3222,7 +3222,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 			<cond>$val('PK.800.01', $v, 'R800-800') ne 0 and ((sum(for $r in ('R800-835') return $val('PK.800.01', $v, $r)) div $val('PK.800.01', $v, 'R800-800') * 100) gt 30 or (sum(for $r in ('R800-835') return $val('PK.800.01', $v, $r)) div $val('PK.800.01', $v, 'R800-800') * 100) lt 0)</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3237,7 +3237,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 			<cond>$val('PK.800.01', $v, 'R800-800') ne 0 and (sum(for $r in ('R800-410', 'R800-420', 'R800-430', 'R800-480') return $val('PK.800.01', $v, $r)) div $val('PK.800.01', $v, 'R800-800') * 100) gt 50</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3252,7 +3252,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 			<cond>$val('PK.800.01', $v, 'R800-800') ne 0 and (sum(for $r in ('R800-382', 'R800-384', 'R800-480', 'R800-580', 'R800-680') return $val('PK.800.01', $v, $r)) - $val('PK.800.01', $v, 'R800-100')) div $val('PK.800.01', $v, 'R800-800') * 100 gt 0</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3267,7 +3267,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 			<cond>$val('PK.800.01', $v, 'R800-800') ne 0 and (sum(for $r in ('R800-630') return $val('PK.800.01', $v, $r)) div $val('PK.800.01', $v, 'R800-800') * 100) gt 5</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3282,7 +3282,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 			<cond>$val('PK.800.01', $v, 'R800-800') ne 0 and (sum(for $r in ('R800-840') return $val('PK.800.01', $v, $r)) div $val('PK.800.01', $v, 'R800-800') * 100) gt 5</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3297,7 +3297,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 			<cond>$val('PK.800.01', $v, 'R800-800') ne 0 and (sum(for $r in ('R800-861') return $val('PK.800.01', $v, $r)) div $val('PK.800.01', $v, 'R800-800') * 100) gt 2.5</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3312,7 +3312,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 			<cond>$val('PK.800.01', $v, 'R800-800') ne 0 and (sum(for $r in ('R800-862') return $val('PK.800.01', $v, $r)) div $val('PK.800.01', $v, 'R800-800') * 100) gt 5</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3327,7 +3327,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 			<cond>$val('PK.800.01', $v, 'R800-800') ne 0 and (sum(for $r in ('R800-863') return $val('PK.800.01', $v, $r)) div $val('PK.800.01', $v, 'R800-800') * 100) gt 5</cond>
 			<xpath>let $doc := (/)
 return let $has := function($v) { exists($v[normalize-space() != '']) },
-    $real := function($v) { exists($v[normalize-space() != '' and normalize-space() != 'Not applicable']) },
+    $real := function($v) { exists($v[not(normalize-space() = ('', 'Not applicable', 'x0'))]) },
     $num := function($v) { let $s := normalize-space(string($v[1])) return if ($s castable as xs:decimal) then xs:decimal($s) else 0 },
     $fact := function($tpl, $vrg, $row) { ($doc/*/*[starts-with(name(), $tpl || '_')][@VRG = $vrg]/*[normalize-space(RowCode) = $row])[1] },
     $val := function($tpl, $vrg, $row) { $num($fact($tpl, $vrg, $row)/Wert) },
@@ -3356,10 +3356,11 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 		<xsl:sequence select="exists($v[normalize-space(string(.)) ne ''])"/>
 	</xsl:function>
 
-	<!-- reported with content: not blank and not "Not applicable" (used where a field must stay empty) -->
+	<!-- reported with content: not blank and not "Not applicable" - neither the text nor the code x0, the first entry of
+	     the taxonomy's NACE lists (PK_NC_1, PF_NC_1, PF_NC_2) that stands for it (used where a field must stay empty) -->
 	<xsl:function name="pk:real" as="xs:boolean">
 		<xsl:param name="v" as="item()*"/>
-		<xsl:sequence select="exists($v[normalize-space(string(.)) ne '' and normalize-space(string(.)) ne 'Not applicable'])"/>
+		<xsl:sequence select="exists($v[not(normalize-space(string(.)) = ('', 'Not applicable', 'x0'))])"/>
 	</xsl:function>
 
 	<!-- decimal value of the first item; 0 when absent or not numeric -->

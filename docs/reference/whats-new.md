@@ -13,6 +13,11 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **PK-Meldewesen: `x0` counts as "Not applicable".** The code `x0` - "Not applicable" in the taxonomy's NACE lists -
+  was taken for a reported value, so PK_258 asked to leave the issuer sector of a category 0 / 9 look-through row
+  empty although it held `x0` (and PK_270 / PBV49 could fire the same way). Now `x0` is treated like the text "Not
+  applicable" in every rule where that is allowed.
+
 - **ISINs the document declares as such are checked even when they are no ISIN.** Check Identifiers Online found an
   ISIN by its form, so a value with a wrong check digit was skipped without a word. Now a value in an `ISIN` element,
   or in PK-Meldewesen `Wert_C1010PK` / `Wert_C0010PK` whose type of code (`Wert_C1020PK` / `Wert_C0020PK`) says ISIN,
