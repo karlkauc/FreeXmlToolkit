@@ -14,6 +14,7 @@
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.Slider?>
 <?import javafx.scene.control.Spinner?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.ToggleButton?>
@@ -215,9 +216,13 @@
                                                 <HBox spacing="6" alignment="CENTER_LEFT">
                                                     <children>
                                                         <Label text="%SettingsPanel.maximum-memory.text"/>
-                                                        <ComboBox fx:id="maxMemory" id="settings-max-memory"/>
+                                                        <Label fx:id="maxMemoryValue" id="settings-max-memory-value"
+                                                               styleClass="fxt-text-md"/>
                                                     </children>
                                                 </HBox>
+                                                <Slider fx:id="maxMemory" id="settings-max-memory" maxWidth="Infinity"
+                                                        showTickMarks="true" showTickLabels="true"
+                                                        snapToTicks="true" blockIncrement="1"/>
                                                 <Label fx:id="memoryStatus" id="settings-memory-status" wrapText="true"/>
                                                 <Label text="%SettingsPanel.more-memory-lets-you-open.text"
                                                        wrapText="true" styleClass="fxt-placeholder-text"/>

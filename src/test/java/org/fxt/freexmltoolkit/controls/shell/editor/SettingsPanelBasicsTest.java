@@ -119,6 +119,29 @@ class SettingsPanelBasicsTest {
     }
 
     @Test
+    void theMemorySliderShowsItsValueAndCountsAsAnUnsavedChange() {
+        WaitForAsyncUtils.waitForFxEvents();
+        var slider = (javafx.scene.control.Slider) settings.lookup("#settings-max-memory");
+        var value = (javafx.scene.control.Label) settings.lookup("#settings-max-memory-value");
+        assertNotNull(slider, "Maximum memory is a slider");
+        assertEquals(0, slider.getMin(), "the left end is Automatic");
+        assertTrue(slider.getMax() >= 1);
+        assertFalse(settings.isDirty());
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            slider.setValue(0);
+            slider.setValue(1);
+            return null;
+        });
+        assertEquals("1 GB", value.getText());
+        assertTrue(settings.isDirty(), "moving the slider is an unsaved change");
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            slider.setValue(0);
+            return null;
+        });
+        assertEquals("Automatic", value.getText());
+    }
+
+    @Test
     void settingsOffersSponsorCard() {
         WaitForAsyncUtils.waitForFxEvents();
         Object sponsor = WaitForAsyncUtils.waitForAsyncFx(2000, () -> settings.lookup("#settings-sponsor"));

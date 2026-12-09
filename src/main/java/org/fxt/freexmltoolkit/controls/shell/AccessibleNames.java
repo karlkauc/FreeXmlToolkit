@@ -159,7 +159,7 @@ public final class AccessibleNames {
 
     private static boolean isInput(Node node) {
         return node instanceof TextInputControl || node instanceof ComboBoxBase<?> || node instanceof ChoiceBox<?>
-                || node instanceof Spinner<?>;
+                || node instanceof Spinner<?> || node instanceof javafx.scene.control.Slider;
     }
 
     /** @return the label right before the field in its container (also across one wrapping container) */

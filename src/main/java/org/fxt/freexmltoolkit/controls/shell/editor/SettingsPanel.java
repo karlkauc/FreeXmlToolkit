@@ -158,7 +158,8 @@ public class SettingsPanel extends VBox {
     @FXML private ComboBox<String> renderingMode;
     @FXML private Label renderingActiveStatus;
     @FXML private Label renderingGpuStatus;
-    @FXML private ComboBox<String> maxMemory;
+    @FXML private javafx.scene.control.Slider maxMemory;
+    @FXML private Label maxMemoryValue;
     @FXML private CheckBox largeFileBackup;
     @FXML private Spinner<Integer> queryTimeout;
     @FXML private CheckBox queryDefaultNamespace;
@@ -330,7 +331,7 @@ public class SettingsPanel extends VBox {
         libraryFile.setText(I18n.t("SettingsPanel.library-file", org.fxt.freexmltoolkit.service.SchemaLibraryServiceImpl.shared().getStorageFile()));
         sponsorButton.setGraphic(ProjectLinks.sponsorIcon(14));
 
-        maxMemory.getItems().setAll(memoryChoices());
+        configureMemorySlider();
         uiLanguage.getItems().setAll(org.fxt.freexmltoolkit.i18n.I18n.Language.values());
         uiLanguage.setConverter(new javafx.util.StringConverter<>() {
             @Override
@@ -662,6 +663,7 @@ public class SettingsPanel extends VBox {
                 case ToggleButton toggle -> toggle.selectedProperty().addListener(mark);
                 case TextField field -> field.textProperty().addListener(mark);
                 case Spinner<?> spinner -> spinner.valueProperty().addListener(mark);
+                case javafx.scene.control.Slider slider -> slider.valueProperty().addListener(mark);
                 case ComboBox<?> combo -> combo.valueProperty().addListener(mark);
                 case javafx.scene.control.ColorPicker picker -> picker.valueProperty().addListener(mark);
                 case javafx.scene.control.Control _ -> { } // other controls: do not descend into their skin
@@ -730,7 +732,7 @@ public class SettingsPanel extends VBox {
         showLeftPanel.setSelected(true);
         showInspector.setSelected(true);
         renderingMode.setValue("Auto");
-        maxMemory.setValue(memoryLabel(0));
+        maxMemory.setValue(0);
         largeFileBackup.setSelected(false);
         queryTimeout.getValueFactory().setValue(QuerySettings.DEFAULT_TIMEOUT_SECONDS);
         queryDefaultNamespace.setSelected(true);
@@ -2057,8 +2059,8 @@ public class SettingsPanel extends VBox {
             xprocUnrestricted.setSelected(Boolean.parseBoolean(props.get(XProcSecurity.UNRESTRICTED)));
             dtdAllowed.setSelected(!"false".equalsIgnoreCase(props.get(org.fxt.freexmltoolkit.service.grammar.GrammarPolicy.DTD_ALLOWED)));
             renderingMode.setValue(renderingModeLabel(props.getRenderingMode()));
-            maxMemory.setValue(memoryLabel(org.fxt.freexmltoolkit.app.MemoryLimit.configuredMb(
-                    props.get(org.fxt.freexmltoolkit.app.MemoryLimit.PROPERTY))));
+            maxMemory.setValue(memoryPosition(org.fxt.freexmltoolkit.app.MemoryLimit.configuredMb(
+                    props.get(org.fxt.freexmltoolkit.app.MemoryLimit.PROPERTY)), (int) maxMemory.getMax()));
             largeFileBackup.setSelected(Boolean.parseBoolean(props.get(LargeFilePatcher.BACKUP_PROPERTY)));
             queryTimeout.getValueFactory().setValue(QuerySettings.timeoutSeconds());
             queryDefaultNamespace.setSelected(QuerySettings.useDocumentDefaultNamespace());
@@ -2157,7 +2159,7 @@ public class SettingsPanel extends VBox {
             props.set(XProcSecurity.UNRESTRICTED, String.valueOf(xprocUnrestricted.isSelected()));
             props.set(org.fxt.freexmltoolkit.service.grammar.GrammarPolicy.DTD_ALLOWED, String.valueOf(dtdAllowed.isSelected()));
             props.setRenderingMode(renderingModeValue(renderingMode.getValue()));
-            props.set(org.fxt.freexmltoolkit.app.MemoryLimit.PROPERTY, String.valueOf(memoryValue(maxMemory.getValue())));
+            props.set(org.fxt.freexmltoolkit.app.MemoryLimit.PROPERTY, String.valueOf(memoryMbAt(maxMemory.getValue())));
             props.set(LargeFilePatcher.BACKUP_PROPERTY, String.valueOf(largeFileBackup.isSelected()));
             props.set(QuerySettings.TIMEOUT_KEY, String.valueOf(queryTimeout.getValue()));
             props.set(QuerySettings.DEFAULT_NAMESPACE_KEY, String.valueOf(queryDefaultNamespace.isSelected()));
@@ -2487,15 +2489,75 @@ public class SettingsPanel extends VBox {
         return s == null ? "" : s;
     }
 
-    /** The labels of the Maximum memory choices: Automatic, then the fixed limits. */
-    private static java.util.List<String> memoryChoices() {
-        java.util.List<String> labels = new java.util.ArrayList<>();
-        labels.add(memoryLabel(0));
-        for (long mb : org.fxt.freexmltoolkit.app.MemoryLimit.choicesMb(
-                org.fxt.freexmltoolkit.app.MemoryLimit.physicalMemoryMb())) {
-            labels.add(memoryLabel(mb));
+    /** Largest slider position when the installed memory is unknown (GB). */
+    private static final int MEMORY_UNKNOWN_MAX_GB = 64;
+
+    /**
+     * Sets up the Maximum memory slider: position 0 = Automatic, then one step per GB up to the
+     * installed memory. The value label next to it and the status line follow the slider.
+     */
+    private void configureMemorySlider() {
+        int maxGb = memoryMaxGb(org.fxt.freexmltoolkit.app.MemoryLimit.physicalMemoryMb());
+        int unit = memoryTickUnit(maxGb);
+        maxMemory.setMin(0);
+        maxMemory.setMax(maxGb);
+        maxMemory.setMajorTickUnit(unit);
+        maxMemory.setMinorTickCount(unit - 1);
+        maxMemory.setLabelFormatter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(Double position) {
+                long gb = position == null ? 0 : Math.round(position);
+                return gb <= 0 ? I18n.t("SettingsPanel.memory.auto-tick") : gb + " GB";
+            }
+
+            @Override
+            public Double fromString(String text) {
+                return null;
+            }
+        });
+        maxMemory.setValue(0);
+        maxMemoryValue.setText(memoryLabel(0));
+        maxMemory.valueProperty().addListener((obs, old, value) ->
+                maxMemoryValue.setText(memoryLabel(memoryMbAt(value.doubleValue()))));
+    }
+
+    /**
+     * @param physicalMb installed memory in MB ({@code <= 0} = unknown)
+     * @return the largest limit the slider offers, in whole GB (at least 1)
+     */
+    static int memoryMaxGb(long physicalMb) {
+        if (physicalMb <= 0) {
+            return MEMORY_UNKNOWN_MAX_GB;
         }
-        return labels;
+        return (int) Math.max(1, physicalMb / 1024);
+    }
+
+    /** @return the distance between labelled ticks (GB), so that at most seven labels show */
+    static int memoryTickUnit(int maxGb) {
+        for (int unit : new int[] {1, 2, 4, 8, 16, 32}) {
+            if (maxGb / unit <= 6) {
+                return unit;
+            }
+        }
+        return 64;
+    }
+
+    /** @return the limit in MB at a slider position ({@code 0} = Automatic) */
+    static long memoryMbAt(double position) {
+        long gb = Math.round(position);
+        return gb <= 0 ? 0 : gb * 1024;
+    }
+
+    /**
+     * @param mb    a configured limit in MB ({@code 0} = Automatic)
+     * @param maxGb the slider's maximum
+     * @return the slider position: the nearest whole GB, at most {@code maxGb}
+     */
+    static double memoryPosition(long mb, int maxGb) {
+        if (mb <= 0) {
+            return 0;
+        }
+        return Math.min(maxGb, Math.max(1, Math.round(mb / 1024.0)));
     }
 
     /** @return the label of a limit in MB ({@code 0} = Automatic), e.g. {@code 8 GB} */
@@ -2506,25 +2568,6 @@ public class SettingsPanel extends VBox {
         return mb % 1024 == 0 ? (mb / 1024) + " GB" : mb + " MB";
     }
 
-    /** @return the limit in MB of a label from {@link #memoryLabel}, {@code 0} for Automatic */
-    static long memoryValue(String label) {
-        if (label == null) {
-            return 0;
-        }
-        String l = label.strip();
-        try {
-            if (l.endsWith(" GB")) {
-                return Long.parseLong(l.substring(0, l.length() - 3)) * 1024;
-            }
-            if (l.endsWith(" MB")) {
-                return Long.parseLong(l.substring(0, l.length() - 3));
-            }
-        } catch (NumberFormatException e) {
-            return 0;
-        }
-        return 0;
-    }
-
     /** Shows the limit this session runs with, the installed memory and whether a restart is due. */
     private void refreshMemoryStatus() {
         long currentMb = Runtime.getRuntime().maxMemory() / (1024 * 1024);
@@ -2532,7 +2575,7 @@ public class SettingsPanel extends VBox {
         StringBuilder text = new StringBuilder(physicalMb > 0
                 ? I18n.t("SettingsPanel.memory-current-of", formatMb(currentMb), formatMb(physicalMb))
                 : I18n.t("SettingsPanel.memory-current", formatMb(currentMb)));
-        long chosen = memoryValue(maxMemory.getValue());
+        long chosen = memoryMbAt(maxMemory.getValue());
         if (chosen > 0 && Math.abs(currentMb - chosen) > chosen / 10) {
             text.append(". ").append(System.getProperty("jpackage.app-path") != null
                     ? I18n.t("SettingsPanel.memory-restart", memoryLabel(chosen))
