@@ -4301,8 +4301,9 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 									<span class="sp"/><xsl:call-template name="counts"><xsl:with-param name="scope" select="."/></xsl:call-template></summary>
 								<xsl:for-each select="grp[.//c[@s = ('E','W')]]">
 									<xsl:sort select="index-of(($grpOrder, 'gesamt'), @id)"/>
-									<h4 id="i-{$vrg/@nr}-{@id}"><xsl:value-of select="$grpLabel(@id)"/>
-										<xsl:text> </xsl:text><xsl:call-template name="counts"><xsl:with-param name="scope" select="."/></xsl:call-template></h4>
+									<!-- h3 under the section's h2 (the VRG is a summary, no heading): no heading level skipped -->
+									<h3 class="grp-h" id="i-{$vrg/@nr}-{@id}"><xsl:value-of select="$grpLabel(@id)"/>
+										<xsl:text> </xsl:text><xsl:call-template name="counts"><xsl:with-param name="scope" select="."/></xsl:call-template></h3>
 									<xsl:choose>
 										<xsl:when test="@id eq 'lt'">
 											<!-- look-through: limited number of rows per rule -->
@@ -4546,7 +4547,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 				</xsl:for-each>
 			</tbody>
 		</table>
-		<h5>Durchgerechnete Fonds</h5>
+		<h3 class="sub-h">Durchgerechnete Fonds</h3>
 		<div class="scroll">
 			<table class="tbl filterable">
 				<thead><tr><th>Fonds (C0010PK)</th><th>Bezeichnung</th><th>CIC</th><th class="num">Zeilen</th><th class="num">Σ Bilanzwert</th><th class="num">Σ Marktwert</th><th class="num">nicht durchgerechnet</th><th class="num">% der VRG</th></tr></thead>
@@ -4613,8 +4614,8 @@ nav.toolbar button:hover { border-color: var(--accent); }
 section { margin: 28px 0 40px; }
 h2 { font-size: 20px; margin: 0 0 14px; padding-bottom: 6px; border-bottom: 2px solid var(--border); }
 h3 { font-size: 15px; margin: 26px 0 10px; }
-h4 { font-size: 14px; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
-h5 { font-size: 13px; margin: 16px 0 6px; }
+h3.grp-h { font-size: 14px; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
+h3.sub-h { font-size: 13px; margin: 16px 0 6px; }
 .note { color: var(--muted); font-size: 12.5px; margin: 8px 0; }
 .ok-msg { color: var(--ok); font-weight: 600; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }

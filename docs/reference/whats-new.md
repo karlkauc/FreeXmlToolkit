@@ -13,6 +13,9 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **PK-Meldewesen: the rule report passes the HTML check.** Opened in the editor, the HTML rule report got two hints
+  for skipped heading levels (an `h4` and an `h5` after an `h2`); its headings now follow one another.
+
 - **The Query Console no longer freezes on a large document edited in the grid.** To show its default-namespace
   switch it read the whole document; after grid edits in a large file that meant writing the whole model back into
   the text on every check while typing (10 to 18 seconds for a report of 4 million lines). It now reads only the
