@@ -44,4 +44,14 @@ class LargeFileGuardTest {
         assertEquals("1.5 GB", LargeFileGuard.formatSize(1536 * MB));
         assertEquals("256 MB", LargeFileGuard.formatSize(LargeFileGuard.largestOpenable(4 * GB)));
     }
+
+    @Test
+    void theDialogNamesTheMemoryAFileNeeds() {
+        java.util.List<Long> choices = org.fxt.freexmltoolkit.app.MemoryLimit.choicesMb(32 * 1024);
+        // telemetry 3.9.0: a 712 MB file refused with 8 GB; 12 GB is enough
+        assertEquals(12288, LargeFileGuard.memoryChoiceFor(712 * MB, choices));
+        assertEquals(2048, LargeFileGuard.memoryChoiceFor(60 * MB, choices));
+        assertEquals(-1, LargeFileGuard.memoryChoiceFor(3 * GB, choices), "more than this computer has");
+        assertEquals(16L * 294 * MB, LargeFileGuard.heapNeeded(294 * MB));
+    }
 }

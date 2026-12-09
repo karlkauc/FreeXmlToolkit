@@ -33,6 +33,8 @@ public final class UsageEvents {
     public static final String SOURCE_URL = "url";
     public static final String SOURCE_NEW = "new";
     public static final String SOURCE_GENERATED = "generated";
+    /** Opened read-only in the Large File Viewer. */
+    public static final String SOURCE_LARGE_VIEWER = "large_viewer";
     /** A file the operating system handed over: "Open with", double-click, Dock drop, command line, second instance. */
     public static final String SOURCE_OS = "os";
 

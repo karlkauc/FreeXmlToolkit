@@ -140,4 +140,17 @@ class EditorHostUsageEventsTest {
         assertEquals(TelemetryEvent.Status.OK, e.status());
         assertEquals(DocKind.XML, e.docKind());
     }
+
+    @Test
+    void theLargeFileViewerRecordsAFileOpen(@TempDir Path tmp) throws Exception {
+        Path xml = tmp.resolve("confidential-orders.xml");
+        Files.writeString(xml, "<orders>\n" + "  <order/>\n".repeat(1000) + "</orders>\n");
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.openLargeFileViewer(xml));
+        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> !telemetry.events("file_open").isEmpty());
+        TelemetryEvent e = telemetry.events("file_open").get(0);
+        assertEquals("large_viewer", e.meta().get("source"));
+        assertEquals(Files.size(xml), e.inputBytes());
+        assertEquals(DocKind.XML, e.docKind());
+        assertFalse(e.toJson().toString().contains("confidential"), "file names must never be sent");
+    }
 }

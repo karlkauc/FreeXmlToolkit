@@ -216,4 +216,27 @@ class LargeFileViewTest {
         WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS,
                 () -> WaitForAsyncUtils.waitForAsyncFx(2000, () -> view.indexForTesting() != null));
     }
+
+    @Test
+    void increaseMemoryClosesTheTabAndOpensTheSetting(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("big.xml");
+        byte[] line = "<r>0123456789012345678901234567890123456789012345678901234567890123456789</r>\n"
+                .getBytes(StandardCharsets.UTF_8);
+        try (var out = new java.io.BufferedOutputStream(Files.newOutputStream(file), 1 << 20)) {
+            for (long written = 0; written < LargeFileGuard.WARN_BYTES + 1024; written += line.length) {
+                out.write(line);
+            }
+        }
+        int[] opened = {0};
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            host.setMemorySettingsOpener(() -> opened[0]++);
+            return null;
+        });
+        EditorFileSync.largeFileAnswer = (path, tooLarge) -> EditorFileSync.LargeFileChoice.MEMORY;
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.openFile(file));
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> opened[0] == 1);
+        assertFalse(WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> host.getOpenDocuments().stream().anyMatch(d -> file.equals(d.getPath()))),
+                "no editor tab for the file");
+    }
 }

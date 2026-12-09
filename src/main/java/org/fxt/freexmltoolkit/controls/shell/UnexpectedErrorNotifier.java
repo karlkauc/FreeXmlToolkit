@@ -106,7 +106,7 @@ public final class UnexpectedErrorNotifier {
         List<ToastNotification.Action> actions = new ArrayList<>();
         if (explanation.kind() == ErrorExplanations.Kind.OUT_OF_MEMORY) {
             actions.add(new ToastNotification.Action("unexpected-error-memory",
-                    I18n.t("UnexpectedErrorNotifier.memory-settings"), () -> openSettings.accept("appearance")));
+                    I18n.t("UnexpectedErrorNotifier.memory-settings"), () -> openSettings.accept("memory")));
         } else {
             actions.add(new ToastNotification.Action("unexpected-error-details", I18n.t("UnexpectedErrorNotifier.details"),
                     () -> DialogHelper.showFailure(I18n.t("UnexpectedErrorNotifier.title"),

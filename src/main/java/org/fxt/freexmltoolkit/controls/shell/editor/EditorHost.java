@@ -1439,8 +1439,35 @@ public class EditorHost extends BorderPane {
             }
         });
         tab.setOnClosed(e -> view.close());
-        UsageEvents.command("large_file_viewer", UsageEvents.VIA_TOOLBAR);
+        long t0 = System.nanoTime();
+        String name = path.getFileName() == null ? "" : path.getFileName().toString();
+        view.setOnIndexed(new Runnable() {
+            private boolean sent;
+
+            @Override
+            public void run() {
+                if (!sent) { // once: an applied edit indexes the file again
+                    sent = true;
+                    UsageEvents.fileOpened(EditorFileType.fromFileName(name).docKind(), view.indexedSize(),
+                            UsageEvents.SOURCE_LARGE_VIEWER, t0, -1, null,
+                            org.fxt.freexmltoolkit.service.telemetry.FileExtensions.telemetryValue(name), null);
+                }
+            }
+        });
         return view;
+    }
+
+    /** Opens the memory setting (Settings > Appearance > Memory); set by the shell. */
+    private Runnable memorySettingsOpener = () -> { };
+
+    /** @param opener shows the memory setting (the shell's Settings page) */
+    public void setMemorySettingsOpener(Runnable opener) {
+        memorySettingsOpener = opener != null ? opener : () -> { };
+    }
+
+    /** Shows the memory setting: raising it lets the editor open larger files. */
+    void openMemorySettings() {
+        memorySettingsOpener.run();
     }
 
     /**

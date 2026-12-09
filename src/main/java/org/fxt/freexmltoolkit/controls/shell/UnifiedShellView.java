@@ -198,6 +198,7 @@ public class UnifiedShellView extends BorderPane {
         // new-file entry points (toolbar, Explorer, Welcome) share one flow.
         editorHost.setNewDocumentHandler(this::newDocument);
         editorHost.setRevealInExplorerHandler(this::revealInExplorer);
+        editorHost.setMemorySettingsOpener(() -> openSettings("memory"));
         // "Schema Library…" in the bar of a schema that was not found: a prefilled new entry
         editorHost.setSchemaLibraryOpener(entry -> openSchemaLibraryTab().addEntryPrefilled(entry));
         editorHost.setValidateHandler(this::validateActive);

@@ -153,6 +153,11 @@ final class EditorFileSync {
                             host.closeTabNow(tab);
                             host.openLargeFileViewer(path);
                         }
+                        case MEMORY -> {
+                            UsageEvents.fileOpenDeclined(tab.document.getFileType().docKind(), size, false);
+                            host.closeTabNow(tab);
+                            host.openMemorySettings();
+                        }
                         default -> {
                             UsageEvents.fileOpenDeclined(tab.document.getFileType().docKind(), size, false);
                             host.closeTabNow(tab);
@@ -161,10 +166,14 @@ final class EditorFileSync {
                 });
                 case REFUSE -> Platform.runLater(() -> {
                     host.closeTabNow(tab);
-                    if (askLargeFile(path, size, maxHeap, true) == LargeFileChoice.VIEWER) {
+                    LargeFileChoice choice = askLargeFile(path, size, maxHeap, true);
+                    if (choice == LargeFileChoice.VIEWER) {
                         host.openLargeFileViewer(path);
                     } else {
                         UsageEvents.fileOpenDeclined(tab.document.getFileType().docKind(), size, true);
+                        if (choice == LargeFileChoice.MEMORY) {
+                            host.openMemorySettings();
+                        }
                     }
                 });
                 default -> { }
@@ -173,7 +182,7 @@ final class EditorFileSync {
     }
 
     /** How to open a large file. */
-    enum LargeFileChoice { EDITOR, VIEWER, CANCEL }
+    enum LargeFileChoice { EDITOR, VIEWER, MEMORY, CANCEL }
 
     /** Test hook: answers the large-file question (path, too large for the editor) instead of a dialog. */
     static java.util.function.BiFunction<Path, Boolean, LargeFileChoice> largeFileAnswer;
@@ -187,10 +196,20 @@ final class EditorFileSync {
             return largeFileAnswer.apply(path, tooLarge);
         }
         String header = I18n.t("EditorFileSync.file-is-size", path.getFileName(), LargeFileGuard.formatSize(size));
-        String content = tooLarge
+        // The memory setting is easy to miss (Settings > Appearance > Memory): the dialog names what this file
+        // needs and opens the setting (telemetry 3.9.0: a 712 MB file refused twice before the user found it)
+        long physicalMb = org.fxt.freexmltoolkit.app.MemoryLimit.physicalMemoryMb();
+        long fittingMb = LargeFileGuard.memoryChoiceFor(size, org.fxt.freexmltoolkit.app.MemoryLimit.choicesMb(physicalMb));
+        boolean canRaise = fittingMb > 0 && fittingMb * 1024 * 1024 > maxHeap * 11 / 10;
+        String memory = !tooLarge ? I18n.t("EditorFileSync.large-file-memory-hint", LargeFileGuard.formatSize(maxHeap))
+                : canRaise ? I18n.t("EditorFileSync.large-file-memory-raise",
+                        LargeFileGuard.formatSize(fittingMb * 1024 * 1024))
+                : I18n.t("EditorFileSync.large-file-memory-not-enough", physicalMb > 0
+                        ? LargeFileGuard.formatSize(physicalMb * 1024 * 1024) : "?");
+        String content = (tooLarge
                 ? I18n.t("EditorFileSync.large-file-too-large", LargeFileGuard.formatSize(maxHeap),
                         LargeFileGuard.formatSize(LargeFileGuard.largestOpenable(maxHeap)))
-                : I18n.t("EditorFileSync.large-file-slow");
+                : I18n.t("EditorFileSync.large-file-slow")) + "\n\n" + memory;
         javafx.scene.control.Alert alert = org.fxt.freexmltoolkit.util.DialogHelper.createStyledAlert(
                 javafx.scene.control.Alert.AlertType.CONFIRMATION, I18n.t("EditorFileSync.open-large-file"), header, content);
         javafx.scene.control.ButtonType viewer = new javafx.scene.control.ButtonType(I18n.t("EditorFileSync.open-in-viewer"),
@@ -198,13 +217,26 @@ final class EditorFileSync {
         javafx.scene.control.ButtonType editor = new javafx.scene.control.ButtonType(I18n.t("EditorFileSync.open-in-editor"),
                 javafx.scene.control.ButtonBar.ButtonData.OTHER);
         javafx.scene.control.ButtonType cancel = javafx.scene.control.ButtonType.CANCEL;
+        javafx.scene.control.ButtonType memoryButton = new javafx.scene.control.ButtonType(
+                I18n.t("EditorFileSync.memory-settings"), javafx.scene.control.ButtonBar.ButtonData.LEFT);
         if (tooLarge) {
             alert.getButtonTypes().setAll(viewer, cancel);
         } else {
             alert.getButtonTypes().setAll(viewer, editor, cancel);
         }
+        if (!tooLarge || canRaise) {
+            alert.getButtonTypes().addFirst(memoryButton);
+        }
+        for (javafx.scene.control.ButtonType type : alert.getButtonTypes()) {
+            if (alert.getDialogPane().lookupButton(type) instanceof javafx.scene.control.Button button) {
+                button.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE); // never "Increase Mem..."
+                javafx.scene.control.ButtonBar.setButtonUniformSize(button, false);
+            }
+        }
+        alert.getDialogPane().setPrefWidth(Math.max(alert.getDialogPane().getPrefWidth(), 680));
         var answer = alert.showAndWait().orElse(cancel);
-        return answer == viewer ? LargeFileChoice.VIEWER : answer == editor ? LargeFileChoice.EDITOR : LargeFileChoice.CANCEL;
+        return answer == viewer ? LargeFileChoice.VIEWER : answer == editor ? LargeFileChoice.EDITOR
+                : answer == memoryButton ? LargeFileChoice.MEMORY : LargeFileChoice.CANCEL;
     }
 
     /** Reads {@code path} on the calling worker thread and shows it in {@code tab}. */

@@ -54,6 +54,25 @@ public final class LargeFileGuard {
         return maxHeap / HEAP_BYTES_PER_FILE_BYTE;
     }
 
+    /** @return the heap the editor needs for a file of this size, in bytes */
+    public static long heapNeeded(long fileBytes) {
+        return fileBytes * HEAP_BYTES_PER_FILE_BYTE;
+    }
+
+    /**
+     * @param fileBytes  the file size
+     * @param choicesMb  the memory limits the settings offer, ascending ({@code MemoryLimit.choicesMb})
+     * @return the smallest offered limit (MB) the file fits into, or {@code -1} when none does
+     */
+    public static long memoryChoiceFor(long fileBytes, java.util.List<Long> choicesMb) {
+        for (long mb : choicesMb) {
+            if (fileBytes <= mb * 1024 * 1024 / HEAP_BYTES_PER_FILE_BYTE) {
+                return mb;
+            }
+        }
+        return -1;
+    }
+
     /** @return a size such as {@code 294 MB} or {@code 1.5 GB} */
     public static String formatSize(long bytes) {
         double mb = bytes / (1024.0 * 1024.0);

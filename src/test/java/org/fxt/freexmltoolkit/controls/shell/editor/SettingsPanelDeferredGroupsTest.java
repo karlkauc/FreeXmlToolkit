@@ -63,4 +63,31 @@ class SettingsPanelDeferredGroupsTest {
         SettingsPanel looked = WaitForAsyncUtils.waitForAsyncFx(10000, SettingsPanel::new);
         assertNotNull(WaitForAsyncUtils.waitForAsyncFx(2000, () -> looked.lookup("#settings-proxy-host")));
     }
+
+    @Test
+    void theMemorySectionFocusesTheMemorySetting() throws Exception {
+        SettingsPanel panel = WaitForAsyncUtils.waitForAsyncFx(10000, SettingsPanel::new);
+        javafx.stage.Stage[] stage = new javafx.stage.Stage[1];
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> {
+            stage[0] = new javafx.stage.Stage();
+            stage[0].setScene(new javafx.scene.Scene(panel, 900, 600));
+            stage[0].show();
+            panel.showSection(SettingsPanel.MEMORY_SECTION);
+            return null;
+        });
+        try {
+            WaitForAsyncUtils.waitFor(5, java.util.concurrent.TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                    () -> panel.getScene().getFocusOwner() != null
+                            && "settings-max-memory".equals(panel.getScene().getFocusOwner().getId())));
+            javafx.scene.Node combo = WaitForAsyncUtils.waitForAsyncFx(2000, () -> panel.lookup("#settings-max-memory"));
+            javafx.geometry.Bounds b = WaitForAsyncUtils.waitForAsyncFx(2000,
+                    () -> combo.localToScene(combo.getBoundsInLocal()));
+            assertTrue(b.getMinY() >= 0 && b.getMaxY() <= 600, "the setting is in view: " + b);
+        } finally {
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                stage[0].close();
+                return null;
+            });
+        }
+    }
 }

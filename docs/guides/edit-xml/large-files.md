@@ -13,7 +13,9 @@ want to look at, search, analyse or change a part of a large file.
 
 - **Opening a large file:** a file of 50 MB or more asks how to open it: **Open in Viewer**,
   **Open in Editor** or **Cancel**. A file too large for the editor's memory limit (see
-  [Memory and large files](../../reference/settings.md#memory)) offers only the viewer.
+  [Memory and large files](../../reference/settings.md#memory)) offers only the viewer, names the memory
+  limit the file would need and offers **Increase Memory…**, which opens the memory setting (it takes
+  effect after a restart).
 - **File → Open in Large File Viewer…** opens any file in the viewer, whatever its size.
 - **A file on one line:** an XML, JSON or YAML file with a line of 50,000 characters or more - a
   minified document - opens in the **Tree** view, because the text editor needs seconds to lay out

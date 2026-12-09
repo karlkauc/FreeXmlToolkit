@@ -13,6 +13,15 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **More memory for large files, right from the question.** A file of 50 MB or more asks how to open
+  it; that message now names the memory limit the file needs and has **Increase Memory…**, which opens
+  the memory setting directly (Settings → Appearance → Memory, takes effect after a restart).
+  [More](settings.md#memory)
+
+- **Minified files open without a pause.** A document on one very long line opens in the Tree view, as
+  before, but the hidden text editor no longer measures that line first: an 18 MB file kept the window
+  busy for about 4 seconds.
+
 - **PK-Meldewesen: you always see where you are in the rule report.** A sidebar lists every VRG with its rule
   groups and marks the current place while you scroll; in the findings table the row of the current VRG and rule
   group stays at the top, and in "All results" the open VRG and group stay in view. A click in the sidebar jumps

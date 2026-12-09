@@ -487,8 +487,25 @@ public class SettingsPanel extends VBox {
         return sections;
     }
 
-    /** Scrolls the group with the given key to the top of the page (as far as the page allows). */
+    /** Section key of the memory setting (inside Appearance) for {@link #showSection}. */
+    public static final String MEMORY_SECTION = "memory";
+
+    /**
+     * Scrolls the group with the given key to the top of the page (as far as the page allows);
+     * {@link #MEMORY_SECTION} scrolls to the memory setting itself and focuses it.
+     */
     public void showSection(String key) {
+        if (MEMORY_SECTION.equals(key)) {
+            showSection("appearance");
+            javafx.geometry.Bounds b = page.sceneToLocal(maxMemory.localToScene(maxMemory.getBoundsInLocal()));
+            double max = page.getHeight() - scroll.getViewportBounds().getHeight();
+            if (b != null && max > 0) {
+                double y = b.getMinY() - scroll.getViewportBounds().getHeight() / 3;
+                scroll.setVvalue(Math.min(1, Math.max(0, y / max)));
+            }
+            maxMemory.requestFocus();
+            return;
+        }
         VBox group = groupNodes().stream().filter(g -> (GROUP_ID_PREFIX + key).equals(g.getId())).findFirst()
                 .orElse(null);
         if (group == null) {

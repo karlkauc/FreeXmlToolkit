@@ -236,6 +236,11 @@ public class LargeFileView extends VBox {
     }
 
     /** Called on the FX thread once the file is indexed (tests). */
+    /** @return the size of the indexed file in bytes, {@code -1} before the first index */
+    long indexedSize() {
+        return index == null ? -1 : index.size();
+    }
+
     void setOnIndexed(Runnable action) {
         onIndexed = action == null ? () -> { } : action;
     }
