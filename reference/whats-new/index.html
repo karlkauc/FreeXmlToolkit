@@ -4616,6 +4616,16 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
 <li>
+<p><strong>An Excel file opened by mistake becomes XML.</strong> Opening a workbook (<code>.xlsx</code>, <code>.xls</code>) showed it as unreadable
+  characters. Now the application asks: <strong>Import as XML…</strong> opens the Spreadsheet Converter with the workbook
+  already chosen. A PDF offers the PDF preview, other binary files (archives, images, Office documents) ask before
+  they open as text. <a href="../../guides/convert/#xmlexcelcsv-converter">More</a></p>
+</li>
+<li>
+<p><strong>Maximum memory is a slider.</strong> Settings → Appearance → Memory sets the limit with a slider: <strong>Automatic</strong> at
+  the left end, then 1 GB steps up to the installed memory. <a href="../settings/#memory">More</a></p>
+</li>
+<li>
 <p><strong>More memory for large files, right from the question.</strong> A file of 50 MB or more asks how to open
   it; that message now names the memory limit the file needs and has <strong>Increase Memory…</strong>, which opens
   the memory setting directly (Settings → Appearance → Memory, takes effect after a restart).
