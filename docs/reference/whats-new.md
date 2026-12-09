@@ -13,6 +13,13 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **PK-Meldewesen: you always see where you are in the rule report.** A sidebar lists every VRG with its rule
+  groups and marks the current place while you scroll; in the findings table the row of the current VRG and rule
+  group stays at the top, and in "All results" the open VRG and group stay in view. A click in the sidebar jumps
+  there. Reports the application makes (PK, regulatory, FundsXML data quality) now run their own script in the
+  preview - filters and navigation work there too - still without network access.
+  [More](../industry/pk-meldewesen.md)
+
 - **PK-Meldewesen: a new look for the rule report.** A compact header with search and actions, the result first
   (errors, warnings, what to do), a heatmap of the errors per VRG and rule group, and all findings in one table
   with filters for errors / warnings, VRG and rule group. Printed, it is an A4 protocol with the report data at the

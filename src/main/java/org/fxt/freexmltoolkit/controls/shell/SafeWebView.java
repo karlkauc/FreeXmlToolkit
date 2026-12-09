@@ -32,6 +32,9 @@ public final class SafeWebView {
     static final String POLICY = "default-src 'none'; img-src data: file:; style-src 'unsafe-inline' data: file:; "
             + "font-src data: file:; media-src data: file:";
 
+    /** The policy of a report the application itself made: its own inline script runs, nothing loads from the network. */
+    static final String REPORT_POLICY = POLICY + "; script-src 'unsafe-inline'";
+
     private static final Pattern HEAD = Pattern.compile("<head(\\s[^>]*)?>", Pattern.CASE_INSENSITIVE);
     private static final Pattern HTML = Pattern.compile("<html(\\s[^>]*)?>", Pattern.CASE_INSENSITIVE);
 
@@ -76,15 +79,30 @@ public final class SafeWebView {
 
     /** Loads {@code html} into a preview created by {@link #create()}. */
     public static void load(WebView view, String html) {
+        load(view, html, false);
+    }
+
+    /**
+     * Loads {@code html} into a preview created by {@link #create()}.
+     *
+     * @param appReport a report the application itself made: its inline script runs even when active content is not
+     *                  allowed, under a policy that still loads nothing from the network
+     */
+    public static void load(WebView view, String html, boolean appReport) {
         boolean allowActive = activeContentAllowed();
-        view.getEngine().setJavaScriptEnabled(allowActive);
-        view.getEngine().loadContent(allowActive ? nullToEmpty(html) : withPolicy(html));
+        view.getEngine().setJavaScriptEnabled(allowActive || appReport);
+        view.getEngine().loadContent(allowActive ? nullToEmpty(html)
+                : withPolicy(html, appReport ? REPORT_POLICY : POLICY));
     }
 
     /** @return the page with a Content-Security-Policy that blocks scripts and remote resources */
     public static String withPolicy(String html) {
+        return withPolicy(html, POLICY);
+    }
+
+    private static String withPolicy(String html, String policy) {
         String page = nullToEmpty(html);
-        String meta = "<meta http-equiv=\"Content-Security-Policy\" content=\"" + POLICY + "\">";
+        String meta = "<meta http-equiv=\"Content-Security-Policy\" content=\"" + policy + "\">";
         Matcher head = HEAD.matcher(page);
         if (head.find()) {
             return page.substring(0, head.end()) + meta + page.substring(head.end());

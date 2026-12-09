@@ -61,6 +61,23 @@ public class OpenDocument {
 
     private EditorFileType untitledType = EditorFileType.OTHER;
 
+    /** Whether the application itself made this HTML report (its preview may run the report's own script). */
+    private boolean appReport;
+
+    /** @return whether the application itself made this document as a report ({@link #markAppReport()}) */
+    public boolean isAppReport() {
+        return appReport;
+    }
+
+    /**
+     * Marks an HTML report the application itself made (PK rule report, regulatory reports, FundsXML data quality):
+     * its preview may run the report's own script, still without network access. Never for content that comes from
+     * a file or a user's transformation.
+     */
+    public void markAppReport() {
+        this.appReport = true;
+    }
+
     /** @return the file path, or {@code null} for an untitled document. */
     public Path getPath() {
         return path;

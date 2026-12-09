@@ -78,4 +78,37 @@ class SafeWebViewTest {
             server.stop(0);
         }
     }
+
+    @Test
+    void anAppReportRunsItsScriptButLoadsNothingFromTheNetwork() throws Exception {
+        AtomicInteger requests = new AtomicInteger();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            requests.incrementAndGet();
+            exchange.sendResponseHeaders(404, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            String base = "http://127.0.0.1:" + server.getAddress().getPort();
+            String html = "<html><head><title>before</title><link rel=\"stylesheet\" href=\"" + base + "/a.css\"></head>"
+                    + "<body><img src=\"" + base + "/pixel.png\"><script>document.title = 'script ran';"
+                    + "var i = new Image(); i.src = '" + base + "/beacon';</script>"
+                    + "<iframe src=\"" + base + "/frame\"></iframe></body></html>";
+            WebView view = WaitForAsyncUtils.waitForAsyncFx(5000, () -> {
+                WebView v = SafeWebView.create();
+                root.getChildren().setAll(v);
+                SafeWebView.load(v, html, true);
+                return v;
+            });
+            WaitForAsyncUtils.waitFor(15, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                    () -> view.getEngine().getLoadWorker().getState() == Worker.State.SUCCEEDED));
+            Thread.sleep(500);
+            assertEquals("script ran", WaitForAsyncUtils.waitForAsyncFx(2000, () -> view.getEngine().getTitle()),
+                    "the report's own script runs");
+            assertEquals(0, requests.get(), "nothing may be loaded from the network, also not by the script");
+        } finally {
+            server.stop(0);
+        }
+    }
 }

@@ -2197,7 +2197,7 @@ public class EditorHost extends BorderPane {
      */
     public OpenDocument openGeneratedDocument(String content, EditorFileType type, String displayName,
                                               String usageSource) {
-        return openGeneratedDocument(content, type, displayName, usageSource, null);
+        return openGeneratedDocument(content, type, displayName, usageSource, null, false);
     }
 
     /**
@@ -2210,12 +2210,26 @@ public class EditorHost extends BorderPane {
      */
     public OpenDocument openGeneratedDocument(String content, EditorFileType type, String displayName,
                                               TransformOutputPanel.ResultSource source) {
-        return openGeneratedDocument(content, type, displayName, UsageEvents.SOURCE_GENERATED, source);
+        return openGeneratedDocument(content, type, displayName, UsageEvents.SOURCE_GENERATED, source, false);
+    }
+
+    /**
+     * Opens an HTML report the application itself made (PK rule report, regulatory and FundsXML data-quality
+     * reports) in its own tab: its preview runs the report's own script (filters, navigation), still without network
+     * access - unlike other HTML, which previews without scripts unless allowed in Settings.
+     */
+    public OpenDocument openGeneratedReport(String html, String displayName) {
+        return openGeneratedDocument(html, EditorFileType.HTML, displayName, UsageEvents.SOURCE_GENERATED, null, true);
     }
 
     private OpenDocument openGeneratedDocument(String content, EditorFileType type, String displayName,
-                                               String usageSource, TransformOutputPanel.ResultSource source) {
-        EditorTab tab = new EditorTab(OpenDocument.untitled(displayName, type), this::refreshSelectedNode,
+                                               String usageSource, TransformOutputPanel.ResultSource source,
+                                               boolean appReport) {
+        OpenDocument document = OpenDocument.untitled(displayName, type);
+        if (appReport) {
+            document.markAppReport();
+        }
+        EditorTab tab = new EditorTab(document, this::refreshSelectedNode,
                 nodeClipboard, this::openNamedTypeEditor, schemaLookup::goToXmlDefinition);
         addTab(tab);
         // character count as a cheap size proxy (no encoding on the FX thread)

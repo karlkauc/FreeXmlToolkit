@@ -141,6 +141,45 @@ class EditorHostHtmlPreviewTest {
                 () -> edited.equals(host.activePreviewedTextForTest()));
     }
 
+    @Test
+    void anAppReportRunsItsScriptAndOtherHtmlDoesNot() throws Exception {
+        String page = "<html><head><title>before</title></head><body><script>document.title = 'ran';</script></body></html>";
+        WaitForAsyncUtils.waitForAsyncFx(FX_TIMEOUT_MS, () -> {
+            host.openGeneratedReport(page, "rules-pruefbericht.html");
+            host.setActiveViewMode(ViewMode.PREVIEW);
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(FX_TIMEOUT_MS, TimeUnit.MILLISECONDS, () -> "ran".equals(previewTitle()));
+        assertTrue(WaitForAsyncUtils.waitForAsyncFx(FX_TIMEOUT_MS, () -> host.getActiveDocument().orElseThrow().isAppReport()));
+
+        WaitForAsyncUtils.waitForAsyncFx(FX_TIMEOUT_MS, () -> {
+            host.openGeneratedDocument(page, EditorFileType.HTML, "transform-result.html");
+            host.setActiveViewMode(ViewMode.PREVIEW);
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(FX_TIMEOUT_MS, TimeUnit.MILLISECONDS, () -> "before".equals(previewTitle()));
+        Thread.sleep(500);
+        assertEquals("before", previewTitle(), "other HTML previews without its script");
+    }
+
+    /** @return the title of the WebView of the active tab's preview */
+    private String previewTitle() throws Exception {
+        return WaitForAsyncUtils.waitForAsyncFx(FX_TIMEOUT_MS, () -> host.lookupAll("*").stream()
+                .filter(n -> n instanceof javafx.scene.web.WebView && n.isVisible() && n.getScene() != null
+                        && n.localToScene(n.getBoundsInLocal()).getWidth() > 0 && n.isVisible() && isShowing(n))
+                .map(n -> String.valueOf(((javafx.scene.web.WebView) n).getEngine().getTitle()))
+                .reduce((a, b) -> b).orElse(null));
+    }
+
+    private static boolean isShowing(javafx.scene.Node node) {
+        for (javafx.scene.Node n = node; n != null; n = n.getParent()) {
+            if (!n.isVisible()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private void openHtml(Path tmp) throws Exception {
         Path html = tmp.resolve("report.html");
         Files.writeString(html, HTML);

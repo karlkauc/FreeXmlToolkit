@@ -254,7 +254,7 @@ public class FundsXmlPanel extends VBox {
             long hints = results.stream().filter(r -> !r.passed() && !r.failed()).count();
             job.finish();
             Platform.runLater(() -> {
-                editorHost.openGeneratedDocument(html, EditorFileType.HTML, name.replaceFirst("\\.xml$", "") + "-dq.html");
+                editorHost.openGeneratedReport(html, name.replaceFirst("\\.xml$", "") + "-dq.html");
                 editorHost.setActiveViewMode(ViewMode.PREVIEW);
                 if (failed == 0 && hints > 0) {
                     PanelStatus.success(status, I18n.t("FundsXmlPanel.dqPassedWithHints", results.size(), hints));

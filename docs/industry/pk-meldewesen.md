@@ -98,10 +98,19 @@ run on every quarterly report while the extension is on:
   protocol: a document head with all report data, numbered chapters, everything opened, and the
   report, reference date and page number on every page. It opens in the preview as
   `<name>-pruefbericht.html`; save it with **File → Save As**. The report is in German, like the
-  FMA's rule texts, and follows the system's dark mode. The filters, the sticky header bar and the
-  print button need the report's script: open the saved file in a browser, or switch on **Allow JavaScript and
-  remote content in HTML previews** in the Settings; without it the preview shows the same content, the links work
-  and the header scrolls with the page.
+  FMA's rule texts, and follows the system's dark mode.
+
+  **Finding your way in a long report:** a sidebar lists the sections, every VRG with its errors and warnings and
+  its rule groups, and marks where you are while you scroll; a click jumps there (opening a collapsed section).
+  In the findings table the row of the current VRG and rule group stays at the top under the column heads, and in
+  **All results** the open VRG and rule group stay in view above their tables, which scroll in their own box.
+  **↑ Nach oben** at the bottom right goes back to the top. On a narrow window the sidebar is a collapsible
+  **Inhalt** box above the report.
+
+  The report runs its own script (filters, navigation, print) in the application's preview, without network
+  access. Saved and opened again from disk it is a file like any other: open it in a browser, or switch on **Allow
+  JavaScript and remote content in HTML previews** in the Settings; without the script it shows the same content,
+  but the header bar scrolls with the page and the filters and the marking of the current place are missing.
 
 ![The rule report: result per VRG and rule group](../img/plugin-pk-meldewesen-report.png)
 

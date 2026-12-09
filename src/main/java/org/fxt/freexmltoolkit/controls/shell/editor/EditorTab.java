@@ -3246,7 +3246,8 @@ final class EditorTab extends Tab {
             return;
         }
         try {
-            // no JavaScript, no remote content unless allowed in Settings (SafeWebView)
+            // no JavaScript, no remote content unless allowed in Settings (SafeWebView); a report the application
+            // itself made runs its own script, still without network access
             javafx.scene.web.WebView webView = org.fxt.freexmltoolkit.controls.shell.SafeWebView.create();
             htmlPreviewEngine = webView.getEngine();
             webView.getEngine().getLoadWorker().stateProperty().addListener((obs, was, state) -> {
@@ -3256,7 +3257,7 @@ final class EditorTab extends Tab {
             });
             htmlPreviewUpdater = content -> {
                 showLargePreviewHint(content);
-                org.fxt.freexmltoolkit.controls.shell.SafeWebView.load(webView, content);
+                org.fxt.freexmltoolkit.controls.shell.SafeWebView.load(webView, content, document.isAppReport());
             };
             javafx.scene.control.Label note = new javafx.scene.control.Label();
             note.getStyleClass().addAll("fxt-preview-hint-text", "fxt-text-sm");

@@ -17,7 +17,6 @@ import javafx.scene.layout.VBox;
 
 import org.fxt.freexmltoolkit.FxtGui;
 import org.fxt.freexmltoolkit.controls.shell.FxmlViews;
-import org.fxt.freexmltoolkit.controls.shell.editor.EditorFileType;
 import org.fxt.freexmltoolkit.controls.shell.editor.EditorHost;
 import org.fxt.freexmltoolkit.controls.shell.editor.PanelActionButton;
 import org.fxt.freexmltoolkit.controls.shell.editor.PanelActionList;
@@ -570,7 +569,7 @@ public class IndustryPanel extends VBox {
                 PanelStatus.precondition(status, I18n.t("IndustryPanel.not-recognised"));
                 return;
             }
-            host.openGeneratedDocument(html, EditorFileType.HTML, name.replaceFirst("(?i)\\.xml$", "") + reportSuffix);
+            host.openGeneratedReport(html, name.replaceFirst("(?i)\\.xml$", "") + reportSuffix);
             host.setActiveViewMode(ViewMode.PREVIEW);
         });
         trigger = null;

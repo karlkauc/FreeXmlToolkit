@@ -22,8 +22,8 @@ import org.testfx.framework.junit5.Start;
 import org.testfx.util.WaitForAsyncUtils;
 
 /**
- * Every in-page link of the rule report lands on its target below the sticky header bar and below a sticky table
- * head (the rule catalogue's rows were hidden behind it) - with the report's script, as in a browser, and without
+ * Every in-page link of the rule report (sidebar, heatmap, rule codes) lands on its target below the sticky header
+ * bar and below a sticky table head (the rule catalogue's rows were hidden behind it) - with the report's script, as in a browser, and without
  * it, as in the application's preview, which runs no scripts by default.
  */
 @ExtendWith(ApplicationExtension.class)
@@ -42,6 +42,7 @@ class PkReportAnchorsTest {
               ids.forEach(function (id) {
                 var el = document.getElementById(id);
                 if (!el) { bad.push('missing ' + id); return; }
+                if (el === bar) { return; } // "Nach oben": the header bar itself
                 for (var p = el; p; p = p.parentElement) { if (p.tagName === 'DETAILS') { p.open = true; } }
                 window.dispatchEvent(new Event('resize'));
                 window.scrollTo(0, 0);
@@ -54,7 +55,8 @@ class PkReportAnchorsTest {
                 var atEnd = Math.abs(window.scrollY - (document.documentElement.scrollHeight - window.innerHeight)) < 2;
                 if (top < cover - 1 && !atEnd) { bad.push(id + ' at ' + Math.round(top) + ' under ' + Math.round(cover)); }
               });
-              return ids.length + '|' + bad.join(', ');
+              var toc = document.querySelectorAll('aside.toc a[href^="#"]').length;
+              return ids.length + '|' + bad.join(', ') + '|' + toc;
             })()""";
 
     private static String report;
@@ -99,6 +101,7 @@ class PkReportAnchorsTest {
         String[] result = check(report).split("\\|", -1);
         assertTrue(Integer.parseInt(result[0]) > 100, "headings, findings and the rule catalogue: " + result[0]);
         assertEquals("", result[1]);
+        assertTrue(Integer.parseInt(result[2]) >= 10, "the sidebar: sections, VRG and their groups: " + result[2]);
     }
 
     @Test

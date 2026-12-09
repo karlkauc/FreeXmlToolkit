@@ -374,8 +374,7 @@ public final class PkMeldewesenPanel extends VBox {
                 run.job().message(I18n.t("PkMeldewesenPanel.opening-report"));
                 Platform.runLater(() -> {
                     run.end();
-                    ui.editorHost().openGeneratedDocument(html, EditorFileType.HTML,
-                            name.replaceFirst("(?i)\\.xml$", "") + "-pruefbericht.html");
+                    ui.editorHost().openGeneratedReport(html, name.replaceFirst("(?i)\\.xml$", "") + "-pruefbericht.html");
                     ui.editorHost().setActiveViewMode(ViewMode.PREVIEW);
                     PanelStatus.success(status, I18n.t("PkMeldewesenPanel.report-done"));
                 });

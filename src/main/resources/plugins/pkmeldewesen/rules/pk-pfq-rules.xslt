@@ -4092,24 +4092,17 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 
 	<!-- one result line: status | rule | object | ist | soll | diff | hint -->
 	<xsl:template match="c" mode="line">
-		<!-- in the findings table: the VRG and group of the row (cells, filter attributes) and, on the first row of a
-		     VRG's group, the anchor the overview links to -->
+		<!-- in the findings table: the VRG and group of the row, for the filters (the group row above shows them) -->
 		<xsl:param name="vrg" as="element(vrg)?" select="()"/>
 		<xsl:param name="grp" as="xs:string?" select="()"/>
-		<xsl:param name="anchor" as="xs:boolean" select="false()"/>
 		<xsl:variable name="row" select="parent::row"/>
 		<tr class="r-{@s}">
 			<xsl:if test="exists($vrg)">
 				<xsl:attribute name="data-s" select="@s"/>
 				<xsl:attribute name="data-vrg" select="$vrg/@nr"/>
 				<xsl:attribute name="data-grp" select="$grp"/>
-				<xsl:if test="$anchor and position() eq 1"><xsl:attribute name="id" select="'i-' || $vrg/@nr || '-' || $grp"/></xsl:if>
 			</xsl:if>
 			<td><xsl:call-template name="chip"><xsl:with-param name="s" select="@s"/></xsl:call-template></td>
-			<xsl:if test="exists($vrg)">
-				<td class="vrgc" title="{$vrg/@name}"><xsl:value-of select="if ($vrg/@nr eq 'gesamt') then 'Σ' else $vrg/@nr"/></td>
-				<td class="grpc"><xsl:value-of select="$grpLabel($grp)"/></td>
-			</xsl:if>
 			<xsl:call-template name="ruleCell"><xsl:with-param name="id" select="@id"/></xsl:call-template>
 			<td class="obj">
 				<xsl:choose>
@@ -4203,7 +4196,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 				</style>
 			</head>
 			<body>
-				<header class="top">
+				<header class="top" id="top">
 					<div class="wrap bar">
 						<div class="ttl">
 							<h1>QMV · PK <xsl:value-of select="$root/@PK-Nummer"/> · <xsl:value-of select="$root/@GJ"/><xsl:text> </xsl:text><xsl:value-of select="$root/@Stichtag"/></h1>
@@ -4239,7 +4232,47 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 						<div><dt>Erstellt</dt><dd><xsl:value-of select="format-dateTime(current-dateTime(), '[D01].[M01].[Y0001] [H01]:[m01]')"/></dd></div>
 					</dl>
 				</div>
-				<main class="wrap">
+				<main class="wrap layout">
+					<!-- ============================ Navigation (sidebar) ============================ -->
+					<aside class="toc" aria-label="Inhalt">
+						<details class="toc-box" open="open">
+							<summary>Inhalt</summary>
+							<nav>
+								<ul>
+									<li><a href="#dashboard">Übersicht</a></li>
+									<li><a href="#issues">Befunde <span class="n"><xsl:value-of select="format-number($nE + $nW, '#.##0', 'de')"/></span></a>
+										<ul>
+											<xsl:for-each select="($ges, $vrgs)[.//c[@s = ('E','W')]]">
+												<xsl:variable name="vrg" select="."/>
+												<xsl:variable name="groups" as="element(grp)*">
+													<xsl:perform-sort select="grp[.//c[@s = ('E','W')]]"><xsl:sort select="index-of(($grpOrder, 'gesamt'), @id)"/></xsl:perform-sort>
+												</xsl:variable>
+												<li><a class="v" href="#i-{@nr}-{$groups[1]/@id}"><xsl:value-of select="if (@nr eq 'gesamt') then 'VRG-übergreifend' else 'VRG ' || @nr || ' · ' || @name"/>
+														<xsl:call-template name="counts"><xsl:with-param name="scope" select="."/></xsl:call-template></a>
+													<ul>
+														<xsl:for-each select="$groups">
+															<li><a href="#i-{$vrg/@nr}-{@id}"><xsl:value-of select="$grpLabel(@id)"/>
+																<span class="n"><xsl:value-of select="format-number(count(.//c[@s = ('E','W')]), '#.##0', 'de')"/></span></a></li>
+														</xsl:for-each>
+													</ul>
+												</li>
+											</xsl:for-each>
+										</ul>
+									</li>
+									<li><a href="#all">Alle Ergebnisse</a>
+										<ul>
+											<xsl:for-each select="($vrgs, $ges)">
+												<li><a href="#a-{@nr}"><xsl:value-of select="if (@nr eq 'gesamt') then 'Gesamt' else 'VRG ' || @nr || ' · ' || @name"/>
+													<xsl:call-template name="counts"><xsl:with-param name="scope" select="."/></xsl:call-template></a></li>
+											</xsl:for-each>
+										</ul>
+									</li>
+									<li><a href="#legend">Regelkatalog</a></li>
+								</ul>
+							</nav>
+						</details>
+					</aside>
+					<div class="content">
 					<!-- ============================ Dashboard ============================ -->
 					<section id="dashboard">
 						<h2>Übersicht</h2>
@@ -4373,28 +4406,36 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 									</label>
 									<span class="shown" id="shown" aria-live="polite"/>
 								</div>
-								<div class="scroll">
+								<div class="scroll wide-visible">
 									<table class="tbl filterable issues">
-										<thead><tr><th>Status</th><th>VRG</th><th>Prüfgruppe</th><th>Regel</th><th>Objekt</th><th class="num">Ist</th><th class="num">Soll</th><th class="num">Differenz</th><th>Hinweis</th></tr></thead>
+										<thead><tr><th>Status</th><th>Regel</th><th>Objekt</th><th class="num">Ist</th><th class="num">Soll</th><th class="num">Differenz</th><th>Hinweis</th></tr></thead>
 										<tbody>
 											<xsl:for-each select="($ges, $vrgs)[.//c[@s = ('E','W')]]">
 												<xsl:variable name="vrg" select="."/>
 												<xsl:for-each select="grp[.//c[@s = ('E','W')]]">
 													<xsl:sort select="index-of(($grpOrder, 'gesamt'), @id)"/>
 													<xsl:variable name="g" select="."/>
+													<!-- the group's own row: stays at the top of the table while its findings scroll past -->
+													<tr class="grp-row" id="i-{$vrg/@nr}-{@id}" data-vrg="{$vrg/@nr}" data-grp="{@id}">
+														<th colspan="7" scope="colgroup">
+															<span class="gv"><xsl:value-of select="if ($vrg/@nr eq 'gesamt') then 'VRG-übergreifend' else 'VRG ' || $vrg/@nr"/></span>
+															<xsl:if test="$vrg/@nr ne 'gesamt'"><span class="gn"><xsl:value-of select="$vrg/@name"/></span></xsl:if>
+															<span class="gs">›</span>
+															<span class="gg"><xsl:value-of select="$grpLabel(@id)"/></span>
+															<xsl:call-template name="counts"><xsl:with-param name="scope" select="."/></xsl:call-template>
+														</th>
+													</tr>
 													<xsl:choose>
 														<xsl:when test="@id eq 'lt'">
 															<!-- look-through: limited number of rows per rule -->
 															<xsl:for-each-group select=".//c[@s = ('E','W')]" group-by="@id">
 																<xsl:sort select="@s"/>
-																<xsl:variable name="first" select="position() eq 1"/>
 																<xsl:apply-templates select="current-group()[position() le $maxLookThroughRows]" mode="line">
 																	<xsl:with-param name="vrg" select="$vrg"/>
 																	<xsl:with-param name="grp" select="$g/@id"/>
-																	<xsl:with-param name="anchor" select="$first"/>
 																</xsl:apply-templates>
 																<xsl:if test="count(current-group()) gt $maxLookThroughRows">
-																	<tr class="more" data-s="{@s}" data-vrg="{$vrg/@nr}" data-grp="lt"><td colspan="9">… <xsl:value-of select="format-number(count(current-group()) - $maxLookThroughRows, '#.##0', 'de')"/> weitere Treffer für <xsl:value-of select="pk:code(current-grouping-key())"/> (Parameter <code>maxLookThroughRows</code>)</td></tr>
+																	<tr class="more" data-s="{@s}" data-vrg="{$vrg/@nr}" data-grp="lt"><td colspan="7">… <xsl:value-of select="format-number(count(current-group()) - $maxLookThroughRows, '#.##0', 'de')"/> weitere Treffer für <xsl:value-of select="pk:code(current-grouping-key())"/> (Parameter <code>maxLookThroughRows</code>)</td></tr>
 																</xsl:if>
 															</xsl:for-each-group>
 														</xsl:when>
@@ -4405,7 +4446,6 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 															<xsl:apply-templates select="$items" mode="line">
 																<xsl:with-param name="vrg" select="$vrg"/>
 																<xsl:with-param name="grp" select="$g/@id"/>
-																<xsl:with-param name="anchor" select="true()"/>
 															</xsl:apply-templates>
 														</xsl:otherwise>
 													</xsl:choose>
@@ -4503,7 +4543,9 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 							</tbody>
 						</table>
 					</details>
+					</div>
 				</main>
+				<a class="to-top" href="#top">↑ Nach oben</a>
 				<footer class="wrap">Erstellt mit FreeXmlToolkit (PK-Meldewesen) · Taxonomie 2.9.0 Hotfix 2</footer>
 				<script><xsl:call-template name="js"/></script>
 			</body>
@@ -4664,7 +4706,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 	--bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc; --text: #0f172a; --muted: #475569; --border: #e2e8f0; --border-2: #cbd5e1;
 	--accent: #1d4ed8; --accent-fg: #ffffff; --navy: #1e3a5f;
 	--err: #991b1b; --err-bg: #fee2e2; --err-2: #fca5a5; --warn: #92400e; --warn-bg: #fef3c7; --ok: #166534; --ok-bg: #f0fdf4; --info: #1e40af; --info-bg: #e0e7ff;
-	--radius: 8px; --shadow: 0 1px 2px rgba(15, 23, 42, .05); --bar-h: 64px;
+	--radius: 8px; --shadow: 0 1px 2px rgba(15, 23, 42, .05); --bar-h: 64px; --vrg-h: 46px; --grp-h: 34px;
 	--sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 	--mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
@@ -4743,10 +4785,9 @@ td.rule { white-space: nowrap; }
 td.rule .code { font-weight: 650; font-family: var(--mono); font-size: 12.5px; }
 td.rule .sid { margin-left: 6px; color: var(--muted); font-size: 11px; }
 td.rule .rname { color: var(--muted); font-size: 11.5px; white-space: normal; max-width: 260px; }
-td.vrgc { font-weight: 650; white-space: nowrap; }
-td.grpc { color: var(--muted); font-size: 12px; white-space: nowrap; }
 td.obj .sub, .dv { color: var(--muted); font-size: 11.5px; }
 td.hint { max-width: 520px; }
+td.res { min-width: 240px; }
 .st { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .st-E { background: var(--err-bg); color: var(--err); }
 .st-W { background: var(--warn-bg); color: var(--warn); }
@@ -4759,7 +4800,7 @@ tr.more td { color: var(--muted); font-style: italic; }
 td.cell-E { background: var(--err-bg); } td.cell-E .dv { color: var(--err); font-weight: 600; }
 td.cell-W { background: var(--warn-bg); } td.cell-W .dv { color: var(--warn); font-weight: 600; }
 td.num.hit { color: var(--err); font-weight: 650; }
-.badge { display: inline-block; min-width: 26px; text-align: center; padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 650; margin-left: 4px; }
+.badge { display: inline-block; white-space: nowrap; min-width: 26px; text-align: center; padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 650; margin-left: 4px; }
 .b-E { background: var(--err); color: var(--surface); } .b-W { background: var(--warn); color: var(--surface); } .b-OK { background: var(--ok-bg); color: var(--ok); }
 .pill { display: inline-block; margin: 1px 3px 1px 0; padding: 0 6px; border-radius: 4px; font-size: 11px; font-family: var(--mono); }
 .p-E { background: var(--err-bg); color: var(--err); } .p-W { background: var(--warn-bg); color: var(--warn); }
@@ -4825,6 +4866,52 @@ details[open].vrg > summary::before, details[open].grp > summary::before, detail
 details[open].legend > summary::before { transform: rotate(90deg); }
 footer { color: var(--muted); font-size: 12px; padding-bottom: 30px; }
 [hidden] { display: none !important; }
+/* ---- where am I: sidebar, group rows and section heads that stay in view ---- */
+.layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
+.content { min-width: 0; }
+aside.toc { position: sticky; top: calc(var(--bar-h) + 12px); margin-top: 24px; max-height: calc(100vh - var(--bar-h) - 24px);
+	overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); font-size: 13px; }
+.toc-box > summary { display: none; cursor: pointer; padding: 10px 14px; font-weight: 650; list-style: none; }
+.toc-box > summary::-webkit-details-marker { display: none; }
+aside.toc nav { padding: 8px; }
+aside.toc ul { list-style: none; margin: 0; padding: 0; }
+aside.toc ul ul { padding-left: 12px; }
+aside.toc ul ul ul { padding-left: 14px; font-size: 12.5px; }
+aside.toc a { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 6px; color: var(--text); text-decoration: none; }
+aside.toc a:hover { background: var(--surface-2); }
+aside.toc a .n { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+aside.toc a .badge { white-space: nowrap; flex: none; }
+aside.toc a .badge:first-of-type { margin-left: auto; }
+aside.toc a.v { font-weight: 600; }
+aside.toc a[aria-current] { background: var(--info-bg); color: var(--info); font-weight: 650; box-shadow: inset 3px 0 0 var(--info); }
+table.issues tr.grp-row th { position: sticky; top: calc(var(--bar-h) + var(--th-h, 34px)); z-index: 2; background: var(--surface-2); color: var(--text);
+	text-align: left; font-size: 13px; white-space: normal; padding: 8px 10px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border-2); }
+tr.grp-row .gv { font-weight: 700; }
+tr.grp-row .gn { margin-left: 6px; color: var(--muted); font-weight: 400; }
+tr.grp-row .gs { margin: 0 6px; color: var(--muted); }
+tr.grp-row .gg { font-weight: 650; }
+#all details.vrg[open] > summary { position: sticky; top: var(--bar-h); z-index: 4; background: var(--surface); height: var(--vrg-h);
+	white-space: nowrap; overflow: hidden; }
+#all details.grp[open] > summary { position: sticky; top: calc(var(--bar-h) + var(--vrg-h)); z-index: 3; background: var(--surface);
+	height: var(--grp-h); border-bottom: 1px solid var(--border); }
+#all table.tbl th { top: calc(var(--bar-h) + var(--vrg-h) + var(--grp-h)); }
+@media (min-width: 760px) {
+	/* wide enough: the findings table needs no scroll box of its own, so its head and group rows stay in view */
+	.scroll.wide-visible { overflow: visible; }
+	.scroll.wide-visible table.tbl th { position: sticky; }
+}
+/* the long tables of "Alle Ergebnisse" (positions, look-through) scroll in a box no taller than the window, with
+   their head fixed in it; the VRG and group above stay in view on the page */
+#all .scroll { max-height: calc(100vh - var(--bar-h) - var(--vrg-h) - var(--grp-h) - 24px); overflow: auto; }
+#all .scroll table.tbl th { position: sticky; top: 0; z-index: 1; }
+@media (max-width: 899px) {
+	.layout { display: block; }
+	aside.toc { position: static; max-height: none; margin-top: 16px; }
+	.toc-box > summary { display: block; }
+}
+.to-top { position: fixed; right: 20px; bottom: 20px; z-index: 20; padding: 8px 14px; border-radius: 999px; background: var(--navy); color: #ffffff;
+	font-size: 13px; font-weight: 600; box-shadow: 0 2px 6px rgba(15, 23, 42, .25); }
+.to-top:hover { text-decoration: none; filter: brightness(1.15); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media (max-width: 720px) { header.top input { width: 100%; } header.top .tools { margin-left: 0; width: 100%; } .kpi.result { grid-column: 1 / -1; } }
 /* print (A4): a quiet protocol - document head with all metadata, numbered chapters, everything open */
@@ -4833,7 +4920,9 @@ footer { color: var(--muted); font-size: 12px; padding-bottom: 30px; }
 	body { font-size: 9.5pt; background: #ffffff; }
 	* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 	.wrap { max-width: none; padding: 0; }
-	header.top, .chips, .copy-xp, .screen-only, details.xp, .legend-line { display: none !important; }
+	header.top, .chips, .copy-xp, .screen-only, details.xp, .legend-line, aside.toc, .to-top { display: none !important; }
+	.layout { display: block; }
+	details > summary, table.issues tr.grp-row th { position: static !important; height: auto !important; }
 	.print-head { display: block; border-bottom: 1.5pt solid #000000; padding-bottom: 8pt; margin-bottom: 12pt; }
 	.print-head .brand { font-size: 8pt; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 	.print-head .ph-title { font-size: 16pt; font-weight: 700; margin: 2pt 0 8pt; }
@@ -4878,8 +4967,10 @@ footer { color: var(--muted); font-size: 12px; padding-bottom: 30px; }
 	var barHeight = function () {
 		if (bar) { document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px'); }
 		// the height of a sticky table head, for the rows a link jumps to
-		var th = document.querySelector('details.legend table.tbl thead');
-		if (th &amp;&amp; th.offsetHeight > 0) { document.documentElement.style.setProperty('--th-h', th.offsetHeight + 'px'); }
+		var heads = document.querySelectorAll('table.issues thead, details.legend table.tbl thead');
+		for (var i = 0; i &lt; heads.length; i++) {
+			if (heads[i].offsetHeight > 0) { document.documentElement.style.setProperty('--th-h', heads[i].offsetHeight + 'px'); break; }
+		}
 	};
 	window.addEventListener('resize', barHeight);
 	barHeight();
@@ -4908,6 +4999,14 @@ footer { color: var(--muted); font-size: 12px; padding-bottom: 30px; }
 			}
 			r.hidden = hide;
 		});
+		// a group row shows only while one of its findings does
+		document.querySelectorAll('table.issues tr.grp-row').forEach(function (g) {
+			var any = false;
+			for (var r = g.nextElementSibling; r &amp;&amp; !r.classList.contains('grp-row'); r = r.nextElementSibling) {
+				if (!r.hidden) { any = true; break; }
+			}
+			g.hidden = !any;
+		});
 		if (shown) { shown.textContent = visible === total ? '' : visible + ' von ' + total + ' angezeigt'; }
 		if (t !== '') { all(true); }
 	};
@@ -4922,6 +5021,50 @@ footer { color: var(--muted); font-size: 12px; padding-bottom: 30px; }
 	if (fVrg) { fVrg.addEventListener('change', apply); }
 	if (fGrp) { fGrp.addEventListener('change', apply); }
 	window.addEventListener('beforeprint', function () { all(true); });
+	// the sidebar: closed on a narrow window (it sits above the report there), and it marks where the reader is
+	var tocBox = document.querySelector('.toc-box');
+	if (tocBox &amp;&amp; window.innerWidth &lt; 900) { tocBox.open = false; }
+	var tocLinks = Array.prototype.slice.call(document.querySelectorAll('aside.toc a[href^="#"]'));
+	var marked = [];
+	var clicked = null; // a link just followed: marked while its target is in the upper half of the window
+	var mark = function () {
+		// the current place is the last target that reached the top: below the header bar and, for a group row,
+		// the table head it then stays under
+		var th = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--th-h')) || 34;
+		var limit = (bar &amp;&amp; getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0) + th + 10;
+		var current = null;
+		tocLinks.forEach(function (a) {
+			var el = document.getElementById(a.getAttribute('href').substring(1));
+			if (!el || el.offsetParent === null) { return; }
+			if (el.getBoundingClientRect().top &lt;= limit) {
+				if (!current || el.compareDocumentPosition(current.el) &amp; Node.DOCUMENT_POSITION_PRECEDING) { current = { el: el, a: a }; }
+			}
+		});
+		if (clicked) {
+			var top = clicked.el.getBoundingClientRect().top;
+			if (top >= 0 &amp;&amp; top &lt;= window.innerHeight / 2) { current = clicked; } else { clicked = null; }
+		}
+		marked.forEach(function (a) { a.removeAttribute('aria-current'); });
+		marked = [];
+		if (!current) { return; }
+		// the link and the sections it belongs to (Befunde > VRG > group)
+		for (var li = current.a.parentElement; li &amp;&amp; li.tagName === 'LI'; li = li.parentElement.parentElement) {
+			var link = li.querySelector(':scope > a');
+			if (link) { link.setAttribute('aria-current', link === current.a ? 'location' : 'true'); marked.push(link); }
+		}
+		var box = document.querySelector('aside.toc');
+		if (box &amp;&amp; box.scrollHeight > box.clientHeight) {
+			var r = current.a.getBoundingClientRect();
+			var b = box.getBoundingClientRect();
+			if (r.top &lt; b.top || r.bottom > b.bottom) { box.scrollTop += r.top - b.top - b.height / 2; }
+		}
+	};
+	var pending = false;
+	window.addEventListener('scroll', function () {
+		if (!pending) { pending = true; window.requestAnimationFrame(function () { pending = false; mark(); }); }
+	}, { passive: true });
+	document.addEventListener('toggle', mark, true);
+	mark();
 	// sortable columns (data-sort holds the numeric value of each cell)
 	document.querySelectorAll('th.sortable').forEach(function (th) {
 		var sort = function () {
@@ -4983,6 +5126,22 @@ footer { color: var(--muted); font-size: 12px; padding-bottom: 30px; }
 	};
 	window.addEventListener('hashchange', reveal);
 	reveal();
+	// in-page links go through the script: a preview that loads the report as text (no address) would not follow
+	// "#…" at all, and a target inside a collapsed section has to be opened first
+	document.addEventListener('click', function (e) {
+		var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+		if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) { return; }
+		var el = document.getElementById(a.getAttribute('href').substring(1));
+		if (!el) { return; }
+		e.preventDefault();
+		for (var p = el; p; p = p.parentElement) { if (p.tagName === 'DETAILS') { p.open = true; } }
+		barHeight();
+		el.scrollIntoView();
+		try { history.replaceState(null, '', a.getAttribute('href')); } catch (x) { /* no address to update */ }
+		var own = tocLinks.filter(function (t) { return t.getAttribute('href') === a.getAttribute('href'); })[0];
+		clicked = own ? { el: el, a: own } : null;
+		mark();
+	});
 })();
 	</xsl:template>
 </xsl:stylesheet>
