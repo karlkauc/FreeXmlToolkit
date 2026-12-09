@@ -91,10 +91,14 @@ run on every quarterly report while the extension is on:
   expected amounts and the difference. A double-click jumps to the line: the fact of a row code,
   the entry of an asset, or the template when the finding concerns the VRG as a whole. Errors are
   *Blocking* rules, warnings *Non-Blocking* ones.
-- **Rule Report (HTML):** a dashboard per VRG, all findings, all results (also the passed checks)
-  and the rule catalogue with a comment and an XPath query per rule. It opens in the preview as
+- **Rule Report (HTML):** the overall result and key figures, a heatmap of the errors per VRG and
+  rule group (a cell jumps to its findings), the most frequent findings, one table of all findings
+  with filters for errors / warnings, VRG and rule group, all results (also the passed checks) and
+  the rule catalogue with a comment and an XPath query per rule. **Drucken** prints it on A4 as a
+  protocol: a document head with all report data, numbered chapters, everything opened, and the
+  report, reference date and page number on every page. It opens in the preview as
   `<name>-pruefbericht.html`; save it with **File → Save As**. The report is in German, like the
-  FMA's rule texts.
+  FMA's rule texts, and follows the system's dark mode.
 
 ![The rule report: result per VRG and rule group](../img/plugin-pk-meldewesen-report.png)
 

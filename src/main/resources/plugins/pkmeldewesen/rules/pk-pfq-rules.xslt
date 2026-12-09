@@ -4068,6 +4068,18 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 		<span class="st st-{$s}"><xsl:value-of select="map {'E': '✗', 'W': '!', 'OK': '✓', 'I': 'i', 'NA': '–'}($s)"/><xsl:text> </xsl:text><xsl:value-of select="pk:statusLabel($s)"/></span>
 	</xsl:template>
 
+	<!-- the overall result's icon (decorative: the text next to it says it) -->
+	<xsl:template name="stateIcon">
+		<xsl:param name="s" as="xs:string"/>
+		<svg xmlns="http://www.w3.org/2000/svg" class="si" viewBox="0 0 24 24" width="32" height="32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<xsl:choose>
+				<xsl:when test="$s eq 'E'"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></xsl:when>
+				<xsl:when test="$s eq 'W'"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></xsl:when>
+				<xsl:otherwise><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></xsl:otherwise>
+			</xsl:choose>
+		</svg>
+	</xsl:template>
+
 	<xsl:template name="ruleCell">
 		<xsl:param name="id" as="xs:string"/>
 		<xsl:variable name="r" select="key('rule', $id, $catalog)"/>
@@ -4080,9 +4092,24 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 
 	<!-- one result line: status | rule | object | ist | soll | diff | hint -->
 	<xsl:template match="c" mode="line">
+		<!-- in the findings table: the VRG and group of the row (cells, filter attributes) and, on the first row of a
+		     VRG's group, the anchor the overview links to -->
+		<xsl:param name="vrg" as="element(vrg)?" select="()"/>
+		<xsl:param name="grp" as="xs:string?" select="()"/>
+		<xsl:param name="anchor" as="xs:boolean" select="false()"/>
 		<xsl:variable name="row" select="parent::row"/>
 		<tr class="r-{@s}">
+			<xsl:if test="exists($vrg)">
+				<xsl:attribute name="data-s" select="@s"/>
+				<xsl:attribute name="data-vrg" select="$vrg/@nr"/>
+				<xsl:attribute name="data-grp" select="$grp"/>
+				<xsl:if test="$anchor and position() eq 1"><xsl:attribute name="id" select="'i-' || $vrg/@nr || '-' || $grp"/></xsl:if>
+			</xsl:if>
 			<td><xsl:call-template name="chip"><xsl:with-param name="s" select="@s"/></xsl:call-template></td>
+			<xsl:if test="exists($vrg)">
+				<td class="vrgc" title="{$vrg/@name}"><xsl:value-of select="if ($vrg/@nr eq 'gesamt') then 'Σ' else $vrg/@nr"/></td>
+				<td class="grpc"><xsl:value-of select="$grpLabel($grp)"/></td>
+			</xsl:if>
 			<xsl:call-template name="ruleCell"><xsl:with-param name="id" select="@id"/></xsl:call-template>
 			<td class="obj">
 				<xsl:choose>
@@ -4164,174 +4191,231 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 				<meta charset="utf-8"/>
 				<meta name="viewport" content="width=device-width, initial-scale=1"/>
 				<title>QMV-Prüfbericht PK <xsl:value-of select="$root/@PK-Nummer"/> · <xsl:value-of select="$root/@GJ"/> <xsl:value-of select="$root/@Stichtag"/></title>
-				<style><xsl:call-template name="css"/></style>
+				<style><xsl:call-template name="css"/>
+					<!-- print (A4): running header and footer with the report's identity and page numbers -->
+					<xsl:variable name="ident" select="translate('QMV-Prüfbericht · PK ' || $root/@PK-Nummer || ' · ' || $root/@GJ || ' ' || $root/@Stichtag, '&quot;\', '')"/>
+					<xsl:variable name="when" select="if (exists($refDate)) then 'Stichtag ' || format-date($refDate, '[D01].[M01].[Y0001]') else ''"/>
+					<xsl:text>&#10;@page { size: A4; margin: 18mm 14mm 18mm 14mm;
+	@top-left { content: "</xsl:text><xsl:value-of select="$ident"/><xsl:text>"; font: 8pt sans-serif; color: #475569; }
+	@top-right { content: "</xsl:text><xsl:value-of select="$when"/><xsl:text>"; font: 8pt sans-serif; color: #475569; }
+	@bottom-left { content: "Erstellt mit FreeXmlToolkit (PK-Meldewesen)"; font: 8pt sans-serif; color: #475569; }
+	@bottom-right { content: "Seite " counter(page) " von " counter(pages); font: 8pt sans-serif; color: #475569; } }&#10;</xsl:text>
+				</style>
 			</head>
 			<body>
 				<header class="top">
-					<div class="wrap">
-						<div class="brand">QMV-Prüfbericht</div>
-						<h1>Pensionskasse <xsl:value-of select="$root/@PK-Nummer"/> · <xsl:value-of select="$root/@GJ"/>
-							<xsl:text> </xsl:text><xsl:value-of select="$root/@Stichtag"/></h1>
-						<dl class="meta">
-							<div><dt>Stichtag</dt><dd><xsl:value-of select="if (exists($refDate)) then format-date($refDate, '[D01].[M01].[Y0001]') else '–'"/></dd></div>
-							<div><dt>Meldung</dt><dd><xsl:value-of select="$root/@Typ_der_Meldung"/></dd></div>
-							<div><dt>Taxonomie</dt><dd><xsl:value-of select="$root/@Taxonomie"/></dd></div>
-							<div><dt>LEI</dt><dd class="mono"><xsl:value-of select="$root/@LEI"/></dd></div>
-							<div><dt>DB-Quote</dt><dd><xsl:value-of select="$root/@DB"/></dd></div>
-							<div><dt>Datei</dt><dd class="mono"><xsl:value-of select="tokenize(string(base-uri($root)), '[/\\]')[last()]"/></dd></div>
-							<div><dt>Erstellt</dt><dd><xsl:value-of select="format-dateTime(current-dateTime(), '[D01].[M01].[Y0001] [H01]:[m01]')"/></dd></div>
-						</dl>
+					<div class="wrap bar">
+						<div class="ttl">
+							<h1>QMV · PK <xsl:value-of select="$root/@PK-Nummer"/> · <xsl:value-of select="$root/@GJ"/><xsl:text> </xsl:text><xsl:value-of select="$root/@Stichtag"/></h1>
+							<span class="sub">Stichtag <xsl:value-of select="if (exists($refDate)) then format-date($refDate, '[D01].[M01].[Y0001]') else '–'"/>
+								· <xsl:value-of select="$root/@Typ_der_Meldung"/> · Taxonomie <xsl:value-of select="$root/@Taxonomie"/>
+								· <span class="mono"><xsl:value-of select="$root/@LEI"/></span></span>
+						</div>
+						<nav class="links" aria-label="Abschnitte">
+							<a href="#dashboard">Übersicht</a>
+							<a href="#issues">Befunde</a>
+							<a href="#all">Alle Ergebnisse</a>
+							<a href="#legend">Regelkatalog</a>
+						</nav>
+						<div class="tools">
+							<input id="q" type="search" placeholder="Filter: Asset-ID, Regel, Text …" aria-label="Tabellen filtern"/>
+							<button type="button" id="expand">Alle aufklappen</button>
+							<button type="button" id="collapse">Alle zuklappen</button>
+							<button type="button" id="print">Drucken</button>
+						</div>
 					</div>
 				</header>
-				<nav class="toolbar">
-					<div class="wrap">
-						<a href="#dashboard">Übersicht</a>
-						<a href="#issues">Auffälligkeiten</a>
-						<a href="#all">Alle Ergebnisse</a>
-						<a href="#legend">Regelkatalog</a>
-						<span class="spacer"/>
-						<input id="q" type="search" placeholder="Filter: Asset-ID, Regel, Text …" aria-label="Tabellen filtern"/>
-						<button type="button" id="expand">Alle aufklappen</button>
-						<button type="button" id="collapse">Alle zuklappen</button>
-					</div>
-				</nav>
+				<!-- the document head of the printout (hidden on screen) -->
+				<div class="print-head wrap">
+					<div class="brand">QMV-Prüfbericht · FMA-Prüfregeln</div>
+					<div class="ph-title">Pensionskasse <xsl:value-of select="$root/@PK-Nummer"/> · <xsl:value-of select="$root/@GJ"/><xsl:text> </xsl:text><xsl:value-of select="$root/@Stichtag"/></div>
+					<dl class="meta">
+						<div><dt>Stichtag</dt><dd><xsl:value-of select="if (exists($refDate)) then format-date($refDate, '[D01].[M01].[Y0001]') else '–'"/></dd></div>
+						<div><dt>Meldung</dt><dd><xsl:value-of select="$root/@Typ_der_Meldung"/></dd></div>
+						<div><dt>Taxonomie</dt><dd><xsl:value-of select="$root/@Taxonomie"/></dd></div>
+						<div><dt>LEI</dt><dd class="mono"><xsl:value-of select="$root/@LEI"/></dd></div>
+						<div><dt>DB-Quote</dt><dd><xsl:value-of select="$root/@DB"/></dd></div>
+						<div><dt>Datei</dt><dd class="mono"><xsl:value-of select="tokenize(string(base-uri($root)), '[/\\]')[last()]"/></dd></div>
+						<div><dt>Erstellt</dt><dd><xsl:value-of select="format-dateTime(current-dateTime(), '[D01].[M01].[Y0001] [H01]:[m01]')"/></dd></div>
+					</dl>
+				</div>
 				<main class="wrap">
 					<!-- ============================ Dashboard ============================ -->
 					<section id="dashboard">
 						<h2>Übersicht</h2>
-						<div class="tiles">
-							<div class="tile t-{if ($nE gt 0) then 'E' else if ($nW gt 0) then 'W' else 'OK'} big">
-								<div class="tv"><xsl:value-of select="if ($nE gt 0) then 'Fehler gefunden' else if ($nW gt 0) then 'Nur Warnungen' else 'Keine Auffälligkeiten'"/></div>
-								<div class="tl">Gesamtergebnis</div>
+						<xsl:variable name="state" select="if ($nE gt 0) then 'E' else if ($nW gt 0) then 'W' else 'OK'"/>
+						<div class="kpis">
+							<div class="kpi result r-{$state}">
+								<xsl:call-template name="stateIcon"><xsl:with-param name="s" select="$state"/></xsl:call-template>
+								<div>
+									<div class="kv"><xsl:value-of select="if ($nE gt 0) then format-number($nE, '#.##0', 'de') || (if ($nE eq 1) then ' Fehler' else ' Fehler')
+										else if ($nW gt 0) then format-number($nW, '#.##0', 'de') || (if ($nW eq 1) then ' Warnung' else ' Warnungen')
+										else 'Keine Auffälligkeiten'"/></div>
+									<div class="kl"><xsl:value-of select="if ($nE gt 0) then 'Vor dem Einreichen beheben · ' || format-number($nW, '#.##0', 'de') || ' Warnungen'
+										else if ($nW gt 0) then 'Keine Fehler · Warnungen prüfen'
+										else 'Alle Prüfungen in Ordnung'"/></div>
+								</div>
 							</div>
-							<div class="tile t-E"><div class="tv"><xsl:value-of select="format-number($nE, '#.##0', 'de')"/></div><div class="tl">Fehler</div></div>
-							<div class="tile t-W"><div class="tv"><xsl:value-of select="format-number($nW, '#.##0', 'de')"/></div><div class="tl">Warnungen</div></div>
-							<div class="tile"><div class="tv"><xsl:value-of select="format-number(count($all), '#.##0', 'de')"/></div><div class="tl">Prüfungen ausgewertet¹</div></div>
-							<div class="tile"><div class="tv"><xsl:value-of select="count($vrgs)"/></div><div class="tl">VRG</div></div>
-							<div class="tile"><div class="tv"><xsl:value-of select="format-number(sum($vrgs/@n01), '#.##0', 'de')"/></div><div class="tl">Positionen (006.02)</div></div>
-							<div class="tile"><div class="tv"><xsl:value-of select="format-number(sum($vrgs/@nlt), '#.##0', 'de')"/></div><div class="tl">Look-through-Zeilen</div></div>
+							<div class="kpi"><div class="kv"><xsl:value-of select="format-number(count($all), '#.##0', 'de')"/></div><div class="kl">Prüfungen ausgewertet¹</div></div>
+							<div class="kpi"><div class="kv"><xsl:value-of select="count($vrgs)"/></div><div class="kl">VRG</div></div>
+							<div class="kpi"><div class="kv"><xsl:value-of select="format-number(sum($vrgs/@n01), '#.##0', 'de')"/></div><div class="kl">Positionen (006.02)</div></div>
+							<div class="kpi"><div class="kv"><xsl:value-of select="format-number(sum($vrgs/@nlt), '#.##0', 'de')"/></div><div class="kl">Look-through-Zeilen</div></div>
 						</div>
-						<p class="note">¹ ohne die zeilenweisen Look-through-Prüfungen (dort werden nur Verstöße gezählt). Toleranz bei Beträgen: Fehler über <xsl:value-of select="pk:fmt($tolerance, ())"/> €, Warnung über <xsl:value-of select="pk:fmt($toleranceWarning, ())"/> €.</p>
-
-						<h3>Ergebnis je VRG und Prüfgruppe</h3>
-						<div class="scroll">
-							<table class="tbl matrix">
-								<thead>
-									<tr>
-										<th>VRG</th><th>Bezeichnung</th><th>Art</th>
-										<xsl:for-each select="$grpOrder"><th class="c"><xsl:value-of select="$grpLabel(.)"/></th></xsl:for-each>
-										<th class="c">Gesamt</th>
-									</tr>
-								</thead>
-								<tbody>
-									<xsl:for-each select="$vrgs">
-										<xsl:variable name="vrg" select="."/>
+						<p class="note">¹ ohne die zeilenweisen Look-through-Prüfungen (dort werden nur Verstöße gezählt). Toleranz bei Beträgen: Fehler über <xsl:value-of select="pk:fmt($tolerance, ())"/> €, Warnung über <xsl:value-of select="pk:fmt($toleranceWarning, ())"/> €.
+							<span class="screen-only"> · Datei <span class="mono"><xsl:value-of select="tokenize(string(base-uri($root)), '[/\\]')[last()]"/></span> · DB-Quote <xsl:value-of select="$root/@DB"/> · erstellt <xsl:value-of select="format-dateTime(current-dateTime(), '[D01].[M01].[Y0001] [H01]:[m01]')"/></span></p>
+						<div class="card">
+							<h3>Ergebnis je VRG und Prüfgruppe</h3>
+							<div class="scroll">
+								<table class="tbl matrix">
+									<thead>
 										<tr>
-											<td><a href="#a-{@nr}"><strong><xsl:value-of select="@nr"/></strong></a></td>
-											<td><xsl:value-of select="@name"/></td>
-											<td class="muted"><xsl:value-of select="($artLabel(@art), @art)[1]"/></td>
-											<xsl:for-each select="$grpOrder">
-												<xsl:variable name="g" select="$vrg/grp[@id = current()]"/>
-												<xsl:variable name="e" select="count($g//c[@s = 'E'])"/>
-												<xsl:variable name="w" select="count($g//c[@s = 'W'])"/>
-												<td class="c m-{if (empty($g) or empty($g//c[@s ne 'NA'])) then 'NA' else if ($e gt 0) then 'E' else if ($w gt 0) then 'W' else 'OK'}">
-													<xsl:choose>
-														<xsl:when test="empty($g) or empty($g//c[@s ne 'NA'])">–</xsl:when>
-														<xsl:when test="$e + $w eq 0">✓</xsl:when>
-														<xsl:otherwise>
-															<a href="#i-{$vrg/@nr}-{current()}">
-																<xsl:if test="$e gt 0"><xsl:value-of select="$e"/> ✗</xsl:if>
-																<xsl:if test="$e gt 0 and $w gt 0"><xsl:text> · </xsl:text></xsl:if>
-																<xsl:if test="$w gt 0"><xsl:value-of select="$w"/> !</xsl:if>
-															</a>
-														</xsl:otherwise>
-													</xsl:choose>
-												</td>
-											</xsl:for-each>
-											<td class="c"><xsl:call-template name="counts"><xsl:with-param name="scope" select="$vrg"/></xsl:call-template></td>
+											<th>VRG</th><th>Bezeichnung</th><th>Art</th>
+											<xsl:for-each select="$grpOrder"><th class="c"><xsl:value-of select="$grpLabel(.)"/></th></xsl:for-each>
+											<th class="c">Gesamt</th>
 										</tr>
-									</xsl:for-each>
-									<tr class="total">
-										<td colspan="3"><a href="#a-gesamt"><strong>VRG-übergreifend</strong></a> <span class="muted"> (Meldungskopf, V80017, V80021, V90006, V90010)</span></td>
-										<td colspan="{count($grpOrder)}"/>
-										<td class="c"><xsl:call-template name="counts"><xsl:with-param name="scope" select="$ges"/></xsl:call-template></td>
-									</tr>
-								</tbody>
-							</table>
-						</div>
-
-						<h3>Häufigste Auffälligkeiten</h3>
-						<xsl:variable name="top" as="element(t)*">
-							<xsl:for-each-group select="$res//c[@s = ('E','W')]" group-by="@id">
-								<xsl:sort select="count(current-group())" order="descending"/>
-								<t id="{current-grouping-key()}" s="{if (current-group()/@s = 'E') then 'E' else 'W'}" n="{count(current-group())}"
-								   vrgs="{string-join(distinct-values(current-group()/ancestor::vrg/@nr ! (if (. eq 'gesamt') then 'Σ' else .)), ', ')}"/>
-							</xsl:for-each-group>
-						</xsl:variable>
-						<xsl:choose>
-							<xsl:when test="empty($top)"><p class="ok-msg">Keine Auffälligkeiten.</p></xsl:when>
-							<xsl:otherwise>
-								<table class="tbl">
-									<thead><tr><th>Status</th><th>Regel</th><th class="num">Treffer</th><th>VRG</th><th>Fehlertext laut Spezifikation</th></tr></thead>
+									</thead>
 									<tbody>
-										<xsl:for-each select="$top[position() le 15]">
+										<xsl:for-each select="$vrgs">
+											<xsl:variable name="vrg" select="."/>
 											<tr>
-												<td><xsl:call-template name="chip"><xsl:with-param name="s" select="@s"/></xsl:call-template></td>
-												<xsl:call-template name="ruleCell"><xsl:with-param name="id" select="@id"/></xsl:call-template>
-												<td class="num"><xsl:value-of select="format-number(xs:integer(@n), '#.##0', 'de')"/></td>
-												<td><xsl:value-of select="@vrgs"/></td>
-												<td class="hint"><xsl:value-of select="key('rule', @id, $catalog)/@msg"/></td>
+												<td><a href="#a-{@nr}"><strong><xsl:value-of select="@nr"/></strong></a></td>
+												<td><xsl:value-of select="@name"/></td>
+												<td class="muted"><xsl:value-of select="($artLabel(@art), @art)[1]"/></td>
+												<xsl:for-each select="$grpOrder">
+													<xsl:variable name="g" select="$vrg/grp[@id = current()]"/>
+													<xsl:variable name="e" select="count($g//c[@s = 'E'])"/>
+													<xsl:variable name="w" select="count($g//c[@s = 'W'])"/>
+													<xsl:variable name="na" select="empty($g) or empty($g//c[@s ne 'NA'])"/>
+													<td class="c heat {if ($na) then 'm-NA' else if ($e ge 3) then 'm-E m-E2' else if ($e gt 0) then 'm-E' else if ($w gt 0) then 'm-W' else 'm-OK'}"
+														title="{if ($na) then 'nicht anwendbar' else if ($e + $w eq 0) then 'in Ordnung' else string-join(($e[. gt 0] ! (. || ' Fehler'), $w[. gt 0] ! (. || ' Warnungen')), ', ')}">
+														<xsl:choose>
+															<xsl:when test="$na">–</xsl:when>
+															<xsl:when test="$e + $w eq 0">✓</xsl:when>
+															<xsl:otherwise>
+																<a href="#i-{$vrg/@nr}-{current()}">
+																	<xsl:if test="$e gt 0">✕ <xsl:value-of select="$e"/></xsl:if>
+																	<xsl:if test="$e gt 0 and $w gt 0"><xsl:text> · </xsl:text></xsl:if>
+																	<xsl:if test="$w gt 0">! <xsl:value-of select="$w"/></xsl:if>
+																</a>
+															</xsl:otherwise>
+														</xsl:choose>
+													</td>
+												</xsl:for-each>
+												<td class="c"><xsl:call-template name="counts"><xsl:with-param name="scope" select="$vrg"/></xsl:call-template></td>
 											</tr>
 										</xsl:for-each>
+										<tr class="total">
+											<td colspan="3"><a href="#a-gesamt"><strong>VRG-übergreifend</strong></a> <span class="muted"> (Meldungskopf, V80017, V80021, V90006, V90010)</span></td>
+											<td colspan="{count($grpOrder)}"/>
+											<td class="c"><xsl:call-template name="counts"><xsl:with-param name="scope" select="$ges"/></xsl:call-template></td>
+										</tr>
 									</tbody>
 								</table>
-								<xsl:if test="count($top) gt 15"><p class="note">… und <xsl:value-of select="count($top) - 15"/> weitere Regeln mit Treffern (siehe Regelkatalog).</p></xsl:if>
-							</xsl:otherwise>
-						</xsl:choose>
+							</div>
+							<p class="legend-line">✓ in Ordnung · ✕ Fehler · ! Warnungen · – nicht anwendbar · Zelle anklicken: zu den Befunden</p>
+						</div>
+						<div class="card">
+							<h3>Häufigste Auffälligkeiten</h3>
+						<xsl:variable name="top" as="element(t)*">
+								<xsl:for-each-group select="$res//c[@s = ('E','W')]" group-by="@id">
+									<xsl:sort select="count(current-group())" order="descending"/>
+									<t id="{current-grouping-key()}" s="{if (current-group()/@s = 'E') then 'E' else 'W'}" n="{count(current-group())}"
+									   vrgs="{string-join(distinct-values(current-group()/ancestor::vrg/@nr ! (if (. eq 'gesamt') then 'Σ' else .)), ', ')}"/>
+								</xsl:for-each-group>
+							</xsl:variable>
+							<xsl:choose>
+								<xsl:when test="empty($top)"><p class="ok-msg">Keine Auffälligkeiten.</p></xsl:when>
+								<xsl:otherwise>
+									<table class="tbl">
+										<thead><tr><th>Status</th><th>Regel</th><th class="num">Treffer</th><th>VRG</th><th>Fehlertext laut Spezifikation</th></tr></thead>
+										<tbody>
+											<xsl:for-each select="$top[position() le 15]">
+												<tr>
+													<td><xsl:call-template name="chip"><xsl:with-param name="s" select="@s"/></xsl:call-template></td>
+													<xsl:call-template name="ruleCell"><xsl:with-param name="id" select="@id"/></xsl:call-template>
+													<td class="num"><xsl:value-of select="format-number(xs:integer(@n), '#.##0', 'de')"/></td>
+													<td><xsl:value-of select="@vrgs"/></td>
+													<td class="hint"><xsl:value-of select="key('rule', @id, $catalog)/@msg"/></td>
+												</tr>
+											</xsl:for-each>
+										</tbody>
+									</table>
+									<xsl:if test="count($top) gt 15"><p class="note">… und <xsl:value-of select="count($top) - 15"/> weitere Regeln mit Treffern (siehe Regelkatalog).</p></xsl:if>
+								</xsl:otherwise>
+							</xsl:choose>
+						</div>
 					</section>
 
-					<!-- ============================ Findings ============================ -->
+					<!-- ============================ Findings: one table ============================ -->
 					<section id="issues">
-						<h2>Auffälligkeiten</h2>
-						<xsl:if test="$nE + $nW eq 0"><p class="ok-msg">Keine Fehler oder Warnungen.</p></xsl:if>
-						<xsl:for-each select="($ges, $vrgs)[.//c[@s = ('E','W')]]">
-							<xsl:variable name="vrg" select="."/>
-							<details class="vrg" open="open" id="i-{@nr}">
-								<summary><xsl:call-template name="vrgTitle"><xsl:with-param name="vrg" select="."/></xsl:call-template>
-									<span class="sp"/><xsl:call-template name="counts"><xsl:with-param name="scope" select="."/></xsl:call-template></summary>
-								<xsl:for-each select="grp[.//c[@s = ('E','W')]]">
-									<xsl:sort select="index-of(($grpOrder, 'gesamt'), @id)"/>
-									<!-- h3 under the section's h2 (the VRG is a summary, no heading): no heading level skipped -->
-									<h3 class="grp-h" id="i-{$vrg/@nr}-{@id}"><xsl:value-of select="$grpLabel(@id)"/>
-										<xsl:text> </xsl:text><xsl:call-template name="counts"><xsl:with-param name="scope" select="."/></xsl:call-template></h3>
-									<xsl:choose>
-										<xsl:when test="@id eq 'lt'">
-											<!-- look-through: limited number of rows per rule -->
-											<xsl:variable name="items" select=".//c[@s = ('E','W')]"/>
-											<table class="tbl filterable">
-												<thead><tr><th>Status</th><th>Regel</th><th>Objekt</th><th class="num">Ist</th><th class="num">Soll</th><th class="num">Differenz</th><th>Hinweis</th></tr></thead>
-												<tbody>
-													<xsl:for-each-group select="$items" group-by="@id">
-														<xsl:sort select="@s"/>
-														<xsl:apply-templates select="current-group()[position() le $maxLookThroughRows]" mode="line"/>
-														<xsl:if test="count(current-group()) gt $maxLookThroughRows">
-															<tr class="more"><td colspan="7">… <xsl:value-of select="format-number(count(current-group()) - $maxLookThroughRows, '#.##0', 'de')"/> weitere Treffer für <xsl:value-of select="pk:code(current-grouping-key())"/> (Parameter <code>maxLookThroughRows</code>)</td></tr>
-														</xsl:if>
-													</xsl:for-each-group>
-												</tbody>
-											</table>
-										</xsl:when>
-										<xsl:otherwise>
-											<xsl:call-template name="lineTable">
-												<xsl:with-param name="items" as="element(c)*">
-													<xsl:perform-sort select=".//c[@s = ('E','W')]"><xsl:sort select="@s"/></xsl:perform-sort>
-												</xsl:with-param>
-											</xsl:call-template>
-										</xsl:otherwise>
-									</xsl:choose>
-								</xsl:for-each>
-							</details>
-						</xsl:for-each>
+						<h2>Befunde <span class="count"><xsl:value-of select="format-number($nE + $nW, '#.##0', 'de')"/></span></h2>
+						<xsl:choose>
+							<xsl:when test="$nE + $nW eq 0"><p class="ok-msg">Keine Fehler oder Warnungen.</p></xsl:when>
+							<xsl:otherwise>
+								<div class="chips" role="group" aria-label="Befunde filtern">
+									<button type="button" class="chip on" data-s="E" aria-pressed="true">✕ Fehler <b><xsl:value-of select="format-number($nE, '#.##0', 'de')"/></b></button>
+									<button type="button" class="chip on" data-s="W" aria-pressed="true">! Warnungen <b><xsl:value-of select="format-number($nW, '#.##0', 'de')"/></b></button>
+									<label>VRG
+										<select id="f-vrg">
+											<option value="">alle</option>
+											<xsl:for-each select="($ges, $vrgs)[.//c[@s = ('E','W')]]">
+												<option value="{@nr}"><xsl:value-of select="if (@nr eq 'gesamt') then 'VRG-übergreifend' else 'VRG ' || @nr || ' · ' || @name"/></option>
+											</xsl:for-each>
+										</select>
+									</label>
+									<label>Prüfgruppe
+										<select id="f-grp">
+											<option value="">alle</option>
+											<xsl:for-each select="($grpOrder, 'gesamt')[. = $res//grp[.//c[@s = ('E','W')]]/@id]">
+												<option value="{.}"><xsl:value-of select="$grpLabel(.)"/></option>
+											</xsl:for-each>
+										</select>
+									</label>
+									<span class="shown" id="shown" aria-live="polite"/>
+								</div>
+								<div class="scroll">
+									<table class="tbl filterable issues">
+										<thead><tr><th>Status</th><th>VRG</th><th>Prüfgruppe</th><th>Regel</th><th>Objekt</th><th class="num">Ist</th><th class="num">Soll</th><th class="num">Differenz</th><th>Hinweis</th></tr></thead>
+										<tbody>
+											<xsl:for-each select="($ges, $vrgs)[.//c[@s = ('E','W')]]">
+												<xsl:variable name="vrg" select="."/>
+												<xsl:for-each select="grp[.//c[@s = ('E','W')]]">
+													<xsl:sort select="index-of(($grpOrder, 'gesamt'), @id)"/>
+													<xsl:variable name="g" select="."/>
+													<xsl:choose>
+														<xsl:when test="@id eq 'lt'">
+															<!-- look-through: limited number of rows per rule -->
+															<xsl:for-each-group select=".//c[@s = ('E','W')]" group-by="@id">
+																<xsl:sort select="@s"/>
+																<xsl:variable name="first" select="position() eq 1"/>
+																<xsl:apply-templates select="current-group()[position() le $maxLookThroughRows]" mode="line">
+																	<xsl:with-param name="vrg" select="$vrg"/>
+																	<xsl:with-param name="grp" select="$g/@id"/>
+																	<xsl:with-param name="anchor" select="$first"/>
+																</xsl:apply-templates>
+																<xsl:if test="count(current-group()) gt $maxLookThroughRows">
+																	<tr class="more" data-s="{@s}" data-vrg="{$vrg/@nr}" data-grp="lt"><td colspan="9">… <xsl:value-of select="format-number(count(current-group()) - $maxLookThroughRows, '#.##0', 'de')"/> weitere Treffer für <xsl:value-of select="pk:code(current-grouping-key())"/> (Parameter <code>maxLookThroughRows</code>)</td></tr>
+																</xsl:if>
+															</xsl:for-each-group>
+														</xsl:when>
+														<xsl:otherwise>
+															<xsl:variable name="items" as="element(c)*">
+																<xsl:perform-sort select=".//c[@s = ('E','W')]"><xsl:sort select="@s"/></xsl:perform-sort>
+															</xsl:variable>
+															<xsl:apply-templates select="$items" mode="line">
+																<xsl:with-param name="vrg" select="$vrg"/>
+																<xsl:with-param name="grp" select="$g/@id"/>
+																<xsl:with-param name="anchor" select="true()"/>
+															</xsl:apply-templates>
+														</xsl:otherwise>
+													</xsl:choose>
+												</xsl:for-each>
+											</xsl:for-each>
+										</tbody>
+									</table>
+								</div>
+							</xsl:otherwise>
+						</xsl:choose>
 					</section>
 
 					<!-- ============================ All results ============================ -->
@@ -4577,60 +4661,68 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 	<!-- ===================================================================== -->
 	<xsl:template name="css">
 :root {
-	--bg: #f4f6f9; --surface: #ffffff; --surface-2: #f8fafc; --text: #1c2530; --muted: #66727f; --border: #dde3ea;
-	--accent: #1d5c96; --accent-fg: #ffffff; --header: #17324d;
-	--err: #b42318; --err-bg: #fdecec; --warn: #9a5b00; --warn-bg: #fff4dc; --ok: #22744a; --ok-bg: #e7f5ec; --info: #2f5f8a; --info-bg: #e8f0f8;
-	--radius: 8px; --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+	--bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc; --text: #0f172a; --muted: #475569; --border: #e2e8f0; --border-2: #cbd5e1;
+	--accent: #1d4ed8; --accent-fg: #ffffff; --navy: #1e3a5f;
+	--err: #991b1b; --err-bg: #fee2e2; --err-2: #fca5a5; --warn: #92400e; --warn-bg: #fef3c7; --ok: #166534; --ok-bg: #f0fdf4; --info: #1e40af; --info-bg: #e0e7ff;
+	--radius: 8px; --shadow: 0 1px 2px rgba(15, 23, 42, .05); --bar-h: 64px;
+	--sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+	--mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
 	:root {
-		--bg: #0f151c; --surface: #18212b; --surface-2: #1d2833; --text: #e4e9ef; --muted: #93a1b0; --border: #2c3946;
-		--accent: #6aa8e0; --accent-fg: #0f151c; --header: #0b1824;
-		--err: #ff8a80; --err-bg: #3b1d1d; --warn: #f5c060; --warn-bg: #3a2e14; --ok: #74d39b; --ok-bg: #173325; --info: #8cbbe6; --info-bg: #1b2d3f;
+		--bg: #0b1220; --surface: #131c2b; --surface-2: #182335; --text: #e2e8f0; --muted: #a3b1c2; --border: #263247; --border-2: #33425b;
+		--accent: #93b4f5; --accent-fg: #0b1220; --navy: #0b1220;
+		--err: #fca5a5; --err-bg: #3a1717; --err-2: #5c1f1f; --warn: #fcd34d; --warn-bg: #3a2c0c; --ok: #86efac; --ok-bg: #12301f; --info: #a5b4fc; --info-bg: #1e2547;
 		--shadow: none;
 	}
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, -apple-system, "Open Sans", Arial, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--sans); }
+button, input, select { font: inherit; color: inherit; }
 .wrap { max-width: 1600px; margin: 0 auto; padding: 0 24px; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
-.mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono { font-family: var(--mono); font-size: 12.5px; }
 .muted { color: var(--muted); }
-header.top { background: var(--header); color: #fff; padding: 20px 0 16px; }
-header.top .brand { text-transform: uppercase; letter-spacing: .12em; font-size: 11px; opacity: .7; }
-header.top h1 { margin: 2px 0 12px; font-size: 24px; font-weight: 600; }
-dl.meta { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0; }
-dl.meta div { display: flex; flex-direction: column; }
-dl.meta dt { font-size: 11px; opacity: .65; }
-dl.meta dd { margin: 0; font-size: 13px; }
-nav.toolbar { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--border); box-shadow: var(--shadow); }
-nav.toolbar .wrap { display: flex; align-items: center; gap: 16px; padding-top: 8px; padding-bottom: 8px; flex-wrap: wrap; }
-nav.toolbar a { font-weight: 600; }
-nav.toolbar .spacer { flex: 1; }
-nav.toolbar input { width: 280px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); color: var(--text); }
-nav.toolbar button { padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); color: var(--text); cursor: pointer; }
-nav.toolbar button:hover { border-color: var(--accent); }
-section { margin: 28px 0 40px; }
-h2 { font-size: 20px; margin: 0 0 14px; padding-bottom: 6px; border-bottom: 2px solid var(--border); }
-h3 { font-size: 15px; margin: 26px 0 10px; }
-h3.grp-h { font-size: 14px; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
-h3.sub-h { font-size: 13px; margin: 16px 0 6px; }
-.note { color: var(--muted); font-size: 12.5px; margin: 8px 0; }
+/* compact header: title, sections, search and actions in one bar (sticky) */
+header.top { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--border); box-shadow: var(--shadow); }
+header.top .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding-top: 10px; padding-bottom: 10px; }
+header.top .ttl { display: flex; flex-direction: column; min-width: 0; }
+header.top h1 { margin: 0; font-size: 17px; font-weight: 700; }
+header.top .sub { color: var(--muted); font-size: 12px; }
+header.top .links { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; font-weight: 600; }
+header.top .tools { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+header.top input { width: 240px; padding: 7px 10px; border: 1px solid var(--border-2); border-radius: 6px; background: var(--surface); font-size: 13px; }
+header.top button, .chip { padding: 6px 12px; min-height: 32px; border: 1px solid var(--border-2); border-radius: 999px; background: var(--surface); font-size: 12.5px; cursor: pointer; }
+header.top button:hover, .chip:hover { border-color: var(--accent); }
+.print-head, .print-only { display: none; }
+/* a jump to a section, a finding or a rule lands below the sticky header */
+[id] { scroll-margin-top: calc(var(--bar-h) + 12px); }
+section { margin: 24px 0 36px; }
+h2 { font-size: 18px; font-weight: 650; margin: 0 0 12px; }
+h2 .count { font-weight: 400; color: var(--muted); }
+h3 { font-size: 14px; font-weight: 650; margin: 0 0 10px; }
+.note { color: var(--muted); font-size: 12.5px; margin: 8px 0 16px; }
+.legend-line { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
 .ok-msg { color: var(--ok); font-weight: 600; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-.tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
-.tile .tv { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.tile .tl { color: var(--muted); font-size: 12px; }
-.tile.big { grid-column: span 2; }
-.tile.big .tv { font-size: 20px; }
-.tile.t-E { border-left: 4px solid var(--err); } .tile.t-E .tv { color: var(--err); }
-.tile.t-W { border-left: 4px solid var(--warn); } .tile.t-W .tv { color: var(--warn); }
-.tile.t-OK { border-left: 4px solid var(--ok); } .tile.t-OK .tv { color: var(--ok); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin: 0 0 16px; }
+.card table.tbl { box-shadow: none; }
+/* key figures: the result first and largest */
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; box-shadow: var(--shadow); }
+.kpi .kv { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.kpi .kl { color: var(--muted); font-size: 12px; }
+.kpi.result { grid-column: span 2; display: flex; align-items: center; gap: 14px; }
+.kpi.result .kv { font-size: 20px; font-weight: 700; }
+.kpi.r-E { background: var(--err-bg); border-color: var(--err-2); color: var(--err); } .kpi.r-E .kl { color: var(--err); }
+.kpi.r-W { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); } .kpi.r-W .kl { color: var(--warn); }
+.kpi.r-OK { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); } .kpi.r-OK .kl { color: var(--ok); }
+.si { flex: none; }
 .scroll { overflow-x: auto; }
 .scroll table.tbl th { position: static; }
 table.tbl { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); font-size: 13px; }
-table.tbl th { position: sticky; top: 49px; background: var(--surface-2); text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.tbl th { position: sticky; top: var(--bar-h); background: var(--surface-2); text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 table.tbl td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
 table.tbl tbody tr:last-child td { border-bottom: 0; }
 table.tbl tbody tr:hover td { background: var(--surface-2); }
@@ -4642,9 +4734,11 @@ tr.r-E td.diff { color: var(--err); font-weight: 650; }
 tr.r-W td.diff { color: var(--warn); font-weight: 650; }
 th.c, td.c { text-align: center; }
 td.rule { white-space: nowrap; }
-td.rule .code { font-weight: 650; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+td.rule .code { font-weight: 650; font-family: var(--mono); font-size: 12.5px; }
 td.rule .sid { margin-left: 6px; color: var(--muted); font-size: 11px; }
 td.rule .rname { color: var(--muted); font-size: 11.5px; white-space: normal; max-width: 260px; }
+td.vrgc { font-weight: 650; white-space: nowrap; }
+td.grpc { color: var(--muted); font-size: 12px; white-space: nowrap; }
 td.obj .sub, .dv { color: var(--muted); font-size: 11.5px; }
 td.hint { max-width: 520px; }
 .st { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
@@ -4660,14 +4754,28 @@ td.cell-E { background: var(--err-bg); } td.cell-E .dv { color: var(--err); font
 td.cell-W { background: var(--warn-bg); } td.cell-W .dv { color: var(--warn); font-weight: 600; }
 td.num.hit { color: var(--err); font-weight: 650; }
 .badge { display: inline-block; min-width: 26px; text-align: center; padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 650; margin-left: 4px; }
-.b-E { background: var(--err); color: #fff; } .b-W { background: var(--warn); color: #fff; } .b-OK { background: var(--ok-bg); color: var(--ok); }
-.pill { display: inline-block; margin: 1px 3px 1px 0; padding: 0 6px; border-radius: 4px; font-size: 11px; font-family: ui-monospace, Consolas, monospace; }
+.b-E { background: var(--err); color: var(--surface); } .b-W { background: var(--warn); color: var(--surface); } .b-OK { background: var(--ok-bg); color: var(--ok); }
+.pill { display: inline-block; margin: 1px 3px 1px 0; padding: 0 6px; border-radius: 4px; font-size: 11px; font-family: var(--mono); }
 .p-E { background: var(--err-bg); color: var(--err); } .p-W { background: var(--warn-bg); color: var(--warn); }
-table.matrix td.m-E { background: var(--err-bg); font-weight: 650; } table.matrix td.m-E a { color: var(--err); }
-table.matrix td.m-W { background: var(--warn-bg); font-weight: 650; } table.matrix td.m-W a { color: var(--warn); }
-table.matrix td.m-OK { color: var(--ok); }
-table.matrix td.m-NA { color: var(--muted); }
+/* heatmap: VRG x group, the colour grows with the number of errors */
+table.matrix { border-collapse: separate; border-spacing: 3px; border: 0; }
+table.matrix th, table.matrix td { border: 0; border-radius: 6px; }
+table.matrix td.heat { font-weight: 650; min-width: 84px; padding: 9px 6px; }
+table.matrix td.heat a { color: inherit; display: block; }
+table.matrix td.m-OK { background: var(--ok-bg); color: var(--ok); }
+table.matrix td.m-NA { background: var(--surface-2); color: var(--muted); font-weight: 400; }
+table.matrix td.m-E { background: var(--err-bg); color: var(--err); }
+table.matrix td.m-E2 { background: var(--err-2); }
+table.matrix td.m-W { background: var(--warn-bg); color: var(--warn); }
 table.matrix tr.total td { background: var(--surface-2); }
+/* filter chips of the findings table */
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 12px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; }
+.chip b { font-weight: 650; }
+.chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #ffffff; }
+.chips label { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.chips select { padding: 5px 8px; border: 1px solid var(--border-2); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 12.5px; max-width: 260px; }
+.chips .shown { margin-left: auto; font-size: 12px; color: var(--muted); }
 details.vrg { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin: 12px 0; padding: 0 16px; box-shadow: var(--shadow); }
 details.vrg[open] { padding-bottom: 16px; }
 details.vrg > summary { margin: 0 -16px; padding: 12px 16px; cursor: pointer; display: flex; align-items: center; gap: 10px; font-size: 15px; }
@@ -4685,7 +4793,7 @@ details.legend[open] > summary { border-bottom: 1px solid var(--border); }
 details.legend > .legend-intro, details.legend > table { margin: 12px 16px 16px; width: calc(100% - 32px); }
 .legend-intro { font-size: 13px; }
 .legend-intro p, .legend-intro ul { margin: 6px 0; }
-.legend-intro code, code.cond { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+.legend-intro code, code.cond { font-family: var(--mono); font-size: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
 table.legend-tbl td.comment { max-width: 420px; }
 table.legend-tbl td.comment .spec { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
 table.legend-tbl td.logic { max-width: 620px; }
@@ -4693,7 +4801,7 @@ table.legend-tbl code.cond { display: block; white-space: pre-wrap; word-break: 
 td.rule .rmeta { color: var(--muted); font-size: 11px; }
 details.xp > summary { cursor: pointer; color: var(--accent); font-size: 12px; margin-top: 4px; }
 th.sortable { cursor: pointer; user-select: none; }
-th.sortable:hover, th.sortable:focus-visible { color: var(--accent); outline: none; }
+th.sortable:hover, th.sortable:focus-visible { color: var(--accent); }
 th.sortable::after { content: ' ↕'; opacity: .45; }
 th.sortable[aria-sort="descending"]::after { content: ' ↓'; opacity: 1; }
 th.sortable[aria-sort="ascending"]::after { content: ' ↑'; opacity: 1; }
@@ -4701,9 +4809,8 @@ th.sortable[aria-sort="ascending"]::after { content: ' ↑'; opacity: 1; }
 .copy-xp:hover { border-color: var(--accent); color: var(--accent); }
 .copy-xp.ok { border-color: var(--ok); color: var(--ok); }
 .copy-xp.fail { border-color: var(--err); color: var(--err); }
-@media print { .copy-xp { display: none; } }
-details.xp pre { margin: 6px 0 0; padding: 8px 10px; max-height: 360px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 11.5px/1.4 ui-monospace, Consolas, monospace; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; }
-details.vrg > summary, details.grp > summary, details.sub > summary, details.legend > summary { list-style: none; }
+details.xp pre { margin: 6px 0 0; padding: 8px 10px; max-height: 360px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 11.5px/1.4 var(--mono); background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; }
+details.vrg > summary, details.grp > summary, details.sub > summary, details.legend > summary, details.card > summary { list-style: none; }
 details.vrg > summary::-webkit-details-marker, details.grp > summary::-webkit-details-marker,
 details.sub > summary::-webkit-details-marker, details.legend > summary::-webkit-details-marker { display: none; }
 details.vrg > summary::before, details.grp > summary::before, details.sub > summary::before, details.legend > summary::before {
@@ -4712,14 +4819,44 @@ details[open].vrg > summary::before, details[open].grp > summary::before, detail
 details[open].legend > summary::before { transform: rotate(90deg); }
 footer { color: var(--muted); font-size: 12px; padding-bottom: 30px; }
 [hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-width: 720px) { header.top input { width: 100%; } header.top .tools { margin-left: 0; width: 100%; } .kpi.result { grid-column: 1 / -1; } }
+/* print (A4): a quiet protocol - document head with all metadata, numbered chapters, everything open */
 @media print {
-	nav.toolbar { display: none; }
-	body { background: #fff; }
-	details > summary { list-style: none; }
-	table.tbl th { position: static; }
-	.tile, table.tbl, details.vrg { box-shadow: none; }
+	:root { --bg: #ffffff; --surface: #ffffff; --surface-2: #f4f6f8; --text: #000000; --muted: #333d47; --border: #b8c2cc; --shadow: none; }
+	body { font-size: 9.5pt; background: #ffffff; }
+	* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	.wrap { max-width: none; padding: 0; }
+	header.top, .chips, .copy-xp, .screen-only, details.xp, .legend-line { display: none !important; }
+	.print-head { display: block; border-bottom: 1.5pt solid #000000; padding-bottom: 8pt; margin-bottom: 12pt; }
+	.print-head .brand { font-size: 8pt; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+	.print-head .ph-title { font-size: 16pt; font-weight: 700; margin: 2pt 0 8pt; }
+	.print-head dl.meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4pt 16pt; margin: 0; }
+	.print-head dl.meta dt { font-size: 7.5pt; color: var(--muted); }
+	.print-head dl.meta dd { margin: 0; font-size: 9pt; }
+	main { counter-reset: chapter; }
+	h2 { counter-increment: chapter; font-size: 13pt; border-bottom: 1pt solid #000000; padding-bottom: 3pt; break-after: avoid; }
+	h2::before { content: counter(chapter) "  "; color: var(--muted); font-weight: 500; }
+	h3 { break-after: avoid; }
+	section { margin: 0 0 14pt; }
+	#all, #legend { break-before: page; }
+	.card, .kpi, table.tbl, details.vrg, details.legend { box-shadow: none; border-radius: 0; }
+	.card { border: 0; padding: 0; }
+	.kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6pt; }
+	table.tbl { font-size: 8.5pt; border: 0; }
+	table.tbl th { position: static; background: none; color: #000000; border-bottom: 1pt solid #000000; }
+	table.tbl td { border-bottom: .5pt solid var(--border); }
+	thead { display: table-header-group; }
+	tr, .kpi { break-inside: avoid; }
+	tr.r-E td:first-child, tr.r-W td:first-child { box-shadow: none; }
+	details > summary::before { display: none !important; }
+	details.vrg { border: 0; padding: 0; margin: 8pt 0; }
+	details.vrg > summary { margin: 0; padding: 4pt 0; border-bottom: .5pt solid var(--border); font-weight: 650; }
+	.scroll { overflow: visible; }
+	a { color: inherit; text-decoration: none; }
+	footer { display: none; }
 }
-	</xsl:template>
+		</xsl:template>
 
 	<xsl:template name="js">
 (function () {
@@ -4727,17 +4864,49 @@ footer { color: var(--muted); font-size: 12px; padding-bottom: 30px; }
 	var all = function (open) { document.querySelectorAll('details').forEach(function (d) { d.open = open; }); };
 	document.getElementById('expand').addEventListener('click', function () { all(true); });
 	document.getElementById('collapse').addEventListener('click', function () { all(false); });
+	// the sticky table headers sit below the header bar, whose height depends on the window width
+	var bar = document.querySelector('header.top');
+	var barHeight = function () { if (bar) { document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px'); } };
+	window.addEventListener('resize', barHeight);
+	barHeight();
+	var printButton = document.getElementById('print');
+	if (printButton) { printButton.addEventListener('click', function () { all(true); window.print(); }); }
+	// search (all filterable tables) plus, in the findings table, status chips, VRG and group
+	var chips = Array.prototype.slice.call(document.querySelectorAll('.chip[data-s]'));
+	var fVrg = document.getElementById('f-vrg');
+	var fGrp = document.getElementById('f-grp');
+	var shown = document.getElementById('shown');
+	var apply = function () {
+		var t = q.value.trim().toLowerCase();
+		var states = chips.filter(function (c) { return c.getAttribute('aria-pressed') === 'true'; })
+			.map(function (c) { return c.getAttribute('data-s'); });
+		var vrg = fVrg ? fVrg.value : '';
+		var grp = fGrp ? fGrp.value : '';
+		var visible = 0;
+		var total = 0;
+		document.querySelectorAll('table.filterable tbody tr').forEach(function (r) {
+			var hide = t !== '' &amp;&amp; r.textContent.toLowerCase().indexOf(t) === -1;
+			if (r.hasAttribute('data-s')) {
+				hide = hide || states.indexOf(r.getAttribute('data-s')) === -1
+					|| (vrg !== '' &amp;&amp; r.getAttribute('data-vrg') !== vrg)
+					|| (grp !== '' &amp;&amp; r.getAttribute('data-grp') !== grp);
+				if (!r.classList.contains('more')) { total++; if (!hide) { visible++; } }
+			}
+			r.hidden = hide;
+		});
+		if (shown) { shown.textContent = visible === total ? '' : visible + ' von ' + total + ' angezeigt'; }
+		if (t !== '') { all(true); }
+	};
 	var timer;
-	q.addEventListener('input', function () {
-		clearTimeout(timer);
-		timer = setTimeout(function () {
-			var t = q.value.trim().toLowerCase();
-			document.querySelectorAll('table.filterable tbody tr').forEach(function (r) {
-				r.hidden = t !== '' ? r.textContent.toLowerCase().indexOf(t) === -1 : false;
-			});
-			if (t !== '') { all(true); }
-		}, 200);
+	q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(apply, 200); });
+	chips.forEach(function (c) {
+		c.addEventListener('click', function () {
+			c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+			apply();
+		});
 	});
+	if (fVrg) { fVrg.addEventListener('change', apply); }
+	if (fGrp) { fGrp.addEventListener('change', apply); }
 	window.addEventListener('beforeprint', function () { all(true); });
 	// sortable columns (data-sort holds the numeric value of each cell)
 	document.querySelectorAll('th.sortable').forEach(function (th) {
