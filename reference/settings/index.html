@@ -5107,7 +5107,10 @@ therefore decides how large a file can be:</p>
 <p>Opening a file of <strong>50 MB or more</strong> asks whether to open it in the editor (editing will be slow)
 or in the <a href="../../guides/edit-xml/large-files/">Large File Viewer</a>, which shows files of any size with a few
 megabytes of memory and edits them part by part. A file that does not fit into the current memory limit can only be opened in
-the viewer; the message names the limit and points to this card.</p>
+the viewer; the message names the limit and the limit this file would need (for example 12 GB for a
+712 MB file). <strong>Increase Memory…</strong> in that message opens this card with <strong>Maximum memory</strong> selected;
+choose the value and restart. If even the installed memory is not enough, the button is missing and
+the message says so.</p>
 <p><strong>Large File Viewer: keep a backup (.bak) when writing</strong> <em>(off by default)</em>: <strong>Apply to File</strong> in the
 viewer then keeps the previous version of the file next to it as <code>&lt;name&gt;.bak</code>; the next write replaces
 that backup. While writing, the folder needs room for three copies of the file (the backup, the file
