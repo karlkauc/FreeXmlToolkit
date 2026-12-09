@@ -4615,11 +4615,18 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 (current release 3.9.0) and <a href="../whats-new-2/">2.x</a>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>The rendering setting works on Windows and Linux.</strong> Settings → Appearance → RENDERING (Auto / Hardware /
+<li>
+<p><strong>Format, Minify and Sort Keys say when they change nothing.</strong> On an already formatted document a short notice says
+  so; on a document that cannot be read (XML that is not well-formed, JSON with a syntax error) the notice names the
+  line, the column and what is wrong. Before, nothing visible happened in either case.</p>
+</li>
+<li>
+<p><strong>The rendering setting works on Windows and Linux.</strong> Settings → Appearance → RENDERING (Auto / Hardware /
   Software) and the switch to software rendering after a graphics error had no effect there: the graphics pipeline
   was already chosen before the setting was read, so a machine whose graphics card failed kept failing at every
   start. The application now starts through a launcher that reads the setting first, as the macOS package already
-  did. <a href="../settings/#rendering-mode">More</a></li>
+  did. <a href="../settings/#rendering-mode">More</a></p>
+</li>
 </ul>
 <h2 id="released-versions">Released versions<a class="headerlink" href="#released-versions" title="Permanent link">¶</a></h2>
 <ul>
