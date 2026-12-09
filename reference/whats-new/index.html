@@ -4616,6 +4616,12 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
 <li>
+<p><strong>PK-Meldewesen: <code>x0</code> counts as "Not applicable".</strong> The code <code>x0</code> - "Not applicable" in the taxonomy's NACE lists -
+  was taken for a reported value, so PK_258 asked to leave the issuer sector of a category 0 / 9 look-through row
+  empty although it held <code>x0</code> (and PK_270 / PBV49 could fire the same way). Now <code>x0</code> is treated like the text "Not
+  applicable" in every rule where that is allowed.</p>
+</li>
+<li>
 <p><strong>ISINs the document declares as such are checked even when they are no ISIN.</strong> Check Identifiers Online found an
   ISIN by its form, so a value with a wrong check digit was skipped without a word. Now a value in an <code>ISIN</code> element,
   or in PK-Meldewesen <code>Wert_C1010PK</code> / <code>Wert_C0010PK</code> whose type of code (<code>Wert_C1020PK</code> / <code>Wert_C0020PK</code>) says ISIN,
