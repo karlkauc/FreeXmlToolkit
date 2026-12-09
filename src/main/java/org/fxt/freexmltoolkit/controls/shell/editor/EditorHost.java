@@ -1470,6 +1470,19 @@ public class EditorHost extends BorderPane {
         memorySettingsOpener.run();
     }
 
+    /** Opens the Spreadsheet Converter to import a workbook as XML; set by the shell. */
+    private java.util.function.Consumer<Path> spreadsheetImporter = path -> { };
+
+    /** @param importer opens the Spreadsheet Converter (Spreadsheet → XML) with the given workbook */
+    public void setSpreadsheetImporter(java.util.function.Consumer<Path> importer) {
+        spreadsheetImporter = importer != null ? importer : path -> { };
+    }
+
+    /** Imports an Excel workbook the user tried to open in the editor (it shows text only). */
+    void importSpreadsheet(Path workbook) {
+        spreadsheetImporter.accept(workbook);
+    }
+
     /**
      * Focuses the tool tab with the given title if one is already open, else opens
      * a new one with the supplied content. Used by singleton tool views (e.g. the

@@ -206,6 +206,27 @@ public final class UsageEvents {
         });
     }
 
+    /**
+     * A binary file was not opened as text: the user imported it (Excel workbook), showed it in the PDF
+     * preview or cancelled. Opened as text, it is a regular {@code file_open}.
+     *
+     * @param extension the extension as {@link FileExtensions#telemetryValue} gives it (nullable)
+     * @param binary    {@code spreadsheet}, {@code pdf} or {@code other}
+     * @param choice    {@code import}, {@code pdf} or {@code cancel}
+     */
+    public static void fileOpenBinary(DocKind kind, String extension, String binary, String choice) {
+        action("file_open", b -> {
+            b.docKind(kind).meta("source", SOURCE_FILE)
+                    .status(TelemetryEvent.Status.CANCELLED)
+                    .meta("reason", "binary")
+                    .meta("binary", binary)
+                    .meta("choice", choice);
+            if (extension != null) {
+                b.meta("ext", extension);
+            }
+        });
+    }
+
     /** Documents were saved ({@code fileCount} > 1 for "Save All"; 0 is ignored). */
     public static void fileSaved(DocKind kind, int fileCount) {
         if (fileCount <= 0) {

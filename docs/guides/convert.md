@@ -93,6 +93,12 @@ file, or a spreadsheet into XML. The text at the top of the dialog says what the
 option explains itself in a tooltip, **?** opens this page, and the **preview** on the right shows the result
 before anything is written.
 
+Opening an Excel workbook (`.xlsx`, `.xls`) like any other file - **File → Open**, the Explorer, a double-click
+in the file manager - asks first, because the editor shows text only: **Import as XML…** opens this dialog with
+the workbook already chosen, **Open as Text** shows the raw bytes, **Cancel** opens nothing. A PDF offers **Show
+PDF** (the PDF preview) instead, and any other binary file (ZIP archive, Office document, image) only **Open as
+Text** or **Cancel**.
+
 ### XML to a spreadsheet
 
 ![Spreadsheet Converter: export as a table with preview](../img/spreadsheet-converter-export.png)

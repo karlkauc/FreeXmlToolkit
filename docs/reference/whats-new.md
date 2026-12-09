@@ -13,6 +13,14 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **An Excel file opened by mistake becomes XML.** Opening a workbook (`.xlsx`, `.xls`) showed it as unreadable
+  characters. Now the application asks: **Import as XML…** opens the Spreadsheet Converter with the workbook
+  already chosen. A PDF offers the PDF preview, other binary files (archives, images, Office documents) ask before
+  they open as text. [More](../guides/convert.md#xmlexcelcsv-converter)
+
+- **Maximum memory is a slider.** Settings → Appearance → Memory sets the limit with a slider: **Automatic** at
+  the left end, then 1 GB steps up to the installed memory. [More](settings.md#memory)
+
 - **More memory for large files, right from the question.** A file of 50 MB or more asks how to open
   it; that message now names the memory limit the file needs and has **Increase Memory…**, which opens
   the memory setting directly (Settings → Appearance → Memory, takes effect after a restart).

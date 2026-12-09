@@ -199,6 +199,9 @@ public class UnifiedShellView extends BorderPane {
         editorHost.setNewDocumentHandler(this::newDocument);
         editorHost.setRevealInExplorerHandler(this::revealInExplorer);
         editorHost.setMemorySettingsOpener(() -> openSettings("memory"));
+        editorHost.setSpreadsheetImporter(workbook -> convertSpreadsheet(
+                org.fxt.freexmltoolkit.controls.shell.editor.SpreadsheetConverterDialog.Direction.SPREADSHEET_TO_XML,
+                workbook.toFile()));
         // "Schema Library…" in the bar of a schema that was not found: a prefilled new entry
         editorHost.setSchemaLibraryOpener(entry -> openSchemaLibraryTab().addEntryPrefilled(entry));
         editorHost.setValidateHandler(this::validateActive);
@@ -2647,6 +2650,16 @@ public class UnifiedShellView extends BorderPane {
      */
     private void convertSpreadsheet(
             org.fxt.freexmltoolkit.controls.shell.editor.SpreadsheetConverterDialog.Direction direction) {
+        convertSpreadsheet(direction, null);
+    }
+
+    /**
+     * Opens the Spreadsheet Converter; {@code input} (nullable) is the workbook or CSV file the import
+     * starts with - a workbook the user tried to open in the editor.
+     */
+    private void convertSpreadsheet(
+            org.fxt.freexmltoolkit.controls.shell.editor.SpreadsheetConverterDialog.Direction direction,
+            java.io.File input) {
         if (spreadsheetConversionRunning) {
             org.fxt.freexmltoolkit.util.DialogHelper.showInformation(I18n.t("UnifiedShellView.spreadsheet-converter"),
                     I18n.t("UnifiedShellView.a-conversion-is-still-running"), I18n.t("UnifiedShellView.wait-until-it-has-finished"));
@@ -2658,7 +2671,7 @@ public class UnifiedShellView extends BorderPane {
         }
         var doc = editorHost.getActiveDocument().orElse(null);
         java.io.File activeCsv = activeCsvFile(doc);
-        dialog.setActiveInput(activeCsv);
+        dialog.setActiveInput(input != null ? input : activeCsv);
         if (doc != null && doc.getFileType().isXmlFamily()) {
             // read here, on the FX thread; the dialog's preview reads the copy on a worker
             String activeXml = editorHost.getActiveText().orElse(null);

@@ -76,6 +76,8 @@ final class EditorTab extends Tab {
     private boolean dirtyTrackingAttached;
     /** True while the file is being (re)read; the external-change check skips the tab. */
     boolean loading;
+    /** The user chose to open this binary file as text: a reload does not ask again. */
+    boolean binaryConfirmed;
     /** {@code meta.source} of the next {@code file_open} report ({@code os} for files from the system). */
     String openSource = org.fxt.freexmltoolkit.service.telemetry.UsageEvents.SOURCE_FILE;
     /** Writes in flight ({@link EditorFileSync#writeAsync}); the external-change check skips the tab meanwhile. */

@@ -140,6 +140,21 @@ class SpreadsheetConverterDialogTest {
     }
 
     @Test
+    void aWorkbookAsInputSelectsExcel(@TempDir Path tmp) throws Exception {
+        File csv = Files.writeString(tmp.resolve("people.csv"), "id;name\n").toFile();
+        File xlsx = Files.write(tmp.resolve("Book1.xlsx"), new byte[] {0x50, 0x4B, 0x03, 0x04}).toFile();
+        fx(() -> {
+            dialog.setDirection(SpreadsheetConverterDialog.Direction.SPREADSHEET_TO_XML);
+            dialog.setActiveInput(csv);
+            dialog.setActiveInput(xlsx);
+            return null;
+        });
+        var settings = fx(() -> dialog.currentSettings());
+        assertEquals(xlsx.getAbsoluteFile(), settings.input().getAbsoluteFile());
+        assertEquals(SpreadsheetConverterDialog.Format.EXCEL, settings.format());
+    }
+
+    @Test
     void schemaIsOfferedForAnImportOnly() {
         var settings = fx(() -> {
             dialog.setImportSchema(new File("/tmp/order.xsd"));

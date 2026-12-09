@@ -731,6 +731,17 @@ class UsageEventsTest {
     }
 
     @Test
+    void binaryFileNotOpenedAsTextIsRecorded() {
+        UsageEvents.fileOpenBinary(DocKind.OTHER, "xlsx", "spreadsheet", "import");
+        TelemetryEvent e = single("file_open");
+        assertEquals(TelemetryEvent.Status.CANCELLED, e.status());
+        assertEquals("binary", e.meta().get("reason"));
+        assertEquals("spreadsheet", e.meta().get("binary"));
+        assertEquals("import", e.meta().get("choice"));
+        assertEquals("xlsx", e.meta().get("ext"));
+    }
+
+    @Test
     void heapPeakNeverExceedsTheMaximum() {
         UsageEvents.sampleHeap();
         telemetry.trackAppExit(java.time.Duration.ofSeconds(1), UsageEvents.sessionSummary());

@@ -251,16 +251,20 @@ public class SpreadsheetConverterDialog extends Dialog<SpreadsheetConverterDialo
     }
 
     /**
-     * Pre-fills the import's input with the active CSV document; the format becomes CSV and the delimiter
-     * the one its first line uses. {@code null} leaves the field empty.
+     * Pre-fills the import's input: a CSV/TSV file sets the format to CSV and the delimiter to the one its
+     * first line uses, a workbook sets Excel. {@code null} leaves the field empty.
      */
-    public void setActiveInput(File csv) {
-        if (csv == null) {
+    public void setActiveInput(File input) {
+        if (input == null) {
             return;
         }
-        inputFile.setText(csv.getAbsolutePath());
-        format.setValue(Format.CSV);
-        delimiter.setValue(guessDelimiter(csv));
+        inputFile.setText(input.getAbsolutePath());
+        if (isCsv(input)) {
+            format.setValue(Format.CSV);
+            delimiter.setValue(guessDelimiter(input));
+        } else {
+            format.setValue(Format.EXCEL);
+        }
     }
 
     /** The active document's XML for the export preview and the record choice; read on a worker thread. */

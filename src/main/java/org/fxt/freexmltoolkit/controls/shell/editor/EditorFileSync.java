@@ -139,46 +139,130 @@ final class EditorFileSync {
             host.publishSchemaStatus(tab, SchemaStatus.LOADING);
         }
         org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
-            long size = sizeOrUnknown(path); // a stat can stall: here, not on the FX thread
-            long maxHeap = Runtime.getRuntime().maxMemory();
-            switch (LargeFileGuard.check(size, maxHeap)) {
-                case OK -> readAndShow(tab, path, openStart);
-                case WARN -> Platform.runLater(() -> {
-                    if (EditorTab.isAbandoned(tab)) {
-                        return;
-                    }
-                    switch (askLargeFile(path, size, maxHeap, false)) {
-                        case EDITOR -> org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> readAndShow(tab, path, openStart));
-                        case VIEWER -> {
-                            host.closeTabNow(tab);
-                            host.openLargeFileViewer(path);
-                        }
-                        case MEMORY -> {
-                            UsageEvents.fileOpenDeclined(tab.document.getFileType().docKind(), size, false);
-                            host.closeTabNow(tab);
-                            host.openMemorySettings();
-                        }
-                        default -> {
-                            UsageEvents.fileOpenDeclined(tab.document.getFileType().docKind(), size, false);
-                            host.closeTabNow(tab);
-                        }
-                    }
-                });
-                case REFUSE -> Platform.runLater(() -> {
-                    host.closeTabNow(tab);
-                    LargeFileChoice choice = askLargeFile(path, size, maxHeap, true);
-                    if (choice == LargeFileChoice.VIEWER) {
-                        host.openLargeFileViewer(path);
-                    } else {
-                        UsageEvents.fileOpenDeclined(tab.document.getFileType().docKind(), size, true);
-                        if (choice == LargeFileChoice.MEMORY) {
-                            host.openMemorySettings();
-                        }
-                    }
-                });
-                default -> { }
+            // A binary file (Excel workbook, PDF, archive) would show as unreadable characters: ask first
+            BinaryFiles.Kind binary = tab.binaryConfirmed ? BinaryFiles.Kind.TEXT : BinaryFiles.detect(path);
+            if (binary != BinaryFiles.Kind.TEXT) {
+                Platform.runLater(() -> handleBinary(tab, path, binary, openStart));
+                return;
             }
+            guardSizeAndRead(tab, path, openStart);
         });
+    }
+
+    /** Checks the size against the memory limit (asking about large files) and reads; on a worker thread. */
+    private void guardSizeAndRead(EditorTab tab, Path path, long openStart) {
+        long size = sizeOrUnknown(path); // a stat can stall: here, not on the FX thread
+        long maxHeap = Runtime.getRuntime().maxMemory();
+        switch (LargeFileGuard.check(size, maxHeap)) {
+            case OK -> readAndShow(tab, path, openStart);
+            case WARN -> Platform.runLater(() -> {
+                if (EditorTab.isAbandoned(tab)) {
+                    return;
+                }
+                switch (askLargeFile(path, size, maxHeap, false)) {
+                    case EDITOR -> org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> readAndShow(tab, path, openStart));
+                    case VIEWER -> {
+                        host.closeTabNow(tab);
+                        host.openLargeFileViewer(path);
+                    }
+                    case MEMORY -> {
+                        UsageEvents.fileOpenDeclined(tab.document.getFileType().docKind(), size, false);
+                        host.closeTabNow(tab);
+                        host.openMemorySettings();
+                    }
+                    default -> {
+                        UsageEvents.fileOpenDeclined(tab.document.getFileType().docKind(), size, false);
+                        host.closeTabNow(tab);
+                    }
+                }
+            });
+            case REFUSE -> Platform.runLater(() -> {
+                host.closeTabNow(tab);
+                LargeFileChoice choice = askLargeFile(path, size, maxHeap, true);
+                if (choice == LargeFileChoice.VIEWER) {
+                    host.openLargeFileViewer(path);
+                } else {
+                    UsageEvents.fileOpenDeclined(tab.document.getFileType().docKind(), size, true);
+                    if (choice == LargeFileChoice.MEMORY) {
+                        host.openMemorySettings();
+                    }
+                }
+            });
+            default -> { }
+        }
+    }
+
+    /** What to do with a binary file. */
+    enum BinaryChoice { IMPORT, PDF, TEXT, CANCEL }
+
+    /** Test hook: answers the binary-file question instead of a dialog. */
+    static java.util.function.BiFunction<Path, BinaryFiles.Kind, BinaryChoice> binaryAnswer;
+
+    /** Asks what to do with a binary file and does it; on the FX thread. */
+    private void handleBinary(EditorTab tab, Path path, BinaryFiles.Kind kind, long openStart) {
+        if (EditorTab.isAbandoned(tab)) {
+            return;
+        }
+        BinaryChoice choice = askBinaryFile(path, kind);
+        if (choice == BinaryChoice.TEXT) {
+            tab.binaryConfirmed = true;
+            org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> guardSizeAndRead(tab, path, openStart));
+            return;
+        }
+        UsageEvents.fileOpenBinary(tab.document.getFileType().docKind(),
+                org.fxt.freexmltoolkit.service.telemetry.FileExtensions.telemetryValue(
+                        path.getFileName() == null ? null : path.getFileName().toString()),
+                kind.name().toLowerCase(java.util.Locale.ROOT), choice.name().toLowerCase(java.util.Locale.ROOT));
+        host.closeTabNow(tab);
+        switch (choice) {
+            case IMPORT -> host.importSpreadsheet(path);
+            case PDF -> host.openPdfPreview(path.toFile());
+            default -> { }
+        }
+    }
+
+    /**
+     * Asks how to open a binary file: an Excel workbook can be imported as XML, a PDF shown in the PDF
+     * preview; any binary file can still be opened as text. Runs on the FX thread.
+     */
+    private BinaryChoice askBinaryFile(Path path, BinaryFiles.Kind kind) {
+        if (binaryAnswer != null) {
+            return binaryAnswer.apply(path, kind);
+        }
+        String name = String.valueOf(path.getFileName());
+        String header = switch (kind) {
+            case SPREADSHEET -> I18n.t("EditorFileSync.binary-spreadsheet", name);
+            case PDF -> I18n.t("EditorFileSync.binary-pdf", name);
+            default -> I18n.t("EditorFileSync.binary-other", name);
+        };
+        String content = switch (kind) {
+            case SPREADSHEET -> I18n.t("EditorFileSync.binary-spreadsheet-hint");
+            case PDF -> I18n.t("EditorFileSync.binary-pdf-hint");
+            default -> I18n.t("EditorFileSync.binary-other-hint");
+        };
+        javafx.scene.control.Alert alert = org.fxt.freexmltoolkit.util.DialogHelper.createStyledAlert(
+                javafx.scene.control.Alert.AlertType.CONFIRMATION, I18n.t("EditorFileSync.open-binary-file"), header, content);
+        javafx.scene.control.ButtonType importButton = new javafx.scene.control.ButtonType(
+                I18n.t("EditorFileSync.import-as-xml"), javafx.scene.control.ButtonBar.ButtonData.YES);
+        javafx.scene.control.ButtonType pdfButton = new javafx.scene.control.ButtonType(
+                I18n.t("EditorFileSync.show-pdf"), javafx.scene.control.ButtonBar.ButtonData.YES);
+        javafx.scene.control.ButtonType textButton = new javafx.scene.control.ButtonType(
+                I18n.t("EditorFileSync.open-as-text"), javafx.scene.control.ButtonBar.ButtonData.OTHER);
+        javafx.scene.control.ButtonType cancel = javafx.scene.control.ButtonType.CANCEL;
+        switch (kind) {
+            case SPREADSHEET -> alert.getButtonTypes().setAll(importButton, textButton, cancel);
+            case PDF -> alert.getButtonTypes().setAll(pdfButton, textButton, cancel);
+            default -> alert.getButtonTypes().setAll(textButton, cancel);
+        }
+        for (javafx.scene.control.ButtonType type : alert.getButtonTypes()) {
+            if (alert.getDialogPane().lookupButton(type) instanceof javafx.scene.control.Button button) {
+                button.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+                javafx.scene.control.ButtonBar.setButtonUniformSize(button, false);
+            }
+        }
+        var answer = alert.showAndWait().orElse(cancel);
+        return answer == importButton ? BinaryChoice.IMPORT : answer == pdfButton ? BinaryChoice.PDF
+                : answer == textButton ? BinaryChoice.TEXT : BinaryChoice.CANCEL;
     }
 
     /** How to open a large file. */
