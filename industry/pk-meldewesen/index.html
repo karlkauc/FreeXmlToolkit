@@ -4814,8 +4814,9 @@ Administrators can remove it completely with <code>plugin.pk-meldewesen.enabled=
 <li><strong>CHECK</strong> - <strong>Validate Active Report</strong> validates it against its schema and the FMA rules
   (as <strong>F8</strong> does) without leaving the panel: the panel shows <em>Validating the report…</em>, then <em>✓ Valid</em> or the
   number of errors and warnings, the findings open in the Problems panel; <strong>Rule Report (HTML)</strong> opens the rule report in the preview; <strong>Check Identifiers Online</strong>
-  checks the report's LEIs at GLEIF and ISINs at ESMA FIRDS / OpenFIGI (findings in the Problems panel, see
-  <a href="../identifier-lookup/">Online Identifier Lookup</a>);</li>
+  checks the report's LEIs at GLEIF and ISINs at ESMA FIRDS / OpenFIGI - every ISIN of the positions and of the
+  look-through; a value whose type of code says ISIN (<code>Wert_C1020PK</code>, <code>Wert_C0020PK</code>) but that is no valid ISIN is
+  an error of its own (findings in the Problems panel, see <a href="../identifier-lookup/">Online Identifier Lookup</a>);</li>
 <li><strong>CHECK AN IDENTIFIER</strong> - checks a pasted LEI or ISIN and looks it up online;</li>
 <li><strong>GRID</strong> - grid formulas and filters (see below);</li>
 <li><strong>SUBMISSION</strong> - <strong>Prepare Submission (ZIP)…</strong> (see below);</li>
@@ -4881,7 +4882,7 @@ run on every quarterly report while the extension is on:</p>
 <tr>
 <td>Additional plausibility checks</td>
 <td>on</td>
-<td>Checks that are not FMA rules (ids <code>INT_…</code>): VRG number and parent VRG, asset information without a position, market value vs. look-through, look-through ratios and allocation key figures</td>
+<td>Checks that are not FMA rules (ids <code>INT_…</code>): VRG number and parent VRG, asset information without a position, market value vs. look-through, look-through ratios and allocation key figures, the ISIN check digit of the look-through (<code>INT_LTISIN</code>: <code>Wert_C1010PK</code> when <code>Wert_C1020PK</code> is <code>ISIN</code>, as <code>PK_VA22</code> for the positions)</td>
 </tr>
 <tr>
 <td>Error above (EUR)</td>

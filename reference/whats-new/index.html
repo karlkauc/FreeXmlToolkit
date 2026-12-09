@@ -4616,6 +4616,14 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
 <li>
+<p><strong>ISINs the document declares as such are checked even when they are no ISIN.</strong> Check Identifiers Online found an
+  ISIN by its form, so a value with a wrong check digit was skipped without a word. Now a value in an <code>ISIN</code> element,
+  or in PK-Meldewesen <code>Wert_C1010PK</code> / <code>Wert_C0010PK</code> whose type of code (<code>Wert_C1020PK</code> / <code>Wert_C0020PK</code>) says ISIN,
+  is an error when it is no valid ISIN (rule <code>ISIN-INVALID</code>, checked locally). The PK rule check gets the matching
+  additional rule <code>INT_LTISIN</code> for the look-through, as <code>PK_VA22</code> for the positions.
+  <a href="../../industry/identifier-lookup/">More</a></p>
+</li>
+<li>
 <p><strong>Format, Minify and Sort Keys say when they change nothing.</strong> On an already formatted document a short notice says
   so; on a document that cannot be read (XML that is not well-formed, JSON with a syntax error) the notice names the
   line, the column and what is wrong. Before, nothing visible happened in either case.</p>
