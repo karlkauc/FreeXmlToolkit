@@ -3419,7 +3419,7 @@ public class EditorHost extends BorderPane {
                         text -> org.fxt.freexmltoolkit.service.yaml.YamlFormatter.format(text, jsonIndent));
             }
             case XML, XSD, XSLT, SCHEMATRON, XPROC, HTML -> transformActiveText(et, "format",
-                    text -> org.fxt.freexmltoolkit.service.XmlService.prettyFormat(text, 2));
+                    text -> org.fxt.freexmltoolkit.service.XmlService.prettyFormatOrThrow(text, 2));
             // queries and plain text have no formatter
             default -> CompletableFuture.completedFuture(false);
         };
@@ -3630,31 +3630,57 @@ public class EditorHost extends BorderPane {
         org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
             String rewritten = null;
             org.fxt.freexmltoolkit.service.telemetry.QueryFailure failure = null;
+            Exception error = null;
             try {
                 rewritten = rewrite.apply(text);
             } catch (Exception e) {
                 // invalid content (invalid_input) or a rewrite bug: the text stays untouched
                 failure = org.fxt.freexmltoolkit.service.telemetry.QueryFailure.of(e);
+                error = e;
             }
             String output = rewritten;
             var outcome = failure;
+            Exception cause = error;
             Platform.runLater(() -> {
                 et.endLoading();
-                boolean apply = output != null && !output.isBlank() && !output.equals(text)
-                        && et.textRevision == revision && !EditorTab.isAbandoned(et);
+                boolean changedMeanwhile = et.textRevision != revision || EditorTab.isAbandoned(et);
+                boolean apply = output != null && !output.isBlank() && !output.equals(text) && !changedMeanwhile;
                 if (apply) {
                     et.view.setText(output);
                     et.document.setDirty(true);
                     UsageEvents.formatted(kind, mode, null);
                 } else if (outcome != null) {
                     UsageEvents.formatted(kind, mode, outcome);
+                    rewriteNotice.accept(RewriteNotice.failed(mode, text, cause));
+                } else if (changedMeanwhile) {
+                    UsageEvents.formatSkipped(kind, mode, "changed");
+                    rewriteNotice.accept(RewriteNotice.changed(mode));
+                } else if (output == null || output.isBlank()) {
+                    UsageEvents.formatSkipped(kind, mode, "empty");
+                    rewriteNotice.accept(RewriteNotice.empty(mode));
                 } else {
-                    UsageEvents.formatSkipped(kind, mode);
+                    // nothing to do: the document is already formatted / minified / sorted
+                    UsageEvents.formatSkipped(kind, mode, "unchanged");
+                    rewriteNotice.accept(RewriteNotice.unchanged(mode));
                 }
                 result.complete(apply);
             });
         });
         return result;
+    }
+
+    /** Shows what a format / minify / sort run did not do (test hook: {@link #setRewriteNoticeHandler}). */
+    private java.util.function.Consumer<RewriteNotice> rewriteNotice = notice -> {
+        javafx.stage.Window window = getScene() == null ? null : getScene().getWindow();
+        org.fxt.freexmltoolkit.controls.v2.xmleditor.view.ToastNotification.notice(window, notice.message(),
+                notice.warning() ? org.fxt.freexmltoolkit.controls.v2.xmleditor.view.ToastNotification.Type.WARNING
+                        : org.fxt.freexmltoolkit.controls.v2.xmleditor.view.ToastNotification.Type.INFO,
+                notice.warning() ? 8000 : 3500, java.util.List.of());
+    };
+
+    /** Test hook: receives the notices of format / minify / sort runs instead of a toast. */
+    void setRewriteNoticeHandler(java.util.function.Consumer<RewriteNotice> handler) {
+        this.rewriteNotice = handler;
     }
 
     /** @return the active editor's code area, or {@code null} (no editor tab in front). */

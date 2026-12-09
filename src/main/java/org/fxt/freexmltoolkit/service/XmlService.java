@@ -39,7 +39,6 @@ import javax.xml.transform.stream.StreamResult;
 import javax.xml.transform.stream.StreamSource;
 
 import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.fxt.freexmltoolkit.domain.XsdDocInfo;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
@@ -280,36 +279,46 @@ public interface XmlService {
     }
 
     static String prettyFormat(String input, int indent) {
-        Logger logger = LogManager.getLogger(XmlService.class);
         try {
-            // First parse the XML to a DOM to normalize whitespace
-            DocumentBuilderFactory dbf = org.fxt.freexmltoolkit.util.SecureXmlFactory.createSecureDocumentBuilderFactory();
-            DocumentBuilder db = dbf.newDocumentBuilder();
-            Document doc = db.parse(new InputSource(new StringReader(input)));
-
-            // Remove whitespace-only text nodes to ensure clean formatting
-            normalizeWhitespace(doc.getDocumentElement());
-
-            // Now transform with indentation. The XML declaration is written by hand: the
-            // JDK serializer would glue the root start tag onto the declaration's line.
-            Transformer transformer = prettyPrintTransformerFactory().newTransformer();
-            transformer.setOutputProperty(OutputKeys.INDENT, "yes");
-            transformer.setOutputProperty("{http://xml.apache.org/xslt}indent-amount", String.valueOf(indent));
-            transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
-            transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
-
-            DOMSource source = new DOMSource(doc);
-            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            StreamResult res = new StreamResult(outputStream);
-            transformer.transform(source, res);
-            String body = outputStream.toString("UTF-8").stripLeading();
-            String version = doc.getXmlVersion() != null ? doc.getXmlVersion() : "1.0";
-            String standalone = doc.getXmlStandalone() ? " standalone=\"yes\"" : "";
-            return "<?xml version=\"" + version + "\" encoding=\"UTF-8\"" + standalone + "?>\n" + body;
+            return prettyFormatOrThrow(input, indent);
         } catch (Exception e) {
-            logger.error("Error formatting XML: {}", e.getMessage());
+            LogManager.getLogger(XmlService.class).error("Error formatting XML: {}", e.getMessage());
             return input;
         }
+    }
+
+    /**
+     * Pretty-prints XML like {@link #prettyFormat(String, int)}, but a document that does not parse is an error
+     * (a {@link org.xml.sax.SAXParseException} with line and column) instead of the unchanged text - so the caller can
+     * tell "not well-formed" from "already formatted".
+     *
+     * @throws Exception when the text is not well-formed XML or cannot be written
+     */
+    static String prettyFormatOrThrow(String input, int indent) throws Exception {
+        // First parse the XML to a DOM to normalize whitespace
+        DocumentBuilderFactory dbf = org.fxt.freexmltoolkit.util.SecureXmlFactory.createSecureDocumentBuilderFactory();
+        DocumentBuilder db = dbf.newDocumentBuilder();
+        Document doc = db.parse(new InputSource(new StringReader(input)));
+
+        // Remove whitespace-only text nodes to ensure clean formatting
+        normalizeWhitespace(doc.getDocumentElement());
+
+        // Now transform with indentation. The XML declaration is written by hand: the
+        // JDK serializer would glue the root start tag onto the declaration's line.
+        Transformer transformer = prettyPrintTransformerFactory().newTransformer();
+        transformer.setOutputProperty(OutputKeys.INDENT, "yes");
+        transformer.setOutputProperty("{http://xml.apache.org/xslt}indent-amount", String.valueOf(indent));
+        transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
+        transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+
+        DOMSource source = new DOMSource(doc);
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        StreamResult res = new StreamResult(outputStream);
+        transformer.transform(source, res);
+        String body = outputStream.toString("UTF-8").stripLeading();
+        String version = doc.getXmlVersion() != null ? doc.getXmlVersion() : "1.0";
+        String standalone = doc.getXmlStandalone() ? " standalone=\"yes\"" : "";
+        return "<?xml version=\"" + version + "\" encoding=\"UTF-8\"" + standalone + "?>\n" + body;
     }
 
     /**

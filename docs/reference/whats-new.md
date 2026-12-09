@@ -13,6 +13,10 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **Format, Minify and Sort Keys say when they change nothing.** On an already formatted document a short notice says
+  so; on a document that cannot be read (XML that is not well-formed, JSON with a syntax error) the notice names the
+  line, the column and what is wrong. Before, nothing visible happened in either case.
+
 - **The rendering setting works on Windows and Linux.** Settings → Appearance → RENDERING (Auto / Hardware /
   Software) and the switch to software rendering after a graphics error had no effect there: the graphics pipeline
   was already chosen before the setting was read, so a machine whose graphics card failed kept failing at every

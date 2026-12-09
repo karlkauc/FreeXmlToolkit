@@ -1035,9 +1035,15 @@ public final class UsageEvents {
         }
     }
 
-    /** A format / minify run produced nothing to apply (the text changed meanwhile, or the result was empty). */
-    public static void formatSkipped(DocKind kind, String mode) {
-        action("format", b -> b.docKind(kind).meta("mode", mode).status(TelemetryEvent.Status.CANCELLED));
+    /**
+     * A format / minify / sort run left the text as it is.
+     *
+     * @param reason {@code unchanged} (already formatted - status ok, the run did its job), {@code changed} (the
+     *               text was edited meanwhile) or {@code empty} (no result) - both cancelled
+     */
+    public static void formatSkipped(DocKind kind, String mode, String reason) {
+        action("format", b -> b.docKind(kind).meta("mode", mode).meta("result", reason)
+                .status("unchanged".equals(reason) ? TelemetryEvent.Status.OK : TelemetryEvent.Status.CANCELLED));
     }
 
     /**

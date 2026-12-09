@@ -489,7 +489,7 @@ class UsageEventsTest {
                 new QueryFailure("limit_exceeded", TelemetryEvent.Status.UNSUPPORTED, null));
         UsageEvents.formatted(DocKind.XML, "minify", QueryFailure.of(
                 new RuntimeException(new org.xml.sax.SAXParseException("bad", null))));
-        UsageEvents.formatSkipped(DocKind.JSON, "format");
+        UsageEvents.formatSkipped(DocKind.JSON, "format", "changed");
         UsageEvents.quickFixFailed(QueryFailure.invalidInput("SqfExecutionException"));
         UsageEvents.quickFixSkipped("document_changed");
         UsageEvents.replaced("xpath", "document", 0, QueryFailure.invalidInput("XPathEditException"));
