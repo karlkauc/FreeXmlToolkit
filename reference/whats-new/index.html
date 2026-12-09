@@ -4616,6 +4616,10 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
 <li>
+<p><strong>PK-Meldewesen: the rule report passes the HTML check.</strong> Opened in the editor, the HTML rule report got two hints
+  for skipped heading levels (an <code>h4</code> and an <code>h5</code> after an <code>h2</code>); its headings now follow one another.</p>
+</li>
+<li>
 <p><strong>The Query Console no longer freezes on a large document edited in the grid.</strong> To show its default-namespace
   switch it read the whole document; after grid edits in a large file that meant writing the whole model back into
   the text on every check while typing (10 to 18 seconds for a report of 4 million lines). It now reads only the
