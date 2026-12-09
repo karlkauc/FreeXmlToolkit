@@ -117,7 +117,7 @@ class PkRuleCheckTest {
     @Test
     void catalogueKnowsEveryRule() {
         PkRuleCatalog catalog = PkRuleCatalog.pfq();
-        assertEquals(180, catalog.rules().size());
+        assertEquals(181, catalog.rules().size());
         assertEquals("VA00033", catalog.rule("PK_64").code());
         assertEquals("INT_LT2", catalog.rule("INT_LT2").code());
         assertNotNull(catalog.rule("PBV38"));

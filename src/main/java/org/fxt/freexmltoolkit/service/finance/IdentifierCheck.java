@@ -10,6 +10,7 @@ import org.fxt.freexmltoolkit.service.finance.gleif.GleifCheck;
 import org.fxt.freexmltoolkit.service.finance.gleif.LeiCache;
 import org.fxt.freexmltoolkit.service.finance.gleif.LeiRecord;
 import org.fxt.freexmltoolkit.service.finance.isin.Isin;
+import org.fxt.freexmltoolkit.service.finance.isin.IsinElements;
 import org.fxt.freexmltoolkit.service.finance.isin.IsinLookup;
 import org.fxt.freexmltoolkit.service.finance.isin.IsinPairs;
 import org.fxt.freexmltoolkit.service.finance.isin.IsinRecord;
@@ -34,6 +35,8 @@ public final class IdentifierCheck {
     /** Source and rule id of the ISIN findings (LEIs: {@link GleifCheck#SOURCE}, {@link GleifCheck#RULE}). */
     public static final String ISIN_SOURCE = "ISIN";
     public static final String ISIN_RULE = "ISIN-LOOKUP";
+    /** A value the document declares as an ISIN ({@link IsinElements}) that is no valid ISIN. */
+    public static final String ISIN_INVALID_RULE = "ISIN-INVALID";
     /** Rule id of a reported CFI code that does not agree with ESMA FIRDS. */
     public static final String CFI_RULE = "ISIN-CFI";
     /** Rule id of a reported issuer LEI that does not agree with ESMA FIRDS. */
@@ -251,8 +254,10 @@ public final class IdentifierCheck {
         var occurrences = all.stream().filter(o -> !FinancialIdentifiers.isExampleIsin(o.isin())).toList();
         var distinct = IsinScanner.distinct(occurrences);
         int examples = IsinScanner.distinct(all).size() - distinct.size();
+        // values the document declares as ISINs but that are none: the scanner cannot see them (no check digit)
+        List<Finding> invalid = invalidDeclaredIsins(text);
         if (distinct.isEmpty()) {
-            return new IsinPart(0, examples, Map.of(), List.of(), null, 0, false);
+            return new IsinPart(0, examples, Map.of(), invalid, null, 0, false);
         }
         Map<String, IsinRecord> records;
         String failure = null;
@@ -268,7 +273,7 @@ public final class IdentifierCheck {
         }
         Map<String, IsinRecord> got = records;
         int unchecked = (int) distinct.stream().filter(i -> !got.containsKey(i)).count();
-        List<Finding> findings = new ArrayList<>();
+        List<Finding> findings = new ArrayList<>(invalid);
         for (IsinScanner.Occurrence o : occurrences) {
             IsinRecord rec = records.get(o.isin());
             IsinRecord.Problem p = rec == null ? null : rec.problem();
@@ -297,6 +302,28 @@ public final class IdentifierCheck {
             }
         }
         return new IsinPart(distinct.size(), examples, records, findings, failure, unchecked, cancelled);
+    }
+
+    /**
+     * The values an XML document declares as ISINs ({@code Wert_C1020PK = ISIN}, an {@code ISIN} element …) that are
+     * no valid ISIN (form or check digit): an error each, found without asking any service.
+     */
+    static List<Finding> invalidDeclaredIsins(CharSequence text) {
+        List<Finding> findings = new ArrayList<>();
+        for (IsinElements.Found f : IsinElements.scan(text.toString())) {
+            String value = f.value();
+            if (FinancialIdentifiers.isExampleIsin(value) || IsinScanner.isIsin(value)) {
+                continue;
+            }
+            String why = FinancialIdentifiers.checkIsin(value);
+            if (why == null) {
+                // the form and check digit are right, the country prefix is unknown
+                why = "ISIN " + value + " has an unknown country prefix " + value.substring(0, 2) + ".";
+            }
+            findings.add(new Finding(ISIN_SOURCE, ISIN_INVALID_RULE, Severity.ERROR, f.line(), f.column(), value,
+                    why + " The document declares it as an ISIN (" + f.declaredBy() + ")."));
+        }
+        return findings;
     }
 
     /** @return the answers already known for the ISINs (those a failed or cancelled run got before it ended) */

@@ -53,6 +53,7 @@ occurrence into the **Problems** panel, at its line:
 | Answer | Finding |
 |---|---|
 | XML: a 20-character value with wrong check digits in an LEI element or attribute (`LEI`, `IssuerLEI`, `LEICode`, `LegalEntityIdentifier` …) - checked locally, not sent to GLEIF | Error |
+| XML: a value the document declares as an ISIN that is no valid ISIN (wrong check digit, wrong form): an `ISIN` element, PK-Meldewesen `Wert_C1010PK` with `Wert_C1020PK` = `ISIN` (look-through) or `Wert_C0010PK` with `Wert_C0020PK` = `ISIN` / `CAU/ISIN` - checked locally, not sent (rule `ISIN-INVALID`) | Error |
 | LEI not registered at GLEIF | Error |
 | LEI `RETIRED`, `ANNULLED`, `DUPLICATE`, `MERGED`, `TRANSFERRED` | Error - must not be used any more |
 | LEI `LAPSED` (registration not renewed), entity `INACTIVE` | Warning |

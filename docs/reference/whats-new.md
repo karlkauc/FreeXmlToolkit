@@ -13,6 +13,13 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **ISINs the document declares as such are checked even when they are no ISIN.** Check Identifiers Online found an
+  ISIN by its form, so a value with a wrong check digit was skipped without a word. Now a value in an `ISIN` element,
+  or in PK-Meldewesen `Wert_C1010PK` / `Wert_C0010PK` whose type of code (`Wert_C1020PK` / `Wert_C0020PK`) says ISIN,
+  is an error when it is no valid ISIN (rule `ISIN-INVALID`, checked locally). The PK rule check gets the matching
+  additional rule `INT_LTISIN` for the look-through, as `PK_VA22` for the positions.
+  [More](../industry/identifier-lookup.md)
+
 - **Format, Minify and Sort Keys say when they change nothing.** On an already formatted document a short notice says
   so; on a document that cannot be read (XML that is not well-formed, JSON with a syntax error) the notice names the
   line, the column and what is wrong. Before, nothing visible happened in either case.

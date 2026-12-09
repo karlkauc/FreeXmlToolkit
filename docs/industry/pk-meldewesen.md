@@ -37,8 +37,9 @@ Administrators can remove it completely with `plugin.pk-meldewesen.enabled=false
     - **CHECK** - **Validate Active Report** validates it against its schema and the FMA rules
       (as **F8** does) without leaving the panel: the panel shows *Validating the report…*, then *✓ Valid* or the
       number of errors and warnings, the findings open in the Problems panel; **Rule Report (HTML)** opens the rule report in the preview; **Check Identifiers Online**
-      checks the report's LEIs at GLEIF and ISINs at ESMA FIRDS / OpenFIGI (findings in the Problems panel, see
-      [Online Identifier Lookup](identifier-lookup.md));
+      checks the report's LEIs at GLEIF and ISINs at ESMA FIRDS / OpenFIGI - every ISIN of the positions and of the
+      look-through; a value whose type of code says ISIN (`Wert_C1020PK`, `Wert_C0020PK`) but that is no valid ISIN is
+      an error of its own (findings in the Problems panel, see [Online Identifier Lookup](identifier-lookup.md));
     - **CHECK AN IDENTIFIER** - checks a pasted LEI or ISIN and looks it up online;
     - **GRID** - grid formulas and filters (see below);
     - **SUBMISSION** - **Prepare Submission (ZIP)…** (see below);
@@ -101,7 +102,7 @@ run on every quarterly report while the extension is on:
 
 | Option | Default | Meaning |
 |---|---|---|
-| Additional plausibility checks | on | Checks that are not FMA rules (ids `INT_…`): VRG number and parent VRG, asset information without a position, market value vs. look-through, look-through ratios and allocation key figures |
+| Additional plausibility checks | on | Checks that are not FMA rules (ids `INT_…`): VRG number and parent VRG, asset information without a position, market value vs. look-through, look-through ratios and allocation key figures, the ISIN check digit of the look-through (`INT_LTISIN`: `Wert_C1010PK` when `Wert_C1020PK` is `ISIN`, as `PK_VA22` for the positions) |
 | Error above (EUR) | 3 | Amount differences above this value are errors |
 | Warning above (EUR) | 0.99 | Amount differences above this value (up to the error limit) are warnings |
 | Not looked through, one fund (%) | 2 | Warning when a fund's share not looked through exceeds this % of the VRG |

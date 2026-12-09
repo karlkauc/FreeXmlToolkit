@@ -26,6 +26,17 @@ class ProblemGroupsTest {
     }
 
     @Test
+    void aDeclaredIsinThatIsNoneIsAnErrorOfItsOwnCategory() {
+        var result = new IdentifierCheck.Result(0, 0, List.of(
+                new IdentifierCheck.Finding("ISIN", IdentifierCheck.ISIN_INVALID_RULE, IdentifierCheck.Severity.ERROR,
+                        3, 5, "AT000FXT1016", "ISIN AT000FXT1016 has a wrong check digit.")),
+                List.of(), Map.of(), Map.of(), 0);
+        ValidationProblem p = ValidationRunner.toProblems(result).getFirst();
+        assertEquals(ValidationProblem.Level.ERROR, p.level());
+        assertEquals(ProblemCategory.ISIN_INVALID, p.category());
+    }
+
+    @Test
     void onlineFindingsKeepTheirSecurityCategoryAndHintLevel() {
         IsinRecord apple = new IsinRecord(ISIN, IsinRecord.Source.FIRDS, "Apple Inc.", "ESVUFR", null, "USD", 0, 2, null,
                 null, null, null, false, Instant.now(), "1");

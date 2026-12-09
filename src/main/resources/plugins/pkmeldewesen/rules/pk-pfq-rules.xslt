@@ -3108,6 +3108,20 @@ return let $v := string($t/@VRG),
 return if ($art($v) = '3' and (let $par := normalize-space($fact('PK.000.01', $v, 'R000-130')/Wert)
   return not(exists($doc/*/*[@VRG = $par]) and $art($par) = '2'))) then $t else ()</xpath>
 		</rule>
+		<rule id="INT_LTISIN" old="extra" grp="lt" sev="E" name="ISIN-Prüfziffer SubBestand" msg="Der Asset ID Code SubBestand (C1010PK) ist bei Type of Code SubBestand 'ISIN' (C1020PK) keine gültige ISIN (Format oder Prüfziffer).">
+			<note>Zusätzlich (wie PK_VA22 für die Positionen): in der Durchrechnung muss C1010PK bei C1020PK = ISIN eine ISIN mit gültiger Prüfziffer sein (Luhn über die in Ziffern umgesetzten ersten 11 Zeichen).</note>
+			<cond>normalize-space($l/Wert_C1020PK) = 'ISIN' and not(pk:isinValid(normalize-space($l/Wert_C1010PK)) and string-length(normalize-space($l/Wert_C1010PK)) = 12)</cond>
+			<xpath>let $doc := (/)
+return for $l in $doc/*/*[starts-with(name(), 'PK.006.03_')]/Datenpunkt
+return let $s := normalize-space($l/Wert_C1010PK)
+return if (normalize-space($l/Wert_C1020PK) = 'ISIN' and not(matches($s, '^[A-Z]{2}[A-Z0-9]{9}[0-9]$') and
+  (let $d := string-join(for $c in string-to-codepoints(substring($s, 1, 11))
+                        return if ($c ge 65) then string($c - 55) else codepoints-to-string($c)),
+       $r := reverse(for $c in string-to-codepoints($d) return $c - 48),
+       $sum := sum(for $i in 1 to count($r) return if ($i mod 2 = 1)
+                   then (if ($r[$i] * 2 gt 9) then $r[$i] * 2 - 9 else $r[$i] * 2) else $r[$i])
+   return (10 - $sum mod 10) mod 10 eq xs:integer(substring($s, 12, 1))))) then $l else ()</xpath>
+		</rule>
 		<rule id="INT_A02" old="extra" grp="assets" sev="W" name="Vermögenswert ohne Position" msg="Für den Vermögenswert in PK.006.02.01.02 gibt es keine Position in PK.006.02.01.01.">
 			<note>Zusätzlich: zu jedem Vermögenswert in PK.006.02.01.02 muss es eine Position in PK.006.02.01.01 geben.</note>
 			<cond>empty(Position mit gleichem C0010PK in derselben VRG)</cond>
@@ -3694,6 +3708,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 						<xsl:variable name="cqsI" select="normalize-space(Wert_C1160PK)"/>
 						<xsl:variable name="fails" as="xs:string*" select="(
 							if (Wert_C0020PK eq 'CAU/ISIN' and not(matches(Wert_C0010PK, '^[A-Z]{2}[0-9A-Z]{8}[0-9]{2}\+[A-Z]{3}$'))) then 'PK_9' else (),
+							if (normalize-space(Wert_C1020PK) eq 'ISIN' and not(string-length(normalize-space(Wert_C1010PK)) eq 12 and pk:isinValid(normalize-space(Wert_C1010PK)))) then 'INT_LTISIN' else (),
 							if ($cat = ('8','9') and pk:real(Wert_C0040PK)) then 'PBV70' else (),
 							if ($cat eq '3L' and normalize-space(Wert_C1090PK) ne 'J') then 'PK_210' else (),
 							if ($cat eq '3X' and normalize-space(Wert_C1090PK) ne 'N') then 'PK_211' else (),
@@ -3710,6 +3725,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 								<xsl:for-each select="$fails">
 									<c id="{.}" s="{pk:sev(.)}" d="{
 										if (. eq 'PK_9') then 'C0010PK = ' || $dp/Wert_C0010PK
+										else if (. eq 'INT_LTISIN') then 'C1010PK = „' || $dp/Wert_C1010PK || '“ ist keine gültige ISIN'
 										else if (. eq 'PBV70') then 'C0040PK = ' || $dp/Wert_C0040PK || ' bei Kategorie ' || $cat
 										else if (. = ('PK_210','PK_211')) then 'C1090PK = „' || $dp/Wert_C1090PK || '“ bei Kategorie ' || $cat
 										else if (. eq 'PK_216') then 'negativer Bilanzwert bei Kategorie ' || $cat

@@ -85,9 +85,10 @@ public final class IdentifierDocumentCheck {
             return new Outcome(Kind.CANCELLED, message, result.leis(), result.isins(), result.findings().size());
         }
         String failures = String.join(" ", result.failures().stream().map(IdentifierCheck.Failure::message).toList());
-        boolean asked = result.leis() + result.isins() + result.mics() > 0;
+        // a document may hold only values declared as ISINs that are none (ISIN-INVALID): findings without a lookup
+        boolean asked = result.leis() + result.isins() + result.mics() > 0 || !result.findings().isEmpty();
         int askedServices = (result.leis() > 0 ? 1 : 0) + (result.isins() > 0 ? 1 : 0) + (result.mics() > 0 ? 1 : 0);
-        if (asked && result.failures().size() >= askedServices) { // every service asked failed
+        if (askedServices > 0 && result.failures().size() >= askedServices) { // every service asked failed
             return new Outcome(Kind.FAILED, failures, result.leis(), result.isins(), 0);
         }
         if (!asked) {
@@ -130,7 +131,7 @@ public final class IdentifierDocumentCheck {
         FxtGui.executorService.submit(() -> {
             IdentifierCheck.Result result = IdentifierCheck.check(text, true, true, true, progress);
             Platform.runLater(() -> {
-                if (result.leis() + result.isins() + result.mics() > 0) {
+                if (result.leis() + result.isins() + result.mics() > 0 || !result.findings().isEmpty()) {
                     publish(host, target, result);
                 }
                 done.accept(outcomeOf(result));

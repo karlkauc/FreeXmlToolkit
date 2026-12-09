@@ -22,6 +22,7 @@ public enum ProblemCategory {
     LEI_LAPSED(Group.LEI),
     LEI_PENDING(Group.LEI),
 
+    ISIN_INVALID(Group.ISIN),
     ISIN_UNKNOWN(Group.ISIN),
     ISIN_CFI(Group.ISIN),
     ISIN_ISSUER(Group.ISIN),
@@ -118,6 +119,9 @@ public enum ProblemCategory {
                     case ERROR -> LEI_NOT_REGISTERED;
                 };
             case "ISIN":
+                if ("ISIN-INVALID".equals(rule)) {
+                    return ISIN_INVALID;
+                }
                 if ("ISIN-CFI".equals(rule)) {
                     return ISIN_CFI;
                 }
