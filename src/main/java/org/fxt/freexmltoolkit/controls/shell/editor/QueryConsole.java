@@ -1189,8 +1189,9 @@ public class QueryConsole extends Region {
     private String documentHead() {
         String revision = editorHost.activeRevisionKey();
         if (!revision.equals(documentHeadRevision)) {
-            String text = editorHost.getActiveText().orElse(null);
-            documentHead = text == null ? null : text.substring(0, Math.min(text.length(), 16_384));
+            // the root start tag only: never write pending grid edits into a large document for that (telemetry
+            // 3.9.0: getActiveText here rewrote a 4-million-line text on the FX thread at every check, 10-18 s)
+            documentHead = editorHost.getActiveTextHead(16_384).orElse(null);
             documentHeadRevision = revision;
         }
         return documentHead;

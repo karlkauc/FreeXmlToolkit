@@ -1320,12 +1320,13 @@ final class EditorTab extends Tab {
         return view.getText();
     }
 
-    /** @return at most the first {@code maxChars} characters of {@link #text()}, without building the whole text */
-    String textPrefix(int maxChars) {
-        if (xmlTextBehindModel) {
-            String all = text();
-            return all.length() <= maxChars ? all : all.substring(0, maxChars);
-        }
+    /**
+     * @return at most the first {@code maxChars} characters of the text as the editor holds it - without writing
+     *         deferred grid edits of a large document into it first (that rewrites the whole text on the FX thread:
+     *         telemetry 3.9.0, 10-18 s for 4 million lines per keystroke in the Query Console). For hints that read
+     *         only the root start tag (default namespace, plugin badges), which grid edits leave alone.
+     */
+    String textHead(int maxChars) {
         var area = view.getCodeArea();
         int length = area.getLength();
         return length <= maxChars ? area.getText() : area.getText(0, maxChars);

@@ -13,6 +13,11 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **The Query Console no longer freezes on a large document edited in the grid.** To show its default-namespace
+  switch it read the whole document; after grid edits in a large file that meant writing the whole model back into
+  the text on every check while typing (10 to 18 seconds for a report of 4 million lines). It now reads only the
+  start of the text.
+
 - **PK-Meldewesen: `x0` counts as "Not applicable".** The code `x0` - "Not applicable" in the taxonomy's NACE lists -
   was taken for a reported value, so PK_258 asked to leave the issuer sector of a category 0 / 9 look-through row
   empty although it held `x0` (and PK_270 / PBV49 could fire the same way). Now `x0` is treated like the text "Not

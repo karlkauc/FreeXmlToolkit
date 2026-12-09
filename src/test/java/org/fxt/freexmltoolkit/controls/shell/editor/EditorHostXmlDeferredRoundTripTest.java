@@ -98,6 +98,10 @@ class EditorHostXmlDeferredRoundTripTest {
                         .map(n -> ((javafx.scene.control.TabPane) n).getSelectionModel().getSelectedItem())
                         .filter(EditorTab.class::isInstance).findFirst().orElseThrow());
         assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, tab::isXmlTextBehindModel));
+        // the head for hints (Query Console default namespace, badges) neither (telemetry 3.9.0: 10-18 s per check)
+        String head = WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.getActiveTextHead(16_384).orElse(""));
+        assertTrue(head.startsWith("<root"), head);
+        assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, tab::isXmlTextBehindModel), "still deferred");
 
         // a run waits for the write-back instead of serializing on the FX thread
         var doc = WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.getActiveDocument().orElseThrow());

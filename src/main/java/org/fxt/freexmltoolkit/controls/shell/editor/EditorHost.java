@@ -307,13 +307,14 @@ public class EditorHost extends BorderPane {
     }
 
     /**
-     * @return at most the first {@code maxChars} characters of the active editor's text (cheap even for a huge
-     *         document: the whole text is never built), or empty if no tab is open. For recognisers that need only
-     *         the root start tag (plugin badges: telemetry 3.8.0, 2.9 s on the FX thread for a 191 MB file).
+     * @return at most the first {@code maxChars} characters of the active editor's text as it stands - deferred grid
+     *         edits of a large XML document are not written into it first - or empty if no tab is open. Cheap at any
+     *         size (the whole text is never built - telemetry 3.8.0: 2.9 s for a 191 MB file); for hints that read
+     *         only the root start tag (Query Console default namespace, plugin badges).
      */
-    public Optional<String> getActiveTextPrefix(int maxChars) {
+    public Optional<String> getActiveTextHead(int maxChars) {
         Tab tab = tabPane.getSelectionModel().getSelectedItem();
-        return tab instanceof EditorTab et ? Optional.of(et.textPrefix(maxChars)) : Optional.empty();
+        return tab instanceof EditorTab et ? Optional.of(et.textHead(maxChars)) : Optional.empty();
     }
 
     /**

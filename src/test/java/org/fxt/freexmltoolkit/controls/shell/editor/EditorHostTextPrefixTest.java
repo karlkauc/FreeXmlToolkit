@@ -39,11 +39,11 @@ class EditorHostTextPrefixTest {
             return null;
         });
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> host.getActiveText().map(t -> !t.isEmpty()).orElse(false));
-        String prefix = WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.getActiveTextPrefix(100).orElseThrow());
+        String prefix = WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.getActiveTextHead(100).orElseThrow());
         assertEquals(100, prefix.length());
         assertTrue(xml.startsWith(prefix));
         assertEquals(xml.length(), WaitForAsyncUtils.waitForAsyncFx(2000,
-                () -> host.getActiveTextPrefix(1_000_000).orElseThrow()).length(), "a short text whole");
+                () -> host.getActiveTextHead(1_000_000).orElseThrow()).length(), "a short text whole");
         assertTrue(org.fxt.freexmltoolkit.service.fundsxml.FundsXmlDataQuality.isFundsXml(prefix),
                 "the root start tag is enough to recognise the document");
     }
