@@ -98,7 +98,10 @@ run on every quarterly report while the extension is on:
   protocol: a document head with all report data, numbered chapters, everything opened, and the
   report, reference date and page number on every page. It opens in the preview as
   `<name>-pruefbericht.html`; save it with **File → Save As**. The report is in German, like the
-  FMA's rule texts, and follows the system's dark mode.
+  FMA's rule texts, and follows the system's dark mode. The filters, the sticky header bar and the
+  print button need the report's script: open the saved file in a browser, or switch on **Allow JavaScript and
+  remote content in HTML previews** in the Settings; without it the preview shows the same content, the links work
+  and the header scrolls with the page.
 
 ![The rule report: result per VRG and rule group](../img/plugin-pk-meldewesen-report.png)
 

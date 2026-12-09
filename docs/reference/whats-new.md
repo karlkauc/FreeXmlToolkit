@@ -16,7 +16,8 @@ Below: what the next release brings. The released versions are on [What's new in
 - **PK-Meldewesen: a new look for the rule report.** A compact header with search and actions, the result first
   (errors, warnings, what to do), a heatmap of the errors per VRG and rule group, and all findings in one table
   with filters for errors / warnings, VRG and rule group. Printed, it is an A4 protocol with the report data at the
-  top, numbered chapters and the report, reference date and page number on every page.
+  top, numbered chapters and the report, reference date and page number on every page. A link to a section, a
+  finding or a rule lands below the sticky header and the table head (rules of the catalogue were hidden behind it).
   [More](../industry/pk-meldewesen.md)
 
 - **PK-Meldewesen: the rule report passes the HTML check.** Opened in the editor, the HTML rule report got two hints

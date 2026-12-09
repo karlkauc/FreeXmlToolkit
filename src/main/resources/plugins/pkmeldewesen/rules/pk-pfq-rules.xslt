@@ -4186,7 +4186,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 		<xsl:variable name="nW" select="count($all[@s = 'W'])"/>
 		<xsl:variable name="vrgs" select="$res/vrg[@nr ne 'gesamt']"/>
 		<xsl:variable name="ges" select="$res/vrg[@nr eq 'gesamt']"/>
-		<html lang="de">
+		<html lang="de" class="no-js">
 			<head>
 				<meta charset="utf-8"/>
 				<meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -4699,6 +4699,12 @@ header.top button:hover, .chip:hover { border-color: var(--accent); }
 .print-head, .print-only { display: none; }
 /* a jump to a section, a finding or a rule lands below the sticky header */
 [id] { scroll-margin-top: calc(var(--bar-h) + 12px); }
+/* without the script (preview without active content): no sticky bar, no controls that need the script */
+html.no-js { --bar-h: 0px; }
+.no-js header.top { position: static; }
+.no-js header.top .tools, .no-js .chips { display: none; }
+/* a row of a table with a sticky head (the rule catalogue) lands below that head too */
+table.tbl tr[id] { scroll-margin-top: calc(var(--bar-h) + var(--th-h, 34px) + 8px); }
 section { margin: 24px 0 36px; }
 h2 { font-size: 18px; font-weight: 650; margin: 0 0 12px; }
 h2 .count { font-weight: 400; color: var(--muted); }
@@ -4860,13 +4866,21 @@ footer { color: var(--muted); font-size: 12px; padding-bottom: 30px; }
 
 	<xsl:template name="js">
 (function () {
+	// the script runs: sticky header bar, filters and actions (without it - the application's preview runs no
+	// scripts by default - the bar scrolls away and the controls that need the script are hidden)
+	document.documentElement.classList.remove('no-js');
 	var q = document.getElementById('q');
 	var all = function (open) { document.querySelectorAll('details').forEach(function (d) { d.open = open; }); };
 	document.getElementById('expand').addEventListener('click', function () { all(true); });
 	document.getElementById('collapse').addEventListener('click', function () { all(false); });
 	// the sticky table headers sit below the header bar, whose height depends on the window width
 	var bar = document.querySelector('header.top');
-	var barHeight = function () { if (bar) { document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px'); } };
+	var barHeight = function () {
+		if (bar) { document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px'); }
+		// the height of a sticky table head, for the rows a link jumps to
+		var th = document.querySelector('details.legend table.tbl thead');
+		if (th &amp;&amp; th.offsetHeight > 0) { document.documentElement.style.setProperty('--th-h', th.offsetHeight + 'px'); }
+	};
 	window.addEventListener('resize', barHeight);
 	barHeight();
 	var printButton = document.getElementById('print');
@@ -4964,6 +4978,7 @@ footer { color: var(--muted); font-size: 12px; padding-bottom: 30px; }
 	var reveal = function () {
 		var el = location.hash ? document.getElementById(location.hash.substring(1)) : null;
 		for (var p = el; p; p = p.parentElement) { if (p.tagName === 'DETAILS') { p.open = true; } }
+		barHeight();
 		if (el) { el.scrollIntoView(); }
 	};
 	window.addEventListener('hashchange', reveal);
