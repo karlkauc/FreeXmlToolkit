@@ -3577,6 +3577,10 @@ final class EditorTab extends Tab {
      */
     void hideViewsUntilShown() {
         showOnly(null);
+        // Hidden is not enough: JavaFX lays out invisible, unmanaged children too, and RichTextFX then
+        // measured the whole line to follow the caret (telemetry 3.9.0: 4 s for an 18 MB line). Out of
+        // the scene graph it is not laid out until a view switch shows it again.
+        contentStack.getChildren().remove(view.getNode());
     }
     /** Markers over the text view's scroll bar (bookmarks), created on first use. */
     private org.fxt.freexmltoolkit.controls.shared.ScrollMarkerStrip scrollMarkers;
@@ -3595,6 +3599,9 @@ final class EditorTab extends Tab {
     }
 
     private void showOnly(javafx.scene.Node node) {
+        if (node == view.getNode() && node.getParent() == null) {
+            contentStack.getChildren().addFirst(node); // taken out by hideViewsUntilShown
+        }
         for (javafx.scene.Node child : contentStack.getChildren()) {
             boolean visible = child == node;
             child.setVisible(visible);
