@@ -2305,6 +2305,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#phases-parameters-and-diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phases, parameters and diagnostics
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5264,6 +5275,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#phases-parameters-and-diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phases, parameters and diagnostics
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5814,7 +5836,26 @@ the live check), Quick Fixes, the Schematron documentation and the debugger:</p>
 <a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">  </span><span class="nt">&lt;/group&gt;</span>
 <a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="nt">&lt;/schema&gt;</span>
 </code></pre></div>
-<p>Dynamic phase selection (<code>phase/@when</code>) is not evaluated: choose the phase yourself.</p>
+<p>Dynamic phase selection (<code>phase/@when</code>, phase <code>#ANY</code>) is not supported by the engine: choose the phase
+yourself. Asking for <code>#ANY</code> is reported as an error that says so.</p>
+<h3 id="phases-parameters-and-diagnostics">Phases, parameters and diagnostics<a class="headerlink" href="#phases-parameters-and-diagnostics" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Phases.</strong> Without a choice the schema's <code>defaultPhase</code> runs, else every pattern. On the command line,
+  <code>fxt-cli validate --phase NAME</code> picks a phase (<code>#ALL</code> = every pattern). A phase the schema does not declare
+  is an error that lists the declared ones.</li>
+<li><strong>Parameters.</strong> A top-level <code>&lt;param name="limit" value="100" as="xs:integer"/&gt;</code> keeps its value unless the
+  command line passes another one: <code>--param limit=10</code>. The value is converted to the <code>as</code> type.</li>
+<li><strong>Diagnostics.</strong> The texts of an assert's <code>diagnostics</code> follow its message in the problem (after a dash),
+  with <code>value-of</code> and <code>name</code> evaluated for the failing node.</li>
+<li><strong>Checked references.</strong> A phase that activates an undefined (or abstract) pattern and an assert whose
+  <code>diagnostics</code> or <code>properties</code> names an undefined id are errors when the schema loads; so are an unknown
+  abstract pattern or rule, a missing parameter of an abstract pattern, and a missing include. The message
+  names the cause.</li>
+<li><strong>Messages.</strong> The space between inline parts of a message is kept:
+  <code>&lt;value-of select="@id"/&gt; &lt;value-of select="@total"/&gt;</code> reads <code>o1 -5</code>.</li>
+<li><strong><code>name path="…"</code></strong> outputs the value of the expression (ISO: "an expression that returns … the name of a
+  node"): write <code>&lt;name path="name(@code)"/&gt;</code> for an attribute's name.</li>
+</ul>
 <hr>
 <h2 id="keyboard-shortcuts">Keyboard Shortcuts<a class="headerlink" href="#keyboard-shortcuts" title="Permanent link">¶</a></h2>
 <table>

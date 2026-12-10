@@ -4789,6 +4789,14 @@ against a JSON Schema, with the validators of the <a href="../../guides/validate
 <td><code>--schematron-binding BINDING</code></td>
 <td>Query binding of a Schematron without <code>@queryBinding</code>: <code>xslt</code>, <code>xslt2</code> (default) or <code>xslt3</code>; with <code>xslt</code> / <code>xslt2</code> every context and test must be XPath 1.0 / 2.0</td>
 </tr>
+<tr>
+<td><code>--phase PHASE</code></td>
+<td>Schematron phase: a <code>phase/@id</code> of the schema, <code>#ALL</code> for every pattern, or <code>#DEFAULT</code> (default: the schema's <code>defaultPhase</code>). An unknown phase is an error (exit code 3)</td>
+</tr>
+<tr>
+<td><code>--param NAME=VALUE</code></td>
+<td>Value for a top-level Schematron parameter (<code>&lt;param&gt;</code> of ISO Schematron 2025); repeat for several. The value is converted to the parameter's <code>as</code> type; a value that does not convert is an error (exit code 3)</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Standards.</strong> Without the three version options a run behaves as before. With them it checks against an older
