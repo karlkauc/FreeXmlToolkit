@@ -4813,7 +4813,7 @@ Administrators can remove it completely with <code>plugin.pk-meldewesen.enabled=
   fictitious pension fund with a few rule violations to try everything out;</li>
 <li><strong>CHECK</strong> - <strong>Validate Active Report</strong> validates it against its schema and the FMA rules
   (as <strong>F8</strong> does) without leaving the panel: the panel shows <em>Validating the report…</em>, then <em>✓ Valid</em> or the
-  number of errors and warnings, the findings open in the Problems panel; <strong>Rule Report (HTML)</strong> opens the rule report in the preview; <strong>Check Identifiers Online</strong>
+  number of errors and warnings, the findings open in the Problems panel; <strong>Rule Report (HTML)</strong> opens the rule report in the preview, <strong>Rule Report (PDF/A)…</strong> saves it as an archivable PDF; <strong>Check Identifiers Online</strong>
   checks the report's LEIs at GLEIF and ISINs at ESMA FIRDS / OpenFIGI - every ISIN of the positions and of the
   look-through; a value whose type of code says ISIN (<code>Wert_C1020PK</code>, <code>Wert_C0020PK</code>) but that is no valid ISIN is
   an error of its own (findings in the Problems panel, see <a href="../identifier-lookup/">Online Identifier Lookup</a>);</li>
@@ -4883,6 +4883,34 @@ run on every quarterly report while the extension is on:</p>
   JavaScript and remote content in HTML previews</strong> in the Settings; without the script it shows the same content,
   but the header bar scrolls with the page and the filters and the marking of the current place are missing.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../img/plugin-pk-meldewesen-report.png" data-desc-position="bottom"><img alt="The rule report: result per VRG and rule group" src="../../img/plugin-pk-meldewesen-report.png"></a></p>
+<ul>
+<li>
+<p><strong>Rule Report (PDF/A)…:</strong> saves the same report as an archivable, audit-proof PDF. A dialog asks for the file
+  (proposed: <code>&lt;name&gt;-pruefbericht.pdf</code> next to the report) and for what it contains:</p>
+</li>
+<li>
+<p><strong>Always PDF/A-3</strong> (ISO 19005-3, the archival format of PDF): every font embedded, no scripts, links to the
+    outside or other external content, colour profile and document data included – the file looks the same in any
+    reader in years to come. Overview and findings are in portrait, all results and the rule catalogue in landscape;
+    every page carries report, reference date, creation time and "Seite x von y".</p>
+</li>
+<li><strong>Check data and SHA-256 fingerprint:</strong> a <strong>Prüfdaten</strong> block in the document head – the checked file, its size
+    and SHA-256 fingerprint, the creation time to the second, the FMA rules and the taxonomy, the check options
+    (tolerances, additional checks) and the application version; the fingerprint is also in the PDF's keywords.
+    Compare it with <code>sha256sum</code> / <code>Get-FileHash</code> of the submitted file to show which file was checked. When the
+    editor holds unsaved changes, the checked text is fingerprinted and the report says so.</li>
+<li><strong>The checked report (XML) embedded:</strong> the file as checked travels inside the PDF as a PDF/A-3 attachment
+    (relationship <em>Source</em>); PDF readers list it under attachments.</li>
+<li><strong>Digital signature (PAdES):</strong> signed with your certificate from a keystore file (<code>.p12</code>, <code>.pfx</code> or <code>.jks</code>,
+    password, entry), with reason and location. Optionally a <strong>time-stamp server</strong> (RFC 3161, e.g.
+    <code>http://timestamp.digicert.com</code> or your organisation's) confirms when it was signed – only the fingerprint of
+    the signature is sent there, through the proxy settings. A PDF reader shows the signature; any later change of
+    the file breaks it.</li>
+</ul>
+<p>The choices except the password are remembered. If a step fails (wrong password, time-stamp server not
+  reachable), no PDF is written and an existing file stays as it was. To check the archival format, open the file
+  in <a href="https://verapdf.org/">veraPDF</a> (it reports "PDF/A-3U compliant"); the signature panel of Adobe Acrobat Reader
+  shows the signature and time-stamp.</p>
 <p><strong>CHECK OPTIONS</strong> in the side panel (stored at once, used by validation and report):</p>
 <table>
 <thead>
