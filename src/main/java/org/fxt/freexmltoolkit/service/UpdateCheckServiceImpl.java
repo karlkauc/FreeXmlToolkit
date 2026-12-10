@@ -70,7 +70,7 @@ public class UpdateCheckServiceImpl implements UpdateCheckService {
      * The build now generates build-info.properties from {@code build.gradle.kts}, so this
      * constant is only used in degenerate test/classpath scenarios.
      */
-    private static final String DEFAULT_VERSION = "3.9.1";
+    private static final String DEFAULT_VERSION = "3.9.2";
 
     // Lazy-initialized services to avoid circular dependency
     private PropertiesService propertiesService;
