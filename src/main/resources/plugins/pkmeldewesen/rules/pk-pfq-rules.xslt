@@ -4248,7 +4248,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 						<div><dt>Taxonomie</dt><dd><xsl:value-of select="$root/@Taxonomie"/></dd></div>
 						<div><dt>LEI</dt><dd class="mono"><xsl:value-of select="$root/@LEI"/></dd></div>
 						<div><dt>DB-Quote</dt><dd><xsl:value-of select="$root/@DB"/></dd></div>
-						<div><dt>Datei</dt><dd class="mono"><xsl:value-of select="tokenize(string(base-uri($root)), '[/\\]')[last()]"/></dd></div>
+						<div class="file"><dt>Datei</dt><dd class="mono"><xsl:value-of select="tokenize(string(base-uri($root)), '[/\\]')[last()]"/></dd></div>
 						<div><dt>Erstellt</dt><dd><xsl:value-of select="$createdText"/></dd></div>
 					</dl>
 				</div>
@@ -4808,12 +4808,15 @@ a { color: #000000; text-decoration: none; }
 .print-head .ph-title { font-size: 15pt; font-weight: 700; margin: 2pt 0 6pt; }
 .print-head dl.meta { margin: 0; }
 .print-head dl.meta div { display: inline-block; width: 24%; vertical-align: top; margin-bottom: 4pt; }
+/* the file name gets two columns and wraps inside them: a long name must not run over the next field */
+.print-head dl.meta div.file { width: 48.5%; padding-right: 8pt; }
+.print-head dl.meta dd { word-wrap: break-word; }
 .print-head dl.meta dt { font-size: 7pt; color: #333d47; }
 .print-head dl.meta dd { margin: 0; font-size: 8.5pt; }
 table.pruefdaten { width: 100%; border-collapse: collapse; margin-top: 6pt; border: 0.8pt solid #1e3a5f; }
 table.pruefdaten caption { text-align: left; font-weight: 700; font-size: 8pt; padding: 3pt 0; color: #1e3a5f; }
 table.pruefdaten th { width: 22%; text-align: left; font-weight: 600; font-size: 7.5pt; color: #333d47; padding: 2pt 6pt; background-color: #f4f6f8; vertical-align: top; }
-table.pruefdaten td { padding: 2pt 6pt; font-size: 8pt; }
+table.pruefdaten td { padding: 2pt 6pt; font-size: 8pt; word-wrap: break-word; }
 table.pruefdaten td.hash { word-wrap: break-word; }
 main { counter-reset: chapter; }
 section { margin: 0 0 12pt; }
@@ -5113,7 +5116,8 @@ tr.grp-row .gg { font-weight: 650; }
 	.print-head .ph-title { font-size: 16pt; font-weight: 700; margin: 2pt 0 8pt; }
 	.print-head dl.meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4pt 16pt; margin: 0; }
 	.print-head dl.meta dt { font-size: 7.5pt; color: var(--muted); }
-	.print-head dl.meta dd { margin: 0; font-size: 9pt; }
+	.print-head dl.meta dd { margin: 0; font-size: 9pt; overflow-wrap: anywhere; }
+	.print-head dl.meta div.file { grid-column: span 2; }
 	main { counter-reset: chapter; }
 	h2 { counter-increment: chapter; font-size: 13pt; border-bottom: 1pt solid #000000; padding-bottom: 3pt; break-after: avoid; }
 	h2::before { content: counter(chapter) "  "; color: var(--muted); font-weight: 500; }

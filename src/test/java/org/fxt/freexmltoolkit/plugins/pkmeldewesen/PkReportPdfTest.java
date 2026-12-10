@@ -131,6 +131,41 @@ class PkReportPdfTest {
     }
 
     @Test
+    void aLongFileNameDoesNotRunOverTheFieldsNextToIt() throws Exception {
+        // a file name without spaces used to run over "Erstellt" in the document head
+        String longName = "PK_Quartalsmeldung_2026_Q1_Pensionskasse_Beispiel_final_v3_korrigiert_Freigabe.xml";
+        Path target = dir.resolve("long.pdf");
+        PkReportPdf.write(new PkReportPdf.Source(xml, bytes, longName, null), PkRuleCheck.Options.defaults(),
+                new PkReportPdf.Choice(true, false, null), target, ConnectionServiceImpl.getInstance(), Progress.NONE);
+        try (PDDocument doc = Loader.loadPDF(target.toFile())) {
+            List<java.awt.geom.Rectangle2D> glyphs = new java.util.ArrayList<>();
+            PDFTextStripper stripper = new PDFTextStripper() {
+                @Override
+                protected void processTextPosition(org.apache.pdfbox.text.TextPosition text) {
+                    if (!text.getUnicode().isBlank()) {
+                        glyphs.add(new java.awt.geom.Rectangle2D.Double(text.getXDirAdj(),
+                                text.getYDirAdj() - text.getHeightDir(), text.getWidthDirAdj(), text.getHeightDir()));
+                    }
+                }
+            };
+            stripper.setStartPage(1);
+            stripper.setEndPage(1);
+            stripper.getText(doc);
+            assertTrue(glyphs.size() > 500, "page 1 read");
+            for (int i = 0; i < glyphs.size(); i++) {
+                for (int j = i + 1; j < glyphs.size(); j++) {
+                    java.awt.geom.Rectangle2D overlap = glyphs.get(i).createIntersection(glyphs.get(j));
+                    double area = overlap.getWidth() * overlap.getHeight();
+                    double smaller = Math.min(glyphs.get(i).getWidth() * glyphs.get(i).getHeight(),
+                            glyphs.get(j).getWidth() * glyphs.get(j).getHeight());
+                    assertTrue(overlap.isEmpty() || area < 0.3 * smaller,
+                            "glyphs overlap on page 1 at " + glyphs.get(i) + " / " + glyphs.get(j));
+                }
+            }
+        }
+    }
+
+    @Test
     void theScreenReportIsUnchanged() throws Exception {
         String screen = PkRuleCheck.htmlReport(xml, NAME, PkRuleCheck.Options.defaults());
         assertTrue(screen.contains("<script>") && screen.contains("id=\"print\""), "script and controls stay");
