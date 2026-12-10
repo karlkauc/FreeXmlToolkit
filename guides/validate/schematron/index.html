@@ -5840,7 +5840,11 @@ the live check), Quick Fixes, the Schematron documentation and the debugger:</p>
 yourself. Asking for <code>#ANY</code> is reported as an error that says so.</p>
 <h3 id="phases-parameters-and-diagnostics">Phases, parameters and diagnostics<a class="headerlink" href="#phases-parameters-and-diagnostics" title="Permanent link">¶</a></h3>
 <ul>
-<li><strong>Phases.</strong> Without a choice the schema's <code>defaultPhase</code> runs, else every pattern. On the command line,
+<li><strong>Phases.</strong> Without a choice the schema's <code>defaultPhase</code> runs, else every pattern. When the bound
+  Schematron declares phases, the Validation panel shows a <strong>Phase</strong> box below the Schematron row:
+  <em>Default (…)</em>, <em>All patterns</em> or one of the phases. The choice is remembered for the Schematron file and
+  used by every validation with it - the panel, F8, validate-while-typing and batch runs. A remembered phase
+  that the file no longer declares falls back to the default. On the command line,
   <code>fxt-cli validate --phase NAME</code> picks a phase (<code>#ALL</code> = every pattern). A phase the schema does not declare
   is an error that lists the declared ones.</li>
 <li><strong>Parameters.</strong> A top-level <code>&lt;param name="limit" value="100" as="xs:integer"/&gt;</code> keeps its value unless the
