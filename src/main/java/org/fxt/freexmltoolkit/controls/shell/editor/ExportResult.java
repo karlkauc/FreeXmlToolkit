@@ -162,15 +162,19 @@ public final class ExportResult {
                 I18n.t(saved.folder() ? "ExportResult.open-folder" : "ExportResult.open"), () -> open(saved));
     }
 
-    /** Opens the file in its program (or the folder). */
+    /** Opens the file in its program (or the folder); where no program opens it, it is shown in its folder. */
     static void open(Saved saved) {
         File file = saved.target().toFile();
         BiConsumer<String, File> test = desktop;
         if (test != null) {
-            test.accept("open", file);
+            try {
+                test.accept("open", file);
+            } catch (RuntimeException e) {
+                openFailed(saved, e);
+            }
             return;
         }
-        DesktopActions.open(file, e -> failed(saved, e));
+        DesktopActions.open(file, e -> openFailed(saved, e));
     }
 
     /** Shows the file selected in the file manager (a folder is opened). */
@@ -178,7 +182,11 @@ public final class ExportResult {
         File file = saved.target().toFile();
         BiConsumer<String, File> test = desktop;
         if (test != null) {
-            test.accept("reveal", file);
+            try {
+                test.accept("reveal", file);
+            } catch (RuntimeException e) {
+                failed(saved, e);
+            }
             return;
         }
         if (saved.folder()) {
@@ -188,11 +196,32 @@ public final class ExportResult {
         }
     }
 
+    /**
+     * The system could not open the exported file - usually no program is associated with its type (telemetry 3.9.1:
+     * an error dialog right after a successful export). The file is shown in its folder instead, with a short note; only
+     * when that fails too, the error dialog explains it.
+     */
+    static void openFailed(Saved saved, Exception e) {
+        logger.info("Exported file not opened ({}), showing it in its folder", e.toString());
+        if (saved.folder()) {
+            failed(saved, e);
+            return;
+        }
+        String name = saved.target().getFileName() == null ? saved.target().toString()
+                : saved.target().getFileName().toString();
+        ToastNotification.info(DialogHelper.defaultOwner(), I18n.t("ExportResult.shown-in-folder", name));
+        reveal(saved);
+    }
+
+    /**
+     * The file could not be opened or shown: the user's system (no program, no file manager, a locked file), not a
+     * failure of the application - explained, but not reported as an application error.
+     */
     private static void failed(Saved saved, Exception e) {
         File file = saved.target().toFile();
         DialogHelper.showActionError(I18n.t("ExportResult.title"),
                 I18n.t("ExportResult.open-failed", file.getName()),
                 I18n.t("ExportResult.open-remedy", file.getParent() == null ? file.getPath() : file.getParent()),
-                String.valueOf(e.getMessage()));
+                String.valueOf(e.getMessage()), false);
     }
 }

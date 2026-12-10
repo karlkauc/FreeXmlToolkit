@@ -208,6 +208,8 @@ group is not shown at all.
 **Settings → Files → After an Export → Confirm every export (Open / Show in Folder)** (on by default): after every
 export a dialog shows where the file was saved, with **Open**, **Show in Folder** and **OK**. Off, a short note at
 the bottom right with an **Open** link appears instead. The dialog's *Don't show this again* switches it off as well.
+When no program on the computer opens the file's type, **Open** shows the file selected in its folder instead and
+says so.
 See [After an Export](workspace.md#after-an-export).
 
 ## Clearing the Cache Folder

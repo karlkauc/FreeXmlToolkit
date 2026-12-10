@@ -117,6 +117,48 @@ class ExportResultTest {
     }
 
     @Test
+    void whenNoProgramOpensTheFileItIsShownInItsFolderWithoutAnErrorDialog() throws Exception {
+        // telemetry 3.9.1: "Open" after a successful export ended in an error dialog (no program for the type)
+        ExportResult.desktop = (action, file) -> {
+            desktopCalls.add(action + ":" + file.getName());
+            if (action.equals("open")) {
+                throw new UnsupportedOperationException("No application is associated with the specified file");
+            }
+        };
+        File file = Files.writeString(dir.resolve("diagram.svgz"), "x").toFile();
+        Platform.runLater(() -> ExportResult.saved(stage, "Diagram", file));
+        press(openDialog(), "Open");
+        WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS, () -> desktopCalls.contains("reveal:diagram.svgz"));
+        assertEquals(List.of("open:diagram.svgz", "reveal:diagram.svgz"), desktopCalls);
+        WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS, () -> toastText().contains("diagram.svgz"));
+        assertTrue(toastText().contains("shown in its folder"), toastText());
+        assertEquals(null, dialogPane(), "no error dialog");
+    }
+
+    @Test
+    void whenNeitherWorksTheUserIsToldButNothingFails() throws Exception {
+        ExportResult.desktop = (action, file) -> {
+            desktopCalls.add(action + ":" + file.getName());
+            throw new UnsupportedOperationException("no desktop");
+        };
+        File file = Files.writeString(dir.resolve("data.bin"), "x").toFile();
+        Platform.runLater(() -> ExportResult.saved(stage, "Data", file));
+        press(openDialog(), "Open");
+        WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS, () -> desktopCalls.contains("reveal:data.bin"));
+        WaitForAsyncUtils.waitForFxEvents();
+        assertEquals(List.of("open:data.bin", "reveal:data.bin"), desktopCalls);
+    }
+
+    private static String toastText() {
+        return WaitForAsyncUtils.waitForAsyncFx(2000, () -> Window.getWindows().stream()
+                .filter(w -> w instanceof javafx.stage.Popup && w.isShowing())
+                .flatMap(w -> w.getScene().getRoot().lookupAll(".label").stream())
+                .map(n -> n instanceof javafx.scene.control.Label l ? l.getText() : "")
+                .filter(t -> t != null && !t.isBlank())
+                .reduce("", (x, y) -> x + " " + y));
+    }
+
+    @Test
     void aFolderExportOpensTheFolderAndCountsItsFiles() throws Exception {
         Platform.runLater(() -> ExportResult.savedFolder(stage, "Sample XML files", dir, 7));
         DialogPane pane = openDialog();
