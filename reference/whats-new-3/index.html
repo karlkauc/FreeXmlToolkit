@@ -4158,6 +4158,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
+  <a href="#391-2026-12-10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.9.1 (2026-12-10)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#390-2026-12-08" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4654,6 +4665,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
+  <a href="#391-2026-12-10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.9.1 (2026-12-10)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#390-2026-12-08" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4786,6 +4808,97 @@
 <h1 id="whats-new-3x">What's new: 3.x<a class="headerlink" href="#whats-new-3x" title="Permanent link">¶</a></h1>
 <p>Release highlights of the 3.x versions, the current release first. What the next release brings is on
 <a href="../whats-new/">What's new</a>.</p>
+<h2 id="391-2026-12-10">3.9.1 (2026-12-10)<a class="headerlink" href="#391-2026-12-10" title="Permanent link">¶</a></h2>
+<ul>
+<li>
+<p><strong>Choose the Schematron phase.</strong> When the bound Schematron declares phases, the Validation panel shows a
+  <strong>Phase</strong> box below the Schematron row: the schema's default, all patterns, or one phase. The choice is remembered
+  for the Schematron file and used by every validation with it (panel, F8, validate while typing, batch). On the
+  command line, <code>fxt-cli validate --phase NAME</code> picks the phase and <code>--param name=value</code> sets a schema parameter
+  (<code>&lt;param&gt;</code> of ISO Schematron 2025). <a href="../../guides/validate/schematron/#phases-parameters-and-diagnostics">More</a></p>
+</li>
+<li>
+<p><strong>Schematron: clearer messages and errors.</strong> The space between the parts of a message is kept
+  (<code>&lt;value-of select="@id"/&gt; &lt;value-of select="@total"/&gt;</code> read "o1-5"); the texts of an assert's diagnostics follow
+  its message. A Schematron that does not load says why - for example an unknown abstract rule or an XPath syntax
+  error - instead of "may not be valid XML", and a phase that activates an undefined pattern or an assert naming an
+  undefined diagnostic is now reported instead of silently checking less.
+  <a href="../../guides/validate/schematron/#phases-parameters-and-diagnostics">More</a></p>
+</li>
+<li>
+<p><strong>An Excel file opened by mistake becomes XML.</strong> Opening a workbook (<code>.xlsx</code>, <code>.xls</code>) showed it as unreadable
+  characters. Now the application asks: <strong>Import as XML…</strong> opens the Spreadsheet Converter with the workbook
+  already chosen. A PDF offers the PDF preview, other binary files (archives, images, Office documents) ask before
+  they open as text. <a href="../../guides/convert/#xmlexcelcsv-converter">More</a></p>
+</li>
+<li>
+<p><strong>Maximum memory is a slider.</strong> Settings → Appearance → Memory sets the limit with a slider: <strong>Automatic</strong> at
+  the left end, then 1 GB steps up to the installed memory. <a href="../settings/#memory">More</a></p>
+</li>
+<li>
+<p><strong>More memory for large files, right from the question.</strong> A file of 50 MB or more asks how to open
+  it; that message now names the memory limit the file needs and has <strong>Increase Memory…</strong>, which opens
+  the memory setting directly (Settings → Appearance → Memory, takes effect after a restart).
+  <a href="../settings/#memory">More</a></p>
+</li>
+<li>
+<p><strong>Minified files open without a pause.</strong> A document on one very long line opens in the Tree view, as
+  before, but the hidden text editor no longer measures that line first: an 18 MB file kept the window
+  busy for about 4 seconds.</p>
+</li>
+<li>
+<p><strong>PK-Meldewesen: you always see where you are in the rule report.</strong> A sidebar lists every VRG with its rule
+  groups and marks the current place while you scroll; in the findings table the row of the current VRG and rule
+  group stays at the top, and in "All results" the open VRG and group stay in view. A click in the sidebar jumps
+  there. Reports the application makes (PK, regulatory, FundsXML data quality) now run their own script in the
+  preview - filters and navigation work there too - still without network access.
+  <a href="../../industry/pk-meldewesen/">More</a></p>
+</li>
+<li>
+<p><strong>PK-Meldewesen: a new look for the rule report.</strong> A compact header with search and actions, the result first
+  (errors, warnings, what to do), a heatmap of the errors per VRG and rule group, and all findings in one table
+  with filters for errors / warnings, VRG and rule group. Printed, it is an A4 protocol with the report data at the
+  top, numbered chapters and the report, reference date and page number on every page. A link to a section, a
+  finding or a rule lands below the sticky header and the table head (rules of the catalogue were hidden behind it).
+  <a href="../../industry/pk-meldewesen/">More</a></p>
+</li>
+<li>
+<p><strong>PK-Meldewesen: the rule report passes the HTML check.</strong> Opened in the editor, the HTML rule report got two hints
+  for skipped heading levels (an <code>h4</code> and an <code>h5</code> after an <code>h2</code>); its headings now follow one another.</p>
+</li>
+<li>
+<p><strong>The Query Console no longer freezes on a large document edited in the grid.</strong> To show its default-namespace
+  switch it read the whole document; after grid edits in a large file that meant writing the whole model back into
+  the text on every check while typing (10 to 18 seconds for a report of 4 million lines). It now reads only the
+  start of the text.</p>
+</li>
+<li>
+<p><strong>PK-Meldewesen: <code>x0</code> counts as "Not applicable".</strong> The code <code>x0</code> - "Not applicable" in the taxonomy's NACE lists -
+  was taken for a reported value, so PK_258 asked to leave the issuer sector of a category 0 / 9 look-through row
+  empty although it held <code>x0</code> (and PK_270 / PBV49 could fire the same way). Now <code>x0</code> is treated like the text "Not
+  applicable" in every rule where that is allowed.</p>
+</li>
+<li>
+<p><strong>ISINs the document declares as such are checked even when they are no ISIN.</strong> Check Identifiers Online found an
+  ISIN by its form, so a value with a wrong check digit was skipped without a word. Now a value in an <code>ISIN</code> element,
+  or in PK-Meldewesen <code>Wert_C1010PK</code> / <code>Wert_C0010PK</code> whose type of code (<code>Wert_C1020PK</code> / <code>Wert_C0020PK</code>) says ISIN,
+  is an error when it is no valid ISIN (rule <code>ISIN-INVALID</code>, checked locally). The PK rule check gets the matching
+  additional rule <code>INT_LTISIN</code> for the look-through, as <code>PK_VA22</code> for the positions.
+  <a href="../../industry/identifier-lookup/">More</a></p>
+</li>
+<li>
+<p><strong>Format, Minify and Sort Keys say when they change nothing.</strong> On an already formatted document a short notice says
+  so; on a document that cannot be read (XML that is not well-formed, JSON with a syntax error) the notice names the
+  line, the column and what is wrong. Before, nothing visible happened in either case.</p>
+</li>
+<li>
+<p><strong>The rendering setting works on Windows and Linux.</strong> Settings → Appearance → RENDERING (Auto / Hardware /
+  Software) and the switch to software rendering after a graphics error had no effect there: the graphics pipeline
+  was already chosen before the setting was read, so a machine whose graphics card failed kept failing at every
+  start. The application now starts through a launcher that reads the setting first, as the macOS package already
+  did. <a href="../settings/#rendering-mode">More</a></p>
+</li>
+</ul>
 <h2 id="390-2026-12-08">3.9.0 (2026-12-08)<a class="headerlink" href="#390-2026-12-08" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>ISO Schematron 2025.</strong> Schematron now runs on SchXslt2 and knows the 2025 edition: <code>sch:group</code> (every rule
