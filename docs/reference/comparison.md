@@ -8,11 +8,11 @@ This page compares the features of FreeXmlToolkit with three other XML editors, 
 check whether it covers what you need. It lists facts only and shows where the other editors
 offer more.
 
-**As of November 2026.** Compared versions:
+**As of December 2026** (FreeXmlToolkit 3.9.2; the other products as read in November 2026). Compared versions:
 
 | Product | Version | Publisher |
 |---------|---------|-----------|
-| FreeXmlToolkit | 3.7 | Karl Kauc (open source) |
+| FreeXmlToolkit | 3.9.2 (December 2026) | Karl Kauc (open source) |
 | Oxygen XML Editor | 28.1 (March 2026) | Syncro Soft SRL |
 | Altova XMLSpy | 2027 (October 2026) | Altova GmbH |
 | Liquid Studio | 21 | Liquid Technologies Ltd |
@@ -54,7 +54,7 @@ please [open an issue](https://github.com/karlkauc/FreeXmlToolkit/issues) and it
 | XSD 1.1 | ✓ | ✓ | ✓ | ✓ |
 | DTD validation | ✓ | ✓ | ✓ | ◐ DTD editor that checks the DTD itself |
 | RELAX NG validation | ✓ | ✓ | – | ◐ text editor |
-| Schematron validation | ✓ | ✓ | – | ◐ text editor |
+| Schematron validation | ✓ ISO Schematron up to the 2025 edition, phases | ✓ | – | ◐ text editor |
 | Schematron Quick Fixes (SQF) | ✓ | ✓ | – | – |
 | Sample XML from a schema | ✓ | ✓ | ✓ | ✓ |
 | Schema documentation | ✓ HTML, Word, PDF | ✓ | ✓ | ✓ HTML, PDF |
