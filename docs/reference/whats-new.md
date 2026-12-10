@@ -13,6 +13,19 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **Choose the Schematron phase.** When the bound Schematron declares phases, the Validation panel shows a
+  **Phase** box below the Schematron row: the schema's default, all patterns, or one phase. The choice is remembered
+  for the Schematron file and used by every validation with it (panel, F8, validate while typing, batch). On the
+  command line, `fxt-cli validate --phase NAME` picks the phase and `--param name=value` sets a schema parameter
+  (`<param>` of ISO Schematron 2025). [More](../guides/validate/schematron.md#phases-parameters-and-diagnostics)
+
+- **Schematron: clearer messages and errors.** The space between the parts of a message is kept
+  (`<value-of select="@id"/> <value-of select="@total"/>` read "o1-5"); the texts of an assert's diagnostics follow
+  its message. A Schematron that does not load says why - for example an unknown abstract rule or an XPath syntax
+  error - instead of "may not be valid XML", and a phase that activates an undefined pattern or an assert naming an
+  undefined diagnostic is now reported instead of silently checking less.
+  [More](../guides/validate/schematron.md#phases-parameters-and-diagnostics)
+
 - **An Excel file opened by mistake becomes XML.** Opening a workbook (`.xlsx`, `.xls`) showed it as unreadable
   characters. Now the application asks: **Import as XML…** opens the Spreadsheet Converter with the workbook
   already chosen. A PDF offers the PDF preview, other binary files (archives, images, Office documents) ask before
