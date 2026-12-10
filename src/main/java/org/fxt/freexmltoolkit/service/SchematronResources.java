@@ -119,8 +119,31 @@ final class SchematronResources {
         }
     }
 
+    /**
+     * The file as a source; a part of the Schematron (an included file, a library) with the adjustments of
+     * {@link SchematronSource#adjusted(String)}, under its own URI so its references resolve as before.
+     */
     private static Source source(Path file) {
+        if (isSchematronPart(file)) {
+            try {
+                String text = SchematronSource.adjustedText(file.toFile());
+                return new StreamSource(new java.io.StringReader(text), file.toUri().toString());
+            } catch (java.io.IOException | RuntimeException e) {
+                // read as it is: the compiler reports what is wrong with it
+            }
+        }
         return new StreamSource(file.toFile());
+    }
+
+    /** A file in the ISO Schematron namespace (by its first 4 KB), not a code list or other data. */
+    private static boolean isSchematronPart(Path file) {
+        try (java.io.InputStream in = Files.newInputStream(file)) {
+            byte[] head = in.readNBytes(4096);
+            return new String(head, java.nio.charset.StandardCharsets.ISO_8859_1)
+                    .contains(SchematronServiceImpl.ISO_SCHEMATRON_NS);
+        } catch (java.io.IOException e) {
+            return false;
+        }
     }
 
     /**

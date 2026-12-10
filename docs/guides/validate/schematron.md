@@ -339,7 +339,26 @@ the live check), Quick Fixes, the Schematron documentation and the debugger:
 </schema>
 ```
 
-Dynamic phase selection (`phase/@when`) is not evaluated: choose the phase yourself.
+Dynamic phase selection (`phase/@when`, phase `#ANY`) is not supported by the engine: choose the phase
+yourself. Asking for `#ANY` is reported as an error that says so.
+
+### Phases, parameters and diagnostics
+
+- **Phases.** Without a choice the schema's `defaultPhase` runs, else every pattern. On the command line,
+  `fxt-cli validate --phase NAME` picks a phase (`#ALL` = every pattern). A phase the schema does not declare
+  is an error that lists the declared ones.
+- **Parameters.** A top-level `<param name="limit" value="100" as="xs:integer"/>` keeps its value unless the
+  command line passes another one: `--param limit=10`. The value is converted to the `as` type.
+- **Diagnostics.** The texts of an assert's `diagnostics` follow its message in the problem (after a dash),
+  with `value-of` and `name` evaluated for the failing node.
+- **Checked references.** A phase that activates an undefined (or abstract) pattern and an assert whose
+  `diagnostics` or `properties` names an undefined id are errors when the schema loads; so are an unknown
+  abstract pattern or rule, a missing parameter of an abstract pattern, and a missing include. The message
+  names the cause.
+- **Messages.** The space between inline parts of a message is kept:
+  `<value-of select="@id"/> <value-of select="@total"/>` reads `o1 -5`.
+- **`name path="…"`** outputs the value of the expression (ISO: "an expression that returns … the name of a
+  node"): write `<name path="name(@code)"/>` for an attribute's name.
 
 ---
 

@@ -1,0 +1,2 @@
+error | assert | - | - | /codes[1]/code[2] | Code B has no label
+error | assert | - | - | /orders[1]/order[2] | Missing id

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<orders>
+  <order id="o1" total="-5">
+    <item qty="0" price="10"/>
+    <item qty="2" price="-1"/>
+  </order>
+  <order total="20">
+    <item qty="1" price="20"/>
+  </order>
+</orders>

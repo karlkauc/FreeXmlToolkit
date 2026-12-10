@@ -121,13 +121,25 @@ public interface SchematronService {
     }
 
     /**
-     * Represents a Schematron validation error with detailed information.
-     * @param message The error message
-     * @param ruleId The rule ID
-     * @param context The context path
-     * @param lineNumber The line number
-     * @param columnNumber The column number
-     * @param severity The severity level
+     * One finding of a Schematron run: a failed {@code sch:assert} or a successful {@code sch:report}.
+     *
+     * @param message      the message text (dynamic parts already filled in), trimmed
+     * @param ruleId       the {@code @test} expression of the assert/report (kept under this name for callers
+     *                     that correlate by test, such as the quick-fix correlator)
+     * @param context      the SVRL location of the node the finding is about
+     * @param lineNumber   the line number, or 0 when not resolved
+     * @param columnNumber the column number, or 0 when not resolved
+     * @param severity     info, warning, error or fatal (see {@code SchematronServiceImpl.severityOf}), or the
+     *                     {@code @role} when it is not one of those
+     * @param kind         whether a failed assert or a successful report produced it
+     * @param assertionId  the assert's / report's {@code @id}, or null
+     * @param role         its {@code @role}, or null
+     * @param flag         its {@code @flag}, or null
+     * @param patternId    the {@code @id} of the pattern or group it ran in, or null
+     * @param firedRuleId  the {@code @id} of the rule that fired, or null
+     * @param ruleContext  the {@code @context} of the rule that fired, or null
+     * @param diagnostics  the texts of its {@code @diagnostics}, in the order listed
+     * @param properties   the texts of its {@code @properties}, in the order listed
      */
     record SchematronValidationError(
             String message,
@@ -135,8 +147,57 @@ public interface SchematronService {
             String context,
             int lineNumber,
             int columnNumber,
-            String severity
+            String severity,
+            Kind kind,
+            String assertionId,
+            String role,
+            String flag,
+            String patternId,
+            String firedRuleId,
+            String ruleContext,
+            List<Diagnostic> diagnostics,
+            List<Property> properties
     ) {
+        public SchematronValidationError {
+            diagnostics = diagnostics == null ? List.of() : List.copyOf(diagnostics);
+            properties = properties == null ? List.of() : List.copyOf(properties);
+        }
+
+        /** A finding with only the basic facts (no ids, flag, diagnostics or properties). */
+        public SchematronValidationError(String message, String ruleId, String context,
+                                         int lineNumber, int columnNumber, String severity) {
+            this(message, ruleId, context, lineNumber, columnNumber, severity,
+                    null, null, null, null, null, null, null, List.of(), List.of());
+        }
+    }
+
+    /** What produced a finding. */
+    enum Kind {
+        /** A failed {@code sch:assert}. */
+        ASSERT,
+        /** A successful {@code sch:report}. */
+        REPORT
+    }
+
+    /**
+     * A {@code sch:diagnostic} text referenced by a finding.
+     *
+     * @param id   the diagnostic's id
+     * @param role its {@code @role}, or null
+     * @param text its text, whitespace-normalised
+     */
+    record Diagnostic(String id, String role, String text) {
+    }
+
+    /**
+     * A {@code sch:property} referenced by a finding.
+     *
+     * @param id     the property's id
+     * @param role   its {@code @role}, or null
+     * @param scheme its {@code @scheme}, or null
+     * @param text   its text, whitespace-normalised
+     */
+    record Property(String id, String role, String scheme, String text) {
     }
 
     /**
@@ -171,5 +232,17 @@ public interface SchematronService {
                                                  org.fxt.freexmltoolkit.service.standards.SchematronBinding binding)
             throws SchematronLoadException {
         return validateXmlWithSvrl(xmlContent, schematronFile);
+    }
+
+    /**
+     * As {@link #validateXmlWithSvrl(String, File)} with a phase, values for the schema's parameters and a
+     * binding. The default implementation only honours the binding.
+     *
+     * @throws SchematronLoadException also when {@code options} names a phase the schema does not declare
+     */
+    default SchematronReport validateXmlWithSvrl(String xmlContent, File schematronFile, SchematronOptions options)
+            throws SchematronLoadException {
+        return validateXmlWithSvrl(xmlContent, schematronFile,
+                options == null ? SchematronOptions.DEFAULT.binding() : options.binding());
     }
 }

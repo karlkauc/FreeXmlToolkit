@@ -1,0 +1,2 @@
+error | assert | - | - | /orders[1]/order[1] | Negative total
+error | assert | - | - | /orders[1]/order[2] | Missing id

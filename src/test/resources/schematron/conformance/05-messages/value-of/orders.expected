@@ -1,0 +1,5 @@
+warning | report | - | - | /orders[1]/order[1] | count 2 of 2
+warning | report | - | - | /orders[1]/order[1] | empty: []
+warning | report | - | - | /orders[1]/order[1] | number: 3
+warning | report | - | - | /orders[1]/order[1] | sequence: 0 2
+warning | report | - | - | /orders[1]/order[1] | string: o1

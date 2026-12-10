@@ -1,0 +1,10 @@
+error | assert | - | - | /orders[1]/order[1] | e
+error | report | - | - | /orders[1]/order[1] | re
+fatal | assert | - | - | /orders[1]/order[1] | dynamic
+fatal | assert | - | - | /orders[1]/order[1] | f
+fatal | report | - | - | /orders[1]/order[1] | rf
+info | assert | - | - | /orders[1]/order[1] | i
+info | assert | - | - | /orders[1]/order[1] | severity over role
+info | report | - | - | /orders[1]/order[1] | ri
+warning | assert | - | - | /orders[1]/order[1] | w
+warning | report | - | - | /orders[1]/order[1] | rw

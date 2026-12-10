@@ -1,0 +1,2 @@
+warning | report | - | - | /orders[1]/order[1] | Codes A B
+warning | report | - | - | /orders[1]/order[1] | First item 10 has no quantity

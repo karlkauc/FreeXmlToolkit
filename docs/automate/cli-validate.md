@@ -31,6 +31,8 @@ fxt-cli validate [options] FILE|FOLDER...
 | `--xsd-version VERSION` | `auto` (default: XSD 1.1 when the schema uses it), `1.0` or `1.1` |
 | `--xml-version VERSION` | `auto` (default: as declared), `1.0` (a document declared as XML 1.1 is an error) or `1.1` |
 | `--schematron-binding BINDING` | Query binding of a Schematron without `@queryBinding`: `xslt`, `xslt2` (default) or `xslt3`; with `xslt` / `xslt2` every context and test must be XPath 1.0 / 2.0 |
+| `--phase PHASE` | Schematron phase: a `phase/@id` of the schema, `#ALL` for every pattern, or `#DEFAULT` (default: the schema's `defaultPhase`). An unknown phase is an error (exit code 3) |
+| `--param NAME=VALUE` | Value for a top-level Schematron parameter (`<param>` of ISO Schematron 2025); repeat for several. The value is converted to the parameter's `as` type; a value that does not convert is an error (exit code 3) |
 
 **Standards.** Without the three version options a run behaves as before. With them it checks against an older
 standard, for example for a processor without XSD 1.1: `--xsd-version 1.0` compiles the schema as XSD 1.0 and

@@ -1,0 +1,7 @@
+error | assert | - | - | /orders[1]/order[1]/@total | Total -5 invalid
+warning | report | - | - | / | Root node
+warning | report | - | - | /orders[1]/order[1] | Order with a negative price
+warning | report | - | - | /orders[1]/order[1]/item[1] | Union: item
+warning | report | - | - | /orders[1]/order[1]/note[1] | Union: note
+warning | report | - | - | /orders[1]/order[1]/note[1]/text()[1] | Open note
+warning | report | - | - | /orders[1]/order[2] | Last order

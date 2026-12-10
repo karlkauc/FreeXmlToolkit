@@ -1,0 +1,2 @@
+error | assert | A1 | incomplete | /orders[1]/order[2] | Missing id
+info | report | R1 | negative | /orders[1]/order[1] | Negative total

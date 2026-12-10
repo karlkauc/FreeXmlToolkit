@@ -34,8 +34,17 @@ public final class SchematronDebugCompiler {
      * @throws IllegalArgumentException when the Schematron does not compile
      */
     public static Compiled compile(File schematron) {
+        return compile(schematron, SchematronOptions.DEFAULT);
+    }
+
+    /**
+     * As {@link #compile(File)} for a phase: only its active patterns are compiled. Parameter values of
+     * {@code options} are not part of the stylesheet; pass them to the transformation.
+     */
+    public static Compiled compile(File schematron, SchematronOptions options) {
         // the validator's compiler and settings, so the debugged stylesheet is the validated one
-        SchematronResourceSchXslt2 resource = SchematronServiceImpl.builder(schematron)
+        SchematronResourceSchXslt2 resource = SchematronServiceImpl.builder(schematron,
+                        options == null ? SchematronOptions.DEFAULT : options.withParams(java.util.Map.of()))
                 .useCache(false)
                 .build();
         var provider = resource.getXSLTProvider();

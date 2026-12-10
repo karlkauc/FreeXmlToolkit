@@ -1,0 +1,3 @@
+warning | report | - | - | /orders[1]/order[1] | Rule 1: with id
+warning | report | - | - | /orders[1]/order[1] | Rule 2: any order
+warning | report | - | - | /orders[1]/order[2] | Rule 2: any order

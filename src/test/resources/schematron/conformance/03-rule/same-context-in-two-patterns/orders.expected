@@ -1,0 +1,4 @@
+warning | report | - | - | /orders[1]/order[1] | First pattern
+warning | report | - | - | /orders[1]/order[1] | Second pattern
+warning | report | - | - | /orders[1]/order[2] | First pattern
+warning | report | - | - | /orders[1]/order[2] | Second pattern

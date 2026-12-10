@@ -1,0 +1,5 @@
+warning | report | - | - | /orders[1]/order[1] | Group rule A
+warning | report | - | - | /orders[1]/order[1] | Group rule B
+warning | report | - | - | /orders[1]/order[1] | Pattern rule 1
+warning | report | - | - | /orders[1]/order[2] | Group rule A
+warning | report | - | - | /orders[1]/order[2] | Pattern rule 2

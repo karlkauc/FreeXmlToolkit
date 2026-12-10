@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<a:root xmlns:a="urn:a" xmlns:b="urn:b">
+  <b:item code="x"/>
+  <b:item/>
+  <item/>
+</a:root>

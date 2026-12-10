@@ -1,0 +1,2 @@
+error | assert | - | - | /orders[1]/order[1]/item[1] | item/qty must be positive (quantity)
+error | assert | - | - | /orders[1]/order[1]/item[2] | item/price must be positive (price)

@@ -1,0 +1,2 @@
+warning | report | - | - | /root[1]/Q{urn:b}item[1] | element b:item, attribute code, parent root
+warning | report | - | - | /root[1]/plain[1] | element plain, attribute code, parent root

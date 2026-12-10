@@ -1,0 +1,2 @@
+error | assert | - | - | /Q{urn:a}root[1]/Q{urn:b}item[2] | Coded item needs a code
+warning | report | - | - | /Q{urn:a}root[1]/item[1] | Item without namespace

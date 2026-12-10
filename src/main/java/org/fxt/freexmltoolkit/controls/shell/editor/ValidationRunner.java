@@ -260,6 +260,19 @@ public final class ValidationRunner {
     public static RunResult runWithReport(String xml, File xsd, File schematron, String documentName,
                                           java.nio.file.Path documentPath, boolean declaredGrammars,
                                           org.fxt.freexmltoolkit.service.standards.ValidationStandards standards) {
+        return runWithReport(xml, xsd, schematron, documentName, documentPath, declaredGrammars, standards,
+                org.fxt.freexmltoolkit.service.SchematronOptions.DEFAULT);
+    }
+
+    /**
+     * As {@link #runWithReport(String, File, File, String, java.nio.file.Path, boolean,
+     * org.fxt.freexmltoolkit.service.standards.ValidationStandards)} with the Schematron phase and parameter
+     * values of {@code schematronOptions} (its binding is replaced by the one of {@code standards}).
+     */
+    public static RunResult runWithReport(String xml, File xsd, File schematron, String documentName,
+                                          java.nio.file.Path documentPath, boolean declaredGrammars,
+                                          org.fxt.freexmltoolkit.service.standards.ValidationStandards standards,
+                                          org.fxt.freexmltoolkit.service.SchematronOptions schematronOptions) {
         var std = standards == null ? org.fxt.freexmltoolkit.service.standards.ValidationStandards.DEFAULT
                 : standards;
         List<ValidationProblem> problems = new ArrayList<>();
@@ -305,8 +318,10 @@ public final class ValidationRunner {
                     }
                 }
                 SchematronService service = new SchematronServiceImpl();
-                SchematronService.SchematronReport report = service.validateXmlWithSvrl(xml, schematron,
-                        std.schematron());
+                var options = (schematronOptions == null
+                        ? org.fxt.freexmltoolkit.service.SchematronOptions.DEFAULT : schematronOptions)
+                        .withBinding(std.schematron());
+                SchematronService.SchematronReport report = service.validateXmlWithSvrl(xml, schematron, options);
                 List<SchematronService.SchematronValidationError> errors = report.errors();
                 // SVRL carries the failing node's XPath (context) but no line number;
                 // resolve it against the document so problems navigate to their line.
@@ -325,7 +340,7 @@ public final class ValidationRunner {
                         fixes = queue.poll();
                     }
                     schematronProblems.add(new ValidationProblem("Schematron",
-                            e.severity() != null ? e.severity() : "error", line, e.message(),
+                            e.severity() != null ? e.severity() : "error", line, messageWithDiagnostics(e),
                             e.ruleId(), e.context(), fixes));
                 }
                 problems.addAll(schematronProblems);
@@ -357,6 +372,20 @@ public final class ValidationRunner {
             problems.addAll(identifierProblems(xml, leis, isins, mics));
         }
         return new RunResult(problems, reportData, xsdMillis, schematronMillis, failure, error);
+    }
+
+    /**
+     * A Schematron finding's message followed by the texts of its {@code @diagnostics} (each after a dash), so
+     * the Problems panel, the report and the command line show them.
+     */
+    static String messageWithDiagnostics(SchematronService.SchematronValidationError e) {
+        StringBuilder text = new StringBuilder(e.message() == null ? "" : e.message());
+        for (SchematronService.Diagnostic d : e.diagnostics()) {
+            if (d.text() != null && !d.text().isBlank()) {
+                text.append(text.isEmpty() ? "" : " \u2013 ").append(d.text());
+            }
+        }
+        return text.toString();
     }
 
     /**

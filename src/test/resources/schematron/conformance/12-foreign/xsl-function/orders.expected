@@ -1,0 +1,2 @@
+error | assert | - | - | /orders[1]/order[1]/item[1] | Item value 0
+error | assert | - | - | /orders[1]/order[1]/item[2] | Item value -2

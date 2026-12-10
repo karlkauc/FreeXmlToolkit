@@ -1,0 +1,5 @@
+business | assert | - | - | /orders[1]/order[1] | role business
+error | assert | - | - | /orders[1]/order[1] | assert default
+error | report | - | - | /orders[1]/order[1] | role error
+warning | assert | - | - | /orders[1]/order[1] | role warning
+warning | report | - | - | /orders[1]/order[1] | report default

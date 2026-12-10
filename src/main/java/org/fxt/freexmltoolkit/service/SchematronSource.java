@@ -34,6 +34,9 @@ final class SchematronSource implements IReadableResource {
     private static final Pattern XS_NS_ELEMENT =
             Pattern.compile("<(?:[\\w.-]+:)?ns\\b[^>]*\\bprefix\\s*=\\s*[\"']xs[\"']");
     private static final Pattern USES_XS = Pattern.compile("(?<![\\w.-])xs:[\\w]");
+    /** A namespace declaration binding a prefix (group 1, absent for the default namespace) to ISO Schematron. */
+    private static final Pattern ISO_DECLARATION = Pattern.compile(
+            "xmlns(?::([\\w.-]+))?\\s*=\\s*[\"']" + Pattern.quote(SchematronServiceImpl.ISO_SCHEMATRON_NS) + "[\"']");
 
     private final File file;
     private final FileSystemResource delegate;
@@ -60,6 +63,60 @@ final class SchematronSource implements IReadableResource {
         return text.substring(0, end + 1)
                 + "<ns xmlns=\"" + SchematronServiceImpl.ISO_SCHEMATRON_NS + "\" prefix=\"xs\" uri=\"" + XS_NS + "\"/>"
                 + text.substring(end + 1);
+    }
+
+    /**
+     * The text with {@code xml:space="preserve"} on every {@code assert}, {@code report}, {@code diagnostic} and
+     * {@code property} that has no {@code xml:space}. SchXslt2 copies a message's nodes into the stylesheet it
+     * generates, and the XSLT compiler drops whitespace-only text nodes there: the space in
+     * {@code <value-of select="a"/> <value-of select="b"/>} or between {@code emph} elements was lost
+     * ("ab"). SchXslt2 copies the attribute onto {@code svrl:text}, so the space survives. Inserted inside the
+     * start tag, so every line keeps its number.
+     */
+    static String withPreservedMessageSpace(String text) {
+        java.util.Set<String> prefixes = new java.util.LinkedHashSet<>();
+        Matcher declaration = ISO_DECLARATION.matcher(text);
+        while (declaration.find()) {
+            prefixes.add(declaration.group(1) == null ? "" : declaration.group(1));
+        }
+        if (prefixes.isEmpty()) {
+            return text;
+        }
+        StringBuilder names = new StringBuilder();
+        for (String prefix : prefixes) {
+            names.append(names.isEmpty() ? "" : "|").append(prefix.isEmpty() ? "" : Pattern.quote(prefix + ":"));
+        }
+        Pattern message = Pattern.compile("<(?:" + names + ")(?:assert|report|diagnostic|property)(?=[\\s/>])");
+        Matcher m = message.matcher(text);
+        StringBuilder out = null;
+        int copied = 0;
+        while (m.find()) {
+            int end = tagEnd(text, m.start());
+            if (end < 0 || text.substring(m.end(), end).contains("xml:space")) {
+                continue;
+            }
+            if (out == null) {
+                out = new StringBuilder(text.length() + 256);
+            }
+            out.append(text, copied, m.end()).append(" xml:space=\"preserve\"");
+            copied = m.end();
+        }
+        return out == null ? text : out.append(text, copied, text.length()).toString();
+    }
+
+    /** Both adjustments the compiler's input gets. */
+    static String adjusted(String text) {
+        return withPreservedMessageSpace(withImplicitXsPrefix(text));
+    }
+
+    /** The text of a Schematron file with {@link #adjusted(String) the adjustments} (an included file too). */
+    static String adjustedText(File file) throws IOException {
+        byte[] bytes = Files.readAllBytes(file.toPath());
+        String text = new String(bytes, charsetOf(bytes));
+        if (!text.isEmpty() && text.charAt(0) == '\uFEFF') {
+            text = text.substring(1);
+        }
+        return adjusted(text);
     }
 
     /** @return the index of the {@code >} that closes the root element's start tag, or -1 */
@@ -131,7 +188,7 @@ final class SchematronSource implements IReadableResource {
             byte[] bytes = Files.readAllBytes(file.toPath());
             Charset charset = charsetOf(bytes);
             String text = new String(bytes, charset);
-            String adjusted = withImplicitXsPrefix(text);
+            String adjusted = adjusted(text);
             // unchanged text: the original bytes (keeps a byte-order mark and the exact encoding)
             return adjusted.length() == text.length() ? bytes : adjusted.getBytes(charset);
         } catch (IOException e) {

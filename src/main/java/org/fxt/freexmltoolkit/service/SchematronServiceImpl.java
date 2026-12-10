@@ -15,7 +15,6 @@ import org.apache.logging.log4j.Logger;
 import com.helger.schematron.ISchematronResource;
 import com.helger.schematron.schxslt2.xslt.SchematronResourceSchXslt2;
 import com.helger.schematron.schxslt2.xslt.SchematronSchXslt2Cache;
-import com.helger.schematron.svrl.AbstractSVRLMessage;
 import com.helger.schematron.svrl.SVRLHelper;
 import com.helger.schematron.svrl.SVRLMarshaller;
 import com.helger.schematron.svrl.jaxb.SchematronOutputType;
@@ -36,7 +35,13 @@ public class SchematronServiceImpl implements SchematronService {
      */
     private static final Map<String, CachedResource> COMPILED_CACHE = new ConcurrentHashMap<>();
 
-    private record CachedResource(long lastModified, String binding, ISchematronResource resource) {
+    /**
+     * A compiled Schematron; {@code failure} keeps why it did not compile (ph-schematron compiles once and
+     * afterwards only answers "no result", so the reason found at the first run is kept for the later ones).
+     */
+    private record CachedResource(long lastModified, ISchematronResource resource,
+                                  SchematronDeclarations declarations,
+                                  java.util.concurrent.atomic.AtomicReference<String> failure) {
     }
 
     /**
@@ -88,21 +93,22 @@ public class SchematronServiceImpl implements SchematronService {
     }
 
     private static ISchematronResource resource(File schematronFile) {
-        return resource(schematronFile, org.fxt.freexmltoolkit.service.standards.SchematronBinding.DEFAULT);
+        return resource(schematronFile, SchematronOptions.DEFAULT).resource();
     }
 
     /**
-     * The compiled Schematron. SchXslt2 runs every query binding on XSLT 3.0; {@code binding} only keys the
-     * cache (the validation runner enforces the binding's XPath version with SchematronCompatibilityCheck).
+     * The compiled Schematron for one set of options. SchXslt2 runs every query binding on XSLT 3.0; the binding
+     * only keys the cache (the validation runner enforces the binding's XPath version with
+     * SchematronCompatibilityCheck). The phase is chosen when compiling and the parameter values are passed to
+     * the compiled stylesheet, so both are part of the key as well.
      */
-    private static ISchematronResource resource(File schematronFile,
-                                                org.fxt.freexmltoolkit.service.standards.SchematronBinding binding) {
-        String key = schematronFile.getAbsolutePath();
+    private static CachedResource resource(File schematronFile, SchematronOptions options) {
+        SchematronOptions effective = options == null ? SchematronOptions.DEFAULT : options;
+        String key = schematronFile.getAbsolutePath() + '\u0000' + effective.binding().queryBinding()
+                + '\u0000' + effective.phase() + '\u0000' + effective.params();
         long lastModified = schematronFile.lastModified();
-        String queryBinding = (binding == null
-                ? org.fxt.freexmltoolkit.service.standards.SchematronBinding.DEFAULT : binding).queryBinding();
         CachedResource cached = COMPILED_CACHE.compute(key, (k, old) -> {
-            if (old != null && old.lastModified() == lastModified && old.binding().equals(queryBinding)) {
+            if (old != null && old.lastModified() == lastModified) {
                 return old;
             }
             if (old != null) {
@@ -110,14 +116,18 @@ public class SchematronServiceImpl implements SchematronService {
                 // would keep serving the stale compiled XSLT for the changed file
                 SchematronSchXslt2Cache.shared().clear();
             }
-            SchematronResourceSchXslt2 r = builder(schematronFile)
-                    .useCache(true)
+            // the phase reaches SchXslt2 as a compile parameter, which ph-schematron's shared compilation cache
+            // need not tell apart: a resource for an explicit phase keeps its own compiled form instead
+            boolean shared = !effective.hasExplicitPhase();
+            SchematronResourceSchXslt2 r = builder(schematronFile, effective)
+                    .useCache(shared)
                     // Custom parameters would otherwise disable caching of the compiled XSLT
                     .forceCacheResult(true)
                     .build();
-            return new CachedResource(lastModified, queryBinding, r);
+            return new CachedResource(lastModified, r, SchematronDeclarations.of(schematronFile),
+                    new java.util.concurrent.atomic.AtomicReference<>());
         });
-        return cached.resource();
+        return cached;
     }
 
     /** Namespace of SchXslt2's compile parameters. */
@@ -128,7 +138,32 @@ public class SchematronServiceImpl implements SchematronService {
      * the validator and the debugger, so both run the same stylesheet.
      */
     static SchematronResourceSchXslt2.Builder builder(File schematronFile) {
+        return builder(schematronFile, SchematronOptions.DEFAULT);
+    }
+
+    /**
+     * As {@link #builder(File)} for a phase and parameter values: the phase selects the active patterns when
+     * compiling; each parameter value reaches the compiled stylesheet's {@code xsl:param} of the same name (a
+     * top-level {@code sch:param}, which SchXslt2 also makes of a top-level {@code sch:let}) as
+     * {@code xs:untypedAtomic}, so its {@code @as} type converts it.
+     */
+    static SchematronResourceSchXslt2.Builder builder(File schematronFile, SchematronOptions options) {
+        SchematronOptions effective = options == null ? SchematronOptions.DEFAULT : options;
+        SchematronResourceSchXslt2.Builder builder = builder0(schematronFile);
+        if (effective.hasExplicitPhase()) {
+            // as SchXslt2's own compile parameter: ph-schematron 10.3.6's phase(...) does not reach the
+            // transpiler (the schema is compiled for its default phase)
+            builder.parameter(SCHXSLT + "phase", effective.phase());
+        }
+        effective.params().forEach((name, value) ->
+                builder.parameter(name, new net.sf.saxon.value.StringValue(value, net.sf.saxon.type.BuiltInAtomicType.UNTYPED_ATOMIC)));
+        return builder;
+    }
+
+    private static SchematronResourceSchXslt2.Builder builder0(File schematronFile) {
         return SchematronResourceSchXslt2.builder(SchematronSource.of(schematronFile))
+                // ph-schematron only logs why a Schematron does not compile: keep it for the user's message
+                .errorListener(SchematronCompileErrors.LISTENER)
                 // an assertion without @severity is an error (SchXslt2's own default is "fatal"); a report
                 // without one stays a warning (toError) - the severity attribute is only copied when set
                 .parameter(SCHXSLT + "default-severity", "error")
@@ -195,13 +230,19 @@ public class SchematronServiceImpl implements SchematronService {
     public SchematronReport validateXmlWithSvrl(String xmlContent, File schematronFile,
                                                 org.fxt.freexmltoolkit.service.standards.SchematronBinding binding)
             throws SchematronLoadException {
+        return validateXmlWithSvrl(xmlContent, schematronFile, SchematronOptions.of(binding));
+    }
+
+    @Override
+    public SchematronReport validateXmlWithSvrl(String xmlContent, File schematronFile, SchematronOptions options)
+            throws SchematronLoadException {
         if (xmlContent == null || xmlContent.trim().isEmpty()) {
             return new SchematronReport(List.of(new SchematronValidationError(
                     "XML content is null or empty", null, null, 0, 0, "error")), null);
         }
         requireExistingSchematron(schematronFile);
         try {
-            return performValidationWithSvrl(secureSource(xmlContent), schematronFile, binding);
+            return performValidationWithSvrl(secureSource(xmlContent), schematronFile, options);
         } catch (SchematronLoadException e) {
             throw e;
         } catch (Exception e) {
@@ -278,17 +319,21 @@ public class SchematronServiceImpl implements SchematronService {
     }
 
     private SchematronReport performValidationWithSvrl(Source xmlSource, File schematronFile) throws SchematronLoadException {
-        return performValidationWithSvrl(xmlSource, schematronFile,
-                org.fxt.freexmltoolkit.service.standards.SchematronBinding.DEFAULT);
+        return performValidationWithSvrl(xmlSource, schematronFile, SchematronOptions.DEFAULT);
     }
 
     private SchematronReport performValidationWithSvrl(Source xmlSource, File schematronFile,
-            org.fxt.freexmltoolkit.service.standards.SchematronBinding binding) throws SchematronLoadException {
+            SchematronOptions options) throws SchematronLoadException {
         requireIsoSchematron(schematronFile);
+        SchematronOptions effective = options == null ? SchematronOptions.DEFAULT : options;
+        CachedResource compiled = resource(schematronFile, effective);
+        requireResolvedReferences(schematronFile, compiled.declarations());
+        requireKnownPhase(schematronFile, effective.phase(), compiled.declarations());
         SchematronOutputType svrl;
         SchematronResources.reset();
+        SchematronCompileErrors.reset();
         try {
-            svrl = resource(schematronFile, binding).applySchematronValidationToSVRL(xmlSource);
+            svrl = compiled.resource().applySchematronValidationToSVRL(xmlSource);
         } catch (Exception e) {
             SchematronResourceException resource = SchematronResources.exception(e, schematronFile);
             if (resource != null) {
@@ -299,31 +344,23 @@ public class SchematronServiceImpl implements SchematronService {
         }
         if (svrl == null) {
             // ph-schematron returns null when the Schematron itself could not be compiled
+            SchematronResourceException resource = SchematronResources.exception(
+                    SchematronCompileErrors.first(), schematronFile);
+            if (resource != null) {
+                throw resource;
+            }
+            String reason = SchematronCompileErrors.describe();
+            if (reason != null) {
+                compiled.failure().compareAndSet(null, reason);
+            }
+            reason = compiled.failure().get();
             throw new SchematronLoadException("Failed to compile Schematron file: "
-                    + schematronFile.getAbsolutePath()
-                    + ". The file may not be valid XML or contains invalid rules.");
+                    + schematronFile.getAbsolutePath() + ". "
+                    + (reason != null ? "Reason: " + reason
+                            : "The file may not be valid XML or contains invalid rules."));
         }
 
-        // @severity (ISO Schematron 2025) is not on ph-schematron's message wrapper: read it from the raw
-        // SVRL elements, which come in the same order as the wrappers
-        List<String> assertSeverities = new ArrayList<>();
-        List<String> reportSeverities = new ArrayList<>();
-        for (Object item : svrl.getActivePatternOrActiveGroupAndFiredRule()) {
-            if (item instanceof com.helger.schematron.svrl.jaxb.FailedAssert failed) {
-                assertSeverities.add(failed.getSeverity());
-            } else if (item instanceof com.helger.schematron.svrl.jaxb.SuccessfulReport report) {
-                reportSeverities.add(report.getSeverity());
-            }
-        }
-        List<SchematronValidationError> validationEvents = new ArrayList<>();
-        List<? extends AbstractSVRLMessage> failedAsserts = SVRLHelper.getAllFailedAssertions(svrl);
-        for (int i = 0; i < failedAsserts.size(); i++) {
-            validationEvents.add(toError(failedAsserts.get(i), at(assertSeverities, i), "error"));
-        }
-        List<? extends AbstractSVRLMessage> reports = SVRLHelper.getAllSuccessfulReports(svrl);
-        for (int i = 0; i < reports.size(); i++) {
-            validationEvents.add(toError(reports.get(i), at(reportSeverities, i), "warning"));
-        }
+        List<SchematronValidationError> validationEvents = findings(svrl);
 
         String svrlString = null;
         try {
@@ -335,8 +372,32 @@ public class SchematronServiceImpl implements SchematronService {
         return new SchematronReport(validationEvents, svrlString);
     }
 
-    private static String at(List<String> values, int index) {
-        return index < values.size() ? values.get(index) : null;
+    /**
+     * The findings of a report: every failed assert (in document order), then every successful report. Read
+     * from the raw SVRL elements, which carry what ph-schematron's message wrappers drop ({@code @severity} of
+     * ISO Schematron 2025, {@code @flag}, the properties) and are preceded by the pattern / group and rule
+     * they belong to.
+     */
+    static List<SchematronValidationError> findings(SchematronOutputType svrl) {
+        List<SchematronValidationError> asserts = new ArrayList<>();
+        List<SchematronValidationError> reports = new ArrayList<>();
+        String patternId = null;
+        com.helger.schematron.svrl.jaxb.FiredRule rule = null;
+        for (Object item : svrl.getActivePatternOrActiveGroupAndFiredRule()) {
+            if (item instanceof com.helger.schematron.svrl.jaxb.Active active) {
+                patternId = active.getId();
+                rule = null;
+            } else if (item instanceof com.helger.schematron.svrl.jaxb.FiredRule fired) {
+                rule = fired;
+            } else if (item instanceof com.helger.schematron.svrl.jaxb.FailedAssert failed) {
+                asserts.add(toError(failed, Kind.ASSERT, "error", patternId, rule));
+            } else if (item instanceof com.helger.schematron.svrl.jaxb.SuccessfulReport report) {
+                reports.add(toError(report, Kind.REPORT, "warning", patternId, rule));
+            }
+        }
+        List<SchematronValidationError> all = new ArrayList<>(asserts);
+        all.addAll(reports);
+        return all;
     }
 
     /**
@@ -355,15 +416,69 @@ public class SchematronServiceImpl implements SchematronService {
         return role != null && !role.isEmpty() ? role : defaultSeverity;
     }
 
-    private static SchematronValidationError toError(AbstractSVRLMessage message, String severity,
-                                                     String defaultSeverity) {
-        String text = message.getText();
+    private static SchematronValidationError toError(com.helger.schematron.svrl.jaxb.AssertionMessage message,
+                                                     Kind kind, String defaultSeverity, String patternId,
+                                                     com.helger.schematron.svrl.jaxb.FiredRule rule) {
+        List<Diagnostic> diagnostics = new ArrayList<>();
+        for (com.helger.schematron.svrl.jaxb.DiagnosticReference d : message.getDiagnosticReference()) {
+            diagnostics.add(new Diagnostic(d.getDiagnostic(), d.getRole(), textOf(d.getText())));
+        }
+        List<Property> properties = new ArrayList<>();
+        for (com.helger.schematron.svrl.jaxb.PropertyReference p : message.getPropertyReference()) {
+            properties.add(new Property(p.getProperty(), p.getRole(), p.getScheme(), textOf(p.getText())));
+        }
+        String text = SVRLHelper.getAsString(message.getText());
         return new SchematronValidationError(
                 text != null ? text.trim() : "",
                 message.getTest(),
                 message.getLocation(),
                 0, 0,
-                severityOf(severity, message.getRole(), defaultSeverity));
+                severityOf(message.getSeverity(), message.getRole(), defaultSeverity),
+                kind,
+                message.getId(),
+                message.getRole(),
+                message.getFlag().isEmpty() ? null : String.join(" ", message.getFlag()),
+                patternId,
+                rule == null ? null : rule.getId(),
+                rule == null ? null : rule.getContext(),
+                diagnostics,
+                properties);
+    }
+
+    private static String textOf(com.helger.schematron.svrl.jaxb.Text text) {
+        String value = text == null ? null : SVRLHelper.getAsString(text);
+        return value == null ? "" : value.strip().replaceAll("\\s+", " ");
+    }
+
+    /**
+     * Rejects a schema whose phases, diagnostics or properties references do not resolve (see
+     * {@link SchematronDeclarations}): the compiler would silently ignore them.
+     */
+    static void requireResolvedReferences(File schematronFile, SchematronDeclarations declarations)
+            throws SchematronLoadException {
+        if (!declarations.problems().isEmpty()) {
+            throw new SchematronLoadException(org.fxt.freexmltoolkit.i18n.I18n.t(
+                    "SchematronServiceImpl.unresolved-references", schematronFile.getName(),
+                    String.join(" ", declarations.problems())));
+        }
+    }
+
+    /**
+     * Rejects a phase the schema does not declare: SchXslt2 would silently run no pattern at all. The phases of
+     * included files and libraries count too.
+     */
+    static void requireKnownPhase(File schematronFile, String phase, SchematronDeclarations declarations)
+            throws SchematronLoadException {
+        if (phase == null || SchematronOptions.DEFAULT_PHASE.equals(phase) || SchematronOptions.ALL_PHASES.equals(phase)
+                || SchematronOptions.ANY_PHASE.equals(phase)) {
+            return;
+        }
+        java.util.Set<String> phases = declarations.phases();
+        if (!phases.contains(phase)) {
+            throw new SchematronLoadException(org.fxt.freexmltoolkit.i18n.I18n.t("SchematronServiceImpl.unknown-phase",
+                    schematronFile.getName(), phase,
+                    phases.isEmpty() ? "-" : String.join(", ", new java.util.TreeSet<>(phases))));
+        }
     }
 
     @Override

@@ -1,0 +1,3 @@
+error | assert | - | - | /orders[1]/order[1]/@total | Negative total
+error | assert | - | - | /orders[1]/order[2]/item[1] | Missing id
+warning | report | - | - | /orders[1]/order[1]/item[2] | Many items

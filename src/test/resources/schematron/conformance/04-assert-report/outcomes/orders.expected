@@ -1,0 +1,7 @@
+error | assert | - | - | /orders[1]/order[1] | always: assert false
+error | assert | - | - | /orders[1]/order[2] | always: assert false
+error | assert | - | - | /orders[1]/order[2] | has an id
+warning | report | - | - | /orders[1]/order[1] | always: report true
+warning | report | - | - | /orders[1]/order[1] | non-empty string
+warning | report | - | - | /orders[1]/order[2] | always: report true
+warning | report | - | - | /orders[1]/order[2] | non-empty string

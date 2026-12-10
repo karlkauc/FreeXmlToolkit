@@ -129,6 +129,20 @@ final class ValidateCommand implements Callable<Integer> {
             description = "Query binding of a Schematron without @queryBinding: xslt, xslt2 (default) or xslt3.")
     String schematronBinding;
 
+    @Option(names = "--phase", paramLabel = "PHASE",
+            description = "Schematron phase to validate with: a phase id of the schema, #ALL for every pattern, "
+                    + "or #DEFAULT (default: the schema's defaultPhase).")
+    String phase;
+
+    @Option(names = "--param", paramLabel = "NAME=VALUE",
+            description = "Value for a top-level Schematron parameter (sch:param); repeat for several. The value "
+                    + "is converted to the parameter's declared type.")
+    List<String> params;
+
+    /** The Schematron phase and parameter values of the command line. */
+    private org.fxt.freexmltoolkit.service.SchematronOptions schematronOptions =
+            org.fxt.freexmltoolkit.service.SchematronOptions.DEFAULT;
+
     /** The standards chosen on the command line (components not given are {@code null}). */
     private org.fxt.freexmltoolkit.service.standards.StandardsProfile cliStandards =
             org.fxt.freexmltoolkit.service.standards.StandardsProfile.EMPTY;
@@ -187,6 +201,12 @@ final class ValidateCommand implements Callable<Integer> {
             cliStandards = cliStandards.withSchematron(CliSupport.version(commandLine,
                     org.fxt.freexmltoolkit.service.standards.SchematronBinding.class, schematronBinding,
                     "Schematron query binding"));
+        }
+        try {
+            schematronOptions = new org.fxt.freexmltoolkit.service.SchematronOptions(phase,
+                    org.fxt.freexmltoolkit.service.SchematronOptions.parseParams(params), null);
+        } catch (IllegalArgumentException e) {
+            throw new CommandLine.ParameterException(commandLine, "--param: " + e.getMessage());
         }
         List<Path> files = CliSupport.expand(commandLine, inputs, include);
         if (files.isEmpty()) {
@@ -301,7 +321,7 @@ final class ValidateCommand implements Callable<Integer> {
         ValidationRunner.RunResult run = ValidationRunner.runWithReport(content,
                 schema != null ? schema.toFile() : null,
                 schematron != null ? schematron.toFile() : null,
-                file.getFileName().toString(), file, !noSchemaLookup, standardsFor(file));
+                file.getFileName().toString(), file, !noSchemaLookup, standardsFor(file), schematronOptions);
         List<Finding> findings = findings(run.problems());
         String notRun = run.failed() ? FxtCli.messageOf(run.error()) : schemaNotLoaded(findings);
         return new FileResult(file, schema, findings, notRun, millisSince(start));
