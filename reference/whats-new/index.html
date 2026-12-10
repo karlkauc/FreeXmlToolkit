@@ -4616,6 +4616,11 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
 <li>
+<p><strong>The Large File Viewer no longer freezes on long data.</strong> Rows full of Base64 data or other long values without
+  spaces kept the window busy for many seconds while the viewer coloured them (a 1.37 GB file: over 30 seconds).
+  The colouring now takes milliseconds per screen. <a href="../../guides/edit-xml/large-files/">More</a></p>
+</li>
+<li>
 <p><strong>Opening an export no longer ends in an error when no program handles its type.</strong> After an export, <strong>Open</strong> shows
   the file selected in its folder instead and says why, rather than an error dialog. <a href="../settings/#after-an-export">More</a></p>
 </li>
