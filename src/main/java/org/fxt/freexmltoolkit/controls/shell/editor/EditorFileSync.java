@@ -195,8 +195,13 @@ final class EditorFileSync {
     /** What to do with a binary file. */
     enum BinaryChoice { IMPORT, PDF, TEXT, CANCEL }
 
-    /** Test hook: answers the binary-file question instead of a dialog. */
-    static java.util.function.BiFunction<Path, BinaryFiles.Kind, BinaryChoice> binaryAnswer;
+    /** The test's answer to the binary-file question, or {@code null} to ask. */
+    private static java.util.function.BiFunction<Path, BinaryFiles.Kind, BinaryChoice> binaryAnswer;
+
+    /** Test hook: answers the binary-file question instead of the dialog ({@code null} = ask). */
+    static void setBinaryAnswer(java.util.function.BiFunction<Path, BinaryFiles.Kind, BinaryChoice> answer) {
+        binaryAnswer = answer;
+    }
 
     /** Asks what to do with a binary file and does it; on the FX thread. */
     private void handleBinary(EditorTab tab, Path path, BinaryFiles.Kind kind, long openStart) {

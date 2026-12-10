@@ -206,7 +206,8 @@ final class ValidateCommand implements Callable<Integer> {
             schematronOptions = new org.fxt.freexmltoolkit.service.SchematronOptions(phase,
                     org.fxt.freexmltoolkit.service.SchematronOptions.parseParams(params), null);
         } catch (IllegalArgumentException e) {
-            throw new CommandLine.ParameterException(commandLine, "--param: " + e.getMessage());
+            throw new CommandLine.ParameterException(commandLine, "--param: " + e.getMessage(), e,
+                    spec.findOption("--param"), String.join(", ", params));
         }
         List<Path> files = CliSupport.expand(commandLine, inputs, include);
         if (files.isEmpty()) {
