@@ -169,6 +169,14 @@ UPDATES**. Installations from Scoop or Homebrew are updated with the package man
 [Installation](../get-started/install.md#updates). What happens on each platform when an
 update is installed: [Updates and network access](../administer/updates-and-network.md#updates).
 
+### The update on my Mac does not finish
+
+Versions **before 3.5** on macOS cannot always install an update by themselves: the download works, but the new
+version does not start, and the next start shows the old version again. Install the current version **once by hand** -
+download the `.dmg` or `.pkg` from the [download page](https://www.freexmltoolkit.org/download/) and replace the
+application in `/Applications` (your settings stay). From 3.5 on, updates install and restart by themselves. If the
+new version is there but did not start, simply start it again.
+
 ### Which version am I running, and what changed?
 
 **Help → About FreeXmlToolkit** shows the version. The [What's New](whats-new.md) page lists
