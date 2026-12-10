@@ -5119,8 +5119,8 @@ and the new version).</p>
 <p>The <strong>RENDERING</strong> card lets you choose how JavaFX draws the UI,
 per machine, without relying on a fixed JVM flag.</p>
 <p>JavaFX can render either on the <strong>GPU</strong> (hardware-accelerated, faster) or purely in
-<strong>software</strong>. On machines with only an integrated GPU, hardware rendering can become
-unstable on very large diagrams/grids, while machines with a dedicated GPU benefit from it.
+<strong>software</strong>. Hardware rendering is much faster on large diagrams and grids; software rendering is the
+safe choice when the graphics driver misbehaves.
 The <strong>Mode</strong> dropdown controls this:</p>
 <table>
 <thead>
@@ -5132,7 +5132,7 @@ The <strong>Mode</strong> dropdown controls this:</p>
 <tbody>
 <tr>
 <td><strong>Auto</strong> <em>(default)</em></td>
-<td>The application detects the graphics adapter at startup and picks <strong>hardware</strong> rendering on a dedicated GPU (and on macOS), or <strong>software</strong> rendering on integrated/unknown adapters. The detection result is cached.</td>
+<td><strong>Hardware</strong> rendering on Windows (Direct3D) and macOS (Metal), also on integrated graphics. On Linux the application detects the graphics adapter at startup and picks hardware rendering on a dedicated GPU, software rendering on integrated or unknown adapters (cached). After a render error, Auto switches to software rendering (see below).</td>
 </tr>
 <tr>
 <td><strong>Hardware</strong></td>
@@ -5159,7 +5159,7 @@ The <strong>Mode</strong> dropdown controls this:</p>
   pipeline of the <em>running</em> session, not an unsaved dropdown change.</li>
 <li>An explicit <code>-Dprism.order=...</code> JVM flag (command line) still <strong>overrides</strong> this setting,
   so power users can force a specific pipeline for troubleshooting.</li>
-<li><strong>Auto</strong> is intentionally conservative: any adapter it cannot confidently identify as a
+<li>On Linux, <strong>Auto</strong> is conservative: any adapter it cannot confidently identify as a
   dedicated GPU falls back to software rendering. If your dedicated GPU is not detected,
   switch the mode to <strong>Hardware</strong>.</li>
 <li>When the graphics card fails to draw the window (an error of the render pipeline, e.g. while scrolling a very large
