@@ -59,4 +59,46 @@ class RenderingFallbackTest {
         assertFalse(RenderingFallback.onStart(props));
         assertTrue(stored.isEmpty());
     }
+
+    private int detections;
+
+    private String detect() {
+        detections++;
+        return "d3d,es2,sw";
+    }
+
+    @Test
+    void aSoftwareOrderCachedByAnOlderDetectionIsDetectedAgain() {
+        // 3.9.1: the adapter heuristic had cached software rendering for an integrated GPU on Windows
+        stored.put(RenderingFallback.SIGNATURE_KEY, "Windows 11|amd64");
+        stored.put(RenderingFallback.ORDER_KEY, "sw");
+        assertEquals("d3d,es2,sw", RenderingFallback.resolveAuto(props, "Windows 11|amd64", this::detect));
+        assertEquals(1, detections);
+        assertEquals("Windows 11|amd64|detection=" + RenderingFallback.DETECTION_VERSION,
+                stored.get(RenderingFallback.SIGNATURE_KEY));
+        // the new result is cached: no second detection
+        assertEquals("d3d,es2,sw", RenderingFallback.resolveAuto(props, "Windows 11|amd64", this::detect));
+        assertEquals(1, detections);
+    }
+
+    @Test
+    void aFallbackAfterARenderErrorStaysAcrossTheNewDetection() {
+        stored.put(RenderingFallback.SIGNATURE_KEY, "Windows 11|amd64"); // cached by the older detection
+        RenderingFallback.fellBack(props, "NullPointerException D3DTexture");
+        for (int i = 1; i < RenderingFallback.RETRY_AFTER_STARTS; i++) {
+            assertEquals("sw", RenderingFallback.resolveAuto(props, "Windows 11|amd64", this::detect),
+                    "start " + i + " after the error renders in software");
+        }
+        assertEquals(0, detections);
+        // the retry start forgets the fallback and detects again
+        assertEquals("d3d,es2,sw", RenderingFallback.resolveAuto(props, "Windows 11|amd64", this::detect));
+        assertEquals(1, detections);
+    }
+
+    @Test
+    void anotherMachineIsDetectedAgain() {
+        RenderingFallback.resolveAuto(props, "Linux|amd64", this::detect);
+        RenderingFallback.resolveAuto(props, "Windows 11|amd64", this::detect);
+        assertEquals(2, detections);
+    }
 }

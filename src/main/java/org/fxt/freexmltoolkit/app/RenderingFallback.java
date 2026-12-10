@@ -71,6 +71,41 @@ public final class RenderingFallback {
         return true;
     }
 
+    /**
+     * Version of the automatic detection, part of the cached signature: a result cached by an older detection is
+     * not reused (3.9.1 had cached the adapter heuristic's software rendering on Windows machines that run
+     * Direct3D well). Raise it when {@code RenderingPipelineDetector} decides differently.
+     */
+    public static final String DETECTION_VERSION = "2";
+    /** The machine signature the cached detection belongs to. */
+    public static final String SIGNATURE_KEY = "rendering.autoDetected.signature";
+
+    /**
+     * The {@code prism.order} for AUTO rendering: software while a fallback after a render error is in force
+     * (counted by {@link #onStart}), else the cached detection for this machine, else a new detection (cached).
+     *
+     * @param machine the machine signature ({@code os.name|os.arch})
+     * @param detect  the detection (run only when nothing usable is cached)
+     */
+    public static String resolveAuto(PropertiesService props, String machine,
+                                     java.util.function.Supplier<String> detect) {
+        onStart(props);
+        String reason = props.get(KEY);
+        if (reason != null && !reason.isBlank()) {
+            return "sw"; // a render error: software rendering, whatever was detected
+        }
+        String signature = machine + "|detection=" + DETECTION_VERSION;
+        String cached = props.get(ORDER_KEY);
+        if (signature.equals(props.get(SIGNATURE_KEY)) && cached != null && !cached.isBlank()) {
+            logger.info("Rendering auto-detect: using cached prism.order={} for signature '{}'", cached, signature);
+            return cached;
+        }
+        String detected = detect.get();
+        props.set(SIGNATURE_KEY, signature);
+        props.set(ORDER_KEY, detected);
+        return detected;
+    }
+
     /** @return how often AUTO rendering fell back to software */
     public static int count(PropertiesService props) {
         return number(props.get(COUNT_KEY));

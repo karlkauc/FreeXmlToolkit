@@ -107,11 +107,11 @@ public final class RenderingPipelineDetector {
     public static String detectPrismOrder() {
         try {
             String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-            if (os.contains("mac") || os.contains("darwin")) {
-                // Apple Silicon (Metal) and Intel Macs with Metal run hardware rendering
-                // reliably; always prefer hardware. The query is informational only.
-                logger.info("Rendering auto-detect (macOS): adapters={}, choosing hardware",
-                        detectAdapterNames());
+            if (alwaysHardware(os)) {
+                // macOS (Metal) and Windows (Direct3D) run hardware rendering reliably, also on
+                // integrated graphics; no adapter query needed. A render error still switches to
+                // software rendering (RenderingFallback).
+                logger.info("Rendering auto-detect: os='{}', choosing hardware", System.getProperty("os.name"));
                 return ORDER_HARDWARE;
             }
 
@@ -124,6 +124,17 @@ public final class RenderingPipelineDetector {
             logger.warn("Rendering auto-detect failed, falling back to software rendering: {}", t.toString());
             return ORDER_SOFTWARE;
         }
+    }
+
+    /**
+     * Whether AUTO rendering always means hardware rendering on this operating system (lower-case
+     * {@code os.name}): macOS and Windows. Telemetry 22.11.–10.12.2026: 189 Windows installations ran
+     * Direct3D - most of them on integrated graphics, because the adapter heuristic never took effect on
+     * Windows before 3.9.1 - with render errors on one; the heuristic's software rendering made the Graphic
+     * view of a 177 MB report stall for 4 s where Direct3D took 0.4 s. Linux keeps the adapter heuristic.
+     */
+    static boolean alwaysHardware(String os) {
+        return os.contains("mac") || os.contains("darwin") || os.contains("win");
     }
 
     /**

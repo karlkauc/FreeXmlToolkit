@@ -959,23 +959,11 @@ public class FxtGui extends Application {
      * @return {@code "d3d,es2,sw"} or {@code "sw"}
      */
     private static String resolveAutoOrder() {
-        String signature = System.getProperty("os.name", "") + "|" + System.getProperty("os.arch", "");
+        String machine = System.getProperty("os.name", "") + "|" + System.getProperty("os.arch", "");
         try {
-            PropertiesService props = PropertiesServiceImpl.getInstance();
             // after a render-pipeline error: software rendering for a few starts, then hardware again
-            org.fxt.freexmltoolkit.app.RenderingFallback.onStart(props);
-            String cachedSignature = props.get("rendering.autoDetected.signature");
-            String cachedOrder = props.get("rendering.autoDetected.order");
-            if (signature.equals(cachedSignature) && cachedOrder != null && !cachedOrder.isBlank()) {
-                logger.info("Rendering auto-detect: using cached prism.order={} for signature '{}'",
-                        cachedOrder, signature);
-                return cachedOrder;
-            }
-
-            String detected = RenderingPipelineDetector.detectPrismOrder();
-            props.set("rendering.autoDetected.signature", signature);
-            props.set("rendering.autoDetected.order", detected);
-            return detected;
+            return org.fxt.freexmltoolkit.app.RenderingFallback.resolveAuto(PropertiesServiceImpl.getInstance(),
+                    machine, RenderingPipelineDetector::detectPrismOrder);
         } catch (Throwable t) {
             // Never let caching/detection break startup.
             logger.warn("Rendering auto-detect/caching failed, detecting without cache: {}", t.toString());

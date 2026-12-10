@@ -100,4 +100,13 @@ class RenderingPipelineDetectorTest {
         assertTrue(HW.equals(order) || SW.equals(order),
                 "detectPrismOrder must return a valid prism.order, was: " + order);
     }
+
+    @Test
+    void windowsAndMacAlwaysUseHardwareLinuxKeepsTheAdapterHeuristic() {
+        // telemetry 3.9.1: Direct3D runs well on integrated graphics; software rendering stalled the Graphic view
+        assertTrue(RenderingPipelineDetector.alwaysHardware("windows 11"));
+        assertTrue(RenderingPipelineDetector.alwaysHardware("windows server 2022"));
+        assertTrue(RenderingPipelineDetector.alwaysHardware("mac os x"));
+        assertTrue(!RenderingPipelineDetector.alwaysHardware("linux"));
+    }
 }
