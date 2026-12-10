@@ -79,6 +79,9 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="3.9.1" date="2026-12-10">
+      <url type="details">https://github.com/karlkauc/FreeXmlToolkit/releases/tag/v3.9.1</url>
+    </release>
     <release version="3.9.0" date="2026-12-08">
       <url type="details">https://github.com/karlkauc/FreeXmlToolkit/releases/tag/v3.9.0</url>
     </release>
