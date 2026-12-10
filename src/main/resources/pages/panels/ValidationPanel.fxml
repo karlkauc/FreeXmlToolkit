@@ -2,6 +2,7 @@
 
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.CheckMenuItem?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.ContextMenu?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.MenuButton?>
@@ -131,6 +132,21 @@
                 <Label fx:id="schematronName" text="%ValidationPanel.schematronName.text" styleClass="fxt-vp-source-name"/>
             </name>
         </SourceRow>
+        <!-- Shown when the bound Schematron declares phases: the phase every validation uses
+             (remembered per Schematron file, SchematronPhaseChoice); items filled in code. -->
+        <HBox fx:id="schematronPhaseRow" id="validation-schematron-phase-row" spacing="6" alignment="CENTER_LEFT"
+              styleClass="fxt-vp-phase-row" visible="false" managed="false">
+            <children>
+                <Label fx:id="schematronPhaseLabel" text="%ValidationPanel.schematronPhaseLabel.text"
+                       styleClass="fxt-vp-source-caption"/>
+                <ComboBox fx:id="schematronPhase" id="validation-schematron-phase" maxWidth="Infinity"
+                          HBox.hgrow="ALWAYS" onAction="#onSchematronPhaseChosen">
+                    <tooltip>
+                        <Tooltip text="%ValidationPanel.schematronPhase.tooltip"/>
+                    </tooltip>
+                </ComboBox>
+            </children>
+        </HBox>
         <SourceRow fx:id="jsonSchemaRow" id="validation-json-schema-row" iconLiteral="bi-braces" caption="%ValidationPanel.jsonSchemaRow.caption"
                    emptyText="%ValidationPanel.jsonSchemaRow.emptyText"
                    onChangeAction="#onChooseJsonSchema">

@@ -3227,6 +3227,11 @@
     -fx-icon-color: -fxt-text-secondary;
 }
 
+/* The Schematron phase below the Schematron row, indented to the source names. */
+.fxt-vp-phase-row {
+    -fx-padding: 0 12 6 37;
+}
+
 .fxt-vp-source-name {
     -fx-font-size: 12.5px;
     -fx-text-fill: -fxt-text-primary;

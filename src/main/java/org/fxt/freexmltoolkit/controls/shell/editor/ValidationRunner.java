@@ -616,6 +616,17 @@ public final class ValidationRunner {
                                                    java.util.function.IntConsumer onFileDone,
                                                    java.util.function.BooleanSupplier cancelled,
                                                    org.fxt.freexmltoolkit.service.standards.ValidationStandards standards) {
+        return batch(xmlFiles, xsd, schematron, onFileDone, cancelled, standards,
+                org.fxt.freexmltoolkit.service.SchematronOptions.DEFAULT);
+    }
+
+    /** As {@link #batch(List, File, File, java.util.function.IntConsumer, java.util.function.BooleanSupplier,
+     * org.fxt.freexmltoolkit.service.standards.ValidationStandards)} with the Schematron's phase and parameters. */
+    public static List<FileValidationResult> batch(List<File> xmlFiles, File xsd, File schematron,
+                                                   java.util.function.IntConsumer onFileDone,
+                                                   java.util.function.BooleanSupplier cancelled,
+                                                   org.fxt.freexmltoolkit.service.standards.ValidationStandards standards,
+                                                   org.fxt.freexmltoolkit.service.SchematronOptions schematronOptions) {
         List<FileValidationResult> results = new ArrayList<>();
         int done = 0;
         for (File file : xmlFiles) {
@@ -629,7 +640,7 @@ public final class ValidationRunner {
                 var probe = org.fxt.freexmltoolkit.service.ExecutionStatsService.getInstance().begin(
                         org.fxt.freexmltoolkit.service.ExecutionStats.OperationType.VALIDATION, file.getName());
                 RunResult runResult = runWithReport(content, xsd, schematron, file.getName(), file.toPath(), true,
-                        standards);
+                        standards, schematronOptions);
                 probe.phase("XSD", runResult.xsdMillis());
                 probe.phase("Schematron", runResult.schematronMillis());
                 probe.finish(content.length(), -1, runResult.problems().isEmpty(),

@@ -344,7 +344,11 @@ yourself. Asking for `#ANY` is reported as an error that says so.
 
 ### Phases, parameters and diagnostics
 
-- **Phases.** Without a choice the schema's `defaultPhase` runs, else every pattern. On the command line,
+- **Phases.** Without a choice the schema's `defaultPhase` runs, else every pattern. When the bound
+  Schematron declares phases, the Validation panel shows a **Phase** box below the Schematron row:
+  *Default (…)*, *All patterns* or one of the phases. The choice is remembered for the Schematron file and
+  used by every validation with it - the panel, F8, validate-while-typing and batch runs. A remembered phase
+  that the file no longer declares falls back to the default. On the command line,
   `fxt-cli validate --phase NAME` picks a phase (`#ALL` = every pattern). A phase the schema does not declare
   is an error that lists the declared ones.
 - **Parameters.** A top-level `<param name="limit" value="100" as="xs:integer"/>` keeps its value unless the

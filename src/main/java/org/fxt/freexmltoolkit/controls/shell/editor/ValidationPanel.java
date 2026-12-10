@@ -13,6 +13,7 @@ import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckMenuItem;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -104,6 +105,16 @@ public class ValidationPanel extends VBox {
     // shows XSD + Schematron, JSON shows the JSON Schema row).
     @FXML private SourceRow xsdRow;
     @FXML private SourceRow schematronRow;
+    /** The Schematron phase (shown when the bound Schematron declares phases); "" = its default, "#ALL" = all. */
+    @FXML private HBox schematronPhaseRow;
+    @FXML private Label schematronPhaseLabel;
+    @FXML private ComboBox<String> schematronPhase;
+    /** The Schematron the phase box was filled for. */
+    private File phaseSchematron;
+    /** The schema's own default phase (null = all patterns), for the "Default (…)" item. */
+    private String phaseDefault;
+    /** True while the phase box is filled in code: its onAction must not store or validate. */
+    private boolean fillingPhases;
     @FXML private SourceRow jsonSchemaRow;
     private final MenuButton jsonSchemaFavoritesMenu;
 
@@ -141,6 +152,9 @@ public class ValidationPanel extends VBox {
         makeSourceNameOpenable(xsdName, () -> editorHost.activeSchemaProperty().get());
         makeSourceNameOpenable(schematronName, editorHost::getActiveSchematron);
         makeSourceNameOpenable(jsonSchemaName, () -> editorHost.activeSchemaProperty().get());
+        schematronPhaseLabel.setLabelFor(schematronPhase);
+        schematronPhase.setCellFactory(list -> new PhaseCell());
+        schematronPhase.setButtonCell(new PhaseCell());
         refreshSchematronStatus();
         refreshXsdStatus();
         refreshJsonSchemaStatus();
@@ -221,6 +235,7 @@ public class ValidationPanel extends VBox {
         });
         editorHost.activeCaretProperty().addListener((obs, oldV, newV) -> scheduleRevalidation());
         editorHost.activeTabProperty().addListener((obs, oldV, newV) -> {
+            refreshSchematronStatus();
             refreshXsdStatus();
             refreshJsonSchemaStatus();
             updateSourceRowVisibility();
@@ -385,6 +400,9 @@ public class ValidationPanel extends VBox {
         xsdRow.setManaged(!json);
         schematronRow.setVisible(!json);
         schematronRow.setManaged(!json);
+        if (json) {
+            showPhaseRow(false);
+        }
         jsonSchemaRow.setVisible(json);
         jsonSchemaRow.setManaged(json);
     }
@@ -417,7 +435,8 @@ public class ValidationPanel extends VBox {
         }
         EditorHost.ValidationTarget runTarget = editorHost.validationTarget();
         RunInput input = runTarget == null ? null
-                : new RunInput(runTarget, editorHost.activeSchemaProperty().get(), editorHost.getActiveSchematron());
+                : new RunInput(runTarget, editorHost.activeSchemaProperty().get(), editorHost.getActiveSchematron(),
+                        SchematronPhaseChoice.get(editorHost.getActiveSchematron()));
         if (input != null && input.equals(running)) {
             explicitJoined |= !live;
             return; // the same text is being validated right now; its result is on the way
@@ -473,10 +492,10 @@ public class ValidationPanel extends VBox {
                                     : ValidationRunner.validateJson(content, s), null)
                             : onlineJob == null
                             ? ValidationRunner.runWithReport(content, s, schematron, documentName, documentPath, true,
-                                    standardsFor(documentPath))
+                                    standardsFor(documentPath), SchematronPhaseChoice.optionsFor(schematron))
                             : ValidationRunner.withOnlineProgress(onlineJob, () -> ValidationRunner.runWithReport(
                                     content, s, schematron, documentName, documentPath, true,
-                                    standardsFor(documentPath)));
+                                    standardsFor(documentPath), SchematronPhaseChoice.optionsFor(schematron)));
                 }, r -> ran[0] = r);
                 File schema = bound[0];
                 ValidationRunner.RunResult runResult = ran[0];
@@ -581,7 +600,7 @@ public class ValidationPanel extends VBox {
     }
 
     /** What a run reads: the document's text revision, the bound schema and the Schematron. */
-    private record RunInput(EditorHost.ValidationTarget target, File schema, File schematron) {
+    private record RunInput(EditorHost.ValidationTarget target, File schema, File schematron, String phase) {
     }
 
     /**
@@ -721,7 +740,7 @@ public class ValidationPanel extends VBox {
             long t0 = System.nanoTime();
             List<ValidationRunner.FileValidationResult> results = ValidationRunner.batch(files, xsd, schematron,
                     done -> javafx.application.Platform.runLater(() -> progress.setProgress(done)),
-                    cancelled::get, standardsFor(null));
+                    cancelled::get, standardsFor(null), SchematronPhaseChoice.optionsFor(schematron));
             UsageEvents.batchValidated(UsageEvents.schemaKind(false, xsd != null, schematron != null),
                     results.size(), (int) results.stream().mapToLong(ValidationRunner.FileValidationResult::errorCount).sum(), t0,
                     cancelled.get());
@@ -949,6 +968,93 @@ public class ValidationPanel extends VBox {
     private void refreshSchematronStatus() {
         File schematron = editorHost.getActiveSchematron();
         showOpenableSource(schematronRow, schematron);
+        refreshSchematronPhases(schematron);
+    }
+
+    /**
+     * Fills the phase box for {@code schematron} (its phases are read off the FX thread) and shows it when the
+     * schema declares phases; the choice remembered for the file is selected.
+     */
+    private void refreshSchematronPhases(File schematron) {
+        if (schematron == null || isJsonActive()) {
+            phaseSchematron = null;
+            showPhaseRow(false);
+            return;
+        }
+        FxtGui.executorService.submit(() -> {
+            org.fxt.freexmltoolkit.service.SchematronDeclarations declarations =
+                    org.fxt.freexmltoolkit.service.SchematronDeclarations.of(schematron);
+            String chosen = SchematronPhaseChoice.get(schematron);
+            Platform.runLater(() -> {
+                if (!schematron.equals(editorHost.getActiveSchematron())) {
+                    return; // another Schematron was bound meanwhile; its own refresh fills the box
+                }
+                phaseSchematron = schematron;
+                phaseDefault = declarations.defaultPhase();
+                List<String> items = new java.util.ArrayList<>();
+                items.add("");
+                items.add(org.fxt.freexmltoolkit.service.SchematronOptions.ALL_PHASES);
+                items.addAll(declarations.phases());
+                fillingPhases = true;
+                try {
+                    schematronPhase.getItems().setAll(items);
+                    schematronPhase.getSelectionModel().select(chosen != null && items.contains(chosen) ? chosen : "");
+                } finally {
+                    fillingPhases = false;
+                }
+                showPhaseRow(!declarations.phases().isEmpty());
+            });
+        });
+    }
+
+    private void showPhaseRow(boolean show) {
+        schematronPhaseRow.setVisible(show);
+        schematronPhaseRow.setManaged(show);
+    }
+
+    /** The text of a phase item: the default (with the schema's default phase), all patterns, or the phase id. */
+    private String phaseText(String item) {
+        if (item.isEmpty()) {
+            return phaseDefault == null ? I18n.t("ValidationPanel.phase-default-all")
+                    : I18n.t("ValidationPanel.phase-default", phaseDefault);
+        }
+        return org.fxt.freexmltoolkit.service.SchematronOptions.ALL_PHASES.equals(item)
+                ? I18n.t("ValidationPanel.phase-all") : item;
+    }
+
+    /** A row of the phase box. */
+    private final class PhaseCell extends ListCell<String> {
+        @Override
+        protected void updateItem(String item, boolean empty) {
+            super.updateItem(item, empty);
+            setText(empty || item == null ? null : phaseText(item));
+        }
+    }
+
+    /** A phase was picked: remembered for the bound Schematron, and the document is validated with it. */
+    @FXML
+    public void onSchematronPhaseChosen() {
+        String value = schematronPhase.getValue();
+        if (fillingPhases || phaseSchematron == null || value == null) {
+            return;
+        }
+        SchematronPhaseChoice.set(phaseSchematron, value.isEmpty() ? null : value);
+        revalidate();
+    }
+
+    /** @return the phase items of the box ("" = default, "#ALL", phase ids), for tests */
+    List<String> schematronPhaseItems() {
+        return List.copyOf(schematronPhase.getItems());
+    }
+
+    /** @return whether the phase box is shown, for tests */
+    boolean isSchematronPhaseShown() {
+        return schematronPhaseRow.isVisible();
+    }
+
+    /** Picks a phase item as the user would, for tests. */
+    void chooseSchematronPhase(String item) {
+        schematronPhase.setValue(item);
     }
 
     /**

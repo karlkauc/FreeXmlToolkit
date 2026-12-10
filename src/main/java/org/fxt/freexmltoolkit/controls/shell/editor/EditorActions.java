@@ -199,7 +199,7 @@ public final class EditorActions {
                         ? new ValidationRunner.RunResult(yaml ? ValidationRunner.validateYaml(content, s)
                                 : ValidationRunner.validateJson(content, s), null)
                         : ValidationRunner.runWithReport(content, s, schematron, null, documentPath, true,
-                                ValidationPanel.standardsFor(documentPath));
+                                ValidationPanel.standardsFor(documentPath), SchematronPhaseChoice.optionsFor(schematron));
             }, r -> ran[0] = r);
             File schema = bound[0];
             ValidationRunner.RunResult runResult = ran[0];

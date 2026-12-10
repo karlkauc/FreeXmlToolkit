@@ -30,15 +30,16 @@ import org.fxt.freexmltoolkit.util.SecureXmlFactory;
  * which ph-schematron does not set: a phase naming an unknown pattern then silently checks nothing, and an
  * unknown diagnostic is silently left out.
  *
- * @param phases       the ids of every {@code sch:phase}
+ * @param phases       the ids of every {@code sch:phase}, in document order (the schema's own first)
+ * @param defaultPhase the schema's {@code @defaultPhase}, or null
  * @param problems     the references that do not resolve, as messages
  */
-record SchematronDeclarations(Set<String> phases, List<String> problems) {
+public record SchematronDeclarations(Set<String> phases, String defaultPhase, List<String> problems) {
 
     private static final String SCH = SchematronServiceImpl.ISO_SCHEMATRON_NS;
 
     /** @return what {@code schematron} declares; empty when the file cannot be read */
-    static SchematronDeclarations of(File schematron) {
+    public static SchematronDeclarations of(File schematron) {
         Scan scan = new Scan();
         Set<File> seen = new HashSet<>();
         Deque<File> todo = new ArrayDeque<>();
@@ -50,12 +51,15 @@ record SchematronDeclarations(Set<String> phases, List<String> problems) {
             }
             scan.read(file, todo);
         }
-        return new SchematronDeclarations(Set.copyOf(scan.phases), scan.problems());
+        return new SchematronDeclarations(java.util.Collections.unmodifiableSet(new LinkedHashSet<>(scan.phases)),
+                scan.defaultPhase, scan.problems());
     }
 
     /** The collected ids and references. */
     private static final class Scan {
         final Set<String> phases = new LinkedHashSet<>();
+        String defaultPhase;
+        boolean rootSeen;
         final Set<String> concretePatterns = new HashSet<>();
         final Set<String> abstractPatterns = new HashSet<>();
         final Set<String> diagnostics = new HashSet<>();
@@ -81,6 +85,12 @@ record SchematronDeclarations(Set<String> phases, List<String> problems) {
                         continue;
                     }
                     String id = attribute(reader, "id");
+                    if (!rootSeen) {
+                        rootSeen = true;
+                        if ("schema".equals(reader.getLocalName())) {
+                            defaultPhase = attribute(reader, "defaultPhase");
+                        }
+                    }
                     switch (reader.getLocalName()) {
                         case "phase" -> {
                             if (id != null) {
