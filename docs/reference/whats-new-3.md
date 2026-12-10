@@ -9,6 +9,10 @@ Release highlights of the 3.x versions, the current release first. What the next
 
 ## 3.9.2 (2026-12-10)
 
+- **The memory slider knows the installed memory.** In the installed application the installed memory could not be
+  read, so Settings → Appearance → Memory offered up to 64 GB on any computer, and the question for large files could
+  suggest more memory than the computer has. Both now stop at the installed memory. [More](settings.md#memory)
+
 - **Fast rendering on Windows again.** 3.9.1 made the rendering setting take effect on Windows - and with it an old
   rule that chose the slow software rendering for integrated graphics (most office laptops), where Direct3D had
   always worked well: the Graphic view of a large report could stall for seconds. **Auto** now means hardware

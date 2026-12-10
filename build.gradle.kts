@@ -1911,6 +1911,9 @@ fun createJlinkRuntimeTask(taskName: String, platform: String, arch: String) {
             "java.net.http",
             // Log4j's Interpolator JMX lookup (avoids a startup stack trace)
             "java.management",
+            // com.sun.management.OperatingSystemMXBean: the installed memory (MemoryLimit.physicalMemoryMb) for the
+            // Maximum memory slider and the large-file question - without it the slider offered up to 64 GB
+            "jdk.management",
             // Java Access Bridge: AWT loads the assistive technologies registered in
             // .accessibility.properties and fails with an AWTError when the class is missing
             "jdk.accessibility",
