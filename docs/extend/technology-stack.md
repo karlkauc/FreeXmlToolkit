@@ -31,7 +31,8 @@ FreeXmlToolkit is built using modern Java technologies and libraries to provide 
 
 ### PDF Generation
 - **Apache FOP:** 2.12 - XSL-FO to PDF transformation
-- **Apache PDFBox:** 3.0.8 - PDF manipulation
+- **Apache PDFBox:** 3.0.8 - PDF manipulation, PDF/A-3 attachments and PAdES signatures (`service/pdf/`)
+- **openhtmltopdf:** 1.2.4 - HTML to PDF/A-3 (PK-Meldewesen rule report as an archivable PDF)
 - **Apache Batik:** 1.20 - SVG processing and rendering
 
 ### Digital Signatures

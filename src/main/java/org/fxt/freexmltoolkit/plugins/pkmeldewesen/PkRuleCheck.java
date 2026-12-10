@@ -90,6 +90,14 @@ public final class PkRuleCheck {
                     new BigDecimal("10"), 25, true);
         }
 
+        /** @return the options as one line of German text (the check data of a PDF report) */
+        public String describe() {
+            return "Toleranz Beträge: Fehler über " + tolerance.toPlainString() + " €, Warnung über "
+                    + toleranceWarning.toPlainString() + " € · Durchrechnung nicht durchgerechnet: je Fonds "
+                    + lookThroughAsset.toPlainString() + " %, je VRG " + lookThroughTotal.toPlainString()
+                    + " % · Zusätzliche Plausibilitätsprüfungen: " + (additional ? "ein" : "aus");
+        }
+
         /** @return a copy with the additional checks switched on or off */
         public Options withAdditional(boolean on) {
             return new Options(tolerance, toleranceWarning, lookThroughAsset, lookThroughTotal, maxLookThroughRows, on);
@@ -218,12 +226,36 @@ public final class PkRuleCheck {
     /** Like {@link #htmlReport(String, String, Options)}, reporting like {@link #run(String, String, Options, Progress)}. */
     public static String htmlReport(String xml, String documentName, Options options, Progress progress)
             throws SaxonApiException, IOException {
+        return htmlReport(xml, documentName, options, null, progress);
+    }
+
+    /**
+     * The check data of an audit-proof PDF report ("Prüfdaten" in the document head).
+     *
+     * @param createdAt   the creation time (to the second; also the PDF's)
+     * @param sha256      the SHA-256 of the checked file, or {@code null} for a PDF without check data
+     * @param bytes       the size of the checked file in bytes
+     * @param note        a remark on the checked state (e.g. "unsaved changes"), or {@code null}
+     * @param appVersion  the application version
+     * @param optionsText the check options as text
+     */
+    public record Stamp(java.time.OffsetDateTime createdAt, String sha256, long bytes, String note, String appVersion,
+                        String optionsText) {
+    }
+
+    /**
+     * The report for a PDF ({@code stamp != null}): no script and no controls, every section open, its own A4
+     * stylesheet for {@code service/pdf/PdfA3Renderer}, the check data when {@link Stamp#sha256()} is set; with
+     * {@code stamp == null} the screen report.
+     */
+    public static String htmlReport(String xml, String documentName, Options options, Stamp stamp, Progress progress)
+            throws SaxonApiException, IOException {
         lock(progress);
         long started = System.currentTimeMillis();
         try {
             running(progress, "PkRuleCheck.running-report", "pk-report", xml.length());
             Xslt30Transformer transformer = stylesheet().load30();
-            parameters(transformer, options, false);
+            parameters(transformer, options, false, stamp);
             StringWriter out = new StringWriter();
             Serializer serializer = PROCESSOR.newSerializer(out);
             transformer.transform(source(xml, documentName), serializer);
@@ -236,7 +268,25 @@ public final class PkRuleCheck {
     }
 
     private static void parameters(Xslt30Transformer transformer, Options options, boolean resultsOnly) throws SaxonApiException {
+        parameters(transformer, options, resultsOnly, null);
+    }
+
+    private static void parameters(Xslt30Transformer transformer, Options options, boolean resultsOnly, Stamp stamp)
+            throws SaxonApiException {
         java.util.Map<QName, net.sf.saxon.s9api.XdmValue> params = new java.util.HashMap<>();
+        if (stamp != null) {
+            params.put(new QName("pdf"), new XdmAtomicValue(true));
+            params.put(new QName("createdAt"), new XdmAtomicValue(stamp.createdAt()));
+            if (stamp.sha256() != null) {
+                params.put(new QName("inputSha256"), new XdmAtomicValue(stamp.sha256()));
+                params.put(new QName("inputBytes"), new XdmAtomicValue(stamp.bytes()));
+                if (stamp.note() != null && !stamp.note().isBlank()) {
+                    params.put(new QName("inputNote"), new XdmAtomicValue(stamp.note()));
+                }
+                params.put(new QName("appVersion"), new XdmAtomicValue(stamp.appVersion()));
+                params.put(new QName("checkOptions"), new XdmAtomicValue(stamp.optionsText()));
+            }
+        }
         params.put(new QName("resultsOnly"), new XdmAtomicValue(resultsOnly));
         params.put(new QName("internal"), new XdmAtomicValue(options.additional()));
         params.put(new QName("tolerance"), new XdmAtomicValue(options.tolerance()));

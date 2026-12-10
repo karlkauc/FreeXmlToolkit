@@ -319,6 +319,55 @@ public class ConnectionServiceImpl implements ConnectionService {
         return copy;
     }
 
+    /** Answers of binary POSTs (time-stamp tokens are a few KB). */
+    private static final int MAX_BINARY_POST_RESPONSE_BYTES = 1024 * 1024;
+
+    @Override
+    public BinaryResponse postBinary(URI uri, String contentType, String accept, byte[] body, Duration timeout)
+            throws IOException {
+        Properties properties = propertiesService.loadProperties();
+        HttpURLConnection connection = null;
+        int timeoutMs = (int) Math.max(1, Math.min(Integer.MAX_VALUE, timeout == null ? 10_000 : timeout.toMillis()));
+        try {
+            connection = newConnection(uri, properties);
+            connection.setRequestMethod("POST");
+            connection.setInstanceFollowRedirects(false);
+            connection.setDoOutput(true);
+            connection.setConnectTimeout(timeoutMs);
+            connection.setReadTimeout(timeoutMs);
+            connection.setRequestProperty("Content-Type", contentType);
+            if (accept != null) {
+                connection.setRequestProperty("Accept", accept);
+            }
+            byte[] bytes = body == null ? new byte[0] : body;
+            connection.setFixedLengthStreamingMode(bytes.length);
+            try (OutputStream os = connection.getOutputStream()) {
+                os.write(bytes);
+            }
+            int status = connection.getResponseCode();
+            java.util.Map<String, String> headers = new java.util.LinkedHashMap<>();
+            connection.getHeaderFields().forEach((name, values) -> {
+                if (name != null && values != null && !values.isEmpty()) {
+                    headers.put(name, values.get(0));
+                }
+            });
+            byte[] answer;
+            try (InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream()) {
+                answer = in == null ? new byte[0] : in.readNBytes(MAX_BINARY_POST_RESPONSE_BYTES);
+            }
+            logger.debug("HTTP POST (binary) completed: {} - Status: {}", uri, status);
+            return new BinaryResponse(uri, status, headers, answer);
+        } catch (IOException e) {
+            throw NetworkException.wrap(e, uri);
+        } catch (Exception e) {
+            throw NetworkException.wrap(new IOException(e.getMessage(), e), uri);
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+    }
+
     private static String readPostResponse(HttpURLConnection connection, int status, int maxBytes) {
         try (InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream()) {
             if (in == null) {

@@ -36,7 +36,7 @@ Administrators can remove it completely with `plugin.pk-meldewesen.enabled=false
       fictitious pension fund with a few rule violations to try everything out;
     - **CHECK** - **Validate Active Report** validates it against its schema and the FMA rules
       (as **F8** does) without leaving the panel: the panel shows *Validating the report…*, then *✓ Valid* or the
-      number of errors and warnings, the findings open in the Problems panel; **Rule Report (HTML)** opens the rule report in the preview; **Check Identifiers Online**
+      number of errors and warnings, the findings open in the Problems panel; **Rule Report (HTML)** opens the rule report in the preview, **Rule Report (PDF/A)…** saves it as an archivable PDF; **Check Identifiers Online**
       checks the report's LEIs at GLEIF and ISINs at ESMA FIRDS / OpenFIGI - every ISIN of the positions and of the
       look-through; a value whose type of code says ISIN (`Wert_C1020PK`, `Wert_C0020PK`) but that is no valid ISIN is
       an error of its own (findings in the Problems panel, see [Online Identifier Lookup](identifier-lookup.md));
@@ -113,6 +113,31 @@ run on every quarterly report while the extension is on:
   but the header bar scrolls with the page and the filters and the marking of the current place are missing.
 
 ![The rule report: result per VRG and rule group](../img/plugin-pk-meldewesen-report.png)
+
+- **Rule Report (PDF/A)…:** saves the same report as an archivable, audit-proof PDF. A dialog asks for the file
+  (proposed: `<name>-pruefbericht.pdf` next to the report) and for what it contains:
+
+  - **Always PDF/A-3** (ISO 19005-3, the archival format of PDF): every font embedded, no scripts, links to the
+    outside or other external content, colour profile and document data included – the file looks the same in any
+    reader in years to come. Overview and findings are in portrait, all results and the rule catalogue in landscape;
+    every page carries report, reference date, creation time and "Seite x von y".
+  - **Check data and SHA-256 fingerprint:** a **Prüfdaten** block in the document head – the checked file, its size
+    and SHA-256 fingerprint, the creation time to the second, the FMA rules and the taxonomy, the check options
+    (tolerances, additional checks) and the application version; the fingerprint is also in the PDF's keywords.
+    Compare it with `sha256sum` / `Get-FileHash` of the submitted file to show which file was checked. When the
+    editor holds unsaved changes, the checked text is fingerprinted and the report says so.
+  - **The checked report (XML) embedded:** the file as checked travels inside the PDF as a PDF/A-3 attachment
+    (relationship *Source*); PDF readers list it under attachments.
+  - **Digital signature (PAdES):** signed with your certificate from a keystore file (`.p12`, `.pfx` or `.jks`,
+    password, entry), with reason and location. Optionally a **time-stamp server** (RFC 3161, e.g.
+    `http://timestamp.digicert.com` or your organisation's) confirms when it was signed – only the fingerprint of
+    the signature is sent there, through the proxy settings. A PDF reader shows the signature; any later change of
+    the file breaks it.
+
+  The choices except the password are remembered. If a step fails (wrong password, time-stamp server not
+  reachable), no PDF is written and an existing file stays as it was. To check the archival format, open the file
+  in [veraPDF](https://verapdf.org/) (it reports "PDF/A-3U compliant"); the signature panel of Adobe Acrobat Reader
+  shows the signature and time-stamp.
 
 **CHECK OPTIONS** in the side panel (stored at once, used by validation and report):
 

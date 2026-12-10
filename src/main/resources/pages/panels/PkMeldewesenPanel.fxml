@@ -48,6 +48,8 @@
                                            text="%PkMeldewesenPanel.pk-validate.text" color="CREATE" onAction="#onValidate"/>
                         <PanelActionButton id="pk-rule-report" iconLiteral="bi-clipboard-data"
                                            text="%PkMeldewesenPanel.pk-rule-report.text" color="NAVIGATE" onAction="#onRuleReport"/>
+                        <PanelActionButton id="pk-rule-report-pdf" iconLiteral="bi-file-earmark-pdf"
+                                           text="%PkMeldewesenPanel.pk-rule-report-pdf.text" color="NAVIGATE" onAction="#onRuleReportPdf"/>
                         <PanelActionButton fx:id="onlineButton" id="pk-identifiers-online" iconLiteral="bi-globe2"
                                            text="%PkMeldewesenPanel.pk-identifiers-online.text" color="TOOL" onAction="#onIdentifiersOnline"/>
                     </children>

@@ -43,7 +43,7 @@ Industry plugins (`plugins/`, off by default via `enabledByDefault()`): `iso2002
 `xbrl` (runs the user's Arelle, `ArelleRunner`). `pkmeldewesen` (FMA pension fund reports pfq/pfa/pfe, own switch `pk.enabled` like FundsXML; `PkTaxonomy`
 store `~/.freeXmlToolkit/pk-meldewesen/<version>/` + stable `_active/` schema copies, ZIP import; `PkRuleCheck` runs the
 bundled `rules/pk-pfq-rules.xslt` (`resultsOnly`, `internal` = INT_* checks) → `PkLocator` lines → `PkRuleValidator`;
-`PkDictionary` labels from the workbooks (`labels.json`) → `PkDescriber` / `PkCodeHover`; `PkGridSetup`, `PkSubmission`
+`PkReportPdf` = the rule report as PDF/A-3 (XSLT param `pdf` → identity pass `mode="pdf"` + `pdf-css`, landscape `#all`/`#legend` need an explicit `width: 273mm` because openhtmltopdf lays out at the first page's width; optional `Stamp` check data, embedded XML, PAdES signature + TSA via `service/pdf/{PdfA3Renderer,PdfAttachments,PdfSigner,TsaClient}`, tests validate with veraPDF `PdfAValidation`); `PkDictionary` labels from the workbooks (`labels.json`) → `PkDescriber` / `PkCodeHover`; `PkGridSetup`, `PkSubmission`
 (FMA file name, ZIP); real reports are never in the repo — fixtures are synthetic). `kagmeldewesen` (AIFMD AIF/AIFM files on ESMA XSD v1.2, `AifmdRules` = FMA Prüfregeln; 4. DeRiMV `DerimvRules` on the FMA XSD
 2016, `DerimvSpreadsheet` CSV/XLSX import + export, `DerimvReport` fund table; `KagSettings` options `kag.*`, `KagGrid`,
 `KagExtras` templates/snippets/favorites, `KagPanelTools`) on the shared core

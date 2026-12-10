@@ -48,6 +48,20 @@
 	<xsl:param name="internal" as="xs:boolean" select="true()"/>
 	<!-- true: the output is the result tree (element results), not the HTML report -->
 	<xsl:param name="resultsOnly" as="xs:boolean" select="false()"/>
+	<!-- true: the report for a PDF/A file (PkReportPdf): no script and no controls, every section open, own stylesheet -->
+	<xsl:param name="pdf" as="xs:boolean" select="false()"/>
+	<!-- the creation time of the report (PDF: the same instant as in the PDF's metadata); empty = now -->
+	<xsl:param name="createdAt" as="xs:dateTime?" select="()"/>
+	<!-- check data of an audit-proof PDF ("Prüfdaten"): the fingerprint of the checked file and how it was checked;
+	     shown when inputSha256 is set -->
+	<xsl:param name="inputSha256" as="xs:string?" select="()"/>
+	<xsl:param name="inputBytes" as="xs:integer?" select="()"/>
+	<xsl:param name="inputNote" as="xs:string?" select="()"/>
+	<xsl:param name="appVersion" as="xs:string?" select="()"/>
+	<xsl:param name="checkOptions" as="xs:string?" select="()"/>
+	<xsl:variable name="created" as="xs:dateTime" select="($createdAt, current-dateTime())[1]"/>
+	<xsl:variable name="createdText" as="xs:string"
+	              select="format-dateTime($created, if ($pdf) then '[D01].[M01].[Y0001] [H01]:[m01]:[s01]' else '[D01].[M01].[Y0001] [H01]:[m01]')"/>
 
 	<xsl:decimal-format name="de" decimal-separator="," grouping-separator="."/>
 
@@ -4162,6 +4176,12 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 			<xsl:when test="$resultsOnly">
 				<xsl:sequence select="$res"/>
 			</xsl:when>
+			<xsl:when test="$pdf">
+				<xsl:variable name="screen" as="document-node()">
+					<xsl:document><xsl:call-template name="report"/></xsl:document>
+				</xsl:variable>
+				<xsl:apply-templates select="$screen" mode="pdf"/>
+			</xsl:when>
 			<xsl:otherwise>
 				<xsl:call-template name="report"/>
 			</xsl:otherwise>
@@ -4229,7 +4249,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 						<div><dt>LEI</dt><dd class="mono"><xsl:value-of select="$root/@LEI"/></dd></div>
 						<div><dt>DB-Quote</dt><dd><xsl:value-of select="$root/@DB"/></dd></div>
 						<div><dt>Datei</dt><dd class="mono"><xsl:value-of select="tokenize(string(base-uri($root)), '[/\\]')[last()]"/></dd></div>
-						<div><dt>Erstellt</dt><dd><xsl:value-of select="format-dateTime(current-dateTime(), '[D01].[M01].[Y0001] [H01]:[m01]')"/></dd></div>
+						<div><dt>Erstellt</dt><dd><xsl:value-of select="$createdText"/></dd></div>
 					</dl>
 				</div>
 				<main class="wrap layout">
@@ -4295,7 +4315,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 							<div class="kpi"><div class="kv"><xsl:value-of select="format-number(sum($vrgs/@nlt), '#.##0', 'de')"/></div><div class="kl">Look-through-Zeilen</div></div>
 						</div>
 						<p class="note">¹ ohne die zeilenweisen Look-through-Prüfungen (dort werden nur Verstöße gezählt). Toleranz bei Beträgen: Fehler über <xsl:value-of select="pk:fmt($tolerance, ())"/> €, Warnung über <xsl:value-of select="pk:fmt($toleranceWarning, ())"/> €.
-							<span class="screen-only"> · Datei <span class="mono"><xsl:value-of select="tokenize(string(base-uri($root)), '[/\\]')[last()]"/></span> · DB-Quote <xsl:value-of select="$root/@DB"/> · erstellt <xsl:value-of select="format-dateTime(current-dateTime(), '[D01].[M01].[Y0001] [H01]:[m01]')"/></span></p>
+							<span class="screen-only"> · Datei <span class="mono"><xsl:value-of select="tokenize(string(base-uri($root)), '[/\\]')[last()]"/></span> · DB-Quote <xsl:value-of select="$root/@DB"/> · erstellt <xsl:value-of select="$createdText"/></span></p>
 						<div class="card">
 							<h3>Ergebnis je VRG und Prüfgruppe</h3>
 							<div class="scroll">
@@ -4701,6 +4721,171 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 	<!-- ===================================================================== -->
 	<!-- Inline CSS and JavaScript                                             -->
 	<!-- ===================================================================== -->
+	<!-- ===================================================================== -->
+	<!-- PDF mode: the screen report without what needs a browser             -->
+	<!-- ===================================================================== -->
+	<xsl:mode name="pdf" on-no-match="shallow-copy"/>
+	<!-- interactive parts and what only the screen shows -->
+	<xsl:template mode="pdf" match="script | header[contains-token(@class, 'top')] | aside | button | input | select | nav
+	                                | div[contains-token(@class, 'chips')] | a[contains-token(@class, 'to-top')]
+	                                | *[contains-token(@class, 'screen-only')] | details[contains-token(@class, 'xp')]
+	                                | *[local-name() eq 'svg'] | p[contains-token(@class, 'legend-line')] | footer"/>
+	<xsl:template mode="pdf" match="@title | @tabindex | @role | @data-sort | @data-first | @data-s | @data-vrg | @data-grp
+	                                | @*[starts-with(local-name(), 'aria-')] | html/@class"/>
+	<!-- the cross mark that the bundled font lacks -->
+	<xsl:template mode="pdf" match="text()">
+		<xsl:value-of select="translate(., '✕', '✗')"/>
+	</xsl:template>
+	<!-- every collapsible section open, as a plain block -->
+	<xsl:template mode="pdf" match="details">
+		<div class="{string-join(('det', tokenize(@class)), ' ')}">
+			<xsl:apply-templates select="@id" mode="#current"/>
+			<xsl:apply-templates select="node()" mode="#current"/>
+		</div>
+	</xsl:template>
+	<xsl:template mode="pdf" match="summary">
+		<div class="sum"><xsl:apply-templates select="node()" mode="#current"/></div>
+	</xsl:template>
+	<xsl:template mode="pdf" match="head">
+		<head>
+			<xsl:apply-templates select="meta[@charset] | title" mode="#current"/>
+			<meta name="author" content="FreeXmlToolkit (PK-Meldewesen)"/>
+			<meta name="subject" content="QMV-Prüfbericht nach den FMA-Prüfregeln (PK-Meldewesen_Validierungen 2.9.0 Hotfix 2)"/>
+			<meta name="keywords" content="{string-join(('QMV', 'PK-Meldewesen', 'PK ' || $root/@PK-Nummer, $root/@LEI,
+				if ($inputSha256) then 'SHA-256 ' || pk:fileName() || ': ' || $inputSha256 else ()), '; ')}"/>
+			<style><xsl:call-template name="pdf-css"/></style>
+		</head>
+	</xsl:template>
+	<!-- the document head gets the check data -->
+	<xsl:template mode="pdf" match="div[contains-token(@class, 'print-head')]">
+		<div class="print-head">
+			<xsl:apply-templates select="node()" mode="#current"/>
+			<xsl:if test="$inputSha256">
+				<table class="pruefdaten">
+					<caption>Prüfdaten</caption>
+					<tbody>
+						<tr><th>Geprüfte Datei</th><td class="mono"><xsl:value-of select="pk:fileName()"/>
+							<xsl:if test="exists($inputBytes)"> (<xsl:value-of select="format-number($inputBytes, '#.##0', 'de')"/> Bytes)</xsl:if>
+							<xsl:if test="$inputNote"> – <xsl:value-of select="$inputNote"/></xsl:if></td></tr>
+						<tr><th>SHA-256</th><td class="mono hash"><xsl:value-of select="$inputSha256"/></td></tr>
+						<tr><th>Erstellt</th><td><xsl:value-of select="format-dateTime($created, '[D01].[M01].[Y0001] [H01]:[m01]:[s01] [Z]')"/></td></tr>
+						<tr><th>Prüfregeln</th><td>FMA PK-Meldewesen_Validierungen 2.9.0 Hotfix 2 · Taxonomie der Meldung <xsl:value-of select="$root/@Taxonomie"/></td></tr>
+						<xsl:if test="$checkOptions"><tr><th>Prüfoptionen</th><td><xsl:value-of select="$checkOptions"/></td></tr></xsl:if>
+						<xsl:if test="$appVersion"><tr><th>Erstellt mit</th><td>FreeXmlToolkit <xsl:value-of select="$appVersion"/></td></tr></xsl:if>
+					</tbody>
+				</table>
+			</xsl:if>
+		</div>
+	</xsl:template>
+
+	<!-- the name of the checked file (the report's base URI) -->
+	<xsl:function name="pk:fileName" as="xs:string">
+		<xsl:sequence select="tokenize(string(base-uri($root)), '[/\\]')[last()]"/>
+	</xsl:function>
+
+	<!-- the stylesheet of the PDF (openhtmltopdf: CSS 2.1 and paged media, no variables, grid or flex; fonts Inter and
+	     JetBrains Mono are embedded) -->
+	<xsl:template name="pdf-css">
+		<xsl:variable name="ident" select="translate('QMV-Prüfbericht · PK ' || $root/@PK-Nummer || ' · ' || $root/@GJ || ' ' || $root/@Stichtag, '&quot;\', '')"/>
+		<xsl:variable name="when" select="if (exists($refDate)) then 'Stichtag ' || format-date($refDate, '[D01].[M01].[Y0001]') else ''"/>
+		<xsl:text>
+@page { size: A4; margin: 18mm 12mm 16mm 12mm;
+	@top-left { content: "</xsl:text><xsl:value-of select="$ident"/><xsl:text>"; font-family: Inter; font-size: 7.5pt; color: #475569; }
+	@top-right { content: "</xsl:text><xsl:value-of select="$when"/><xsl:text>"; font-family: Inter; font-size: 7.5pt; color: #475569; }
+	@bottom-left { content: "Erstellt mit FreeXmlToolkit (PK-Meldewesen) · </xsl:text><xsl:value-of select="$createdText"/><xsl:text>"; font-family: Inter; font-size: 7.5pt; color: #475569; }
+	@bottom-right { content: "Seite " counter(page) " von " counter(pages); font-family: Inter; font-size: 7.5pt; color: #475569; } }
+/* the long tables (all results, rule catalogue) on landscape pages */
+@page wide { size: A4 landscape; }
+#all, #legend { page: wide; width: 273mm; } /* the layout width follows the first (portrait) page: set it to the landscape page's */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Inter, "JetBrains Mono"; font-size: 8.5pt; line-height: 1.35; color: #000000; }
+a { color: #000000; text-decoration: none; }
+.mono, code, pre, td.rule .code { font-family: "JetBrains Mono", Inter; }
+.mono { font-size: 8pt; }
+.muted { color: #333d47; }
+.print-head { border-bottom: 1.2pt solid #000000; padding-bottom: 6pt; margin-bottom: 10pt; }
+.print-head .brand { font-size: 7.5pt; letter-spacing: 0.08em; text-transform: uppercase; color: #333d47; }
+.print-head .ph-title { font-size: 15pt; font-weight: 700; margin: 2pt 0 6pt; }
+.print-head dl.meta { margin: 0; }
+.print-head dl.meta div { display: inline-block; width: 24%; vertical-align: top; margin-bottom: 4pt; }
+.print-head dl.meta dt { font-size: 7pt; color: #333d47; }
+.print-head dl.meta dd { margin: 0; font-size: 8.5pt; }
+table.pruefdaten { width: 100%; border-collapse: collapse; margin-top: 6pt; border: 0.8pt solid #1e3a5f; }
+table.pruefdaten caption { text-align: left; font-weight: 700; font-size: 8pt; padding: 3pt 0; color: #1e3a5f; }
+table.pruefdaten th { width: 22%; text-align: left; font-weight: 600; font-size: 7.5pt; color: #333d47; padding: 2pt 6pt; background-color: #f4f6f8; vertical-align: top; }
+table.pruefdaten td { padding: 2pt 6pt; font-size: 8pt; }
+table.pruefdaten td.hash { word-wrap: break-word; }
+main { counter-reset: chapter; }
+section { margin: 0 0 12pt; }
+h2 { counter-increment: chapter; font-size: 12.5pt; font-weight: 600; border-bottom: 1pt solid #000000; padding-bottom: 2pt; margin: 10pt 0 6pt; page-break-after: avoid; }
+h2:before { content: counter(chapter) "  "; color: #475569; font-weight: 400; }
+h2 .count { font-weight: 400; color: #333d47; }
+h3 { font-size: 10pt; font-weight: 600; margin: 8pt 0 4pt; page-break-after: avoid; }
+#all, #legend { page-break-before: always; }
+.note, .facts { color: #333d47; font-size: 7.5pt; margin: 4pt 0 8pt; }
+.ok-msg { color: #166534; font-weight: 600; }
+.kpis { display: table; width: 100%; border-spacing: 4pt 0; }
+.kpi { display: table-cell; border: 0.6pt solid #b8c2cc; padding: 5pt 7pt; vertical-align: middle; page-break-inside: avoid; }
+.kpi .kv { font-size: 13pt; font-weight: 600; }
+.kpi .kl { color: #333d47; font-size: 7pt; }
+.kpi.result { width: 30%; }
+.kpi.r-E { background-color: #fee2e2; border-color: #fca5a5; color: #991b1b; } .kpi.r-E .kl { color: #991b1b; }
+.kpi.r-W { background-color: #fef3c7; border-color: #92400e; color: #92400e; } .kpi.r-W .kl { color: #92400e; }
+.kpi.r-OK { background-color: #f0fdf4; border-color: #166534; color: #166534; } .kpi.r-OK .kl { color: #166534; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 7.5pt; -fs-table-paginate: paginate; }
+table.tbl thead { display: table-header-group; }
+table.tbl th { text-align: left; font-weight: 600; color: #000000; border-bottom: 0.8pt solid #000000; padding: 3pt 4pt; font-size: 7pt; vertical-align: bottom; }
+table.tbl td { padding: 2.5pt 4pt; border-bottom: 0.4pt solid #b8c2cc; vertical-align: top; word-wrap: break-word; }
+table.tbl tr { page-break-inside: avoid; }
+.num { text-align: right; white-space: nowrap; }
+/* codes and identifiers stay on one line (an ISIN or a row code split in the middle is hard to read) */
+td.obj .mono, td.rule .code, table.assets td.mono, .pill { white-space: nowrap; }
+table.tbl th.num { text-align: right; }
+th.c, td.c { text-align: center; }
+td.rule .code { font-weight: 600; font-size: 7.5pt; }
+td.rule .sid { margin-left: 4pt; color: #475569; font-size: 6.5pt; }
+td.rule .rname, td.rule .rmeta, td.obj .sub, .dv { color: #333d47; font-size: 6.8pt; }
+tr.r-E td.diff { color: #991b1b; font-weight: 600; }
+tr.r-W td.diff { color: #92400e; font-weight: 600; }
+tr.r-OK td, tr.r-I td { color: #333d47; }
+tr.more td { color: #333d47; font-style: italic; }
+td.cell-E { background-color: #fee2e2; } td.cell-E .dv { color: #991b1b; font-weight: 600; }
+td.cell-W { background-color: #fef3c7; } td.cell-W .dv { color: #92400e; font-weight: 600; }
+td.num.hit { color: #991b1b; font-weight: 600; }
+.st { padding: 0.5pt 4pt; border-radius: 6pt; font-size: 6.8pt; font-weight: 600; white-space: nowrap; }
+.st-E { background-color: #fee2e2; color: #991b1b; } .st-W { background-color: #fef3c7; color: #92400e; }
+.st-OK { background-color: #f0fdf4; color: #166534; } .st-I, .st-NA { background-color: #e0e7ff; color: #1e40af; }
+.badge { white-space: nowrap; padding: 0 4pt; border-radius: 6pt; font-size: 6.8pt; font-weight: 600; margin-left: 3pt; }
+.b-E { background-color: #991b1b; color: #ffffff; } .b-W { background-color: #92400e; color: #ffffff; } .b-OK { background-color: #f0fdf4; color: #166534; }
+.pill { padding: 0 3pt; border-radius: 2pt; font-size: 6.5pt; font-family: "JetBrains Mono", Inter; }
+.p-E { background-color: #fee2e2; color: #991b1b; } .p-W { background-color: #fef3c7; color: #92400e; }
+table.matrix { border-collapse: separate; border-spacing: 2pt; }
+table.matrix th, table.matrix td { border: 0; }
+table.matrix td.heat { font-weight: 600; padding: 4pt 3pt; }
+table.matrix td.m-OK { background-color: #f0fdf4; color: #166534; }
+table.matrix td.m-NA { background-color: #f4f6f8; color: #475569; font-weight: 400; }
+table.matrix td.m-E { background-color: #fee2e2; color: #991b1b; }
+table.matrix td.m-E2 { background-color: #fca5a5; }
+table.matrix td.m-W { background-color: #fef3c7; color: #92400e; }
+table.matrix tr.total td { background-color: #f4f6f8; }
+table.issues tr.grp-row th { background-color: #f4f6f8; color: #000000; font-size: 7.5pt; padding: 3pt 4pt; border-top: 0.6pt solid #b8c2cc; border-bottom: 0.6pt solid #b8c2cc; page-break-after: avoid; }
+tr.grp-row .gv { font-weight: 700; } tr.grp-row .gn { margin-left: 4pt; color: #333d47; font-weight: 400; }
+tr.grp-row .gs { margin: 0 4pt; color: #333d47; } tr.grp-row .gg { font-weight: 600; }
+.det.vrg { margin: 8pt 0; }
+.det.vrg > .sum { font-size: 10pt; font-weight: 600; padding: 3pt 0; border-bottom: 0.6pt solid #b8c2cc; page-break-after: avoid; }
+.det.grp { margin: 6pt 0 8pt; }
+.det.grp > .sum { font-weight: 600; font-size: 8.5pt; padding: 2pt 0; page-break-after: avoid; }
+.sum .vt { font-weight: 700; margin-right: 4pt; } .sum .vn { color: #333d47; font-weight: 400; }
+.det.legend > .sum { margin: 0 0 6pt; } .det.legend > .sum .lt { font-size: 12.5pt; font-weight: 600; margin-right: 6pt; }
+.legend-intro { font-size: 7.5pt; } .legend-intro p, .legend-intro ul { margin: 3pt 0; }
+.legend-intro code, code.cond { font-size: 6.8pt; background-color: #f4f6f8; padding: 0 2pt; }
+table.legend-tbl code.cond { display: block; white-space: pre-wrap; word-wrap: break-word; }
+table.legend-tbl td.rule { width: 15%; } table.legend-tbl td.comment { width: 38%; } table.legend-tbl td.logic { width: 39%; }
+table.legend-tbl td.comment .spec { color: #333d47; font-size: 6.8pt; margin-top: 2pt; }
+.tag { font-size: 6.5pt; color: #333d47; border: 0.4pt solid #b8c2cc; border-radius: 6pt; padding: 0 3pt; }
+		</xsl:text>
+	</xsl:template>
+
 	<xsl:template name="css">
 :root {
 	--bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc; --text: #0f172a; --muted: #475569; --border: #e2e8f0; --border-2: #cbd5e1;

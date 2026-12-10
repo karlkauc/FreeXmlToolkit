@@ -13,6 +13,12 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **PK-Meldewesen: the rule report as an audit-proof PDF.** **Rule Report (PDF/A)…** in the PK-Meldewesen panel
+  saves the QMV rule report as PDF/A-3, the archival format: every font embedded, no scripts, page header and page
+  numbers, overview in portrait and the long tables in landscape. Optionally the PDF also carries the check data with
+  the SHA-256 fingerprint of the checked file, the report XML itself as an attachment, and a digital signature (PAdES)
+  with your certificate, with a time-stamp from a time-stamp server if you like. [More](../industry/pk-meldewesen.md)
+
 ## Released versions
 
 - [3.x](whats-new-3.md) - 3.0 to 3.9.2, the current release

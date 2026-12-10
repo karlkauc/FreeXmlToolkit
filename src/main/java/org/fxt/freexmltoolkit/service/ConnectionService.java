@@ -166,6 +166,21 @@ public interface ConnectionService {
     }
 
     /**
+     * POSTs raw bytes (e.g. an RFC 3161 time-stamp query) with the configured proxy/proxy-authentication/SSL settings,
+     * like {@link #postJson(URI, String, Duration)}. Redirects are not followed.
+     *
+     * @param contentType the request's {@code Content-Type}; also sent as {@code Accept} for the matching reply type
+     *                    when {@code accept} is null
+     * @param accept      the {@code Accept} header, or {@code null}
+     * @return status, headers and body (at most 1 MB)
+     * @throws IOException on a transport-level failure
+     */
+    default BinaryResponse postBinary(URI uri, String contentType, String accept, byte[] body, Duration timeout)
+            throws IOException {
+        throw new UnsupportedOperationException("postBinary not supported");
+    }
+
+    /**
      * A connection to {@code uri} configured like every other one of this service (proxy for the URL,
      * proxy authentication, timeouts, User-Agent, certificate settings) but not yet connected: for
      * callers that set their own method and headers or stream a large download. Code that needs an

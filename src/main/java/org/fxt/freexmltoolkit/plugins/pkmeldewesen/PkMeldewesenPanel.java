@@ -394,6 +394,80 @@ public final class PkMeldewesenPanel extends VBox {
         });
     }
 
+    /** Test hook: answers the PDF dialog instead of showing it ({@code null} = show it). */
+    private static java.util.function.Function<PkReportPdfDialog, PkReportPdfDialog.Result> reportPdfAnswer;
+
+    static void setReportPdfAnswer(java.util.function.Function<PkReportPdfDialog, PkReportPdfDialog.Result> answer) {
+        reportPdfAnswer = answer;
+    }
+
+    /**
+     * Saves the rule report of the active report as an audit-proof PDF: asks for the file and the contents (check data,
+     * the report XML, a signature), then writes the PDF/A-3 file in the background.
+     */
+    @FXML
+    public void onRuleReportPdf() {
+        PkReport report = activeReport();
+        if (report == null) {
+            PanelStatus.precondition(status, I18n.t("PkMeldewesenPanel.no-report"));
+            return;
+        }
+        if (!PkRuleCheck.supports(report.module())) {
+            PanelStatus.precondition(status, I18n.t("PkMeldewesenPanel.no-rules", report.module().title()));
+            return;
+        }
+        String xml = ui.editorHost().getActiveText().orElse(null);
+        var document = ui.editorHost().getActiveDocument().orElse(null);
+        if (xml == null || document == null) {
+            return;
+        }
+        Path file = document.getPath();
+        boolean dirty = document.isDirty();
+        String name = file != null ? file.getFileName().toString() : document.getDisplayName();
+        Path folder = file != null && file.getParent() != null ? file.getParent() : Path.of(System.getProperty("user.home"));
+        PkReportPdfDialog dialog = new PkReportPdfDialog(report.label(), folder.resolve(PkReportPdf.fileName(name)));
+        PkReportPdfDialog.Result result = reportPdfAnswer != null ? reportPdfAnswer.apply(dialog)
+                : dialog.showAndWait().orElse(null);
+        if (result == null) {
+            return;
+        }
+        PkRuleCheck.Options options = options();
+        String label = I18n.t("PkMeldewesenPanel.pk-rule-report-pdf.text");
+        Run run = start("rule-report-pdf", "#pk-rule-report-pdf", label, true);
+        if (run == null) {
+            return; // already running
+        }
+        PanelStatus.info(status, I18n.t("PkMeldewesenPanel.checking"));
+        FxtGui.executorService.submit(() -> {
+            try {
+                // the fingerprint is of the file as stored; with unsaved changes, of the text checked
+                PkReportPdf.Source source = file != null && !dirty && java.nio.file.Files.isRegularFile(file)
+                        ? new PkReportPdf.Source(xml, java.nio.file.Files.readAllBytes(file), name, null)
+                        : PkReportPdf.Source.ofText(xml, name, dirty ? I18n.t("PkMeldewesenPanel.report-pdf-unsaved") : null);
+                PkReportPdf.write(source, options, result.choice(), result.target(),
+                        org.fxt.freexmltoolkit.di.ServiceRegistry.get(org.fxt.freexmltoolkit.service.ConnectionService.class),
+                        run.job());
+                Platform.runLater(() -> {
+                    run.end();
+                    PanelStatus.success(status, I18n.t("PkMeldewesenPanel.report-pdf-done", result.target().getFileName().toString()));
+                    org.fxt.freexmltoolkit.controls.shell.editor.ExportResult.saved(ui.window(),
+                            I18n.t("PkMeldewesenPanel.report-pdf-what"), result.target());
+                });
+            } catch (CancelledException e) {
+                Platform.runLater(() -> {
+                    run.end();
+                    PanelStatus.info(status, I18n.t("IndustryPanel.cancelled", label));
+                });
+            } catch (Exception | OutOfMemoryError e) {
+                Platform.runLater(() -> {
+                    run.end();
+                    PanelStatus.failure(status, label, I18n.t("PkMeldewesenPanel.report-pdf-failed"),
+                            I18n.t("PkMeldewesenPanel.report-pdf-remedy"), String.valueOf(e.getMessage()), false);
+                });
+            }
+        });
+    }
+
     /** Test hook: answers the submission dialog instead of showing it. */
     static java.util.function.Function<PkSubmissionDialog, PkSubmissionDialog.Choice> submissionAnswer;
 

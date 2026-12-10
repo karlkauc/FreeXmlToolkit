@@ -111,6 +111,57 @@ class PkMeldewesenPanelTest {
     }
 
     @Test
+    void theRuleReportIsSavedAsPdfAWithTheChosenContents(@TempDir Path tmp) throws Exception {
+        Path report = tmp.resolve("rules-pfq.xml");
+        try (var in = getClass().getResourceAsStream("/pkmeldewesen/rules-pfq.xml")) {
+            Files.write(report, in.readAllBytes());
+        }
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.openFile(report));
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> text("#pk-report-summary").startsWith("PK-QMV"));
+        assertNotNull(panel.lookup("#pk-rule-report-pdf"), "the panel offers the PDF");
+
+        char[] password = "pk".toCharArray();
+        Path keystore = org.fxt.freexmltoolkit.service.pdf.TestPki.keystore(tmp, "pruefer", password);
+        Path target = tmp.resolve("archiv.pdf");
+        java.util.concurrent.atomic.AtomicReference<String> wrongPassword = new java.util.concurrent.atomic.AtomicReference<>();
+        PkMeldewesenPanel.setReportPdfAnswer(dialog -> {
+            assertEquals(tmp.resolve("rules-pfq-pruefbericht.pdf").toString(), dialog.targetField().getText(),
+                    "proposed next to the report");
+            dialog.targetField().setText(target.toString());
+            dialog.fingerprintBox().setSelected(true);
+            dialog.embedBox().setSelected(true);
+            dialog.signBox().setSelected(true);
+            dialog.keystoreField().setText(keystore.toString());
+            dialog.tsaField().setText("");
+            dialog.passwordField().setText("falsch");
+            assertNull(dialog.confirmForTest(), "a wrong password keeps the dialog open");
+            wrongPassword.set(dialog.errorText());
+            dialog.passwordField().setText("pk");
+            return dialog.confirmForTest();
+        });
+        try {
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                panel.onRuleReportPdf();
+                return null;
+            });
+            WaitForAsyncUtils.waitFor(90, TimeUnit.SECONDS, () -> Files.exists(target));
+        } finally {
+            PkMeldewesenPanel.setReportPdfAnswer(null);
+            PkSettings.set(PkReportPdfDialog.KEY + "sign", "false");
+            PkSettings.set(PkReportPdfDialog.KEY + "keystore", "");
+        }
+        assertTrue(wrongPassword.get().contains("password") || wrongPassword.get().contains("Passwort"), wrongPassword.get());
+        byte[] pdf = Files.readAllBytes(target);
+        try (var doc = org.apache.pdfbox.Loader.loadPDF(pdf)) {
+            assertEquals(1, doc.getSignatureDictionaries().size(), "signed");
+            assertEquals(java.util.List.of("rules-pfq.xml"), org.fxt.freexmltoolkit.service.pdf.PdfAttachments.names(doc));
+            assertTrue(new org.apache.pdfbox.text.PDFTextStripper().getText(doc)
+                    .contains(org.fxt.freexmltoolkit.util.Sha256.hex(Files.readAllBytes(report))), "fingerprint of the file");
+        }
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> text("#pk-status").contains("archiv.pdf"));
+    }
+
+    @Test
     void submissionChecksTheReportAndWritesTheZip(@TempDir Path tmp) throws Exception {
         Path report = tmp.resolve("rules-pfq.xml");
         try (var in = getClass().getResourceAsStream("/pkmeldewesen/rules-pfq.xml")) {

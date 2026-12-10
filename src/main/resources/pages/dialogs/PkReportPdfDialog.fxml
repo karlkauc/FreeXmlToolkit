@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.VBox?>
+<?import org.fxt.freexmltoolkit.controls.icons.IconifyIcon?>
+
+<!--
+  Content of the PK-Meldewesen "Rule Report (PDF/A)" dialog: the target file, what the archival PDF contains besides
+  the report (check data, the report XML, a signature) and the certificate to sign with. Loaded by PkReportPdfDialog
+  (FxmlViews.loadContent), its controller.
+-->
+<VBox spacing="10" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+    <padding>
+        <Insets topRightBottomLeft="16"/>
+    </padding>
+    <children>
+        <GridPane hgap="8" vgap="8">
+            <children>
+                <Label text="%PkReportPdfDialog.file.text" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <TextField fx:id="targetField" id="pk-pdf-target" prefColumnCount="40"
+                           GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                <Button id="pk-pdf-browse" text="%PkReportPdfDialog.browse.text" onAction="#onBrowseTarget"
+                        GridPane.rowIndex="0" GridPane.columnIndex="2">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-folder2-open" iconSize="16"/>
+                    </graphic>
+                </Button>
+            </children>
+        </GridPane>
+        <Label text="%PkReportPdfDialog.pdfa.text" wrapText="true" maxWidth="600" styleClass="fxt-text-sm"/>
+        <CheckBox fx:id="fingerprintBox" id="pk-pdf-fingerprint" text="%PkReportPdfDialog.fingerprintBox.text"/>
+        <CheckBox fx:id="embedBox" id="pk-pdf-embed" text="%PkReportPdfDialog.embedBox.text"/>
+        <CheckBox fx:id="signBox" id="pk-pdf-sign" text="%PkReportPdfDialog.signBox.text"/>
+        <GridPane fx:id="signGrid" id="pk-pdf-sign-grid" hgap="8" vgap="8">
+            <padding>
+                <Insets left="24"/>
+            </padding>
+            <children>
+                <Label text="%PkReportPdfDialog.keystore.text" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <TextField fx:id="keystoreField" id="pk-pdf-keystore" prefColumnCount="34"
+                           promptText="%PkReportPdfDialog.keystoreField.promptText"
+                           GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                <Button id="pk-pdf-keystore-browse" text="%PkReportPdfDialog.browse.text" onAction="#onBrowseKeystore"
+                        GridPane.rowIndex="0" GridPane.columnIndex="2">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-key" iconSize="16"/>
+                    </graphic>
+                </Button>
+                <Label text="%PkReportPdfDialog.password.text" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <PasswordField fx:id="passwordField" id="pk-pdf-password" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                <Label text="%PkReportPdfDialog.alias.text" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                <ComboBox fx:id="aliasBox" id="pk-pdf-alias" maxWidth="Infinity" editable="true"
+                          promptText="%PkReportPdfDialog.aliasBox.promptText"
+                          GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                <Label text="%PkReportPdfDialog.reason.text" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                <TextField fx:id="reasonField" id="pk-pdf-reason" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                <Label text="%PkReportPdfDialog.location.text" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                <TextField fx:id="locationField" id="pk-pdf-location" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                <Label text="%PkReportPdfDialog.tsa.text" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+                <TextField fx:id="tsaField" id="pk-pdf-tsa" promptText="%PkReportPdfDialog.tsaField.promptText"
+                           GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+                <Label text="%PkReportPdfDialog.tsa-note.text" wrapText="true" maxWidth="480" styleClass="fxt-text-sm"
+                       GridPane.rowIndex="6" GridPane.columnIndex="1"/>
+            </children>
+        </GridPane>
+        <Label fx:id="errorLabel" id="pk-pdf-error" wrapText="true" maxWidth="600" styleClass="fxt-text-sm"/>
+    </children>
+</VBox>

@@ -159,6 +159,9 @@ are not bundled but downloaded from their publishers when first used.
 |---------|---------|---------|
 | **Apache FOP** (org.apache.xmlgraphics:fop) | 2.12 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Apache PDFBox** (org.apache.pdfbox:pdfbox) | 3.0.8 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| **Apache XmpBox** (org.apache.pdfbox:xmpbox) | 3.0.8 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| **openhtmltopdf** (io.github.openhtmltopdf:openhtmltopdf-core, openhtmltopdf-pdfbox) – HTML to PDF/A (PK-Meldewesen rule report as PDF) | 1.2.4 | [GNU Lesser General Public License 2.1 or later](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html) – used unchanged as a separate library (jar), which you may replace |
+| **pdfbox-graphics2d** (de.rototor.pdfbox:graphics2d) | 3.0.1 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Apache POI** (org.apache.poi:poi) | 6.0.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Apache POI OOXML** (org.apache.poi:poi-ooxml) | 6.0.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 

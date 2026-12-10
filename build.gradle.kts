@@ -177,6 +177,8 @@ dependencies {
 
     implementation("org.apache.xmlgraphics:fop:2.12")
     implementation("org.apache.pdfbox:pdfbox:3.0.8")
+    // HTML → PDF/A-3 (PK rule report as an archivable PDF, service/pdf/PdfA3Renderer); LGPL-2.1+, on the same PDFBox 3.0.8
+    implementation("io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.2.4")
     implementation("org.apache.xmlgraphics:batik-svggen:1.20")
     implementation("org.apache.xmlgraphics:batik-all:1.20")
     implementation("org.apache.xmlgraphics:batik-transcoder:1.20")
@@ -235,6 +237,8 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation("org.mockito:mockito-core:5.25.0")
     testImplementation("org.mockito:mockito-junit-jupiter:5.25.0")
+    // PDF/A validation (veraPDF, the reference validator) for the PDF/A-3 output of service/pdf
+    testImplementation("org.verapdf:validation-model-jakarta:1.30.4")
     testImplementation("org.testfx:testfx-core:4.0.18")
     testImplementation("org.testfx:testfx-junit5:4.0.18")
     testImplementation("org.testfx:openjfx-monocle:21.0.2")
@@ -267,6 +271,10 @@ configurations.all {
     exclude(group = "org.slf4j", module = "slf4j-log4j12")
     exclude(group = "org.slf4j", module = "slf4j-jdk14")
     exclude(group = "ch.qos.logback", module = "logback-classic")
+    // flexmark-all (direct and via XML Calabash) brings its unused PDF converter with openhtmltopdf 1.0.10 for PDFBox 2:
+    // the same packages as the openhtmltopdf 1.2.4 fork the PK PDF/A report uses
+    exclude(group = "com.vladsch.flexmark", module = "flexmark-pdf-converter")
+    exclude(group = "com.openhtmltopdf")
 }
 
 tasks {
