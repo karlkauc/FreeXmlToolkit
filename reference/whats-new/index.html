@@ -4616,6 +4616,21 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
 <li>
+<p><strong>Choose the Schematron phase.</strong> When the bound Schematron declares phases, the Validation panel shows a
+  <strong>Phase</strong> box below the Schematron row: the schema's default, all patterns, or one phase. The choice is remembered
+  for the Schematron file and used by every validation with it (panel, F8, validate while typing, batch). On the
+  command line, <code>fxt-cli validate --phase NAME</code> picks the phase and <code>--param name=value</code> sets a schema parameter
+  (<code>&lt;param&gt;</code> of ISO Schematron 2025). <a href="../../guides/validate/schematron/#phases-parameters-and-diagnostics">More</a></p>
+</li>
+<li>
+<p><strong>Schematron: clearer messages and errors.</strong> The space between the parts of a message is kept
+  (<code>&lt;value-of select="@id"/&gt; &lt;value-of select="@total"/&gt;</code> read "o1-5"); the texts of an assert's diagnostics follow
+  its message. A Schematron that does not load says why - for example an unknown abstract rule or an XPath syntax
+  error - instead of "may not be valid XML", and a phase that activates an undefined pattern or an assert naming an
+  undefined diagnostic is now reported instead of silently checking less.
+  <a href="../../guides/validate/schematron/#phases-parameters-and-diagnostics">More</a></p>
+</li>
+<li>
 <p><strong>An Excel file opened by mistake becomes XML.</strong> Opening a workbook (<code>.xlsx</code>, <code>.xls</code>) showed it as unreadable
   characters. Now the application asks: <strong>Import as XML…</strong> opens the Spreadsheet Converter with the workbook
   already chosen. A PDF offers the PDF preview, other binary files (archives, images, Office documents) ask before
