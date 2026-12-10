@@ -7,6 +7,14 @@ description: "Release notes of FreeXmlToolkit 3.x: what is new in every 3.x vers
 Release highlights of the 3.x versions, the current release first. What the next release brings is on
 [What's new](whats-new.md).
 
+## 3.9.2 (2026-12-10)
+
+- **Fast rendering on Windows again.** 3.9.1 made the rendering setting take effect on Windows - and with it an old
+  rule that chose the slow software rendering for integrated graphics (most office laptops), where Direct3D had
+  always worked well: the Graphic view of a large report could stall for seconds. **Auto** now means hardware
+  rendering on Windows, as on macOS; a render error still switches to software rendering for a few starts.
+  [More](settings.md#rendering-mode)
+
 ## 3.9.1 (2026-12-10)
 
 - **Choose the Schematron phase.** When the bound Schematron declares phases, the Validation panel shows a
