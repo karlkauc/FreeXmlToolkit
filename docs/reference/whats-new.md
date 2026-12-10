@@ -13,6 +13,10 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **The Large File Viewer no longer freezes on long data.** Rows full of Base64 data or other long values without
+  spaces kept the window busy for many seconds while the viewer coloured them (a 1.37 GB file: over 30 seconds).
+  The colouring now takes milliseconds per screen. [More](../guides/edit-xml/large-files.md)
+
 - **Opening an export no longer ends in an error when no program handles its type.** After an export, **Open** shows
   the file selected in its folder instead and says why, rather than an error dialog. [More](settings.md#after-an-export)
 

@@ -90,8 +90,15 @@ public class LargeFileView extends VBox {
     static final int MAX_EXTRACT_BYTES = 50 * 1024 * 1024;
     /** Stop after this many problems. */
     static final int MAX_PROBLEMS = 1000;
-    private static final Pattern TOKENS = Pattern.compile(
-            "(<!--.*?(?:-->|$))|(</?[\\w:.-]+|/?>|<\\?[\\w:.-]*|\\?>)|([\\w:.-]+)(?=\\s*=)|(\"[^\"]*\"?|'[^']*'?)");
+    /**
+     * The tokens of the row colouring, linear in the row length: an attribute name only starts at the beginning of a
+     * run of name characters (lookbehind) and no run is given back (possessive). The former {@code ([\w:.-]+)(?=\s*=)}
+     * tried every position of a long run without "=" - Base64 data, long values - to its end: 9 s for one screen of
+     * 4 KB rows (telemetry 3.9.2: a 1.37 GB file, 10 s + 22.6 s frozen).
+     */
+    static final Pattern TOKENS = Pattern.compile(
+            "(<!--.*?(?:-->|$))|(</?[\\w:.-]++|/?>|<\\?[\\w:.-]*+|\\?>)|(?<![\\w:.-])([\\w:.-]++)(?=\\s*=)"
+                    + "|(\"[^\"]*+\"?|'[^']*+'?)");
 
     /** A piece of work run off the FX thread; polls {@code cancelled}, reports byte offsets to {@code progress}. */
     @FunctionalInterface

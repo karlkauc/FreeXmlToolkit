@@ -16,6 +16,7 @@ import javafx.scene.input.Clipboard;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
 
+import org.fxt.freexmltoolkit.service.largefile.LargeFileIndex;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -185,6 +186,26 @@ class LargeFileViewTest {
         assertTrue(parts.stream().anyMatch(t -> t.getText().equals("\"1\"") && t.getStyleClass().contains("fxt-lf-value")));
         assertTrue(parts.stream().anyMatch(t -> t.getText().equals("<!-- c -->") && t.getStyleClass().contains("fxt-lf-comment")));
         assertEquals("<a id=\"1\">x<!-- c --></a>", parts.stream().map(Text::getText).reduce("", String::concat));
+    }
+
+    @Test
+    void highlightingALongRowWithoutAttributesIsLinear() {
+        // telemetry 3.9.2: rows of Base64 data (4 KB of name characters, no "=") froze the viewer for 22 s - the
+        // attribute-name token tried every position of the run to its end (9 s for one screen of such rows)
+        String base64Row = "<data>" + "QUJDRA".repeat(680) + "</data>";
+        String plainRow = "A".repeat(LargeFileIndex.MAX_ROW_BYTES);
+        long started = System.nanoTime();
+        for (int i = 0; i < 40; i++) {
+            LargeFileView.highlight(base64Row);
+            LargeFileView.highlight(plainRow);
+        }
+        long millis = (System.nanoTime() - started) / 1_000_000;
+        assertTrue(millis < 2000, "one screen of 4 KB rows took " + millis + " ms");
+        assertEquals(base64Row, LargeFileView.highlight(base64Row).stream().map(Text::getText).reduce("", String::concat));
+        // an attribute name still needs its "=": a name at the end of a long run is found, a run inside one is not split
+        List<Text> parts = LargeFileView.highlight("<a " + "x".repeat(3000) + "=\"1\" b-c:d = '2'>");
+        assertTrue(parts.stream().anyMatch(t -> t.getText().equals("x".repeat(3000)) && t.getStyleClass().contains("fxt-lf-attr")));
+        assertTrue(parts.stream().anyMatch(t -> t.getText().equals("b-c:d") && t.getStyleClass().contains("fxt-lf-attr")));
     }
 
     @Test
