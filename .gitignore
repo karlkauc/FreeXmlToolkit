@@ -191,3 +191,7 @@ bank_23/
 
 # Downloaded regulatory documents (ESMA/FMA), local working copies only
 /regdata/
+
+# Python bytecode (scripts/)
+__pycache__/
+*.pyc
