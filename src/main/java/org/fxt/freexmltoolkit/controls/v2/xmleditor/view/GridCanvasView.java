@@ -808,7 +808,7 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
      * @return the width of what follows the label in the name cell: the {@code <n>} instance
      *         number, the "(n)" child count of a container and the table icon of a table owner
      */
-    private double labelExtrasWidth(FlatRow row) {
+    double labelExtrasWidth(FlatRow row) {
         double w = 0;
         if (row.getInstanceIndex() > 0) {
             w += GridMetrics.CHILD_COUNT_GAP + metrics.width(instanceIndexText(row), GridFont.SMALL);

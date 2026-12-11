@@ -51,6 +51,9 @@ public class PlainTextCodeArea extends CodeArea {
     private List<PlainTextChange> toPlainChanges(
             List<RichTextChange<Collection<String>, String, Collection<String>>> changes) {
         List<PlainTextChange> plain = new ArrayList<>(changes.size());
+        if (org.fxt.freexmltoolkit.controls.v2.editor.TextEdits.isStyleOnly(this)) {
+            return plain; // folding: the text did not change
+        }
         for (var change : changes) {
             if (TextEdits.sameText(change.getRemoved(), change.getInserted())) {
                 continue;

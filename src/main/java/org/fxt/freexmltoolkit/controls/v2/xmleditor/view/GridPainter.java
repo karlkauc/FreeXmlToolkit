@@ -478,10 +478,15 @@ final class GridPainter<N> {
         // Set before the save: the value text below draws with the same alignment
         view.gc.setTextBaseline(VPos.CENTER);
         view.gc.setTextAlign(TextAlignment.LEFT);
+        // Clip only a name that may not fit: every clip blends the whole canvas through a mask, and a document
+        // nested 500 levels deep drew hundreds of them per repaint (seconds per frame without a GPU)
+        boolean clipName = view.rowTextX(row) + view.labelTextWidth(row) + view.labelExtrasWidth(row) + 1 > nameRight;
         view.gc.save();
-        view.gc.beginPath();
-        view.gc.rect(labelX, top, Math.max(0, nameRight - labelX), span);
-        view.gc.clip();
+        if (clipName) {
+            view.gc.beginPath();
+            view.gc.rect(labelX, top, Math.max(0, nameRight - labelX), span);
+            view.gc.clip();
+        }
         if (row.isExpandable()) {
             drawExpandArrow(row, labelX, lineCenterY);
         }

@@ -256,4 +256,25 @@ class FoldingLargeRegionTest {
         }
         return "no arrow";
     }
+
+    @Test
+    void foldAllAndUnfoldAllAreNoTextEdits() {
+        // the fold marks are paragraph styles set by replacing the folded span: every text listener compared
+        // the old and the new text line by line (Fold All in a 150 MB document: 28 s)
+        loadAndFoldFunds();
+        int[] edits = {0};
+        int[] plain = {0};
+        fxRun(() -> area.getUndoManager().forgetHistory());
+        fxRun(() -> {
+            org.fxt.freexmltoolkit.controls.v2.editor.TextEdits.of(area).subscribe(e -> edits[0]++);
+            area.multiPlainChanges().subscribe(list -> plain[0] += list.size());
+            folding.unfoldAll();
+            folding.foldAll();
+            folding.unfoldAll();
+        });
+        assertEquals(0, edits[0], "no text edit reported");
+        assertEquals(0, plain[0], "no plain-text change reported");
+        assertEquals(text, fx(area::getText));
+        assertFalse(fx(() -> area.getUndoManager().isUndoAvailable()), "folding is no undo step");
+    }
 }

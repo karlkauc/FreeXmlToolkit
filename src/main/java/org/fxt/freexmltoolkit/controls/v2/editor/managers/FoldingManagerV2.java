@@ -530,7 +530,9 @@ public class FoldingManagerV2 {
         // A replace moves the caret to its end: keep the caret and selection where they were
         int anchor = codeArea.getAnchor();
         int caret = codeArea.getCaretPosition();
-        codeArea.replace(startOffset, endOffset, document);
+        var styled = document;
+        org.fxt.freexmltoolkit.controls.v2.editor.TextEdits.styleOnly(codeArea,
+                () -> codeArea.replace(startOffset, endOffset, styled));
         codeArea.selectRange(anchor, caret);
     }
 

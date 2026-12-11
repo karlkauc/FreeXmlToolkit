@@ -83,6 +83,9 @@ public final class TextEdits {
         }
         EventSource<TextEdit> edits = new EventSource<>();
         area.multiRichChanges().subscribe(list -> {
+            if (isStyleOnly(area)) {
+                return;
+            }
             for (RichTextChange<PS, SEG, S> change : list) {
                 if (!sameText(change.getRemoved(), change.getInserted())) {
                     edits.push(new TextEdit(change));
@@ -91,6 +94,28 @@ public final class TextEdits {
         });
         area.getProperties().put(KEY, edits);
         return edits;
+    }
+
+    /** Key of the style-only marker in an area's properties, see {@link #styleOnly}. */
+    private static final Object STYLE_ONLY = new Object();
+
+    /**
+     * Runs a replacement that changes styles only (folding marks the folded lines with a paragraph style):
+     * the listeners of text changes skip it without comparing the old and the new text line by line, which
+     * took seconds for Fold All in a 150 MB document. The caller guarantees the text stays the same.
+     */
+    public static void styleOnly(GenericStyledArea<?, ?, ?> area, Runnable replacement) {
+        area.getProperties().put(STYLE_ONLY, Boolean.TRUE);
+        try {
+            replacement.run();
+        } finally {
+            area.getProperties().remove(STYLE_ONLY);
+        }
+    }
+
+    /** @return whether the area is inside {@link #styleOnly} */
+    public static boolean isStyleOnly(GenericStyledArea<?, ?, ?> area) {
+        return area.getProperties().get(STYLE_ONLY) != null;
     }
 
     /**

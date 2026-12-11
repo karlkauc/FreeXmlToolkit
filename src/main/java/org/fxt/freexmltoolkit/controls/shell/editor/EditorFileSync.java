@@ -159,9 +159,17 @@ final class EditorFileSync {
                 if (EditorTab.isAbandoned(tab)) {
                     return;
                 }
+                // nothing is read or detected while the question is open: the status bar must not say so
+                boolean schemaStatus = tab.view.supportsSchema();
+                if (schemaStatus) {
+                    host.publishSchemaStatus(tab, SchemaStatus.NONE);
+                }
                 LargeFileChoice choice = askLargeFile(path, size, maxHeap, false);
                 if (choice == LargeFileChoice.EDITOR && LargeFileGuard.confirmsEditor(size)) {
                     choice = confirmEditor(path, size);
+                }
+                if (choice == LargeFileChoice.EDITOR && schemaStatus) {
+                    host.publishSchemaStatus(tab, SchemaStatus.LOADING);
                 }
                 switch (choice) {
                     case EDITOR -> org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> readAndShow(tab, path, openStart));

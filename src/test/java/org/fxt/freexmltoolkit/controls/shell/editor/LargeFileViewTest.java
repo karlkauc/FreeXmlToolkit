@@ -220,14 +220,18 @@ class LargeFileViewTest {
             }
         }
         boolean[] asked = {false};
+        Object[] statusWhileAsked = {null};
         EditorFileSync.largeFileAnswer = (path, tooLarge) -> {
             asked[0] = true;
+            statusWhileAsked[0] = host.activeSchemaStatusProperty().get();
             return EditorFileSync.LargeFileChoice.VIEWER;
         };
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.openFile(file));
         WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
                 () -> host.lookup("#large-file-flow") != null));
         assertTrue(asked[0]);
+        assertEquals(EditorHost.SchemaStatus.NONE, statusWhileAsked[0],
+                "no \"Detecting XSD…\" while the question is open: nothing is read yet");
         assertFalse(WaitForAsyncUtils.waitForAsyncFx(2000,
                 () -> host.getOpenDocuments().stream().anyMatch(d -> file.equals(d.getPath()))),
                 "no editor tab for the file");
