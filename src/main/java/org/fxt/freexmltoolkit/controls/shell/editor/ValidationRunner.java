@@ -436,7 +436,7 @@ public final class ValidationRunner {
     }
 
     /** @return a plugin validator's problem with its rule, category and subject */
-    static ValidationProblem fromPlugin(org.fxt.freexmltoolkit.plugin.PluginManager.ValidatorProblem found) {
+    public static ValidationProblem fromPlugin(org.fxt.freexmltoolkit.plugin.PluginManager.ValidatorProblem found) {
         var p = found.problem();
         ValidationProblem problem = new ValidationProblem(found.source(), found.severity(), found.line(), found.message(),
                 p == null ? null : p.rule(), null);

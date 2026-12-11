@@ -11,7 +11,7 @@ page that explains its functions in detail:
 |---|---|---|
 | **ISO 20022 Payments (SEPA)** | `pain`, `pacs` and `camt` payment messages; control sums and the EPC SEPA rules | [ISO 20022 Payments](iso20022.md) |
 | **ebInterface** | Austrian XML e-invoices 4.1–6.1; line, tax and total calculations | [ebInterface](ebinterface.md) |
-| **FinDatEx Templates** | EMT, EET, EPT and TPT (V7/V8) files as CSV or Excel | [FinDatEx Templates](findatex.md) |
+| **FinDatEx Templates** | EMT, EET, EPT and TPT files as CSV or Excel: formats, mandatory fields per profile (Solvency II, SFDR, PRIIPs …), cross-field rules | [FinDatEx Templates](findatex.md) |
 | **XBRL (with Arelle)** | XBRL instances and inline XBRL reports, validated with Arelle | [XBRL](xbrl.md) |
 | **PK-Meldewesen (FMA)** | Austrian pension fund reports to the FMA: quarterly (PK-QMV), annual (PK-FJMV) and ECB report | [PK-Meldewesen](pk-meldewesen.md) |
 | **ESMA Reporting (EMIR, SFTR, MiFIR)** | EMIR Refit trade reports (auth.030), SFTR reports (auth.052) and MiFIR transaction reports (auth.016) with ESMA's validation rules | [ESMA Reporting](esma-reporting.md) |
@@ -41,7 +41,7 @@ FinDatEx template, an XBRL instance, an ESMA or a KAG report), a bar above the e
     - **Check Report (HTML)** (ESMA Reporting, KAG-Meldewesen) — the findings grouped by rule with the field
       they belong to, as a page in the preview;
     - **TOOLS** — the extension's own actions (sample documents, new template files, Excel import, Arelle command);
-    - **OPTIONS** (KAG-Meldewesen) — the extension's settings;
+    - **OPTIONS** (KAG-Meldewesen, FinDatEx) — the extension's settings; for FinDatEx the profiles a file is checked against;
     - **CHECK AN IDENTIFIER** — checks a pasted IBAN (ISO 13616: country length and check digits),
       BIC (ISO 9362), LEI (ISO 17442), ISIN (ISO 6166) or Austrian VAT id (UID), depending on the extension; an LEI
       and an ISIN can be looked up online, and **Check Identifiers Online** checks every LEI (GLEIF) and ISIN (ESMA FIRDS,

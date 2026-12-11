@@ -1,15 +1,23 @@
 package org.fxt.freexmltoolkit.plugins.findatex;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
  * A FinDatEx template file read from CSV text: either one instrument per row under a header row of
  * field codes, or transposed (one field per row, its code in the first column, one instrument per
- * column). The separator ({@code ;}, {@code ,}, {@code |} or tab) is detected from the header.
+ * column). The separator ({@code ;}, {@code ,}, {@code |} or tab) is detected from the header, or taken
+ * from Excel's {@code sep=} line. The header row may follow title rows (it is looked for in the first
+ * {@value #HEADER_SEARCH_ROWS} rows), and its columns may be named by the field code, the field number or
+ * a loosely spelled code ({@link FinDatExTemplates.Template#matchHeader}).
  */
 public final class FinDatExFile {
+
+    /** The header row is looked for in this many rows. */
+    static final int HEADER_SEARCH_ROWS = 50;
 
     /**
      * A value with the line it is on.
@@ -22,52 +30,79 @@ public final class FinDatExFile {
     }
 
     private final FinDatExTemplates.Template template;
+    private final List<String> headings;
     private final List<String> codes;
     private final List<Record> records;
     private final boolean transposed;
     private final char separator;
+    private final int headerLine;
+    private final Map<String, Integer> columnOfCode = new HashMap<>();
+    private final Map<String, Integer> columnOfNum = new HashMap<>();
 
-    private FinDatExFile(FinDatExTemplates.Template template, List<String> codes, List<Record> records,
-                         boolean transposed, char separator) {
+    private FinDatExFile(FinDatExTemplates.Template template, List<String> headings, List<Record> records,
+                         boolean transposed, char separator, int headerLine) {
         this.template = template;
-        this.codes = codes;
+        this.headings = headings;
         this.records = records;
         this.transposed = transposed;
         this.separator = separator;
+        this.headerLine = headerLine;
+        List<String> named = new ArrayList<>(headings.size());
+        for (int i = 0; i < headings.size(); i++) {
+            FinDatExTemplates.Field field = template.matchHeader(headings.get(i)).orElse(null);
+            named.add(field == null ? headings.get(i) : field.code);
+            if (field != null) {
+                columnOfCode.putIfAbsent(field.code, i);
+                if (field.num != null) {
+                    columnOfNum.putIfAbsent(field.num, i);
+                }
+            }
+        }
+        this.codes = List.copyOf(named);
     }
 
     /** @return the file, or empty when the text is no FinDatEx template file */
     public static Optional<FinDatExFile> parse(String text) {
+        return parse(text, null);
+    }
+
+    /**
+     * @param wanted the template the file is said to be (its columns may then be named by bare field numbers),
+     *               or {@code null} to recognise it by its version field
+     * @return the file, or empty when the text is no FinDatEx template file
+     */
+    public static Optional<FinDatExFile> parse(String text, FinDatExTemplates.Template wanted) {
         if (text == null || text.isBlank()) {
             return Optional.empty();
         }
         String start = text.length() > 200_000 ? text.substring(0, 200_000) : text;
         // Versions of one template share the version field: first the candidates, the version comes from the values
-        List<FinDatExTemplates.Template> candidates = List.of();
-        for (FinDatExTemplates.Template t : FinDatExTemplates.all()) {
-            if (start.contains(t.versionField())) {
-                candidates = FinDatExTemplates.byVersionField(t.versionField());
-                break;
-            }
-        }
+        List<FinDatExTemplates.Template> candidates = wanted == null ? candidates(start) : List.of(wanted);
         if (candidates.isEmpty()) {
             return Optional.empty();
         }
         FinDatExTemplates.Template template = candidates.getLast();
         String firstLine = text.lines().filter(l -> !l.isBlank()).findFirst().orElse("");
-        char separator = detectSeparator(firstLine);
+        Character declared = declaredSeparator(firstLine);
+        String headerText = declared != null ? "" : start.lines()
+                .filter(l -> l.contains(template.versionField())).findFirst().orElse(firstLine);
+        char separator = declared != null ? declared : detectSeparator(headerText);
         List<List<Cell>> rows = rows(text, separator);
+        if (declared != null && !rows.isEmpty()) {
+            rows.removeFirst();
+        }
         if (rows.isEmpty()) {
             return Optional.empty();
         }
         // A header row names several fields; a transposed file has one field code per row, in column 0
-        FinDatExTemplates.Template known = template;
-        boolean header = rows.getFirst().stream().filter(c -> known.field(c.value().strip()).isPresent()).count() >= 2;
-        List<String> codes = new ArrayList<>();
+        int header = headerRow(rows, template, wanted != null);
+        List<String> headings = new ArrayList<>();
         List<Record> records = new ArrayList<>();
-        if (header) {
-            rows.getFirst().forEach(c -> codes.add(c.value().strip()));
-            for (int r = 1; r < rows.size(); r++) {
+        int headerLine = 1;
+        if (header >= 0) {
+            rows.get(header).forEach(c -> headings.add(c.value().strip()));
+            headerLine = rows.get(header).isEmpty() ? 1 : rows.get(header).getFirst().line();
+            for (int r = header + 1; r < rows.size(); r++) {
                 List<Cell> row = rows.get(r);
                 if (row.stream().allMatch(c -> c.value().isBlank())) {
                     continue;
@@ -82,7 +117,7 @@ public final class FinDatExFile {
                 columns.add(new ArrayList<>());
             }
             for (List<Cell> row : rows) {
-                codes.add(row.isEmpty() ? "" : row.getFirst().value().strip());
+                headings.add(row.isEmpty() ? "" : row.getFirst().value().strip());
                 for (int c = 1; c < width; c++) {
                     Cell cell = c < row.size() ? row.get(c) : new Cell("", row.isEmpty() ? 0 : row.getFirst().line());
                     columns.get(c - 1).add(cell);
@@ -94,15 +129,63 @@ public final class FinDatExFile {
                 }
             }
         }
-        FinDatExFile file = new FinDatExFile(template, List.copyOf(codes), List.copyOf(records), !header, separator);
+        FinDatExFile file = new FinDatExFile(template, List.copyOf(headings), List.copyOf(records), header < 0,
+                separator, headerLine);
         if (candidates.size() > 1 && !records.isEmpty()) {
             String version = file.cell(records.getFirst(), template.versionField()).value();
             FinDatExTemplates.Template named = FinDatExTemplates.forVersion(candidates, version);
             if (named != template) {
-                file = new FinDatExFile(named, file.codes, file.records, file.transposed, separator);
+                file = new FinDatExFile(named, file.headings, file.records, file.transposed, separator, headerLine);
             }
         }
         return Optional.of(file);
+    }
+
+    /** @return the template ({@code TPT}) a text's start names by its version field, or empty: cheap, no parsing */
+    public static Optional<String> templateOf(String start) {
+        List<FinDatExTemplates.Template> candidates = start == null ? List.of() : candidates(start);
+        return candidates.isEmpty() ? Optional.empty() : Optional.of(candidates.getFirst().template);
+    }
+
+    /** @return the versions of the template whose version field the text names (spelled exactly or loosely) */
+    private static List<FinDatExTemplates.Template> candidates(String start) {
+        for (FinDatExTemplates.Template t : FinDatExTemplates.all()) {
+            if (start.contains(t.versionField())) {
+                return FinDatExTemplates.byVersionField(t.versionField());
+            }
+        }
+        String loose = FinDatExTemplates.loose(start.lines().limit(HEADER_SEARCH_ROWS)
+                .collect(java.util.stream.Collectors.joining("|")));
+        for (FinDatExTemplates.Template t : FinDatExTemplates.all()) {
+            // "00010 EET Version", "10_eet_version": the name without its number is enough
+            String name = FinDatExTemplates.loose(t.versionField().replaceFirst("^\\d+_", ""));
+            if (name.length() > 8 && loose.contains(name)) {
+                return FinDatExTemplates.byVersionField(t.versionField());
+            }
+        }
+        return List.of();
+    }
+
+    /**
+     * @return the index of the header row (the first of the first rows naming several fields), or {@code -1}
+     *         for a transposed file
+     */
+    private static int headerRow(List<List<Cell>> rows, FinDatExTemplates.Template template, boolean numbers) {
+        for (int r = 0; r < rows.size() && r < HEADER_SEARCH_ROWS; r++) {
+            long known = rows.get(r).stream().map(c -> c.value().strip())
+                    .filter(v -> numbers || v.chars().anyMatch(Character::isLetter))
+                    .filter(v -> template.matchHeader(v).isPresent()).count();
+            if (known >= (r == 0 ? 2 : 3)) {
+                return r;
+            }
+        }
+        return -1;
+    }
+
+    /** @return the separator of Excel's {@code sep=;} line, or {@code null} */
+    static Character declaredSeparator(String line) {
+        String l = line.strip();
+        return l.length() == 5 && l.regionMatches(true, 0, "sep=", 0, 4) ? Character.valueOf(l.charAt(4)) : null;
     }
 
     static char detectSeparator(String line) {
@@ -183,9 +266,14 @@ public final class FinDatExFile {
         return template;
     }
 
-    /** @return the field codes in file order */
+    /** @return the columns in file order: the field's code where the heading names a field, else the heading */
     public List<String> codes() {
         return codes;
+    }
+
+    /** @return the column headings as written in the file */
+    public List<String> headings() {
+        return headings;
     }
 
     public List<Record> records() {
@@ -200,10 +288,33 @@ public final class FinDatExFile {
         return separator;
     }
 
+    /** @return the line of the header row (1 for a transposed file) */
+    public int headerLine() {
+        return transposed ? 1 : headerLine;
+    }
+
+    /** @return whether the file has a column for the field */
+    public boolean hasColumn(FinDatExTemplates.Field field) {
+        return columnOfCode.containsKey(field.code);
+    }
+
     /** @return a record's value of a field ({@code ""} when the field or value is missing) */
     public Cell cell(Record record, String code) {
-        int index = codes.indexOf(code);
-        if (index < 0 || index >= record.cells().size()) {
+        return cellAt(record, columnOfCode.get(code));
+    }
+
+    /** @return a record's value of the field with a number ({@code 12}), stripped; {@code ""} when missing */
+    public String value(Record record, String num) {
+        return cellAt(record, columnOfNum.get(num)).value().strip();
+    }
+
+    /** @return the cell of the field with a number, for its line */
+    public Cell cellOfNum(Record record, String num) {
+        return cellAt(record, columnOfNum.get(num));
+    }
+
+    private static Cell cellAt(Record record, Integer index) {
+        if (index == null || index >= record.cells().size()) {
             return new Cell("", record.cells().isEmpty() ? 0 : record.cells().getFirst().line());
         }
         return record.cells().get(index);

@@ -11,22 +11,25 @@ It is one of the [industry extensions](index.md) and **off by default**.
 
 ## Supported templates
 
-| Template | Version | Purpose | Fields |
+| Template | Versions | Purpose | Fields |
 |---|---|---|---|
-| **EMT** — European MiFID Template | V4.3 | target market and costs under MiFID II | 114 |
-| **EET** — European ESG Template | V1.1.3 | sustainability data under SFDR and MiFID | 614 |
-| **EPT** — European PRIIPs Template | V2.1 (version value `V21` or `V21UK`) | data for the PRIIPs KID | 144 |
-| **TPT** — Solvency II Tripartite Template | V7.0 and V8.0 | look-through of fund holdings for insurers | 152 / 154 |
+| **EMT** — European MiFID Template | V4.2, V4.3 | target market and costs under MiFID II | 111 / 114 |
+| **EET** — European ESG Template | V1.1.2, V1.1.3 | sustainability data under SFDR and MiFID | 616 |
+| **EPT** — European PRIIPs Template | V2.0, V2.1 (version value `V20`, `V21` or `V21UK`) | data for the PRIIPs KID | 123 / 144 |
+| **TPT** — Solvency II Tripartite Template | V7.0, V8.0 | look-through of fund holdings for insurers | 152 / 154 |
 
 FinDatEx publishes no XML Schema: the templates are exchanged as CSV or Excel files. The extension
-carries, for every field, its code, definition, codification, the flag M(andatory) / O(ptional) /
-C(onditional) / I(ndicative) / N(o longer maintained) and — for TPT — the CIC categories the field
-applies to. The definitions are part of the application and are updated with it.
+carries, for every field, its code, definition, codification and — per [profile](#profiles) — the flag
+M(andatory) / C(onditional) / O(ptional) / I(ndicative) / N(o longer maintained), for TPT also the CIC
+categories and sub-categories the field applies to. The definitions are part of the application and are
+updated with it.
+
+**Versions:** a file is checked against the version its version field names — `V7.0`, `V7` and
+`V7.0 (official) dated 25 November 2024` all mean TPT V7.0. A file naming a version the extension does
+not know is checked against the newest one, and the version is reported as a warning.
 
 **TPT V7 and V8:** TPT V7 is required for the production of December 2026, V8 becomes mandatory
-for the end-March 2027 production, and both may be used in the transition. The extension checks a file
-against the version its `1000_TPT_Version` field names (`V7.0` or `V8.0`). A file naming another
-version is checked against V8, and the version is reported.
+for the end-March 2027 production, and both may be used in the transition.
 
 ## Switching it on
 
@@ -81,10 +84,25 @@ column:
 14_Identification_code_of_the_instrument;DE0001102341;…
 ```
 
-A file counts as "one instrument per row" when its first row contains at least two known field
-codes. The separator — `;`, `,`, `|` or tab — is taken from the first non-empty line (the one that
-occurs most often). Quoted values (RFC 4180) may contain separators, line breaks and doubled quotes.
-Empty rows (or empty columns in the transposed layout) are skipped.
+The header row may stand below title rows: it is looked for in the first 50 rows. The separator — `;`,
+`,`, `|` or tab — is taken from the header row (the one that occurs most often), or from a first line
+`sep=;` as Excel writes it. Quoted values (RFC 4180) may contain separators, line breaks and doubled
+quotes. Empty rows (or empty columns in the transposed layout) are skipped.
+
+### Column names
+
+A column is matched to a field of the template by, in this order:
+
+| Heading | Example for `12_CIC_code_of_the_instrument` |
+|---|---|
+| the field code | `12_CIC_code_of_the_instrument` |
+| the field number alone | `12` |
+| the number prefix (TPT) | `12_CIC code`, `12 CIC` |
+| the FundsXML path of the TPT specification | `Portfolio / Position / …` |
+| the code spelled loosely: upper/lower case, blanks, hyphens, leading zeros | `12 cic code of the instrument` |
+
+Findings always name the field by its official code. A column that matches no field is reported once
+as a warning (`… is no field of TPT V8.0`).
 
 ## The side panel
 
@@ -97,8 +115,11 @@ TPT V8.0 file · 2 instruments · 154 of 154 fields · one instrument per column
 the template and the version in the file, the number of instruments, how many of the file's
 columns are known fields of the template, and the layout when it is transposed.
 
-**Check Active Document** runs the checks below. The result shows the number of problems and the
-first ten; **Show All Problems** opens the full list as a text document.
+**Check Active Document** runs the checks below and puts the findings into the **PROBLEMS** panel
+below the editor: each with its rule id, grouped by instrument (ISIN) if you like, a click jumps to the
+line. The panel itself shows the number of errors and warnings.
+
+**OPTIONS** — the [profiles](#profiles) the file is checked against.
 
 **Actions:**
 
@@ -108,22 +129,72 @@ first ten; **Show All Problems** opens the full list as a text document.
 | **New EMT V4.3 File** | A new file with the header row of all EMT fields and one row with the version and the current date and time (UTC) filled in |
 | **New EET V1.1.3 File**, **New EPT V21 File**, **New TPT V7.0 File**, **New TPT V8.0 File** | The same for the other templates |
 
+A recognised template file also shows a **FinDatEx TPT** (EMT, EET, EPT) mark in the status bar; a click
+opens the side panel.
+
 **CHECK AN IDENTIFIER** — **ISIN** (ISO 6166: form and check digit) and **LEI** (ISO 17442).
+
+## Profiles
+
+Whether a field must be filled depends on what the file is made for. The specifications carry one
+column per regulation or recipient — a **profile**:
+
+| Template | Profiles | Checked when nothing is chosen |
+|---|---|---|
+| TPT | Solvency II, NW 675, SST (FINMA), IORP / EIOPA / ECB | Solvency II |
+| EET | SFDR Periodic, SFDR Pre-contract, SFDR Entity, MiFID Products, IDD Products, MiFID Distributors, IDD Insurers, Look-through (FoF) | every profile the file declares |
+| EPT | PRIIPs KID, UCITS KIID (V2.0 only) | PRIIPs KID |
+| EMT | one set of mandatory fields | — |
+
+Tick the profiles under **OPTIONS** in the side panel. The boxes follow the template of the active
+document; the choice is remembered per template (not per file) and used by the next check. With several
+profiles ticked, a field is asked for when any of them asks for it, and the finding names them:
+`the mandatory field is empty (Solvency II, SST (FINMA))`.
+
+**EET:** a file states itself what it reports, with `Y` in its data reporting fields. Of the ticked
+profiles only those the file declares are checked:
+
+| Data reporting field | Profiles |
+|---|---|
+| `00060_EET_Data_Reporting_SFDR_Pre_Contractual` | SFDR Pre-contract |
+| `00070_EET_Data_Reporting_SFDR_Periodic` | SFDR Periodic |
+| `00080_EET_Data_Reporting_SFDR_Entity_Level` | SFDR Entity |
+| `00090_EET_Data_Reporting_MiFID` | MiFID Products, MiFID Distributors |
+| `00100_EET_Data_Reporting_IDD` | IDD Products, IDD Insurers |
 
 ## Checks
 
 FinDatEx files are checked **from the side panel** (Check Active Document); they are no XML and
 therefore not part of the Validation panel or `fxt-cli validate`.
 
-### Columns and version
+Every finding carries a **rule id** (shown in the PROBLEMS panel, usable for filtering and grouping):
 
-| Check | Severity | Example message |
+| Rule id | Severity | What it means |
 |---|---|---|
-| a column appears twice | error | `The field 12_CIC_code_of_the_instrument appears twice.` |
-| a column is no field of the template (typo, other version, own additions) | warning | `12_CIC_Code is no field of TPT V8.0.` |
-| a generally mandatory field is missing as a column | warning | `Mandatory fields 6_Valuation_date, 7_Reporting_date are missing.` |
-| the file has no instruments | warning | `The file has no instruments.` |
-| the template version in the file is not the one the checks follow | warning | `Row 1 (…): 00001_EMT_Version "V4.2": the checks follow V4.3; other versions may differ.` |
+| `COLUMN/DUPLICATE` | error | a field appears in two columns |
+| `COLUMN/UNKNOWN` | warning | a column is no field of the template |
+| `FILE/EMPTY` | warning | the file has no instruments |
+| `FORMAT/<field>` | error | a value does not have the form or is not in the code list of its field |
+| `ISIN/<field>/<type field>`, `LEI/<field>[/<type field>]` | error | an ISIN or LEI with a wrong form or check digit |
+| `PRESENCE/<field>` | error | a field that is mandatory (M) for a chosen profile is empty or has no column |
+| `COND_PRESENCE/<field>` | warning | TPT: a conditional field (C) is empty although the instrument's CIC code asks for it |
+| `NOT_APPLICABLE/<field>` | warning | TPT V8: a field that is no longer maintained (N/A) has a value |
+| `XF-…`, `EET-XF-…`, `EMT-XF-VERSION`, `EPT-XF-VERSION` | error or warning | a [cross-field rule](#cross-field-rules) |
+
+`<field>` is the field's number in the specification (`12` for `12_CIC_code_of_the_instrument`, the NUM
+column for EMT, EET and EPT).
+
+Findings name the row (or, in the transposed layout, the instrument), the instrument's identifier
+and the field:
+
+```
+Row 3 (AT0000A0XYZ2): 00045_Financial_Instrument_Performance_Fee "yes": expected one of Y, N.
+Instrument 2 (DE0001102341): 12_CIC_code_of_the_instrument "D31": expected a CIC code like DE31 (…).
+Row 2 (XS1234567890): 47_Issuer_identification_code: the mandatory field is empty (Solvency II).
+```
+
+The instrument's identifier is the identifying-data field of the template; in TPT
+`14_Identification_code_of_the_instrument`.
 
 ### Values
 
@@ -133,60 +204,101 @@ Every filled value is checked against the type of its field:
 |---|---|---|
 | date | `YYYY-MM-DD` | `expected a date like 2026-01-31` |
 | date and time | `YYYY-MM-DD hh:mm:ss` | `expected a date and time like 2026-01-31 14:30:00` |
+| list of dates | dates separated by `;` or `/` | `expected dates like 2026-01-31, separated by ; or /` |
 | number | a number with decimal point, optional exponent; percentages as fractions | `expected a number (decimal point, 5% = 0.05)` |
 | whole number | an integer within the field's range | `expected a number from 1 to 7` |
-| closed code list | one of the listed values: `Y` / `N`, `Y` / `N` / `Neutral`, `R` / `P` / `B` / `N`, TPT lists such as `Fixed` / `Floating` / `Variable` / `Inflation_linked` … | `expected one of Y, N` |
-| currency | three capital letters (ISO 4217) | `expected an ISO 4217 currency code like EUR` |
+| closed code list | one of the listed values: `Y` / `N`, `Y` / `N` / `Neutral`, TPT lists such as `Fixed` / `Floating` / `Variable` / `Inflation_linked` … (upper/lower case is not told apart) | `expected one of Y, N` |
+| currency | an ISO 4217 code that exists | `EUX is no ISO 4217 currency code` |
 | country | ISO 3166 alpha-2 code | `expected an ISO 3166 country code like DE` |
+| NACE code | a letter A to U, then up to four digits without dots | `expected a NACE code: …` |
 | LEI | form and check digits | `not a valid LEI` |
-| CIC code (TPT) | country of listing or `XL` (not listed) / `XT` (not tradable), category `0`–`9` / `A`–`F`, subcategory | `expected a CIC code like DE31 (country or XL/XT, category 0-9 or A-F, subcategory)` |
-| identifier | when its identification type field is `1`: a valid ISIN — in TPT the issuer (`47_…`) and issuer group (`50_…`) identifiers must then be a valid LEI | `not a valid ISIN (identification type 1)` |
+| CIC code (TPT) | country of listing or `XL` (not listed) / `XT` (not tradable), category `0`–`9` / `A`–`F`, subcategory | `expected a CIC code like DE31 (…)` |
+| identifier | when its identification type field is `1`: a valid ISIN — in TPT the issuer, issuer group, underlying issuer, fund issuer and custodian codes (`47`, `50`, `81`, `84`, `115`, `119`, `140`) must then be a valid LEI | `not a valid ISIN (identification type 1)` |
 | text | not longer than the field's maximum length | `longer than 255 characters` |
 
-Value problems are errors and name the row (or, in the transposed layout, the instrument), the
-instrument's identifier and the field, and they jump to the line:
+### Mandatory and conditional fields
 
-```
-Row 3 (AT0000A0XYZ2): 00045_Financial_Instrument_Performance_Fee "yes": expected one of Y, N.
-Instrument 2 (DE0001102341): 12_CIC_code_of_the_instrument "D31": expected a CIC code like DE31 (…).
-```
-
-The instrument's identifier is the identifying-data field of the template; in TPT
-`14_Identification_code_of_the_instrument`.
-
-### Mandatory fields
-
-Empty mandatory fields are warnings:
-
-- **EMT, EET, EPT:** the fields flagged M in the general sections — data set information and
-  instrument or manufacturer information. In the other sections, whether a field is mandatory
-  depends on the reporting flags and on the product, so they are not checked.
-- **TPT:** the fields flagged M for the instrument's **CIC category**, the third character of
-  `12_CIC_code_of_the_instrument`. Example: `47_Issuer_identification_code` is mandatory for
+- **Mandatory (M)** for one of the chosen profiles: an empty field is an **error**. In TPT only for
+  instruments whose CIC category (third character of `12_CIC_code_of_the_instrument`) and sub-category
+  (fourth character) the field applies to — `47_Issuer_identification_code` is mandatory for
   categories 0–8 and A–F, but not for 9 (property).
+- **Conditional (C)**, TPT: an empty field is a **warning** when the specification marks it for the
+  instrument's CIC — `39_Maturity_date` for a bond (`DE21`), not for a share (`DE31`). Conditional fields
+  that apply to every instrument, and all conditional fields of EMT, EET and EPT, depend on the product
+  and are checked only where a cross-field rule states the condition.
+- **No longer maintained (N/A)**, TPT V8: a value in such a field (`35`, `36`, `116`, `120`, `141` …) is a
+  warning.
+- **An unreadable CIC code** (reported as `FORMAT/12`): every mandatory field is asked for, whatever its CIC
+  categories, so that nothing is missed; conditional fields are not asked for.
+- **A column that is missing altogether** is reported once, with the number of instruments it concerns,
+  instead of once per row.
 
-```
-Row 2 (XS1234567890): 47_Issuer_identification_code: the field is mandatory for CIC category 2 and empty.
-```
+### Cross-field rules
 
-Conditional fields (C) are not checked in any template.
+**TPT**
 
-At most **500 value problems** are listed per file; after that the check stops with "More than 500
-value problems; the rest is not listed."
+| Rule | Severity | Condition |
+|---|---|---|
+| `XF-01` | error | `11_Complete_SCR_delivery` = `Y`: the SCR fields `97`–`105b` must be filled |
+| `XF-04` | warning | the position weights (`26`) of a portfolio add up to 1 ± 0.02 |
+| `XF-05` | warning | the cash ratio (`9`) is the market value of the cash positions (CIC category 7) by the net assets, ± 0.05 |
+| `XF-06` | warning | net assets (`5`) = share price (`8`) × number of shares (`8b`), within 1 % |
+| `XF-09` | error / warning | V7: custodian code (`140`) and its type (`141`) come together |
+| `XF-10` | error | interest rate type (`32`) `Fixed` needs the coupon rate (`33`); `Floating` / `Variable` need the reference rate and margin (V7: `34`–`37`, V8: `34`, `37`) |
+| `XF-11` | warning | the maturity date (`39`) is not before the reporting date |
+| `XF-12` | error | the reporting date (`7`) is not before the valuation date (`6`) |
+| `XF-13` | warning | PIK (`146`) only for bonds and loans; PIK 1–3 need their coupon and redemption fields |
+| `XF-14` | error | the CIC of the underlying asset (`67`) is filled where the instrument's CIC asks for it |
+| `XF-15` | warning | the version in `1000_TPT_Version` is the one the checks follow |
+| `XF-16` … `XF-25` | error | pairs that belong together: third currency and its weight, index fields, call/put date and strike price, a type-1 identification and its LEI, collateral and its value (V8 dropped those about fields it no longer maintains) |
+
+A file may hold several portfolios; `XF-04` to `XF-06` and `XF-12` are checked per portfolio
+(consecutive instruments with the same `1_Portfolio_identifying_data`).
+
+**EET**
+
+| Rules | Severity | Condition |
+|---|---|---|
+| `EET-XF-SFDR-OUT-OF-SCOPE` | error | SFDR product type (`20040_…`) `0`: `20050_…_SFDR_Product_Type_Eligible` must be filled |
+| `EET-XF-ART8-MIN-…` | error | Article 8 products: the minimum shares of investments with environmental or social characteristics and of sustainable investments |
+| `EET-XF-ART9-MIN-…` | error | Article 9 products: the minimum shares of sustainable investments (total, environmental, social) |
+| `EET-XF-ART9-PARIS-DECARB-…` | warning | Article 9 products: the Paris-aligned benchmark and decarbonisation fields |
+| `EET-XF-ART<field>-MUST-BE-ABSENT` | warning | product type `0`: the eleven Article 8 / 9 fields must be empty |
+| `EET-XF-PAI-<field>` | warning | the product considers principal adverse impacts: the PAI snapshot fields and the 25 "considered in the investment strategy" fields must be filled |
+| `EET-XF-…-SPLIT` | warning | a minimum share is given: at least one of its sub-shares must be given too |
+| `EET-XF-PCDFP-…` | warning | an Article 8 or 9 product (by type or eligibility): link and production date of the pre-contractual document (`20120_…`, `20130_…`) |
+| `EET-XF-COUNTRYLIST-…` | error | a number of countries subject to social violations above 0: the country lists (`100000_…`, `100010_…`) must be filled |
+
+**EMT, EPT:** the version rule only.
+
+At most **500 findings about values** are listed in the PROBLEMS panel per file; a last entry says so.
+
+### Compared with findatex-validator
+
+The checks follow the open-source [findatex-validator](https://github.com/karlkauc/findatex-validator):
+the same rule ids, profiles and tolerances, and the same findings on its sample files. Differences:
+
+- A few values are checked more strictly here: the portfolio's own ISIN (TPT field `1` with type `1`), the
+  `Y` / `N` data reporting fields, the file's date and time.
+- `XF-08` (coupon frequency) is not a rule of its own: the closed list of field `38` reports it as
+  `FORMAT/38`.
+- A wrong template version is a warning, not an error; the file is checked against the version it names.
 
 ## Typical workflow
 
 1. **Open Excel Template File…** with the TPT your fund administrator delivered, or open the CSV.
-2. **Check Active Document**. Typical findings: dates in `DD.MM.YYYY`, percentages as `5` instead of
-   `0.05`, decimal commas, typos in code lists, missing issuer LEIs.
-3. Correct the values in the text editor (or open the CSV in a spreadsheet) and check again.
-4. To start a new file, use **New … File** — the header row is complete and in the official order.
+2. Tick the profiles the file is made for under **OPTIONS** (a TPT for a Swiss insurer: SST).
+3. **Check Active Document**. Typical findings: dates in `DD.MM.YYYY`, percentages as `5` instead of
+   `0.05`, decimal commas, typos in code lists, missing issuer LEIs, weights that do not add up to 1.
+4. Correct the values in the text editor (or open the CSV in a spreadsheet) and check again.
+5. To start a new file, use **New … File** — the header row is complete and in the official order.
 
 ## Troubleshooting
 
 | Problem | Solution |
 |---|---|
 | "The active document is not one this extension checks." | The version field (e.g. `1000_TPT_Version`) is missing or spelled differently. Check the header row / the first column. |
-| Many "is no field of" warnings | The file uses another version's field codes, or a header with descriptions instead of codes. |
-| All values of a row are shifted | The separator was detected wrongly — the first line must contain the separator that the file uses (e.g. no single-column title line above the header). |
+| Many "is no field of" warnings | The header uses descriptions instead of field codes or numbers, or the codes of another template. |
+| Many "the column is missing" findings | The file does not have the fields the chosen profile asks for — tick the profile the file is made for under OPTIONS. |
+| All values of a row are shifted | The separator was detected wrongly — add a first line `sep=;` naming it. |
 | Excel dates show as numbers | The cells are not formatted as dates in Excel; format them as dates, or correct the values in the CSV. |

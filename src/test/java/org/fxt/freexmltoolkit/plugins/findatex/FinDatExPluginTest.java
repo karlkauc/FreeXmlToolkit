@@ -9,10 +9,8 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.fxt.freexmltoolkit.plugin.DocumentValidator.Problem;
@@ -23,57 +21,23 @@ import org.junit.jupiter.api.io.TempDir;
 @DisplayName("FinDatEx plugin")
 class FinDatExPluginTest {
 
-    private final FinDatExValidator validator = new FinDatExValidator();
+    /** Checks against the template's default profiles, whatever the settings hold. */
+    private final FinDatExValidator validator = new FinDatExValidator(template -> null);
 
-    /** The mandatory EMT fields of the general sections, filled validly. */
     private static Map<String, String> emt() {
-        Map<String, String> values = new LinkedHashMap<>();
-        values.put("00001_EMT_Version", "V4.3");
-        values.put("00005_File_Generation_Date_And_Time", "2026-11-08 10:00:00");
-        values.put("00006_EMT_Data_Reporting_Target_Market", "Y");
-        values.put("00007_EMT_Data_Reporting_Ex_Ante", "N");
-        values.put("00008_EMT_Data_Reporting_Ex_Post", "N");
-        values.put("00010_Financial_Instrument_Identifying_Data", "US0378331005");
-        values.put("00020_Type_Of_Identification_Code_For_The_Financial_Instrument", "1");
-        values.put("00030_Financial_Instrument_Name", "Example Fund; Class A");
-        values.put("00040_Financial_Instrument_Currency", "EUR");
-        values.put("00045_Financial_Instrument_Performance_Fee", "N");
-        values.put("00047_Financial_Instrument_Distribution_Of_Cash", "Y");
-        values.put("00050_General_Reference_Date", "2026-10-31");
-        values.put("00060_Financial_Instrument_Product_Type", "U");
-        values.put("00070_Financial_Instrument_Manufacturer_Name", "Example Asset Management");
-        values.put("00073_Financial_Instrument_Manufacturer_LEI", "5493001KJTIIGC8Y1R12");
-        return values;
+        return FinDatExSamples.filled(FinDatExSamples.template("EMT", "V4.3"), "EMT_BASE", null);
     }
 
-    /** The fields of a TPT version that are mandatory for an instrument of a CIC category, filled validly. */
     private static Map<String, String> tpt(String version, String cic) {
-        var template = FinDatExTemplates.byName("TPT", version).orElseThrow();
-        Map<String, String> values = new LinkedHashMap<>();
-        for (var field : template.fields) {
-            if (!field.isMandatoryFor(FinDatExValidator.category(cic))) {
-                continue;
-            }
-            values.put(field.code, switch (field.type) {
-                case "version" -> template.version;
-                case "date" -> "2026-09-30";
-                case "datetime" -> "2026-09-30 10:00:00";
-                case "currency" -> "EUR";
-                case "country" -> "DE";
-                case "cic" -> cic;
-                case "identifier" -> "US0378331005";
-                case "identifierType" -> "1";
-                case "lei" -> "5493001KJTIIGC8Y1R12";
-                case "enum" -> field.values.getFirst();
-                case "integer" -> field.min == null ? "1" : String.valueOf(field.min);
-                case "number" -> "0.5";
-                default -> "x";
-            });
-        }
-        // the issuer is identified internally (type 9): no LEI check
-        values.computeIfPresent("48_Type_of_identification_code_for_issuer", (k, v) -> "9");
-        values.computeIfPresent("51_Type_of_identification_code_for_issuer_group", (k, v) -> "9");
-        return values;
+        return FinDatExSamples.filled(FinDatExSamples.template("TPT", version), "SOLVENCY_II", cic);
+    }
+
+    private static String csv(Map<String, String> values) {
+        return FinDatExSamples.csv(values);
+    }
+
+    private List<String> messages(String text) {
+        return validator.validate(text, null).stream().map(Problem::message).toList();
     }
 
     @Test
@@ -87,10 +51,19 @@ class FinDatExPluginTest {
         assertEquals("V7.0", FinDatExFile.parse(csv(v7)).orElseThrow().template().version);
         assertTrue(FinDatExPlugin.describe(csv(v7)).startsWith("TPT V7.0 file · 1 instrument"), FinDatExPlugin.describe(csv(v7)));
 
+        Map<String, String> official = tpt("V7.0", "DE31");
+        official.put("1000_TPT_Version", "V7.0 (official) dated 25 November 2024");
+        assertEquals("V7.0", FinDatExFile.parse(csv(official)).orElseThrow().template().version,
+                "the version as the specification spells it");
+        assertEquals(List.of(), messages(csv(official)));
+
         Map<String, String> old = tpt("V8.0", "DE31");
         old.put("1000_TPT_Version", "V6.0");
         assertEquals("V8.0", FinDatExFile.parse(csv(old)).orElseThrow().template().version, "unknown versions: the newest");
-        assertTrue(messages(csv(old)).getFirst().contains("the checks follow V8.0"), messages(csv(old)).toString());
+        Problem version = validator.validate(csv(old), null).getFirst();
+        assertTrue(version.message().contains("the checks follow V8.0"), version.message());
+        assertEquals("warning", version.severity());
+        assertEquals("XF-15/TPT_VERSION", version.rule());
 
         Map<String, String> bad = tpt("V8.0", "DE31");
         bad.put("12_CIC_code_of_the_instrument", "D31");
@@ -111,45 +84,53 @@ class FinDatExPluginTest {
         // The issuer is mandatory for equity (category 3), not for property (category 9)
         Map<String, String> issuer = tpt("V8.0", "DE31");
         issuer.put("47_Issuer_identification_code", "");
-        assertTrue(messages(csv(issuer)).contains("Row 1 (US0378331005): 47_Issuer_identification_code: "
-                + "the field is mandatory for CIC category 3 and empty."), messages(csv(issuer)).toString());
+        Problem empty = validator.validate(csv(issuer), null).getFirst();
+        assertEquals("Row 1 (US0378331005): 47_Issuer_identification_code: the mandatory field is empty (Solvency II).",
+                empty.message());
+        assertEquals("error", empty.severity());
+        assertEquals("PRESENCE/47", empty.rule());
+        assertEquals("PLUGIN_RULE", empty.category());
+        assertEquals("ISIN", empty.subjectKind());
+        assertEquals("US0378331005", empty.subjectKey());
         issuer.put("12_CIC_code_of_the_instrument", "DE91");
         assertTrue(messages(csv(issuer)).stream().noneMatch(m -> m.contains("47_Issuer")), messages(csv(issuer)).toString());
 
-        String transposed = v7.entrySet().stream().map(e -> e.getKey() + ";" + e.getValue()).collect(Collectors.joining("\n"));
+        String transposed = FinDatExSamples.transposed(v7);
         assertEquals("V7.0", FinDatExFile.parse(transposed).orElseThrow().template().version);
         assertEquals(List.of(), messages(transposed));
 
         String fresh = FinDatExPlugin.headerFile(FinDatExTemplates.byName("TPT", "V8.0").orElseThrow());
         assertEquals("V8.0", FinDatExFile.parse(fresh).orElseThrow().template().version);
-        assertTrue(validator.validate(fresh, null).stream().allMatch(p -> p.severity().equals("warning")),
+        assertTrue(validator.validate(fresh, null).stream().allMatch(p -> p.rule().startsWith("PRESENCE/")),
                 validator.validate(fresh, null).toString());
     }
 
-    private static String csv(Map<String, String> values) {
-        return String.join(";", values.keySet()) + "\n"
-                + values.values().stream().map(v -> v.contains(";") ? "\"" + v + "\"" : v).collect(Collectors.joining(";")) + "\n";
-    }
-
-    private List<String> messages(String text) {
-        return validator.validate(text, null).stream().map(Problem::message).toList();
-    }
-
     @Test
-    @DisplayName("the field definitions of EMT, EET, EPT and TPT V7/V8 are bundled")
+    @DisplayName("the field definitions of EMT, EET, EPT and TPT are bundled, two versions each, with their profiles")
     void templates() {
-        assertEquals(List.of("EMT V4.3 114", "EET V1.1.3 614", "EPT V21 144", "TPT V7.0 152", "TPT V8.0 154"),
+        assertEquals(List.of("EMT V4.2 111", "EMT V4.3 114", "EET V1.1.2 616", "EET V1.1.3 616", "EPT V20 123",
+                        "EPT V21 144", "TPT V7.0 152", "TPT V8.0 154"),
                 FinDatExTemplates.all().stream().map(t -> t.template + " " + t.version + " " + t.fields.size()).toList());
         assertEquals("V8.0", FinDatExTemplates.byName("TPT").orElseThrow().version, "the newest version");
         assertEquals("V7.0", FinDatExTemplates.byName("TPT", "V7").orElseThrow().version);
-        var cic = FinDatExTemplates.byName("TPT").orElseThrow().field("12_CIC_code_of_the_instrument").orElseThrow();
+        var tpt = FinDatExTemplates.byName("TPT").orElseThrow();
+        assertEquals(List.of("SOLVENCY_II", "NW_675", "SST", "IORP_EIOPA_ECB"), tpt.profileCodes());
+        var cic = tpt.field("12_CIC_code_of_the_instrument").orElseThrow();
         assertEquals("cic", cic.type);
-        assertTrue(cic.isGenerallyMandatory());
+        assertEquals("12", cic.num);
+        assertEquals("M", cic.flagFor("SOLVENCY_II"));
+        assertTrue(cic.appliesAlways());
         assertEquals(List.of("findatex-new-emt", "findatex-new-eet", "findatex-new-ept", "findatex-new-tpt-v7-0",
-                "findatex-new-tpt-v8-0"), FinDatExTemplates.all().stream().map(FinDatExPlugin::newFileActionId).toList());
+                "findatex-new-tpt-v8-0"), FinDatExPlugin.newFileTemplates().stream().map(FinDatExPlugin::newFileActionId).toList());
+        assertEquals(List.of("EMT V4.3", "EET V1.1.3", "EPT V21", "TPT V7.0", "TPT V8.0"),
+                FinDatExPlugin.newFileTemplates().stream().map(FinDatExTemplates.Template::title).toList());
         var currency = FinDatExTemplates.byName("EMT").orElseThrow().field("00040_Financial_Instrument_Currency").orElseThrow();
         assertEquals("currency", currency.type);
-        assertTrue(currency.isGenerallyMandatory());
+        assertEquals("M", currency.flagFor("EMT_BASE"));
+        assertEquals(List.of("PRIIPS_KID", "UCITS_KIID"), FinDatExSamples.template("EPT", "V20").profileCodes());
+        assertEquals(List.of("PRIIPS_KID"), FinDatExSamples.template("EPT", "V21").profileCodes(),
+                "profiles without a column in the specification are left out");
+        assertEquals(List.of("PRIIPS_KID"), FinDatExCheck.defaultProfiles(FinDatExSamples.template("EPT", "V20")));
     }
 
     @Test
@@ -158,6 +139,7 @@ class FinDatExPluginTest {
         assertEquals(List.of(), messages(csv(emt())));
         assertTrue(validator.accepts(csv(emt()), null));
         assertFalse(validator.accepts("<a/>", null));
+        assertEquals(List.of("This is no EMT, EET, EPT or TPT file (no version field found)."), messages("a;b\n1;2"));
 
         Map<String, String> bad = emt();
         bad.put("00010_Financial_Instrument_Identifying_Data", "US0378331006");
@@ -165,14 +147,25 @@ class FinDatExPluginTest {
         bad.put("00050_General_Reference_Date", "31.10.2026");
         bad.put("00045_Financial_Instrument_Performance_Fee", "yes");
         bad.put("00073_Financial_Instrument_Manufacturer_LEI", "5493001KJTIIGC8Y1R13");
-        List<String> problems = messages(csv(bad));
+        List<Problem> problems = validator.validate(csv(bad), null);
         assertEquals(List.of(
                 "Row 1 (US0378331006): 00010_Financial_Instrument_Identifying_Data \"US0378331006\": not a valid ISIN (identification type 1).",
                 "Row 1 (US0378331006): 00040_Financial_Instrument_Currency \"Euro\": expected an ISO 4217 currency code like EUR.",
                 "Row 1 (US0378331006): 00045_Financial_Instrument_Performance_Fee \"yes\": expected one of Y, N.",
                 "Row 1 (US0378331006): 00050_General_Reference_Date \"31.10.2026\": expected a date like 2026-01-31.",
                 "Row 1 (US0378331006): 00073_Financial_Instrument_Manufacturer_LEI \"5493001KJTIIGC8Y1R13\": not a valid LEI."),
-                problems);
+                problems.stream().map(Problem::message).toList());
+        assertEquals(List.of("ISIN/9/10", "FORMAT/12", "FORMAT/13", "FORMAT/15", "LEI/20"),
+                problems.stream().map(Problem::rule).toList());
+        assertTrue(problems.stream().allMatch(p -> p.severity().equals("error")), "value problems are errors");
+        assertEquals("RECORD", problems.getFirst().subjectKind(), "an instrument without a valid ISIN is named by its row");
+
+        Map<String, String> unknown = emt();
+        unknown.put("00040_Financial_Instrument_Currency", "EUX");
+        assertEquals(List.of("Row 1 (US0378331005): 00040_Financial_Instrument_Currency \"EUX\": EUX is no ISO 4217 currency code."),
+                messages(csv(unknown)));
+        unknown.put("00040_Financial_Instrument_Currency", "eur");
+        assertEquals(List.of(), messages(csv(unknown)), "codes are compared without regard to case");
 
         Map<String, String> other = emt();
         other.put("00020_Type_Of_Identification_Code_For_The_Financial_Instrument", "4");
@@ -182,16 +175,16 @@ class FinDatExPluginTest {
         Map<String, String> columns = emt();
         columns.remove("00030_Financial_Instrument_Name");
         columns.put("99999_Own_Field", "x");
-        List<String> header = messages(csv(columns));
         assertEquals(List.of("99999_Own_Field is no field of EMT V4.3.",
-                "Mandatory field 00030_Financial_Instrument_Name is missing."), header);
+                "00030_Financial_Instrument_Name: the column is missing; the field is mandatory (instruments: 1)."),
+                messages(csv(columns)));
 
         Map<String, String> empty = emt();
         empty.put("00030_Financial_Instrument_Name", "");
         assertEquals(List.of("Row 1 (US0378331005): 00030_Financial_Instrument_Name: the mandatory field is empty."),
                 messages(csv(empty)));
         var problem = validator.validate(csv(empty), null).getFirst();
-        assertEquals("warning", problem.severity());
+        assertEquals("error", problem.severity());
         assertEquals(2, problem.line());
     }
 
@@ -199,16 +192,18 @@ class FinDatExPluginTest {
     @DisplayName("transposed files: one field per row, an instrument per column")
     void transposed() {
         Map<String, String> values = emt();
-        values.put("00040_Financial_Instrument_Currency", "eur");
-        String text = values.entrySet().stream().map(e -> e.getKey() + ";" + (e.getValue().contains(";") ? "\"" + e.getValue() + "\"" : e.getValue())).collect(Collectors.joining("\n"));
+        values.put("00040_Financial_Instrument_Currency", "Euro");
+        String text = FinDatExSamples.transposed(values);
         FinDatExFile file = FinDatExFile.parse(text).orElseThrow();
         assertTrue(file.transposed());
         List<Problem> problems = validator.validate(text, null);
         assertEquals(1, problems.size(), problems.toString());
-        assertEquals("Instrument 1 (US0378331005): 00040_Financial_Instrument_Currency \"eur\": expected an ISO 4217 currency code like EUR.",
+        assertEquals("Instrument 1 (US0378331005): 00040_Financial_Instrument_Currency \"Euro\": expected an ISO 4217 currency code like EUR.",
                 problems.getFirst().message());
-        assertEquals(9, problems.getFirst().line());
-        assertEquals("EMT V4.3 file · 1 instrument · 15 of 114 fields · one instrument per column", FinDatExPlugin.describe(text));
+        int line = 1 + List.copyOf(values.keySet()).indexOf("00040_Financial_Instrument_Currency");
+        assertEquals(line, problems.getFirst().line());
+        assertEquals("EMT V4.3 file · 1 instrument · " + values.size() + " of 114 fields · one instrument per column",
+                FinDatExPlugin.describe(text));
     }
 
     @Test
@@ -217,10 +212,27 @@ class FinDatExPluginTest {
         var emt = FinDatExTemplates.byName("EMT").orElseThrow();
         String text = FinDatExPlugin.headerFile(emt);
         assertTrue(text.startsWith("00001_EMT_Version;00002_EMT_Producer_Name;"));
-        assertTrue(validator.validate(text, null).stream().allMatch(p -> p.severity().equals("warning")
-                && p.message().endsWith("the mandatory field is empty.")));
+        assertTrue(validator.validate(text, null).stream().allMatch(p -> p.severity().equals("error")
+                && p.message().endsWith("the mandatory field is empty.")), validator.validate(text, null).toString());
         assertEquals("EMT V4.3 file · 1 instrument · 114 of 114 fields", FinDatExPlugin.describe(text));
         assertNull(FinDatExPlugin.describe("a;b\n1;2"));
+    }
+
+    @Test
+    @DisplayName("more than 500 value problems: the list is cut, with a note")
+    void limit() {
+        Map<String, String> values = emt();
+        values.put("00040_Financial_Instrument_Currency", "Euro");
+        StringBuilder text = new StringBuilder(String.join(";", values.keySet())).append('\n');
+        String row = String.join(";", values.values());
+        for (int i = 0; i < FinDatExValidator.LIMIT + 20; i++) {
+            text.append(row).append('\n');
+        }
+        List<Problem> problems = validator.validate(text.toString(), null);
+        assertEquals(FinDatExValidator.LIMIT + 1, problems.size());
+        assertEquals("More than 500 problems with values; the rest is not listed (the report holds all of them).",
+                problems.getLast().message());
+        assertEquals(FinDatExValidator.LIMIT + 20, validator.check(text.toString()).findings().size(), "the check itself has all");
     }
 
     @Test

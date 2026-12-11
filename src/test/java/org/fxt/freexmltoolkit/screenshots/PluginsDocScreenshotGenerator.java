@@ -4,7 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -27,7 +27,7 @@ import org.fxt.freexmltoolkit.controls.shell.editor.EditorHost;
 import org.fxt.freexmltoolkit.di.ServiceRegistry;
 import org.fxt.freexmltoolkit.plugin.PluginManager;
 import org.fxt.freexmltoolkit.plugins.IndustryPanel;
-import org.fxt.freexmltoolkit.plugins.findatex.FinDatExTemplates;
+import org.fxt.freexmltoolkit.plugins.findatex.FinDatExSamples;
 import org.fxt.freexmltoolkit.service.PropertiesService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -183,39 +183,26 @@ class PluginsDocScreenshotGenerator {
         shot("plugin-esma-reporting-problems");
     }
 
-    /** A TPT V8.0 file with two instruments; the second has a German date, a short CIC and a bad LEI. */
+    /** A TPT V8.0 file with two shares; the second has a German date, a short CIC, a bad LEI and no issuer country. */
     private static String tptSample() {
-        FinDatExTemplates.Template tpt = FinDatExTemplates.all().stream()
-                .filter(t -> t.template.equals("TPT") && t.version.equals("V8.0")).findFirst().orElseThrow();
-        List<FinDatExTemplates.Field> fields = tpt.fields.stream()
-                .filter(f -> f.isGenerallyMandatory() || f.code.startsWith("12_") || f.code.startsWith("32_"))
-                .toList();
-        StringBuilder csv = new StringBuilder(String.join(";", fields.stream().map(f -> f.code).toList())).append('\n');
-        csv.append(row(fields, "DE31", "DE0001102341", "2026-09-30", "529900T8BM49AURSDO55")).append('\n');
-        csv.append(row(fields, "D31", "XS2462605671", "30.09.2026", "529900T8BM49AURSDO56")).append('\n');
-        return csv.toString();
-    }
-
-    private static String row(List<FinDatExTemplates.Field> fields, String cic, String isin, String date, String lei) {
-        List<String> values = new ArrayList<>();
-        for (FinDatExTemplates.Field f : fields) {
-            values.add(switch (f.type == null ? "text" : f.type) {
-                case "version" -> "V8.0";
-                case "date" -> f.code.startsWith("6_") ? date : "2026-09-30";
-                case "datetime" -> "2026-10-05 09:00:00";
-                case "currency" -> "EUR";
-                case "country" -> "AT";
-                case "number" -> "1250000.50";
-                case "integer" -> f.min != null ? String.valueOf(f.min) : "1";
-                case "enum" -> f.values == null || f.values.isEmpty() ? "" : f.values.getFirst();
-                case "identifierType" -> "1";
-                case "identifier" -> f.code.startsWith("1_") ? "LU0274208692" : "lei".equals(f.type1) ? lei : isin;
-                case "lei" -> lei;
-                case "cic" -> cic;
-                default -> f.code.startsWith("123_") ? "AT0" : "Example Bond Fund";
-            });
-        }
-        return String.join(";", values);
+        Map<String, String> first = FinDatExSamples.filled(FinDatExSamples.template("TPT", "V8.0"), "SOLVENCY_II", "DE31");
+        first.put("1_Portfolio_identifying_data", "LU0274208692");
+        first.put("3_Portfolio_name", "Example Equity Fund");
+        first.put("11_Complete_SCR_delivery", "N");
+        first.put("14_Identification_code_of_the_instrument", "DE0007164600");
+        first.put("17_Instrument_name", "SAP SE");
+        first.put("26_Valuation_weight", "0.6");
+        first.put("47_Issuer_identification_code", "529900D6BF99LW9R2E68");
+        Map<String, String> second = new LinkedHashMap<>(first);
+        second.put("14_Identification_code_of_the_instrument", "DE0008404005");
+        second.put("17_Instrument_name", "Allianz SE");
+        second.put("26_Valuation_weight", "0.3");
+        second.put("6_Valuation_date", "30.09.2026");
+        second.put("12_CIC_code_of_the_instrument", "D31");
+        second.put("47_Issuer_identification_code", "529900K9B0N5BT694848");
+        second.put("52_Issuer_country", "");
+        return String.join(";", first.keySet()) + "\n" + String.join(";", first.values()) + "\n"
+                + String.join(";", second.values()) + "\n";
     }
 
     private static final String XBRL_INSTANCE = """

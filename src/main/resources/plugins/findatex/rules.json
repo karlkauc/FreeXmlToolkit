@@ -1,0 +1,61 @@
+{
+ "about": "Cross-field rules of the FinDatEx check: when a field has a value (when), other fields must be filled (require), must be empty (absent) or at least one of them must be filled (anyOf). {field} in an id is the number of the field the finding is about. replacesPresence: the rule stands in for the field's own mandatory / conditional flag. noPresence: fields whose flag is not checked because their condition is checked in code or cannot be evaluated.",
+ "TPT": {
+  "version": {"id": "XF-15/TPT_VERSION", "field": "1000"},
+  "noPresence": ["33", "34", "67", "95"],
+  "rules": [
+   {"id": "XF-01/COMPLETE_SCR_DELIVERY", "when": {"field": "11", "equalsAny": ["Y"]}, "require": ["97", "98", "99", "100", "101", "102", "103", "104", "105", "105a", "105b"]},
+   {"id": "XF-09/CUSTODIAN_PAIR", "versions": ["V7.0"], "when": {"field": "140", "notBlank": true}, "require": ["141"]},
+   {"id": "XF-09/CUSTODIAN_PAIR", "versions": ["V7.0"], "severity": "warning", "when": {"field": "141", "notBlank": true}, "require": ["140"]},
+   {"id": "XF-10/INTEREST_RATE_TYPE", "versions": ["V7.0"], "when": {"field": "32", "equalsAny": ["Floating", "Variable"]}, "require": ["34", "35", "36", "37"]},
+   {"id": "XF-10/INTEREST_RATE_TYPE", "versions": ["V8.0"], "when": {"field": "32", "equalsAny": ["Floating", "Variable"]}, "require": ["34", "37"]},
+   {"id": "XF-10/INTEREST_RATE_TYPE", "when": {"field": "32", "equalsAny": ["Fixed"]}, "require": ["33"]},
+   {"id": "XF-13/PIK_CASE_1_FIELD_{field}", "severity": "warning", "when": {"field": "146", "equalsAny": ["1"]}, "require": ["32", "38", "39", "40", "41"]},
+   {"id": "XF-13/PIK_CASE_2_FIELD_{field}", "severity": "warning", "when": {"field": "146", "equalsAny": ["2"]}, "require": ["33", "41"]},
+   {"id": "XF-13/PIK_CASE_3_FIELD_{field}", "severity": "warning", "when": {"field": "146", "equalsAny": ["3"]}, "require": ["33", "38"]},
+   {"id": "XF-16/THIRD_CURRENCY_WEIGHT", "when": {"field": "29", "notBlank": true}, "require": ["31"], "replacesPresence": true, "versions": ["V7.0"]},
+   {"id": "XF-17/INDEX_TYPE", "when": {"field": "34", "notBlank": true}, "require": ["35"], "replacesPresence": true, "versions": ["V7.0"]},
+   {"id": "XF-17/INDEX_NAME", "when": {"field": "34", "notBlank": true}, "require": ["36"], "replacesPresence": true, "versions": ["V7.0"]},
+   {"id": "XF-17/INDEX_MARGIN", "when": {"field": "34", "notBlank": true}, "require": ["37"], "replacesPresence": true},
+   {"id": "XF-18/CALL_PUT_DATE", "when": {"field": "42", "equalsAny": ["Cal", "Put"]}, "require": ["43"], "replacesPresence": true},
+   {"id": "XF-18/OPTION_DIRECTION", "when": {"field": "42", "equalsAny": ["Cal", "Put"]}, "require": ["44"], "replacesPresence": true, "versions": ["V7.0"]},
+   {"id": "XF-19/STRIKE_PRICE", "when": {"field": "42", "notBlank": true}, "require": ["45"], "replacesPresence": true},
+   {"id": "XF-20/ISSUER_LEI_PRESENT", "when": {"field": "48", "equalsAny": ["1"]}, "require": ["47"], "replacesPresence": true, "versions": ["V7.0"]},
+   {"id": "XF-21/GROUP_LEI_PRESENT", "when": {"field": "51", "equalsAny": ["1"]}, "require": ["50"], "replacesPresence": true, "versions": ["V7.0"]},
+   {"id": "XF-22/UNDERLYING_GROUP_LEI", "when": {"field": "85", "equalsAny": ["1"]}, "require": ["84"], "replacesPresence": true, "versions": ["V7.0"]},
+   {"id": "XF-23/FUND_ISSUER_LEI", "when": {"field": "116", "equalsAny": ["1"]}, "require": ["115"], "replacesPresence": true, "versions": ["V7.0"]},
+   {"id": "XF-24/FUND_GROUP_LEI", "when": {"field": "120", "equalsAny": ["1"]}, "require": ["119"], "replacesPresence": true, "versions": ["V7.0"]},
+   {"id": "XF-25/COLLATERAL_VALUE", "when": {"field": "138", "equalsAny": ["1", "2", "3"]}, "require": ["139"], "replacesPresence": true}
+  ]
+ },
+ "EET": {
+  "version": {"id": "EET-XF-VERSION", "field": "1"},
+  "gate": {"6": ["SFDR_PRECONTRACT"], "7": ["SFDR_PERIODIC"], "8": ["SFDR_ENTITY"], "9": ["MIFID_PRODUCTS", "MIFID_DISTRIBUTORS"], "10": ["IDD_PRODUCTS", "IDD_INSURERS"]},
+  "rules": [
+   {"id": "EET-XF-SFDR-OUT-OF-SCOPE", "when": {"field": "27", "equalsAny": ["0"]}, "require": ["28"], "replacesPresence": true},
+   {"id": "EET-XF-ART8-MIN-LT", "when": {"field": "27", "equalsAny": ["8"]}, "require": ["30"], "replacesPresence": true},
+   {"id": "EET-XF-ART9-MIN-LT", "when": {"field": "27", "equalsAny": ["9"]}, "require": ["31"], "replacesPresence": true},
+   {"id": "EET-XF-ART8-MIN-SI", "when": {"field": "40", "equalsAny": ["Y", "Yes", "TRUE", "1"]}, "require": ["41"], "replacesPresence": true},
+   {"id": "EET-XF-ART9-MIN-ENV", "when": {"field": "27", "equalsAny": ["9"]}, "require": ["45"], "replacesPresence": true},
+   {"id": "EET-XF-ART9-MIN-SOC", "when": {"field": "27", "equalsAny": ["9"]}, "require": ["48"], "replacesPresence": true},
+   {"id": "EET-XF-ART9-PARIS-DECARB-80", "when": {"field": "27", "equalsAny": ["9"]}, "require": ["80"], "replacesPresence": true, "severity": "warning"},
+   {"id": "EET-XF-ART9-PARIS-DECARB-81", "when": {"field": "27", "equalsAny": ["9"]}, "require": ["81"], "replacesPresence": true, "severity": "warning"},
+   {"id": "EET-XF-COUNTRYLIST-615", "when": {"field": "225", "greaterThan": 0}, "require": ["615"], "replacesPresence": true},
+   {"id": "EET-XF-COUNTRYLIST-616", "when": {"field": "228", "greaterThan": 0}, "require": ["616"], "replacesPresence": true},
+   {"id": "EET-XF-ART{field}-MUST-BE-ABSENT", "severity": "warning", "when": {"field": "27", "equalsAny": ["0"]}, "absent": ["30", "31", "40", "41", "42", "43", "44", "45", "46", "47", "48"]},
+   {"id": "EET-XF-PAI-{field}", "severity": "warning", "when": {"field": "33", "equalsAny": ["Y", "Yes", "TRUE", "1"]}, "replacesPresence": true, "require": ["103", "104", "106", "110", "114", "118", "122", "126", "130", "134", "138", "142", "146", "150", "154", "158", "162", "166", "170", "174", "178", "182", "186", "190", "194", "198", "202"]},
+   {"id": "EET-XF-ART8-MIN-SI-SPLIT", "severity": "warning", "when": {"field": "41", "notBlank": true}, "anyOf": ["42", "43", "44"]},
+   {"id": "EET-XF-ART9-MIN-ENV-SPLIT", "severity": "warning", "when": {"field": "45", "notBlank": true}, "anyOf": ["46", "47"]},
+   {"id": "EET-XF-PCDFP-35", "severity": "warning", "when": {"fields": ["27", "28"], "equalsAny": ["8", "9"]}, "require": ["35"], "replacesPresence": true},
+   {"id": "EET-XF-PCDFP-36", "severity": "warning", "when": {"fields": ["27", "28"], "equalsAny": ["8", "9"]}, "require": ["36"], "replacesPresence": true}
+  ]
+ },
+ "EMT": {
+  "version": {"id": "EMT-XF-VERSION", "field": "1"},
+  "rules": []
+ },
+ "EPT": {
+  "version": {"id": "EPT-XF-VERSION", "field": "1"},
+  "rules": []
+ }
+}

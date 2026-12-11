@@ -532,13 +532,20 @@ public class IndustryPanel extends VBox {
         });
     }
 
-    /** Puts a check's problems into the PROBLEMS panel of the document the check read. */
+    /**
+     * Puts a check's problems into the PROBLEMS panel of the document the check read, each with its rule,
+     * category and subject.
+     */
     private void publish(EditorHost host, EditorHost.ValidationTarget target, List<DocumentValidator.Problem> found) {
         String source = header.getTitle();
         List<ValidationProblem> problems = found.stream()
-                .map(p -> new ValidationProblem(source, p.severity(), p.line(), p.message())).toList();
+                .map(p -> org.fxt.freexmltoolkit.controls.shell.editor.ValidationRunner.fromPlugin(
+                        new org.fxt.freexmltoolkit.plugin.PluginManager.ValidatorProblem(source, p.severity(), p.line(),
+                                p.message(), p))).toList();
+        int errors = (int) problems.stream().filter(p -> p.level() == ValidationProblem.Level.ERROR).count();
+        int warnings = (int) problems.stream().filter(p -> p.level() == ValidationProblem.Level.WARNING).count();
         host.publishValidation(target, problems.isEmpty() ? EditorHost.ValidationState.VALID : EditorHost.ValidationState.INVALID,
-                problems.size(), problems.isEmpty() ? I18n.t("IndustryPanel.no-problems") : counts(problems.size(), 0),
+                problems.size(), errors + warnings == 0 ? I18n.t("IndustryPanel.no-problems") : counts(errors, warnings),
                 problems);
         refreshCounts();
         if (!problems.isEmpty()) {

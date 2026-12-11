@@ -149,7 +149,7 @@ are not bundled but downloaded from their publishers when first used.
 
 | Data | Source | Notes |
 |---|---|---|
-| FinDatEx field definitions (EMT V4.3, EET V1.1.3, EPT V2.1), `plugins/findatex/templates.json` | Template specifications published by FinDatEx, [findatex.eu](https://findatex.eu) | Field codes, short definitions and codifications extracted by `scripts/findatex-fields.py` |
+| FinDatEx field definitions (EMT V4.2 / V4.3, EET V1.1.2 / V1.1.3, EPT V2.0 / V2.1, TPT V7.0 / V8.0), `plugins/findatex/templates.json` | Template specifications published by FinDatEx, [findatex.eu](https://findatex.eu) | Field codes, short definitions, codifications and the flags per profile extracted by `scripts/findatex-fields.py`; the cross-field rules (`plugins/findatex/rules.json`) and the test samples follow [findatex-validator](https://github.com/karlkauc/findatex-validator) (Apache 2.0) |
 | ISO 20022 schemas | Downloaded from [iso20022.org](https://www.iso20022.org) on first use | Not bundled |
 | ebInterface schemas | Downloaded from [austriapro/ebinterface-standards](https://github.com/austriapro/ebinterface-standards) on first use | Not bundled |
 

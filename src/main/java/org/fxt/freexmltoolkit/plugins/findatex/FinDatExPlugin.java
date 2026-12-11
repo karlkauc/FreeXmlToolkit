@@ -24,6 +24,7 @@ import org.fxt.freexmltoolkit.controls.shell.editor.EditorFileType;
 import org.fxt.freexmltoolkit.controls.theme.ActionColor;
 import org.fxt.freexmltoolkit.controls.theme.Workflow;
 import org.fxt.freexmltoolkit.i18n.I18n;
+import org.fxt.freexmltoolkit.plugin.DocumentBadge;
 import org.fxt.freexmltoolkit.plugin.FxtPlugin;
 import org.fxt.freexmltoolkit.plugin.PluginActivity;
 import org.fxt.freexmltoolkit.plugin.PluginContext;
@@ -34,9 +35,10 @@ import org.fxt.freexmltoolkit.util.DialogHelper;
 import org.fxt.freexmltoolkit.util.FileChooserHelper;
 
 /**
- * FinDatEx templates (EMT, EET, EPT, TPT V7/V8): checks template files in CSV form against the official field
- * definitions ({@link FinDatExValidator}), opens Excel template files as CSV, and creates new
- * files with the template's header row. Off by default.
+ * FinDatEx templates (EMT, EET, EPT, TPT, two versions each): checks template files in CSV form against the
+ * official field definitions and the profiles chosen in the panel ({@link FinDatExValidator},
+ * {@link FinDatExCheck}), opens Excel template files as CSV, and creates new files with the template's header
+ * row. Off by default.
  */
 public final class FinDatExPlugin implements FxtPlugin {
 
@@ -44,7 +46,7 @@ public final class FinDatExPlugin implements FxtPlugin {
 
     @Override public String id() { return ID; }
     @Override public String name() { return "FinDatEx Templates (EMT, EET, EPT, TPT)"; }
-    @Override public String version() { return "1.0"; }
+    @Override public String version() { return "2.0"; }
     @Override public boolean enabledByDefault() { return false; }
 
     @Override
@@ -54,41 +56,61 @@ public final class FinDatExPlugin implements FxtPlugin {
 
     @Override
     public String description() {
-        return "Checks EMT, EET, EPT and TPT files (CSV or Excel) against the official field definitions.";
+        return I18n.t("FinDatExPlugin.description");
     }
 
     @Override
     public void register(PluginContext context) {
-        FinDatExValidator validator = new FinDatExValidator();
-        String versions = FinDatExTemplates.all().stream().map(t -> t.template + " " + t.version)
+        context.addActivity(new PluginActivity(ID, "FinDatEx", "bi-table", Workflow.VALIDATION, FinDatExPlugin::panel, null));
+        context.addDocumentBadge(FinDatExPlugin::badgeFor);
+    }
+
+    /** The side panel: new-file and Excel actions, the check, the profiles under OPTIONS. */
+    static IndustryPanel panel(PluginUi ui) {
+        String versions = FinDatExTemplates.names().stream()
+                .map(name -> name + " " + FinDatExTemplates.versions(name).stream().map(t -> t.version)
+                        .collect(Collectors.joining(" / ")))
                 .collect(Collectors.joining(", "));
         List<IndustryPanel.Action> actions = new java.util.ArrayList<>();
-        actions.add(new IndustryPanel.Action("findatex-open-excel", "Open Excel Template File…", "bi-file-earmark-spreadsheet",
-                ActionColor.NAVIGATE, FinDatExPlugin::openExcel));
-        for (FinDatExTemplates.Template template : FinDatExTemplates.all()) {
+        actions.add(new IndustryPanel.Action("findatex-open-excel", I18n.t("FinDatExPlugin.open-excel"),
+                "bi-file-earmark-spreadsheet", ActionColor.NAVIGATE, FinDatExPlugin::openExcel));
+        for (FinDatExTemplates.Template template : newFileTemplates()) {
             actions.add(new IndustryPanel.Action(newFileActionId(template),
-                    "New " + template.template + " " + template.version + " File", "bi-file-earmark-plus", ActionColor.CREATE,
-                    ui -> newFile(ui, template)));
+                    I18n.t("FinDatExPlugin.new-file", template.title()), "bi-file-earmark-plus", ActionColor.CREATE,
+                    ui2 -> newFile(ui2, template)));
         }
-        context.addActivity(new PluginActivity(ID, "FinDatEx", "bi-table", Workflow.VALIDATION,
-                ui -> new IndustryPanel(ui, "FINDATEX",
-                        "Checks FinDatEx template files against the field definitions of " + versions
-                                + ": columns, template version, the format of every value (dates, Y/N and other "
-                                + "code lists, numbers, currencies, countries, CIC codes, LEIs, ISINs) and the mandatory "
-                                + "fields (in TPT those of each instrument's CIC category). TPT V7 and V8 are told apart "
-                                + "by the version in the file. Open the file (CSV with one instrument per row or per column, "
-                                + "or an Excel file) and click Check Active Document.",
-                        actions, FinDatExPlugin::describe, validator, List.of(IdentifierKind.ISIN, IdentifierKind.LEI)),
-                null));
+        FinDatExProfilesPane profiles = new FinDatExProfilesPane(ui);
+        return new IndustryPanel(ui, "FINDATEX", I18n.t("FinDatExPlugin.about", versions), actions, content -> {
+            // the panel asks whenever the document changes: the profiles follow its template
+            profiles.show(FinDatExFile.templateOf(head(content)).orElse(null));
+            return describe(content);
+        }, new FinDatExValidator(), List.of(IdentifierKind.ISIN, IdentifierKind.LEI)).withOptions(profiles);
+    }
+
+    private static String head(String content) {
+        return content.length() > 200_000 ? content.substring(0, 200_000) : content;
+    }
+
+    /** The status-bar mark of a template file: which template it is; a click opens the FinDatEx panel. */
+    static DocumentBadge.Badge badgeFor(java.nio.file.Path path, String content) {
+        return FinDatExFile.templateOf(content).map(template -> new DocumentBadge.Badge("FinDatEx " + template, "bi-table",
+                I18n.t("FinDatExPlugin.badge-tooltip", template), Workflow.VALIDATION, ui -> ui.showActivity(ID)))
+                .orElse(null);
+    }
+
+    /** @return the templates the panel offers a new file for: the newest version of each, and every TPT version */
+    static List<FinDatExTemplates.Template> newFileTemplates() {
+        return FinDatExTemplates.all().stream()
+                .filter(t -> t.template.equals("TPT") || FinDatExTemplates.byName(t.template).orElse(null) == t).toList();
     }
 
     /**
      * @return the id of a template's "New … File" action: {@code findatex-new-emt}; with the version when
-     *         the plugin knows several versions of the template ({@code findatex-new-tpt-v8-0})
+     *         the panel offers several versions of the template ({@code findatex-new-tpt-v8-0})
      */
     static String newFileActionId(FinDatExTemplates.Template template) {
         String id = "findatex-new-" + template.template.toLowerCase(java.util.Locale.ROOT);
-        long versions = FinDatExTemplates.all().stream().filter(t -> t.template.equals(template.template)).count();
+        long versions = newFileTemplates().stream().filter(t -> t.template.equals(template.template)).count();
         return versions > 1 ? id + "-" + template.version.toLowerCase(java.util.Locale.ROOT).replace('.', '-') : id;
     }
 
@@ -97,11 +119,12 @@ public final class FinDatExPlugin implements FxtPlugin {
         return FinDatExFile.parse(content).map(file -> {
             String version = file.records().isEmpty() ? "" : file.cell(file.records().getFirst(),
                     file.template().versionField()).value().strip();
-            long known = file.codes().stream().filter(c -> file.template().field(c).isPresent()).count();
+            long known = file.codes().stream().filter(c -> file.template().field(c).isPresent()).distinct().count();
             int instruments = file.records().size();
-            return file.template().template + (version.isEmpty() ? "" : " " + version) + " file · " + instruments
-                    + (instruments == 1 ? " instrument" : " instruments") + " · " + known + " of "
-                    + file.template().fields.size() + " fields" + (file.transposed() ? " · one instrument per column" : "");
+            String text = I18n.t(instruments == 1 ? "FinDatExPlugin.describe-one" : "FinDatExPlugin.describe",
+                    file.template().template + (version.isEmpty() ? "" : " " + version), instruments, known,
+                    file.template().fields.size());
+            return file.transposed() ? text + " · " + I18n.t("FinDatExPlugin.describe-transposed") : text;
         }).orElse(null);
     }
 
