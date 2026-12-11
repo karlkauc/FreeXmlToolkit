@@ -228,8 +228,9 @@ public class UnifiedShellView extends BorderPane {
         StackPane.setAlignment(inspector, javafx.geometry.Pos.TOP_LEFT);
         inspectorWrapper.getChildren().add(0, inspector);
         // PROBLEMS panel below the editor (hides itself while empty).
-        editorCenter.getChildren().add(
-                new org.fxt.freexmltoolkit.controls.shell.editor.ProblemsPanel(editorHost));
+        var problemsPanel = new org.fxt.freexmltoolkit.controls.shell.editor.ProblemsPanel(editorHost);
+        problemsPanel.setPluginUi(pluginUi());
+        editorCenter.getChildren().add(problemsPanel);
         // the XML editor's "Encrypt Element…" / "Decrypt…" open the Sign & Encrypt page
         org.fxt.freexmltoolkit.controls.shared.utilities.XmlEncryptionMenuHook.install(
                 xpath -> openSignaturePage().encryptElement(xpath),

@@ -50,7 +50,20 @@ public final class PkSettings {
     /** Not looked-through share of the VRG in % above which a warning is given (default 10). */
     public static final String RULES_LOOK_THROUGH_TOTAL = "pk.rules.lookThroughTotal";
 
+    /** Called (on the caller's thread) after the rule options were stored, e.g. to show the relaxed rules again. */
+    private static final java.util.List<Runnable> RULE_OPTION_LISTENERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     private PkSettings() {
+    }
+
+    /** Adds a listener told after every {@link #setRuleOptions}. */
+    static void addRuleOptionsListener(Runnable listener) {
+        RULE_OPTION_LISTENERS.add(listener);
+    }
+
+    /** Removes a listener of {@link #addRuleOptionsListener}. */
+    static void removeRuleOptionsListener(Runnable listener) {
+        RULE_OPTION_LISTENERS.remove(listener);
     }
 
     /** @return whether the extension is switched on */
@@ -82,6 +95,7 @@ public final class PkSettings {
         set(RULES_LOOK_THROUGH_ASSET, options.lookThroughAsset().toPlainString());
         set(RULES_LOOK_THROUGH_TOTAL, options.lookThroughTotal().toPlainString());
         set(RULES_RELAXED, encodeRelaxed(options.relaxedRules()));
+        RULE_OPTION_LISTENERS.forEach(Runnable::run);
     }
 
     /** @return the relaxed rules as one setting value (see {@link #RULES_RELAXED}) */

@@ -102,6 +102,7 @@ public final class PkMeldewesenPlugin implements FxtPlugin {
         // the checks run the rule stylesheet stored in the active taxonomy's folder
         PkRuleCheck.setRulesLocator(taxonomy::activeRules);
         context.addValidator(new PkRuleValidator());
+        context.addProblemAction(new PkProblemActions());
         context.addElementDescriber(new PkDescriber(this::dictionary));
         context.addDocumentBadge(PkMeldewesenPlugin::badgeFor);
         context.addDocumentListener((ui, path, content) -> {

@@ -88,6 +88,22 @@ public final class PkMeldewesenPanel extends VBox {
                 org.fxt.freexmltoolkit.plugins.IdentifierKind.ISIN));
         refreshDelay.setOnFinished(e -> refresh());
         loadOptions();
+        // the relaxed rules can change from the Problems panel's menu: follow them while the panel is shown
+        Runnable relaxedChanged = () -> {
+            if (Platform.isFxApplicationThread()) {
+                showRelaxed(PkSettings.ruleOptions().relaxedRules());
+            } else {
+                Platform.runLater(() -> showRelaxed(PkSettings.ruleOptions().relaxedRules()));
+            }
+        };
+        sceneProperty().addListener((obs, o, scene) -> {
+            if (scene != null) {
+                PkSettings.addRuleOptionsListener(relaxedChanged);
+                relaxedChanged.run();
+            } else {
+                PkSettings.removeRuleOptionsListener(relaxedChanged);
+            }
+        });
         fillVersions();
         if (PkSettings.isEnabled()) {
             PkExtras.registerOnce(taxonomy);

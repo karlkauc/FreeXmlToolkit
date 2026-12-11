@@ -58,6 +58,7 @@ public final class PluginManager {
     private final List<Runnable> startupTasks = new CopyOnWriteArrayList<>();
     private final List<DocumentListener> documentListeners = new CopyOnWriteArrayList<>();
     private final List<DocumentBadge> documentBadges = new CopyOnWriteArrayList<>();
+    private final List<ProblemAction> problemActions = new CopyOnWriteArrayList<>();
     private final List<String> stylesheets = new CopyOnWriteArrayList<>();
     /** The switched-off plugins by id (not registered; asked only whether they recognise a document). */
     private final java.util.Map<String, FxtPlugin> disabled = new java.util.concurrent.ConcurrentHashMap<>();
@@ -195,6 +196,7 @@ public final class PluginManager {
         startupTasks.addAll(collector.startupTasks);
         documentListeners.addAll(collector.documentListeners);
         documentBadges.addAll(collector.documentBadges);
+        problemActions.addAll(collector.problemActions);
         stylesheets.addAll(collector.stylesheets);
         if (!collector.schemas.isEmpty()) {
             schemas.addAll(collector.schemas);
@@ -332,6 +334,31 @@ public final class PluginManager {
         return result;
     }
 
+    /**
+     * The plugins' entries for a menu of the Problems panel; a failing action is skipped (and logged).
+     *
+     * @param problems the problem of the row, or the problems of a group
+     * @return the entries in plugin order, empty when none applies
+     */
+    public List<ProblemAction.Entry> problemEntries(List<ProblemAction.Problem> problems) {
+        List<ProblemAction.Entry> result = new ArrayList<>();
+        if (problems == null || problems.isEmpty()) {
+            return result;
+        }
+        ensureLoaded();
+        for (ProblemAction action : problemActions) {
+            try {
+                List<ProblemAction.Entry> entries = action.entriesFor(List.copyOf(problems));
+                if (entries != null) {
+                    result.addAll(entries);
+                }
+            } catch (RuntimeException | LinkageError e) {
+                logger.warn("Plugin problem action failed", e);
+            }
+        }
+        return result;
+    }
+
     /** @return whether any plugin describes elements (cheap check before building an element's info) */
     public boolean hasElementDescribers() {
         ensureLoaded();
@@ -429,6 +456,7 @@ public final class PluginManager {
         startupTasks.clear();
         documentListeners.clear();
         documentBadges.clear();
+        problemActions.clear();
         stylesheets.clear();
         if (!schemas.isEmpty()) {
             schemas.clear();
@@ -460,6 +488,7 @@ public final class PluginManager {
         final List<Runnable> startupTasks = new ArrayList<>();
         final List<DocumentListener> documentListeners = new ArrayList<>();
         final List<DocumentBadge> documentBadges = new ArrayList<>();
+        final List<ProblemAction> problemActions = new ArrayList<>();
         final List<String> stylesheets = new ArrayList<>();
         final List<PluginSchema> schemas = new ArrayList<>();
 
@@ -475,6 +504,7 @@ public final class PluginManager {
         @Override public void addStartupTask(Runnable task) { startupTasks.add(task); }
         @Override public void addDocumentListener(DocumentListener listener) { documentListeners.add(listener); }
         @Override public void addDocumentBadge(DocumentBadge badge) { documentBadges.add(badge); }
+        @Override public void addProblemAction(ProblemAction action) { problemActions.add(action); }
         @Override public void addStylesheet(String url) { stylesheets.add(url); }
 
         @Override

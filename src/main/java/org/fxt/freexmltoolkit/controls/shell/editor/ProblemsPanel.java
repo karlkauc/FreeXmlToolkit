@@ -110,6 +110,34 @@ public class ProblemsPanel extends VBox {
         }
     }
 
+    /** The window as plugins see it, for their menu entries ({@link #setPluginUi}); {@code null}: no plugin entries. */
+    private org.fxt.freexmltoolkit.plugin.PluginUi pluginUi;
+
+    /** Sets the window as plugins see it, so their {@code ProblemAction} entries appear in the menus. */
+    public void setPluginUi(org.fxt.freexmltoolkit.plugin.PluginUi pluginUi) {
+        this.pluginUi = pluginUi;
+    }
+
+    /** @return the plugins' menu entries for these problems, after a separator; empty without any */
+    List<javafx.scene.control.MenuItem> pluginItems(List<ValidationProblem> problems) {
+        List<javafx.scene.control.MenuItem> items = new java.util.ArrayList<>();
+        if (pluginUi == null || problems.isEmpty()) {
+            return items;
+        }
+        List<org.fxt.freexmltoolkit.plugin.ProblemAction.Problem> asked = problems.stream()
+                .map(p -> new org.fxt.freexmltoolkit.plugin.ProblemAction.Problem(p.source(), p.severity(), p.ruleId(),
+                        p.message(), p.line()))
+                .toList();
+        org.fxt.freexmltoolkit.plugin.PluginUi ui = pluginUi;
+        for (var entry : org.fxt.freexmltoolkit.plugin.PluginManager.getInstance().problemEntries(asked)) {
+            items.add(menuItem(entry.id(), entry.text(), entry.icon(), () -> entry.action().accept(ui)));
+        }
+        if (!items.isEmpty()) {
+            items.addFirst(new SeparatorMenuItem());
+        }
+        return items;
+    }
+
     /** Loads the layout from {@code /pages/panels/ProblemsPanel.fxml} and binds the list to the host's problems. */
     public ProblemsPanel(EditorHost editorHost) {
         this.editorHost = editorHost;
@@ -712,6 +740,7 @@ public class ProblemsPanel extends VBox {
                         this::onExportShown));
         // Explain / Fix with AI — after the deterministic quick fixes and the copy actions, only when AI is on
         menu.getItems().addAll(org.fxt.freexmltoolkit.controls.shell.editor.ai.AiActions.problemItems(editorHost, item));
+        menu.getItems().addAll(pluginItems(List.of(item)));
         return menu;
     }
 
@@ -1023,6 +1052,7 @@ public class ProblemsPanel extends VBox {
                         () -> copyToClipboard(describeAll(problems, documentName()))),
                 menuItem("problems-group-export", I18n.t("ProblemsPanel.export-group"), "bi-file-earmark-spreadsheet",
                         () -> export(problems, "group \"" + titleOf(value) + "\"")));
+        menu.getItems().addAll(pluginItems(problems));
         return menu;
     }
 

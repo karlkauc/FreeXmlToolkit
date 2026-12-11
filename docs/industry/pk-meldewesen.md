@@ -178,6 +178,12 @@ Some FMA rules are not checked by the regulator the way the specification define
 next to "Not checked by the regulator" lists every rule (filter by code, id or name). Mark the rules and
 give a reason. When you confirm, the active report is checked again.
 
+Faster: right-click a finding in the Problems panel and choose **Mark CODE as Not Checked by the
+Regulator…** (CODE is the rule, e.g. `PK_261_2`). This also works on a group row when the panel is grouped by rule. The reason is asked for in a
+small dialog. On a finding of a rule already on the list, the same menu offers **Check CODE as Specified
+Again**. The additional checks (`INT_…`) are not offered, because they are no FMA rules and are switched off as
+a group.
+
 - A marked rule still runs. Its findings are **info** ("not checked by the regulator - info only"), not
   errors or warnings, in the Problems panel, with F8 and in `fxt-cli validate`.
 - The check report (HTML and PDF) lists the marked rules with their hits and reason under "Abweichend von

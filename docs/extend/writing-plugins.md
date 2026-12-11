@@ -93,6 +93,7 @@ Everything a plugin adds goes through the `PluginContext` passed to `register`:
 | `addStartupTask(Runnable)` | A background task a few seconds after start (update checks, cache refresh) |
 | `addDocumentListener(DocumentListener)` | A callback when a document has been opened in the editor |
 | `addDocumentBadge(DocumentBadge)` | A small mark in the status bar while the active document is one your plugin recognises |
+| `addProblemAction(ProblemAction)` | Entries in the right-click menu of the Problems panel (a problem row or a group row) |
 | `addElementDescriber(ElementDescriber)` | A description of XML elements your plugin knows (Inspector documentation, grid tooltip) |
 | `addStylesheet(String url)` | A CSS file added to the window, for your panels |
 | `addSchema(PluginSchema)` | An XML Schema in the Schema Library (source *Plugin*) while the plugin is on |
@@ -174,6 +175,21 @@ The status bar asks every badge when another document becomes active, a document
 or the settings were saved; return `null` when the document is not yours. It runs on the JavaFX
 thread, so look at the text only (no I/O). The chip uses the colours of the given `Workflow`; the
 click action and the icon are optional. FundsXML uses it to show that a document was recognised.
+
+### Problem actions
+
+```java
+context.addProblemAction(problems -> problems.stream().allMatch(p -> "Orders".equals(p.source()))
+        ? List.of(new ProblemAction.Entry("orders-explain", "Explain Order Rule", "bi-question-circle",
+                ui -> showRuleHelp(ui, problems.getFirst().rule())))
+        : List.of());
+```
+
+The Problems panel asks every action when a problem row's menu opens (one problem) or a group row's menu opens
+(all problems of the group, e.g. every finding of one rule). Each `Problem` has the source (your validator's
+`name()`), severity, rule code, message and line. Return no entries when the problems are not yours. Your entries
+come last, after a separator. This runs on the JavaFX thread: decide from the problems and from memory only. The
+PK-Meldewesen extension uses it for "Mark as Not Checked by the Regulator".
 
 ### Element describers
 

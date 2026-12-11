@@ -650,4 +650,44 @@ class ProblemsPanelTest {
             ProblemsPanel.fixConfirmer = null;
         }
     }
+
+    @Test
+    void pluginsAddEntriesToTheRowAndGroupMenus(@org.junit.jupiter.api.io.TempDir java.nio.file.Path store) {
+        var props = org.fxt.freexmltoolkit.di.ServiceRegistry.get(org.fxt.freexmltoolkit.service.PropertiesService.class);
+        var manager = org.fxt.freexmltoolkit.plugin.PluginManager.getInstance();
+        System.setProperty("fxt.pk.dir", store.toString());
+        props.set("pk.enabled", "true");
+        manager.resetForTesting();
+        try {
+            ValidationProblem pk = new ValidationProblem("PK-Meldewesen", "error", 4, "PK_261_2 Credit quality step", "PK_261_2", null);
+            ValidationProblem xsd = new ValidationProblem("XSD", "error", 2, "cvc-complex-type.2.4.a: Invalid content");
+            WaitForAsyncUtils.waitForAsyncFx(4000, () -> {
+                assertTrue(panel.contextMenu(pk).getItems().stream().noneMatch(i -> "pk-problem-relax".equals(i.getId())),
+                        "no plugin entries without the plugin window");
+                panel.setPluginUi(new org.fxt.freexmltoolkit.plugin.PluginUi() {
+                    @Override public EditorHost editorHost() { return host; }
+                    @Override public javafx.stage.Window window() { return panel.getScene().getWindow(); }
+                    @Override public void openFile(java.nio.file.Path file) { }
+                    @Override public void showActivity(String id) { }
+                    @Override public void refreshContributions() { }
+                    @Override public void showEditorBar(javafx.scene.Node bar) { }
+                    @Override public void hideEditorBar() { }
+                });
+                var items = panel.contextMenu(pk).getItems();
+                assertEquals("pk-problem-relax", items.getLast().getId());
+                assertInstanceOf(javafx.scene.control.SeparatorMenuItem.class, items.get(items.size() - 2));
+                assertTrue(panel.pluginItems(List.of(pk, pk)).stream().anyMatch(i -> "pk-problem-relax".equals(i.getId())),
+                        "a group of one rule");
+                assertTrue(panel.pluginItems(List.of(pk, xsd)).isEmpty());
+                assertTrue(panel.contextMenu(xsd).getItems().stream().noneMatch(i -> i.getId() != null && i.getId().startsWith("pk-")));
+                panel.setPluginUi(null);
+                return null;
+            });
+        } finally {
+            props.set("pk.enabled", "");
+            System.clearProperty("fxt.pk.dir");
+            org.fxt.freexmltoolkit.plugins.pkmeldewesen.PkRuleCheck.setRulesLocator(null);
+            manager.resetForTesting();
+        }
+    }
 }

@@ -34,6 +34,9 @@ final class PkRuleValidator implements DocumentValidator {
 
     private static final Logger logger = LogManager.getLogger(PkRuleValidator.class);
 
+    /** The validator's name: the source of its problems. */
+    static final String NAME = "PK-Meldewesen";
+
     private final Supplier<Boolean> enabled;
     private final Supplier<PkRuleCheck.Options> options;
 
@@ -49,7 +52,7 @@ final class PkRuleValidator implements DocumentValidator {
 
     @Override
     public String name() {
-        return "PK-Meldewesen";
+        return NAME;
     }
 
     /**

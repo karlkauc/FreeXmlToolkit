@@ -23,6 +23,10 @@ public interface PluginContext {
     default void addElementDescriber(ElementDescriber describer) {
     }
 
+    /** Adds entries to the right-click menu of the Problems panel (problem rows and group rows). */
+    default void addProblemAction(ProblemAction action) {
+    }
+
     /** Adds a task that runs once on a background thread a few seconds after the window opened. */
     void addStartupTask(Runnable task);
 
