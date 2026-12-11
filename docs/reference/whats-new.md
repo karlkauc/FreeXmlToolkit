@@ -23,6 +23,14 @@ Below: what the next release brings. The released versions are on [What's new in
   ISO 4217 currency codes, NACE codes, LEIs of underlying issuers, fund issuers and custodians, and files whose
   header stands below title rows or names its columns by field number. [More](../industry/findatex.md)
 
+- **FinDatEx: quality score, reports and Excel files checked directly.** After a check the FinDatEx panel shows a
+  quality score from 0 to 100 % (mandatory fields, format, code lists, cross-field rules, profiles). **Export Excel
+  Report…** writes every finding, the field coverage and the checked data with each finding marked on its cell;
+  **Generate Report** shows the same as a page. **Check Excel Template File…** opens a workbook - the template may
+  be on any sheet - and checks it at once, and a finding's line is the row in Excel. **Check with Online Lookups**
+  also asks GLEIF and ESMA FIRDS / OpenFIGI and compares the issuer's name and country and the instrument's
+  currency with the registers. [More](../industry/findatex.md#score-and-reports)
+
 - **The Large File Viewer no longer freezes on long data.** Rows full of Base64 data or other long values without
   spaces kept the window busy for many seconds while the viewer coloured them (a 1.37 GB file: over 30 seconds).
   The colouring now takes milliseconds per screen. [More](../guides/edit-xml/large-files.md)

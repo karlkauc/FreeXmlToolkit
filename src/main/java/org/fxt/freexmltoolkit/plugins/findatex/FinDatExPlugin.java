@@ -2,9 +2,6 @@ package org.fxt.freexmltoolkit.plugins.findatex;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.math.BigDecimal;
-import java.nio.file.Files;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -13,13 +10,6 @@ import java.util.stream.Collectors;
 import javafx.application.Platform;
 import javafx.stage.FileChooser;
 
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellType;
-import org.apache.poi.ss.usermodel.DateUtil;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.fxt.freexmltoolkit.controls.shell.editor.EditorFileType;
 import org.fxt.freexmltoolkit.controls.theme.ActionColor;
 import org.fxt.freexmltoolkit.controls.theme.Workflow;
@@ -29,6 +19,7 @@ import org.fxt.freexmltoolkit.plugin.FxtPlugin;
 import org.fxt.freexmltoolkit.plugin.PluginActivity;
 import org.fxt.freexmltoolkit.plugin.PluginContext;
 import org.fxt.freexmltoolkit.plugin.PluginUi;
+import org.fxt.freexmltoolkit.plugin.SpreadsheetOpener;
 import org.fxt.freexmltoolkit.plugins.IdentifierKind;
 import org.fxt.freexmltoolkit.plugins.IndustryPanel;
 import org.fxt.freexmltoolkit.util.DialogHelper;
@@ -63,28 +54,51 @@ public final class FinDatExPlugin implements FxtPlugin {
     public void register(PluginContext context) {
         context.addActivity(new PluginActivity(ID, "FinDatEx", "bi-table", Workflow.VALIDATION, FinDatExPlugin::panel, null));
         context.addDocumentBadge(FinDatExPlugin::badgeFor);
+        // the "Open Binary File" question of an Excel workbook: open it as CSV and check it right away
+        context.addSpreadsheetOpener(new SpreadsheetOpener(ID, I18n.t("FinDatExPlugin.check-with-findatex"), (ui, path) -> {
+            ui.showActivity(ID);
+            openWorkbook(ui, path.toFile(), panel == null ? null : panel.get(), true);
+        }));
     }
 
-    /** The side panel: new-file and Excel actions, the check, the profiles under OPTIONS. */
+    /** The panel of the window, once its activity was shown (for the workbook opener, which starts its check). */
+    private static java.lang.ref.WeakReference<IndustryPanel> panel;
+
+    /** The side panel: new-file and Excel actions, the check, the reports, score and profiles under OPTIONS. */
     static IndustryPanel panel(PluginUi ui) {
         String versions = FinDatExTemplates.names().stream()
                 .map(name -> name + " " + FinDatExTemplates.versions(name).stream().map(t -> t.version)
                         .collect(Collectors.joining(" / ")))
                 .collect(Collectors.joining(", "));
+        FinDatExSession session = new FinDatExSession(new FinDatExValidator());
         List<IndustryPanel.Action> actions = new java.util.ArrayList<>();
+        actions.add(new IndustryPanel.Action("findatex-check-excel", I18n.t("FinDatExPlugin.check-excel"),
+                "bi-file-earmark-check", ActionColor.NAVIGATE, u -> chooseWorkbook(u, true)));
         actions.add(new IndustryPanel.Action("findatex-open-excel", I18n.t("FinDatExPlugin.open-excel"),
-                "bi-file-earmark-spreadsheet", ActionColor.NAVIGATE, FinDatExPlugin::openExcel));
+                "bi-file-earmark-spreadsheet", ActionColor.NAVIGATE, u -> chooseWorkbook(u, false)));
+        if (FinDatExOnline.allowed()) {
+            actions.add(new IndustryPanel.Action("findatex-online", I18n.t("FinDatExPlugin.check-online"),
+                    "bi-cloud-check", ActionColor.NEUTRAL, session::checkOnline));
+        }
+        actions.add(new IndustryPanel.Action("findatex-excel-report", I18n.t("FinDatExPlugin.excel-report"),
+                "bi-file-earmark-excel", ActionColor.TOOL, session::exportExcel));
         for (FinDatExTemplates.Template template : newFileTemplates()) {
             actions.add(new IndustryPanel.Action(newFileActionId(template),
                     I18n.t("FinDatExPlugin.new-file", template.title()), "bi-file-earmark-plus", ActionColor.CREATE,
                     ui2 -> newFile(ui2, template)));
         }
         FinDatExProfilesPane profiles = new FinDatExProfilesPane(ui);
-        return new IndustryPanel(ui, "FINDATEX", I18n.t("FinDatExPlugin.about", versions), actions, content -> {
-            // the panel asks whenever the document changes: the profiles follow its template
+        javafx.scene.layout.VBox options = new javafx.scene.layout.VBox(8, session.scoreLabel(), profiles);
+        IndustryPanel created = new IndustryPanel(ui, "FINDATEX", I18n.t("FinDatExPlugin.about", versions), actions, content -> {
+            // the panel asks whenever the document changes: the profiles and the score follow it
             profiles.show(FinDatExFile.templateOf(head(content)).orElse(null));
+            session.documentChanged(content);
             return describe(content);
-        }, new FinDatExValidator(), List.of(IdentifierKind.ISIN, IdentifierKind.LEI)).withOptions(profiles);
+        }, IndustryPanel.Checker.withProgress(session::check), List.of(IdentifierKind.ISIN, IdentifierKind.LEI))
+                .withOptions(options)
+                .withReport(IndustryPanel.ReportBuilder.withProgress(session::report), "-findatex-report.html");
+        panel = new java.lang.ref.WeakReference<>(created);
+        return created;
     }
 
     private static String head(String content) {
@@ -142,28 +156,42 @@ public final class FinDatExPlugin implements FxtPlugin {
         return header + "\n" + row + "\n";
     }
 
-    /** Opens an Excel template file (first sheet) as CSV text. */
-    static void openExcel(PluginUi ui) {
+    /** Asks for an Excel template file and opens it as CSV text; with {@code check} the check starts at once. */
+    static void chooseWorkbook(PluginUi ui, boolean check) {
         FileChooser chooser = new FileChooser();
         chooser.setTitle(I18n.t("FinDatExPlugin.open-findatex-excel-file"));
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Excel", "*.xlsx", "*.xls"));
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Excel", "*.xlsx", "*.xls", "*.xlsm"));
         File file = FileChooserHelper.showOpenDialog(chooser, ui.window());
-        if (file == null) {
-            return;
+        if (file != null) {
+            openWorkbook(ui, file, IndustryPanel.invoking(), check);
         }
-        org.fxt.freexmltoolkit.plugins.IndustryPanel panel = org.fxt.freexmltoolkit.plugins.IndustryPanel.invoking();
+    }
+
+    /**
+     * Opens a workbook's template sheet as CSV text in a new tab (a row keeps its number, so a finding's line is
+     * the row in Excel).
+     *
+     * @param panel the FinDatEx panel (its progress block shows the reading), or {@code null}
+     * @param check whether to check the new document once it is open (needs the panel)
+     */
+    static void openWorkbook(PluginUi ui, File file, IndustryPanel panel, boolean check) {
+        String name = file.getName().replaceFirst("(?i)\\.xls[xm]?$", "") + ".csv";
+        java.util.function.Consumer<String> open = csv -> {
+            ui.editorHost().openGeneratedDocument(csv, EditorFileType.OTHER, name);
+            if (check && panel != null) {
+                // the new tab's text is in place only after the tab switch has been processed
+                Platform.runLater(() -> Platform.runLater(panel::onCheck));
+            }
+        };
         if (panel != null) {
             // in the panel's progress block, refused while it runs
-            panel.background(I18n.t("FinDatExPlugin.reading-excel", file.getName()), () -> excelToCsv(file),
-                    csv -> ui.editorHost().openGeneratedDocument(csv, EditorFileType.OTHER,
-                            file.getName().replaceFirst("\\.xlsx?$", "") + ".csv"));
+            panel.background(I18n.t("FinDatExPlugin.reading-excel", file.getName()), () -> excelToCsv(file), open);
             return;
         }
         org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
             try {
                 String csv = excelToCsv(file);
-                Platform.runLater(() -> ui.editorHost().openGeneratedDocument(csv, EditorFileType.OTHER,
-                        file.getName().replaceFirst("\\.xlsx?$", "") + ".csv"));
+                Platform.runLater(() -> open.accept(csv));
             } catch (IOException | RuntimeException e) {
                 Platform.runLater(() -> DialogHelper.showError(I18n.t("FinDatExPlugin.findatex"), I18n.t("FinDatExPlugin.the-excel-file-could-not"),
                         String.valueOf(e.getMessage())));
@@ -171,48 +199,8 @@ public final class FinDatExPlugin implements FxtPlugin {
         });
     }
 
-    /** @return the first sheet as semicolon-separated text: ISO dates, plain numbers, quoted where needed */
+    /** @return the workbook's template sheet as semicolon-separated text (see {@link FinDatExWorkbook#toCsv}) */
     static String excelToCsv(File file) throws IOException {
-        try (InputStream in = Files.newInputStream(file.toPath()); Workbook workbook = WorkbookFactory.create(in)) {
-            Sheet sheet = workbook.getSheetAt(0);
-            StringBuilder csv = new StringBuilder();
-            for (Row row : sheet) {
-                int last = row.getLastCellNum();
-                StringBuilder line = new StringBuilder();
-                for (int c = 0; c < last; c++) {
-                    if (c > 0) {
-                        line.append(';');
-                    }
-                    line.append(quote(text(row.getCell(c))));
-                }
-                csv.append(line.toString().replaceAll(";+$", "")).append('\n');
-            }
-            return csv.toString();
-        }
-    }
-
-    private static String text(Cell cell) {
-        if (cell == null) {
-            return "";
-        }
-        CellType type = cell.getCellType() == CellType.FORMULA ? cell.getCachedFormulaResultType() : cell.getCellType();
-        return switch (type) {
-            case NUMERIC -> {
-                if (DateUtil.isCellDateFormatted(cell)) {
-                    LocalDateTime value = cell.getLocalDateTimeCellValue();
-                    yield value.toLocalTime().toSecondOfDay() == 0 ? value.toLocalDate().toString()
-                            : value.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-                }
-                yield BigDecimal.valueOf(cell.getNumericCellValue()).stripTrailingZeros().toPlainString();
-            }
-            case BOOLEAN -> cell.getBooleanCellValue() ? "Y" : "N";
-            case STRING -> cell.getStringCellValue();
-            default -> "";
-        };
-    }
-
-    private static String quote(String value) {
-        return value.contains(";") || value.contains("\"") || value.contains("\n")
-                ? "\"" + value.replace("\"", "\"\"") + "\"" : value;
+        return FinDatExWorkbook.toCsv(file.toPath());
     }
 }

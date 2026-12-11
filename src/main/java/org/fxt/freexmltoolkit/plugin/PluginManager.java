@@ -58,6 +58,7 @@ public final class PluginManager {
     private final List<Runnable> startupTasks = new CopyOnWriteArrayList<>();
     private final List<DocumentListener> documentListeners = new CopyOnWriteArrayList<>();
     private final List<DocumentBadge> documentBadges = new CopyOnWriteArrayList<>();
+    private final List<SpreadsheetOpener> spreadsheetOpeners = new CopyOnWriteArrayList<>();
     private final List<ProblemAction> problemActions = new CopyOnWriteArrayList<>();
     private final List<String> stylesheets = new CopyOnWriteArrayList<>();
     /** The switched-off plugins by id (not registered; asked only whether they recognise a document). */
@@ -196,6 +197,7 @@ public final class PluginManager {
         startupTasks.addAll(collector.startupTasks);
         documentListeners.addAll(collector.documentListeners);
         documentBadges.addAll(collector.documentBadges);
+        spreadsheetOpeners.addAll(collector.spreadsheetOpeners);
         problemActions.addAll(collector.problemActions);
         stylesheets.addAll(collector.stylesheets);
         if (!collector.schemas.isEmpty()) {
@@ -303,6 +305,12 @@ public final class PluginManager {
     public List<DocumentListener> documentListeners() {
         ensureLoaded();
         return List.copyOf(documentListeners);
+    }
+
+    /** @return the plugins' own ways to open an Excel workbook */
+    public List<SpreadsheetOpener> spreadsheetOpeners() {
+        ensureLoaded();
+        return List.copyOf(spreadsheetOpeners);
     }
 
     /** @return the plugins' status-bar marks for documents */
@@ -456,6 +464,7 @@ public final class PluginManager {
         startupTasks.clear();
         documentListeners.clear();
         documentBadges.clear();
+        spreadsheetOpeners.clear();
         problemActions.clear();
         stylesheets.clear();
         if (!schemas.isEmpty()) {
@@ -488,6 +497,7 @@ public final class PluginManager {
         final List<Runnable> startupTasks = new ArrayList<>();
         final List<DocumentListener> documentListeners = new ArrayList<>();
         final List<DocumentBadge> documentBadges = new ArrayList<>();
+        final List<SpreadsheetOpener> spreadsheetOpeners = new ArrayList<>();
         final List<ProblemAction> problemActions = new ArrayList<>();
         final List<String> stylesheets = new ArrayList<>();
         final List<PluginSchema> schemas = new ArrayList<>();
@@ -504,6 +514,7 @@ public final class PluginManager {
         @Override public void addStartupTask(Runnable task) { startupTasks.add(task); }
         @Override public void addDocumentListener(DocumentListener listener) { documentListeners.add(listener); }
         @Override public void addDocumentBadge(DocumentBadge badge) { documentBadges.add(badge); }
+        @Override public void addSpreadsheetOpener(SpreadsheetOpener opener) { spreadsheetOpeners.add(opener); }
         @Override public void addProblemAction(ProblemAction action) { problemActions.add(action); }
         @Override public void addStylesheet(String url) { stylesheets.add(url); }
 

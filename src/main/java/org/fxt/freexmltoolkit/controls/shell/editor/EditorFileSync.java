@@ -205,7 +205,10 @@ final class EditorFileSync {
     }
 
     /** What to do with a binary file. */
-    enum BinaryChoice { IMPORT, PDF, TEXT, CANCEL }
+    enum BinaryChoice { IMPORT, PDF, TEXT, PLUGIN, CANCEL }
+
+    /** The plugin opener chosen in the binary-file question (with {@link BinaryChoice#PLUGIN}). */
+    private org.fxt.freexmltoolkit.plugin.SpreadsheetOpener chosenOpener;
 
     /** The test's answer to the binary-file question, or {@code null} to ask. */
     private static java.util.function.BiFunction<Path, BinaryFiles.Kind, BinaryChoice> binaryAnswer;
@@ -234,7 +237,27 @@ final class EditorFileSync {
         switch (choice) {
             case IMPORT -> host.importSpreadsheet(path);
             case PDF -> host.openPdfPreview(path.toFile());
+            case PLUGIN -> openWithPlugin(path);
             default -> { }
+        }
+    }
+
+    /** Hands a workbook to the plugin opener chosen in the question (the first one when a test answered). */
+    private void openWithPlugin(Path path) {
+        org.fxt.freexmltoolkit.plugin.SpreadsheetOpener opener = chosenOpener;
+        chosenOpener = null;
+        if (opener == null) {
+            opener = org.fxt.freexmltoolkit.plugin.PluginManager.getInstance().spreadsheetOpeners().stream()
+                    .findFirst().orElse(null);
+        }
+        org.fxt.freexmltoolkit.plugin.PluginUi ui = host.pluginUi();
+        if (opener == null || ui == null) {
+            return;
+        }
+        try {
+            opener.open().accept(ui, path);
+        } catch (RuntimeException | LinkageError e) {
+            EditorHost.logger.warn("Spreadsheet opener {} failed", opener.id(), e);
         }
     }
 
@@ -266,8 +289,20 @@ final class EditorFileSync {
         javafx.scene.control.ButtonType textButton = new javafx.scene.control.ButtonType(
                 I18n.t("EditorFileSync.open-as-text"), javafx.scene.control.ButtonBar.ButtonData.OTHER);
         javafx.scene.control.ButtonType cancel = javafx.scene.control.ButtonType.CANCEL;
+        java.util.Map<javafx.scene.control.ButtonType, org.fxt.freexmltoolkit.plugin.SpreadsheetOpener> openers =
+                new java.util.LinkedHashMap<>();
+        if (kind == BinaryFiles.Kind.SPREADSHEET && host.pluginUi() != null) {
+            for (var opener : org.fxt.freexmltoolkit.plugin.PluginManager.getInstance().spreadsheetOpeners()) {
+                openers.put(new javafx.scene.control.ButtonType(opener.label(),
+                        javafx.scene.control.ButtonBar.ButtonData.YES), opener);
+            }
+        }
         switch (kind) {
-            case SPREADSHEET -> alert.getButtonTypes().setAll(importButton, textButton, cancel);
+            case SPREADSHEET -> {
+                alert.getButtonTypes().setAll(importButton);
+                alert.getButtonTypes().addAll(openers.keySet());
+                alert.getButtonTypes().addAll(textButton, cancel);
+            }
             case PDF -> alert.getButtonTypes().setAll(pdfButton, textButton, cancel);
             default -> alert.getButtonTypes().setAll(textButton, cancel);
         }
@@ -278,6 +313,10 @@ final class EditorFileSync {
             }
         }
         var answer = alert.showAndWait().orElse(cancel);
+        if (openers.containsKey(answer)) {
+            chosenOpener = openers.get(answer);
+            return BinaryChoice.PLUGIN;
+        }
         return answer == importButton ? BinaryChoice.IMPORT : answer == pdfButton ? BinaryChoice.PDF
                 : answer == textButton ? BinaryChoice.TEXT : BinaryChoice.CANCEL;
     }

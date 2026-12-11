@@ -100,6 +100,34 @@ class ExcelHouseStyleTest {
     }
 
     @Test
+    void finDatExReport() throws Exception {
+        var template = org.fxt.freexmltoolkit.plugins.findatex.FinDatExSamples.template("TPT", "V8.0");
+        var values = new java.util.LinkedHashMap<>(
+                org.fxt.freexmltoolkit.plugins.findatex.FinDatExSamples.filled(template, "SOLVENCY_II", "DE31"));
+        String header = String.join(";", values.keySet());
+        String row = String.join(";", values.values());
+        // the third instrument breaks rules of three kinds: a date, a code list, a mandatory field
+        String bad = values.entrySet().stream().map(e -> e.getKey().startsWith("6_") ? "30.09.2026"
+                : e.getKey().startsWith("15_") ? "77" : e.getKey().startsWith("17_") ? "" : e.getValue())
+                .collect(java.util.stream.Collectors.joining(";"));
+        var file = org.fxt.freexmltoolkit.plugins.findatex.FinDatExFile.parse(
+                header + "\n" + row + "\n" + row + "\n" + bad + "\n").orElseThrow();
+        var result = org.fxt.freexmltoolkit.plugins.findatex.FinDatExCheck.run(file, List.of("SOLVENCY_II"));
+        assertTrue(result.findings().size() >= 3, result.findings().toString());
+        Path target = dir.resolve("findatex.xlsx");
+        org.fxt.freexmltoolkit.plugins.findatex.FinDatExReport.writeXlsx(result, "tpt.csv", target);
+        try (XSSFWorkbook workbook = open(target)) {
+            assertInfoSheet(workbook.getSheet("Summary"));
+            for (String name : List.of("Scores", "Findings", "By Rule", "Field Coverage", "Source")) {
+                assertTableSheet(workbook.getSheet(name), 0);
+            }
+            XSSFFont error = workbook.getSheet("Findings").getRow(1).getCell(1).getCellStyle().getFont();
+            assertTrue(error.getBold());
+            assertEquals("FF" + FxtExcelTheme.Accent.ERROR.text(), error.getXSSFColor().getARGBHex());
+        }
+    }
+
+    @Test
     void schemaAnalysisReport() throws Exception {
         ReportTable issues = new ReportTable("issues", "Issues", List.of("Severity", "Message"), List.of(
                 ReportRow.of("INFO", "one"), ReportRow.of("INFO", "two"), ReportRow.of("INFO", "three")));

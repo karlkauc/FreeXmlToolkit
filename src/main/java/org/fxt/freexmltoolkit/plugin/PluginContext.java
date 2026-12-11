@@ -28,6 +28,10 @@ public interface PluginContext {
     }
 
     /** Adds a task that runs once on a background thread a few seconds after the window opened. */
+    /** Adds a button for Excel workbooks to the "Open Binary File" question (default: ignored). */
+    default void addSpreadsheetOpener(SpreadsheetOpener opener) {
+    }
+
     void addStartupTask(Runnable task);
 
     /** Adds a listener called on the JavaFX thread when a document has been opened in the editor. */

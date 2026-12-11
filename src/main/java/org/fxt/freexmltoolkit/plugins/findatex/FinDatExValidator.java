@@ -49,6 +49,11 @@ public final class FinDatExValidator implements DocumentValidator {
         return problems(result);
     }
 
+    /** @return the profile codes a template's files are held against, or {@code null} for the template's default */
+    List<String> profilesFor(FinDatExTemplates.Template template) {
+        return profiles.apply(template);
+    }
+
     /** @return the check of a template file's text with the chosen profiles, or {@code null} when it is none */
     public FinDatExCheck.Result check(String content) {
         FinDatExFile file = FinDatExFile.parse(content).orElse(null);

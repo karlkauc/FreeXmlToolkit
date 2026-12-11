@@ -94,8 +94,23 @@ public final class FinDatExFile {
         if (rows.isEmpty()) {
             return Optional.empty();
         }
+        return ofRows(rows, candidates, wanted != null, separator);
+    }
+
+    /**
+     * @param rows       the cells of a sheet or a separated text, row by row
+     * @param candidates the versions of the template the rows are of (the version comes from the values)
+     * @param numbers    whether bare field numbers count as column names (the template was given, not recognised)
+     * @return the file, or empty when the rows hold nothing
+     */
+    static Optional<FinDatExFile> ofRows(List<List<Cell>> rows, List<FinDatExTemplates.Template> candidates,
+                                         boolean numbers, char separator) {
+        if (rows.isEmpty() || candidates.isEmpty()) {
+            return Optional.empty();
+        }
+        FinDatExTemplates.Template template = candidates.getLast();
         // A header row names several fields; a transposed file has one field code per row, in column 0
-        int header = headerRow(rows, template, wanted != null);
+        int header = headerRow(rows, template, numbers);
         List<String> headings = new ArrayList<>();
         List<Record> records = new ArrayList<>();
         int headerLine = 1;
@@ -141,6 +156,40 @@ public final class FinDatExFile {
         return Optional.of(file);
     }
 
+    /**
+     * Reads a template file from disk: an Excel workbook ({@code .xlsx}, {@code .xls}, {@code .xlsm}) or separated
+     * text (UTF-8, UTF-16 with a byte order mark, else Windows-1252).
+     *
+     * @param wanted the template the file is said to be, or {@code null} to recognise it
+     * @return the file, or empty when it is no FinDatEx template file
+     */
+    public static Optional<FinDatExFile> read(java.nio.file.Path path, FinDatExTemplates.Template wanted)
+            throws java.io.IOException {
+        if (FinDatExWorkbook.isWorkbook(path)) {
+            return FinDatExWorkbook.read(path, wanted);
+        }
+        return parse(decode(java.nio.file.Files.readAllBytes(path)), wanted);
+    }
+
+    /** @return the text of a file's bytes: by its byte order mark, as UTF-8 when that is valid, else Windows-1252 */
+    static String decode(byte[] bytes) {
+        java.nio.charset.Charset utf16 = bytes.length >= 2 && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xFE
+                ? java.nio.charset.StandardCharsets.UTF_16LE
+                : bytes.length >= 2 && (bytes[0] & 0xFF) == 0xFE && (bytes[1] & 0xFF) == 0xFF
+                        ? java.nio.charset.StandardCharsets.UTF_16BE : null;
+        if (utf16 != null) {
+            return new String(bytes, 2, bytes.length - 2, utf16);
+        }
+        int from = bytes.length >= 3 && (bytes[0] & 0xFF) == 0xEF && (bytes[1] & 0xFF) == 0xBB && (bytes[2] & 0xFF) == 0xBF
+                ? 3 : 0;
+        try {
+            return java.nio.charset.StandardCharsets.UTF_8.newDecoder()
+                    .decode(java.nio.ByteBuffer.wrap(bytes, from, bytes.length - from)).toString();
+        } catch (java.nio.charset.CharacterCodingException e) {
+            return new String(bytes, java.nio.charset.Charset.forName("windows-1252"));
+        }
+    }
+
     /** @return the template ({@code TPT}) a text's start names by its version field, or empty: cheap, no parsing */
     public static Optional<String> templateOf(String start) {
         List<FinDatExTemplates.Template> candidates = start == null ? List.of() : candidates(start);
@@ -148,7 +197,7 @@ public final class FinDatExFile {
     }
 
     /** @return the versions of the template whose version field the text names (spelled exactly or loosely) */
-    private static List<FinDatExTemplates.Template> candidates(String start) {
+    static List<FinDatExTemplates.Template> candidates(String start) {
         for (FinDatExTemplates.Template t : FinDatExTemplates.all()) {
             if (start.contains(t.versionField())) {
                 return FinDatExTemplates.byVersionField(t.versionField());

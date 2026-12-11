@@ -641,6 +641,24 @@ class UsageEventsTest {
     }
 
     @Test
+    void finDatExCheckNamesTemplateProfilesAndScore() {
+        UsageEvents.findatexCheck("panel", "TPT", "V8.0", List.of("SST", "SOLVENCY_II"), 1_200, 900_000, 340, 12, 4, 87, true);
+        TelemetryEvent e = single("findatex_check");
+        assertEquals(TelemetryEvent.Status.OK, e.status());
+        assertEquals("panel", e.meta().get("trigger"));
+        assertEquals("TPT", e.meta().get("template"));
+        assertEquals("V8.0", e.meta().get("version"));
+        assertEquals("SOLVENCY_II,SST", e.meta().get("profiles"), "sorted, fixed words");
+        assertEquals(1_200, ((Number) e.meta().get("instruments")).intValue());
+        assertEquals(87, ((Number) e.meta().get("score")).intValue());
+        assertEquals(4, ((Number) e.meta().get("warnings")).intValue());
+        assertEquals(true, e.meta().get("online"));
+        assertEquals(12, e.errorCount());
+        assertEquals(340L, e.durationMs());
+        assertEquals(900_000L, e.inputBytes());
+    }
+
+    @Test
     void identifierCheckResults() {
         UsageEvents.identifierCheck("menu", 10, 5, 2, 3, 0, 0, 0, 3, false, List.of("ISIN", "ISIN"));
         UsageEvents.identifierCheck("menu", 10, 5, 2, 0, 0, 0, 0, 2, false, List.of("GLEIF"));

@@ -152,6 +152,11 @@ public final class RegReportHtml {
         return Integer.compare(a.length() - i, b.length() - j);
     }
 
+    /** @return the style sheet of the check reports (light and dark colours), for reports with their own layout */
+    public static String css() {
+        return CSS;
+    }
+
     /** @return the text with {@code & < > "} escaped */
     public static String esc(String text) {
         if (text == null) {

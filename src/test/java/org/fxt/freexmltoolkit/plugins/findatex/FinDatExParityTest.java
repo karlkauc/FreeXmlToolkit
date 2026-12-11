@@ -7,7 +7,6 @@ import java.io.File;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -66,8 +65,8 @@ class FinDatExParityTest {
         String version = template.equals("EPT") ? expected.get("version").getAsString().replace(".", "")
                 : expected.get("version").getAsString();
         File source = new File(FinDatExParityTest.class.getResource("/findatex/" + name).toURI());
-        String text = name.endsWith(".csv") ? Files.readString(source.toPath()) : FinDatExPlugin.excelToCsv(source);
-        FinDatExFile file = FinDatExFile.parse(text, FinDatExSamples.template(template, version)).orElseThrow();
+        // read as the batch check and the command line read it: the workbook itself, not a CSV of it
+        FinDatExFile file = FinDatExFile.read(source.toPath(), FinDatExSamples.template(template, version)).orElseThrow();
         assertEquals(expected.get("rows").getAsInt(), file.records().size(), "instruments");
 
         List<String> requested = new ArrayList<>();

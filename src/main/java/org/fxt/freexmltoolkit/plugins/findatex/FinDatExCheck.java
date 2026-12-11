@@ -51,6 +51,35 @@ public final class FinDatExCheck {
     }
 
     /**
+     * @param online the findings of the online rules ({@link FinDatExOnline}), without instrument and portfolio
+     * @return the result with the online findings added after those about the file's columns, each with the
+     *         instrument and portfolio it belongs to
+     */
+    public static Result withOnline(Result result, List<FinDatExFinding> online) {
+        if (online.isEmpty()) {
+            return result;
+        }
+        FinDatExFile file = result.file();
+        Context context = CONTEXT.getOrDefault(file.template().template, new Context(null, null));
+        Map<Integer, String[]> places = new HashMap<>();
+        String fund = "";
+        for (FinDatExFile.Record record : file.records()) {
+            String fundId = context.fund() == null ? "" : file.value(record, context.fund());
+            fund = fundId.isEmpty() ? fund : fundId;
+            places.put(record.number(), new String[] {
+                    context.instrument() == null ? "" : file.value(record, context.instrument()), fund});
+        }
+        List<FinDatExFinding> all = new ArrayList<>(result.findings().size() + online.size());
+        result.findings().stream().filter(f -> f.kind() == Kind.STRUCTURE).forEach(all::add);
+        for (FinDatExFinding finding : online) {
+            String[] place = places.get(finding.record());
+            all.add(place == null ? finding : finding.in(place[0], place[1]));
+        }
+        result.findings().stream().filter(f -> f.kind() != Kind.STRUCTURE).forEach(all::add);
+        return new Result(file, result.profiles(), List.copyOf(all));
+    }
+
+    /**
      * @return the profiles a check uses when none were chosen: the template's main profile; for EET every
      *         profile behind a "data reporting" field, of which the file then declares its own
      */

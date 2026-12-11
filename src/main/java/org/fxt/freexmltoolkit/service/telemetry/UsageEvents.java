@@ -1420,6 +1420,32 @@ public final class UsageEvents {
     }
 
     /**
+     * A FinDatEx template check finished. Template, version and profiles are the specification's own words;
+     * nothing of the file's content is sent.
+     *
+     * @param trigger     {@code panel | report | excel-report | cli | batch}
+     * @param template    {@code TPT}, {@code EMT}, {@code EET} or {@code EPT}
+     * @param version     the template version ({@code V8.0})
+     * @param profiles    the profile codes the file was held against
+     * @param instruments rows of the file
+     * @param inputChars  length of the checked text (0 for a workbook read directly)
+     * @param durationMs  how long the check took
+     * @param errors      findings of severity error
+     * @param warnings    findings of severity warning
+     * @param score       the quality score in percent
+     * @param online      whether the online rules ran
+     */
+    public static void findatexCheck(String trigger, String template, String version,
+                                     java.util.Collection<String> profiles, int instruments, long inputChars,
+                                     long durationMs, int errors, int warnings, int score, boolean online) {
+        action("findatex_check", b -> b.status(TelemetryEvent.Status.OK).inputBytes(inputChars).durationMs(durationMs)
+                .errorCount(errors).meta("trigger", trigger).meta("template", template).meta("version", version)
+                .meta("profiles", profiles == null ? "" : String.join(",", profiles.stream().sorted().toList()))
+                .meta("instruments", instruments).meta("warnings", warnings).meta("score", score)
+                .meta("online", online));
+    }
+
+    /**
      * The online identifier check (LEIs at GLEIF, ISINs at ESMA FIRDS / OpenFIGI, MICs against ISO 10383) finished,
      * was cancelled or found nothing to check. A service that could not be asked is the network's or the service's,
      * not an application error: the event stays {@code ok} and names the sources in {@code meta.failed}.

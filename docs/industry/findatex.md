@@ -52,9 +52,13 @@ template file by its version field anywhere in the first 200 000 characters:
 | EPT | `00001_EPT_Version` |
 | TPT | `1000_TPT_Version` |
 
-**Excel files** (`.xlsx`, `.xls`): click **Open Excel Template File…** in the side panel. The first
-sheet opens as a new, semicolon-separated text document with the same name and `.csv`:
+**Excel files** (`.xlsx`, `.xls`, `.xlsm`): click **Check Excel Template File…** in the side panel to open
+the file and check it at once, or **Open Excel Template File…** to only open it. When you open a workbook
+like any other file, the "Open Binary File" question offers **Check with FinDatEx** as well. The template may
+be on any sheet: the first visible sheet that names a template's version field is taken (else the first
+sheet). It opens as a new, semicolon-separated text document with the same name and `.csv`:
 
+- every row keeps its number, so the line of a finding is the row in Excel;
 - dates become `YYYY-MM-DD`, date and time `YYYY-MM-DD hh:mm:ss`;
 - numbers are written without formatting (no thousands separator, decimal point);
 - Excel booleans become `Y` / `N`; formulas are replaced by their last computed value;
@@ -119,13 +123,19 @@ columns are known fields of the template, and the layout when it is transposed.
 below the editor: each with its rule id, grouped by instrument (ISIN) if you like, a click jumps to the
 line. The panel itself shows the number of errors and warnings.
 
-**OPTIONS** — the [profiles](#profiles) the file is checked against.
+**Generate Report** opens the [report](#score-and-reports) of the active document as a page in a new tab.
+
+**OPTIONS** — the [quality score](#score-and-reports) of the last check and the [profiles](#profiles) the
+file is checked against.
 
 **Actions:**
 
 | Action | What it does |
 |---|---|
-| **Open Excel Template File…** | Converts the first sheet of an Excel file to CSV text and opens it (see above) |
+| **Check Excel Template File…** | Opens an Excel template file as CSV text (see above) and checks it at once |
+| **Open Excel Template File…** | Opens an Excel template file as CSV text without checking it |
+| **Check with Online Lookups (GLEIF, FIRDS)** | Checks the active document and also asks the registers about its LEIs and ISINs (see [Online rules](#online-rules)) |
+| **Export Excel Report…** | Writes the [Excel report](#score-and-reports) of the active document |
 | **New EMT V4.3 File** | A new file with the header row of all EMT fields and one row with the version and the current date and time (UTC) filled in |
 | **New EET V1.1.3 File**, **New EPT V21 File**, **New TPT V7.0 File**, **New TPT V8.0 File** | The same for the other templates |
 
@@ -273,6 +283,69 @@ A file may hold several portfolios; `XF-04` to `XF-06` and `XF-12` are checked p
 
 At most **500 findings about values** are listed in the PROBLEMS panel per file; a last entry says so.
 
+### Online rules
+
+**Check with Online Lookups (GLEIF, FIRDS)** runs the check and then asks the registers about the identifiers
+in the template's identifier fields — only those with a valid check digit, each one once:
+
+| Rule | Severity | What it means |
+|---|---|---|
+| `LEI-LIVE/<field>` | error | GLEIF does not know the LEI |
+| `LEI-LIVE-STATUS/<field>` | error / warning / info | the LEI is retired, annulled or merged (error), lapsed or its entity inactive (warning), pending (info) |
+| `LEI-LIVE-NAME/<field>` | warning | the name next to the LEI differs from GLEIF's legal name (case, accents, punctuation and the legal form — AG, Ltd., S.A. — do not count) |
+| `LEI-LIVE-COUNTRY/<field>` | warning | the issuer country differs from the country of GLEIF's legal address |
+| `ISIN-LIVE/<field>` | warning / info | neither ESMA FIRDS nor OpenFIGI knows the ISIN (warning); it is not or no longer traded on an EU venue (info) |
+| `ISIN-LIVE-CCY/<field>` | warning | the instrument's currency differs from the register's |
+
+The fields: in TPT the instrument (`14`, with currency `21`) and its underlying (`68`), the issuer (`47`,
+with name `46` and country `52`), the issuer's group (`50`, name `49`), the underlying's issuer (`81`, name
+`80`, country `86`) and group (`84`, name `83`), the fund issuer (`115`, name `117`) and its group (`119`,
+name `121`) and the custodian (`140`, name `133`); in EMT, EET and EPT the instrument or portfolio code with
+its currency, and the producer's and manufacturer's LEI.
+
+The identifiers themselves are sent to GLEIF, ESMA and OpenFIGI — nothing else of the file. The lookups use
+the same services, cache and settings as [Online identifier lookup](identifier-lookup.md), and the action is
+missing when an administrator has switched those services off. A register out of reach is reported as one
+warning; the other findings stay. Online findings never change the quality score, and the next plain check
+removes them.
+
+## Score and reports
+
+After a check the panel shows the **quality score** of the file under OPTIONS:
+
+```
+Quality score 87 % - mandatory 92 % · format 100 % · code lists 100 % · cross-field 99 % · profiles 90 %
+```
+
+| Part | Weight | What it measures |
+|---|---|---|
+| Mandatory fields | 40 % | mandatory fields that are filled, of all the chosen profiles ask for |
+| Format | 20 % | filled values in the right form (dates, numbers, currencies, countries, CIC, ISIN and LEI check digits) |
+| Code lists | 15 % | values inside their code list, of the filled fields that have one |
+| Cross-field rules | 15 % | cross-field rules kept, per rule and instrument |
+| Profiles | 10 % | the average completeness of the profiles: mandatory fields 70 %, conditional fields 30 % |
+
+Only a file without a single finding in a part shows 100 % there, however many rows it has. The weights are
+those of findatex-validator.
+
+**Generate Report** opens an HTML page: the score with its parts, one line per portfolio of a TPT file with
+several portfolios, and the findings by rule (the first 25 of each rule).
+
+**Export Excel Report…** writes a workbook with these sheets:
+
+| Sheet | Content |
+|---|---|
+| Summary | file, template, profiles, instruments, score, findings per severity and kind |
+| Scores | the score and its parts, per profile the mandatory score and the completeness |
+| Per Portfolio | TPT files with several portfolios: the scores, errors and warnings of each |
+| Findings | every finding: severity, rule, kind, profiles, field, instrument, line, instrument code, portfolio, value, message |
+| By Rule | per rule the number of findings and instruments, with an example |
+| Field Coverage | per field of the template: its flag for each profile, whether the file has the column, how many values are filled, empty and invalid |
+| Source | the checked data, one row per instrument; a cell with a finding is coloured (red error, amber warning, blue hint) and carries the rule and the message as a comment (the first 5 000 cells; the others are coloured only) |
+
+Both reports show the result of the last check of that text — with the online findings, if it asked the
+registers.
+
 ### Compared with findatex-validator
 
 The checks follow the open-source [findatex-validator](https://github.com/karlkauc/findatex-validator):
@@ -286,12 +359,16 @@ the same rule ids, profiles and tolerances, and the same findings on its sample 
 
 ## Typical workflow
 
-1. **Open Excel Template File…** with the TPT your fund administrator delivered, or open the CSV.
-2. Tick the profiles the file is made for under **OPTIONS** (a TPT for a Swiss insurer: SST).
-3. **Check Active Document**. Typical findings: dates in `DD.MM.YYYY`, percentages as `5` instead of
+1. Tick the profiles the file is made for under **OPTIONS** (a TPT for a Swiss insurer: SST) — they show
+   once a template file is open.
+2. **Check Excel Template File…** with the TPT your fund administrator delivered, or open the CSV and click
+   **Check Active Document**.
+3. Read the findings in the PROBLEMS panel. Typical ones: dates in `DD.MM.YYYY`, percentages as `5` instead of
    `0.05`, decimal commas, typos in code lists, missing issuer LEIs, weights that do not add up to 1.
 4. Correct the values in the text editor (or open the CSV in a spreadsheet) and check again.
-5. To start a new file, use **New … File** — the header row is complete and in the official order.
+5. **Export Excel Report…** to send the findings back to whoever delivered the file: the Source sheet shows
+   them on the data itself.
+6. To start a new file, use **New … File** — the header row is complete and in the official order.
 
 ## Troubleshooting
 

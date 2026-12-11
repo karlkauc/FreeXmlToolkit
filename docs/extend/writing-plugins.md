@@ -93,6 +93,7 @@ Everything a plugin adds goes through the `PluginContext` passed to `register`:
 | `addStartupTask(Runnable)` | A background task a few seconds after start (update checks, cache refresh) |
 | `addDocumentListener(DocumentListener)` | A callback when a document has been opened in the editor |
 | `addDocumentBadge(DocumentBadge)` | A small mark in the status bar while the active document is one your plugin recognises |
+| `addSpreadsheetOpener(SpreadsheetOpener)` | A button of your own in the "Open Binary File" question of an Excel workbook (id, label, what to do with the file) — for example open it as text and check it |
 | `addProblemAction(ProblemAction)` | Entries in the right-click menu of the Problems panel (a problem row or a group row) |
 | `addElementDescriber(ElementDescriber)` | A description of XML elements your plugin knows (Inspector documentation, grid tooltip) |
 | `addStylesheet(String url)` | A CSS file added to the window, for your panels |

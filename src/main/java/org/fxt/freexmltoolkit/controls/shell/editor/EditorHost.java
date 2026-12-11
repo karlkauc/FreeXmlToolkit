@@ -4597,6 +4597,19 @@ public class EditorHost extends BorderPane {
         }
     }
 
+    /** The window as plugins see it (set by the shell); {@code null} where no plugin runs (tests of the host alone). */
+    private org.fxt.freexmltoolkit.plugin.PluginUi pluginUi;
+
+    /** Gives the host the window as plugins see it, for the plugin buttons of its own questions. */
+    public void setPluginUi(org.fxt.freexmltoolkit.plugin.PluginUi pluginUi) {
+        this.pluginUi = pluginUi;
+    }
+
+    /** @return the window as plugins see it, or {@code null} */
+    org.fxt.freexmltoolkit.plugin.PluginUi pluginUi() {
+        return pluginUi;
+    }
+
     /** Called with a document's file by the tab menu's "Reveal in Explorer Panel" (set by the shell). */
     public void setRevealInExplorerHandler(java.util.function.Consumer<Path> handler) {
         this.revealInExplorerHandler = handler;

@@ -36,13 +36,14 @@ class FinDatExPanelTest {
 
     private EditorHost host;
     private IndustryPanel panel;
+    private PluginUi ui;
 
     @Start
     void start(Stage stage) {
         org.fxt.freexmltoolkit.di.ServiceRegistry.initialize();
         FinDatExSettings.setProfiles("TPT", null);
         host = new EditorHost();
-        PluginUi ui = new PluginUi() {
+        ui = new PluginUi() {
             @Override public EditorHost editorHost() { return host; }
             @Override public Window window() { return stage; }
             @Override public void openFile(Path file) { host.openFile(file); }
@@ -58,6 +59,7 @@ class FinDatExPanelTest {
 
     @AfterEach
     void reset() {
+        FinDatExSession.saveTarget = null;
         FinDatExSettings.setProfiles("TPT", null);
     }
 
@@ -121,6 +123,93 @@ class FinDatExPanelTest {
         assertEquals(List.of(), check());
         fx(() -> host.openGeneratedDocument("<x/>", EditorFileType.XML, "x.xml"));
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> profiles().isEmpty());
+    }
+
+    @Test
+    @DisplayName("a check shows the quality score; the Excel report is written from the same result")
+    void scoreAndExcelReport(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+        Map<String, String> values = FinDatExSamples.filled(FinDatExSamples.template("TPT", "V8.0"), "SOLVENCY_II", "DE31");
+        values.put("11_Complete_SCR_delivery", "");
+        fx(() -> host.openGeneratedDocument(FinDatExSamples.csv(values), EditorFileType.OTHER, "tpt.csv"));
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> !profiles().isEmpty());
+        javafx.scene.control.Label score = fx(() -> (javafx.scene.control.Label) panel.lookup("#findatex-score"));
+        assertEquals(false, fx(score::isVisible), "no check yet");
+        for (String id : List.of("#findatex-check-excel", "#findatex-open-excel", "#findatex-excel-report")) {
+            assertTrue(fx(() -> panel.lookup(id)) != null, id);
+        }
+        assertEquals(FinDatExOnline.allowed(), fx(() -> panel.lookup("#findatex-online")) != null);
+
+        assertEquals(1, check().size());
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> fx(score::isVisible));
+        String text = fx(score::getText);
+        assertTrue(text.startsWith("Quality score 99 % - mandatory 9"), text);
+        assertTrue(text.endsWith("format 100 % · code lists 100 % · cross-field 100 % · profiles 98 %"), text);
+
+        java.io.File target = dir.resolve("report.xlsx").toFile();
+        List<String> suggested = new java.util.concurrent.CopyOnWriteArrayList<>();
+        FinDatExSession.saveTarget = name -> {
+            suggested.add(name);
+            return target;
+        };
+        fx(() -> {
+            ((javafx.scene.control.ButtonBase) panel.lookup("#findatex-excel-report")).fire();
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> {
+            if (!target.isFile() || target.length() == 0) {
+                return false;
+            }
+            try (var workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook(target)) {
+                return workbook.getSheet("Source") != null;
+            } catch (Exception e) {
+                return false; // still being written
+            }
+        });
+        assertEquals(List.of("tpt-findatex-report.xlsx"), suggested);
+        try (var workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook(target)) {
+            assertEquals("PRESENCE/11", workbook.getSheet("Findings").getRow(1).getCell(2).getStringCellValue());
+        }
+
+        // another document: the score belongs to the checked one
+        fx(() -> host.openGeneratedDocument("<x/>", EditorFileType.XML, "x.xml"));
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> !fx(score::isVisible));
+    }
+
+    @Test
+    @DisplayName("an Excel template file is opened as CSV and checked at once; the HTML report names the score")
+    void excelFileAndHtmlReport(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+        Map<String, String> values = FinDatExSamples.filled(FinDatExSamples.template("TPT", "V8.0"), "SOLVENCY_II", "DE31");
+        values.put("52_Issuer_country", "XX");
+        java.io.File xlsx = dir.resolve("delivery.xlsx").toFile();
+        try (var workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+             var out = java.nio.file.Files.newOutputStream(xlsx.toPath())) {
+            var sheet = workbook.createSheet("TPT");
+            sheet.createRow(0).createCell(0).setCellValue("Delivery of September");
+            var header = sheet.createRow(1);
+            var row = sheet.createRow(2);
+            int c = 0;
+            for (Map.Entry<String, String> e : values.entrySet()) {
+                header.createCell(c).setCellValue(e.getKey());
+                row.createCell(c++).setCellValue(e.getValue());
+            }
+            workbook.write(out);
+        }
+        fx(() -> {
+            host.publishValidation(host.validationTarget(), EditorHost.ValidationState.NOT_VALIDATED, 0, "", List.of());
+            FinDatExPlugin.openWorkbook(ui, xlsx, panel, true);
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> fx(() -> host.getActiveDocument()
+                .map(d -> "delivery.csv".equals(d.getDisplayName())).orElse(false) && !host.getActiveProblems().isEmpty()));
+        List<ValidationProblem> problems = fx(() -> List.copyOf(host.getActiveProblems()));
+        assertEquals(List.of("FORMAT/52"), problems.stream().map(ValidationProblem::ruleId).toList());
+        assertEquals(3, problems.getFirst().line(), "the line is the row in Excel");
+
+        FinDatExSession session = fx(() -> new FinDatExSession(new FinDatExValidator(t -> null)));
+        String html = session.report(FinDatExSamples.csv(values), "delivery.csv",
+                org.fxt.freexmltoolkit.service.progress.Progress.NONE);
+        assertTrue(html.contains("<span>quality score</span>") && html.contains("FORMAT/52"), "score and findings");
+        assertEquals(null, session.report("<x/>", "x.xml", org.fxt.freexmltoolkit.service.progress.Progress.NONE));
     }
 
     @Test
