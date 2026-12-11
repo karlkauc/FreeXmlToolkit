@@ -113,6 +113,15 @@ public interface TelemetryService {
     }
 
     /**
+     * Notes a long activity of the session (a fixed word such as {@code online_lookup}; {@code ""} when it is over),
+     * reported as the reason when the session dies meanwhile, unless a state of {@link #noteSessionState} explains
+     * it. Never throws.
+     */
+    default void noteSessionActivity(String activity) {
+        // no crash detection by default
+    }
+
+    /**
      * Sends a user-written error report asynchronously.
      *
      * @param description             what the user did (required, 1..4000 chars)

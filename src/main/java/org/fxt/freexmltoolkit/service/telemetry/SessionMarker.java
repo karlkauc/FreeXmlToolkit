@@ -40,6 +40,11 @@ public final class SessionMarker {
     public static final String STATE_OOM = "oom";
     /** Written by the shutdown hook: the operating system or a signal ended the process (log-off, shutdown). */
     public static final String STATE_TERMINATED = "terminated";
+    /**
+     * Activity: the session is asking online services about identifiers (GLEIF, ESMA FIRDS, OpenFIGI). A session that
+     * dies meanwhile - often ended by the user during a long lookup - is reported with this reason.
+     */
+    public static final String ACTIVITY_ONLINE_LOOKUP = "online_lookup";
 
     private final Path dir;
     private final Predicate<Marker> alive;
@@ -56,6 +61,10 @@ public final class SessionMarker {
 
     /** The lines of this session's marker (the state is the fifth), kept to rewrite it. */
     private String header;
+    /** What went wrong ({@link #STATE_FROZEN}, …), empty when nothing; wins over {@link #activity}. */
+    private String state = "";
+    /** A long activity in progress ({@link #ACTIVITY_ONLINE_LOOKUP}), empty when none. */
+    private String activity = "";
 
     /**
      * @param dir   the marker folder (created on demand)
@@ -138,11 +147,26 @@ public final class SessionMarker {
      * personal. No-op without a marker (clean shutdown done). Never throws.
      */
     public synchronized void setState(String state) {
+        this.state = state == null ? "" : state;
+        write();
+    }
+
+    /**
+     * Notes a long activity of this session ({@link #ACTIVITY_ONLINE_LOOKUP}, or {@code ""} when it is over). The
+     * marker records it while no state ({@link #setState}) is set, so a freeze still wins and the end of a freeze
+     * does not forget the activity. Never throws.
+     */
+    public synchronized void setActivity(String activity) {
+        this.activity = activity == null ? "" : activity;
+        write();
+    }
+
+    private void write() {
         if (own == null || header == null) {
             return;
         }
         try {
-            Files.writeString(own, header + (state == null ? "" : state) + "\n", StandardCharsets.UTF_8);
+            Files.writeString(own, header + (state.isEmpty() ? activity : state) + "\n", StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException ignored) {
             // best effort
         }

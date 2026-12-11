@@ -122,6 +122,11 @@ public final class IdentifierDocumentCheck {
      * job); a cancelled check publishes the findings of what was answered and ends with {@link Kind#CANCELLED}.
      */
     public static void runOnActive(EditorHost host, Progress progress, Consumer<Outcome> done) {
+        runOnActive(host, progress, "panel", done);
+    }
+
+    /** Like {@link #runOnActive(EditorHost, Progress, Consumer)}; {@code trigger} ({@code panel | menu}) is for telemetry. */
+    static void runOnActive(EditorHost host, Progress progress, String trigger, Consumer<Outcome> done) {
         String text = host.getActiveText().orElse(null);
         if (text == null) {
             done.accept(new Outcome(Kind.NONE, I18n.t("IndustryPanel.no-document"), 0, 0, 0));
@@ -129,7 +134,8 @@ public final class IdentifierDocumentCheck {
         }
         EditorHost.ValidationTarget target = host.validationTarget();
         FxtGui.executorService.submit(() -> {
-            IdentifierCheck.Result result = IdentifierCheck.check(text, true, true, true, progress);
+            IdentifierCheck.Result result = IdentifierCheck.observed(trigger, text,
+                    () -> IdentifierCheck.check(text, true, true, true, progress));
             Platform.runLater(() -> {
                 if (result.leis() + result.isins() + result.mics() > 0 || !result.findings().isEmpty()) {
                     publish(host, target, result);
@@ -162,7 +168,7 @@ public final class IdentifierDocumentCheck {
         // Hide keeps the check running (Tools → Check Identifiers Online shows the window again); Cancel stops it
         running = (javafx.stage.Stage) dialog.getDialogPane().getScene().getWindow();
         dialog.show();
-        runOnActive(host, job, outcome -> {
+        runOnActive(host, job, "menu", outcome -> {
             job.finish();
             dialog.close();
             running = null;

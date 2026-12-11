@@ -94,6 +94,39 @@ public final class IdentifierCheck {
     private IdentifierCheck() {
     }
 
+    /**
+     * Runs a check of the application (not the CLI) with telemetry: while it runs the session is marked as doing an
+     * online lookup (a session that dies meanwhile is reported with that reason), afterwards one
+     * {@code identifier_check} event tells how many identifiers were asked, how long it took and how it ended.
+     *
+     * @param trigger {@code panel | menu | validation}
+     * @param text    the checked text (only its length is sent)
+     * @param check   the check itself
+     * @return the check's result
+     */
+    public static Result observed(String trigger, CharSequence text, java.util.function.Supplier<Result> check) {
+        long started = System.nanoTime();
+        noteActivity(org.fxt.freexmltoolkit.service.telemetry.SessionMarker.ACTIVITY_ONLINE_LOOKUP);
+        try {
+            Result result = check.get();
+            org.fxt.freexmltoolkit.service.telemetry.UsageEvents.identifierCheck(trigger, text == null ? 0 : text.length(),
+                    (System.nanoTime() - started) / 1_000_000, result.leis(), result.isins(), result.mics(),
+                    result.findings().size(), result.examples(), result.unchecked(), result.cancelled(),
+                    result.failures().stream().map(Failure::source).toList());
+            return result;
+        } finally {
+            noteActivity("");
+        }
+    }
+
+    private static void noteActivity(String activity) {
+        try {
+            org.fxt.freexmltoolkit.service.telemetry.Telemetry.get().noteSessionActivity(activity);
+        } catch (Throwable ignored) {
+            // telemetry must never disturb the check
+        }
+    }
+
     /** @return whether any online check is allowed */
     public static boolean anyAllowed() {
         return Gleif.allowed() || Isin.allowed() || Mic.allowed();

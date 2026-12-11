@@ -126,4 +126,27 @@ class SessionMarkerTest {
             assertEquals(0, files.count());
         }
     }
+
+    @Test
+    void anActivityIsTheReasonUnlessAStateExplainsMore(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+        SessionMarker running = new SessionMarker(dir, m -> false);
+        running.begin("s1", "3.9.2");
+        running.setActivity(SessionMarker.ACTIVITY_ONLINE_LOOKUP);
+        running.setState(SessionMarker.STATE_FROZEN);
+        assertEquals(SessionMarker.STATE_FROZEN, deadState(dir), "a freeze wins");
+        running.setState(""); // the freeze is over, the lookup still runs
+        assertEquals(SessionMarker.ACTIVITY_ONLINE_LOOKUP, deadState(dir));
+        running.setActivity("");
+        assertEquals("", deadState(dir));
+    }
+
+    /** @return the state a later start would read from the (still running) session's marker */
+    private static String deadState(java.nio.file.Path dir) {
+        try (var files = java.nio.file.Files.list(dir)) {
+            java.nio.file.Path file = files.findFirst().orElseThrow();
+            return SessionMarker.read(file).orElseThrow().state();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
 }

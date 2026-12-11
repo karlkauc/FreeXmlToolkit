@@ -31,7 +31,8 @@ paths:
   `OutOfMemoryError`, taken again after the heap recovered). Error reports that fail are counted
   (`app_exit` `errors_lost`).
 - **Crash reasons:** `SessionMarker.setState` (`frozen` from `FxStallWatchdog`, `oom` from the reserve,
-  `terminated` from a shutdown hook) → `prev_session_crashed` `meta.reason` (`frozen|oom|jvm_crash|unknown`) or
+  `terminated` from a shutdown hook; activity `online_lookup` via `noteSessionActivity` from `IdentifierCheck.observed`,
+  written only while no state is set) → `prev_session_crashed` `meta.reason` (`frozen|oom|jvm_crash|online_lookup|unknown`) or
   `prev_session_ended` `os_terminated`.
 - **Dialog telemetry key:** `DialogHelper.dialogWhere(title)` = `dialog.<English bundle text>`, `dialog.other` for
   titles built in code (`I18n.englishIfKnown`).

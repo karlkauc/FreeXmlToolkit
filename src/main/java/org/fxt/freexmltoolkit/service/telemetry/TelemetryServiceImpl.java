@@ -342,6 +342,14 @@ public class TelemetryServiceImpl implements TelemetryService {
         }
     }
 
+    @Override
+    public void noteSessionActivity(String activity) {
+        SessionMarker marker = sessionMarker;
+        if (marker != null) {
+            marker.setActivity(activity);
+        }
+    }
+
     /** Enables crash detection (the production instance and tests that cover it). */
     void setSessionMarker(SessionMarker marker) {
         this.sessionMarker = marker;

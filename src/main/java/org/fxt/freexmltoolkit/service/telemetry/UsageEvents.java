@@ -1420,6 +1420,51 @@ public final class UsageEvents {
     }
 
     /**
+     * The online identifier check (LEIs at GLEIF, ISINs at ESMA FIRDS / OpenFIGI, MICs against ISO 10383) finished,
+     * was cancelled or found nothing to check. A service that could not be asked is the network's or the service's,
+     * not an application error: the event stays {@code ok} and names the sources in {@code meta.failed}.
+     *
+     * @param trigger       {@code panel | menu | validation}
+     * @param inputChars    length of the checked text
+     * @param durationMs    how long the check took
+     * @param leis          distinct LEIs checked
+     * @param isins         distinct ISINs checked
+     * @param mics          distinct MICs checked
+     * @param findings      findings reported
+     * @param examples      synthetic example identifiers left out
+     * @param unchecked     identifiers no service answered (failure or cancellation)
+     * @param cancelled     whether the user cancelled
+     * @param failedSources sources that could not be asked ({@code GLEIF}, {@code ISIN}, {@code MIC}); fixed words only
+     */
+    public static void identifierCheck(String trigger, long inputChars, long durationMs, int leis, int isins, int mics,
+                                       int findings, int examples, int unchecked, boolean cancelled,
+                                       java.util.Collection<String> failedSources) {
+        int asked = leis + isins + mics;
+        java.util.List<String> failed = failedSources == null ? java.util.List.of()
+                : failedSources.stream().filter(java.util.Objects::nonNull).distinct().sorted().toList();
+        String result = cancelled ? "cancelled"
+                : asked == 0 ? "none"
+                : !failed.isEmpty() && unchecked >= asked ? "failed"
+                : !failed.isEmpty() ? "partial"
+                : findings > 0 ? "findings" : "ok";
+        action("identifier_check", b -> {
+            b.status(cancelled ? TelemetryEvent.Status.CANCELLED : TelemetryEvent.Status.OK)
+                    .inputBytes(inputChars).durationMs(durationMs).errorCount(findings)
+                    .meta("trigger", trigger).meta("result", result)
+                    .meta("leis", leis).meta("isins", isins).meta("mics", mics);
+            if (examples > 0) {
+                b.meta("examples", examples);
+            }
+            if (unchecked > 0) {
+                b.meta("unchecked", unchecked);
+            }
+            if (!failed.isEmpty()) {
+                b.meta("failed", String.join(",", failed));
+            }
+        });
+    }
+
+    /**
      * File types were registered with / removed from the operating system (Settings → Files).
      *
      * @param operation   {@code register | unregister}

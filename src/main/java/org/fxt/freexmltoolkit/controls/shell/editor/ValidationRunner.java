@@ -399,8 +399,9 @@ public final class ValidationRunner {
 
     /** As {@link #identifierProblems(String, boolean, boolean)}, with the MICs against the ISO 10383 list. */
     public static List<ValidationProblem> identifierProblems(String text, boolean leis, boolean isins, boolean mics) {
-        var result = org.fxt.freexmltoolkit.service.finance.IdentifierCheck.check(text, leis, isins, mics,
-                ONLINE_PROGRESS.get());
+        var progress = ONLINE_PROGRESS.get();
+        var result = org.fxt.freexmltoolkit.service.finance.IdentifierCheck.observed("validation", text,
+                () -> org.fxt.freexmltoolkit.service.finance.IdentifierCheck.check(text, leis, isins, mics, progress));
         List<ValidationProblem> problems = toProblems(result);
         if (result.cancelled()) {
             problems.add(0, new ValidationProblem(org.fxt.freexmltoolkit.service.finance.gleif.GleifCheck.SOURCE, "warning", 0,

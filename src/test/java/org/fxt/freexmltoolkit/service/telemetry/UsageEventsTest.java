@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -621,6 +623,58 @@ class UsageEventsTest {
         assertEquals(TelemetryEvent.Status.ERROR, xquery.status());
         verify(local).trackTransformation();
         verify(local, never()).trackXQueryExecution();
+    }
+
+    @Test
+    void identifierCheckTellsHowItEnded() {
+        UsageEvents.identifierCheck("panel", 40_000_000, 95_000, 120, 4_800, 3, 7, 2, 0, false, List.of());
+        TelemetryEvent ok = single("identifier_check");
+        assertEquals(TelemetryEvent.Status.OK, ok.status());
+        assertEquals("findings", ok.meta().get("result"));
+        assertEquals("panel", ok.meta().get("trigger"));
+        assertEquals(4_800, ((Number) ok.meta().get("isins")).intValue());
+        assertEquals(2, ((Number) ok.meta().get("examples")).intValue());
+        assertEquals(7, ok.errorCount());
+        assertEquals(95_000L, ok.durationMs());
+        assertEquals(40_000_000L, ok.inputBytes());
+        assertFalse(ok.meta().containsKey("failed"));
+    }
+
+    @Test
+    void identifierCheckResults() {
+        UsageEvents.identifierCheck("menu", 10, 5, 2, 3, 0, 0, 0, 3, false, List.of("ISIN", "ISIN"));
+        UsageEvents.identifierCheck("menu", 10, 5, 2, 0, 0, 0, 0, 2, false, List.of("GLEIF"));
+        UsageEvents.identifierCheck("validation", 10, 5, 2, 3, 0, 0, 0, 4, true, List.of());
+        UsageEvents.identifierCheck("panel", 10, 5, 0, 0, 0, 0, 1, 0, false, List.of());
+        List<TelemetryEvent> events = telemetry.events().stream()
+                .filter(e -> e.eventType().equals("identifier_check")).toList();
+        assertEquals(List.of("partial", "failed", "cancelled", "none"),
+                events.stream().map(e -> e.meta().get("result")).toList());
+        assertEquals("ISIN", events.get(0).meta().get("failed"), "fixed source words, once each");
+        assertEquals(TelemetryEvent.Status.CANCELLED, events.get(2).status());
+        assertTrue(events.stream().noneMatch(e -> e.status() == TelemetryEvent.Status.ERROR),
+                "a service out of reach is no application error");
+    }
+
+    @Test
+    void anObservedIdentifierCheckMarksTheSessionAndReportsOnce() {
+        var result = new org.fxt.freexmltoolkit.service.finance.IdentifierCheck.Result(1, 2, List.of(),
+                List.of(new org.fxt.freexmltoolkit.service.finance.IdentifierCheck.Failure("ISIN", "unreachable")),
+                java.util.Map.of(), java.util.Map.of(), 0, 2, false);
+        assertSame(result, org.fxt.freexmltoolkit.service.finance.IdentifierCheck.observed("menu", "abc", () -> {
+            assertEquals(List.of(SessionMarker.ACTIVITY_ONLINE_LOOKUP), telemetry.sessionActivities(),
+                    "marked while it runs");
+            return result;
+        }));
+        assertEquals(List.of(SessionMarker.ACTIVITY_ONLINE_LOOKUP, ""), telemetry.sessionActivities());
+        TelemetryEvent e = single("identifier_check");
+        assertEquals("partial", e.meta().get("result"));
+        assertEquals("ISIN", e.meta().get("failed"));
+        assertEquals(3L, e.inputBytes());
+
+        assertThrows(IllegalStateException.class, () -> org.fxt.freexmltoolkit.service.finance.IdentifierCheck.observed(
+                "panel", "x", () -> { throw new IllegalStateException("boom"); }));
+        assertEquals("", telemetry.sessionActivities().getLast(), "a failing check ends the mark too");
     }
 
     @Test
