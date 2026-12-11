@@ -1423,7 +1423,7 @@ public final class UsageEvents {
      * A FinDatEx template check finished. Template, version and profiles are the specification's own words;
      * nothing of the file's content is sent.
      *
-     * @param trigger     {@code panel | report | excel-report | cli | batch}
+     * @param trigger     {@code panel | report | excel-report | batch} (the command line sends nothing)
      * @param template    {@code TPT}, {@code EMT}, {@code EET} or {@code EPT}
      * @param version     the template version ({@code V8.0})
      * @param profiles    the profile codes the file was held against

@@ -47,6 +47,7 @@ import picocli.CommandLine.Spec;
                 DecryptCommand.class,
                 LeiCommand.class,
                 IsinCommand.class,
+                FinDatExCommand.class,
                 MicCommand.class,
                 McpCommand.class,
                 WarmUpCommand.class,

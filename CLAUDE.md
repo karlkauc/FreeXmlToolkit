@@ -71,7 +71,7 @@ Gatekeeper dialog — test file opening with `open file.xml` or a signed build.
 
 ## Command Line (fxt-cli)
 
-`org.fxt.freexmltoolkit.cli.FxtCli` (picocli): `validate`, `transform`, `query` (XPath/XQuery/JSONPath via `TransformRunner`, exit like grep), `xsd-doc`, `xspec`, `scenario`, `compare`, `merge`, `convert`, `fop`. The
+`org.fxt.freexmltoolkit.cli.FxtCli` (picocli): `validate`, `transform`, `query` (XPath/XQuery/JSONPath via `TransformRunner`, exit like grep), `xsd-doc`, `xspec`, `scenario`, `compare`, `merge`, `convert`, `fop`, `findatex` (`plugins/findatex/FinDatExRunner`). The
 subcommands only parse options and call the UI-free runners in `controls/shell/editor/`
 (`ValidationRunner`, `TransformRunner`, `XProcRunner`, `DocumentationRunner`, `FopRunner`) — put
 new logic there so the shell and the CLI share it. Logs go to stderr (`log4j2-cli.xml`), stdout is

@@ -82,6 +82,8 @@ public final class FinDatExPlugin implements FxtPlugin {
         }
         actions.add(new IndustryPanel.Action("findatex-excel-report", I18n.t("FinDatExPlugin.excel-report"),
                 "bi-file-earmark-excel", ActionColor.TOOL, session::exportExcel));
+        actions.add(new IndustryPanel.Action("findatex-check-folder", I18n.t("FinDatExPlugin.check-folder"),
+                "bi-folder-check", ActionColor.TOOL, session::checkFolder));
         for (FinDatExTemplates.Template template : newFileTemplates()) {
             actions.add(new IndustryPanel.Action(newFileActionId(template),
                     I18n.t("FinDatExPlugin.new-file", template.title()), "bi-file-earmark-plus", ActionColor.CREATE,

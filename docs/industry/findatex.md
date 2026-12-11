@@ -2,8 +2,9 @@
 
 [FinDatEx](https://findatex.eu) (Financial Data Exchange Templates) publishes the data templates
 with which fund manufacturers pass product data to distributors and insurers. The **FinDatEx**
-extension checks such template files against the field definitions of the official specifications,
-opens Excel template files and creates new, empty template files.
+extension checks such template files — CSV or Excel, one file or a whole folder — against the field
+definitions of the official specifications, the profiles of a regulation and the cross-field rules, gives
+each file a quality score, writes Excel and HTML reports and creates new, empty template files.
 
 It is one of the [industry extensions](index.md) and **off by default**.
 
@@ -123,7 +124,7 @@ columns are known fields of the template, and the layout when it is transposed.
 below the editor: each with its rule id, grouped by instrument (ISIN) if you like, a click jumps to the
 line. The panel itself shows the number of errors and warnings.
 
-**Generate Report** opens the [report](#score-and-reports) of the active document as a page in a new tab.
+**Check Report (HTML)** opens the [report](#score-and-reports) of the active document as a page in a new tab.
 
 **OPTIONS** — the [quality score](#score-and-reports) of the last check and the [profiles](#profiles) the
 file is checked against.
@@ -136,6 +137,7 @@ file is checked against.
 | **Open Excel Template File…** | Opens an Excel template file as CSV text without checking it |
 | **Check with Online Lookups (GLEIF, FIRDS)** | Checks the active document and also asks the registers about its LEIs and ISINs (see [Online rules](#online-rules)) |
 | **Export Excel Report…** | Writes the [Excel report](#score-and-reports) of the active document |
+| **Check Folder…** | Checks every CSV, text and Excel file of a folder and writes one report for all of them (see [Folders and the command line](#folders-and-the-command-line)) |
 | **New EMT V4.3 File** | A new file with the header row of all EMT fields and one row with the version and the current date and time (UTC) filled in |
 | **New EET V1.1.3 File**, **New EPT V21 File**, **New TPT V7.0 File**, **New TPT V8.0 File** | The same for the other templates |
 
@@ -328,7 +330,7 @@ Quality score 87 % - mandatory 92 % · format 100 % · code lists 100 % · cross
 Only a file without a single finding in a part shows 100 % there, however many rows it has. The weights are
 those of findatex-validator.
 
-**Generate Report** opens an HTML page: the score with its parts, one line per portfolio of a TPT file with
+**Check Report (HTML)** opens an HTML page: the score with its parts, one line per portfolio of a TPT file with
 several portfolios, and the findings by rule (the first 25 of each rule).
 
 **Export Excel Report…** writes a workbook with these sheets:
@@ -346,7 +348,30 @@ several portfolios, and the findings by rule (the first 25 of each rule).
 Both reports show the result of the last check of that text — with the online findings, if it asked the
 registers.
 
-### Compared with findatex-validator
+## Folders and the command line
+
+**Check Folder…** asks for a folder and for the report file, then checks every `.csv`, `.txt`, `.tsv`,
+`.xlsx`, `.xls` and `.xlsm` file of the folder (not its sub-folders) — each against the profiles chosen for
+its template under OPTIONS. The progress block names the file being checked; Cancel stops after it. The
+report is one workbook:
+
+| Sheet | Content |
+|---|---|
+| Summary | files checked, not checked, the average score, errors and warnings |
+| Files | one line per file: template, profiles, instruments, the score and its parts, errors, warnings, hints |
+| All Findings | every finding of every file, with the file's name |
+| Not Checked | files that are no template file (no version field) or could not be read, and why |
+
+The same check runs without the application, for scheduled jobs and pipelines:
+
+```bash
+fxt-cli findatex deliveries/ --profile SOLVENCY_II --report findatex-report.xlsx
+fxt-cli findatex tpt.xlsx -f json
+```
+
+See [`fxt-cli findatex`](../automate/cli-validate.md#findatex) for the options and exit codes.
+
+## Compared with findatex-validator
 
 The checks follow the open-source [findatex-validator](https://github.com/karlkauc/findatex-validator):
 the same rule ids, profiles and tolerances, and the same findings on its sample files. Differences:

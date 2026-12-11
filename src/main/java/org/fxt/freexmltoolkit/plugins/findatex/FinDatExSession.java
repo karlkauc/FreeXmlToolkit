@@ -36,6 +36,9 @@ final class FinDatExSession {
     /** Test seam: names the report file instead of the save dialog (gets the suggested name); {@code null} = ask. */
     static java.util.function.Function<String, File> saveTarget;
 
+    /** Test seam: names the folder to check instead of the folder dialog; {@code null} = ask. */
+    static java.util.function.Supplier<File> folderSource;
+
     private final FinDatExValidator validator;
     private final Label score = new Label();
     private final AtomicBoolean onlineNext = new AtomicBoolean();
@@ -159,6 +162,74 @@ final class FinDatExSession {
             } else {
                 ExportResult.saved(ui.window(), I18n.t("FinDatExPlugin.excel-report.what"), saved);
             }
+        });
+    }
+
+    /**
+     * Asks for a folder and for the report file, checks every CSV, text and Excel file of the folder against the
+     * profiles chosen per template, and writes one report for all of them.
+     */
+    void checkFolder(PluginUi ui) {
+        IndustryPanel panel = IndustryPanel.invoking();
+        if (panel == null) {
+            return;
+        }
+        File folder;
+        if (folderSource != null) {
+            folder = folderSource.get();
+        } else {
+            javafx.stage.DirectoryChooser chooser = new javafx.stage.DirectoryChooser();
+            chooser.setTitle(I18n.t("FinDatExPlugin.check-folder.title"));
+            folder = FileChooserHelper.showDialog(chooser, ui.window());
+        }
+        if (folder == null) {
+            return;
+        }
+        String suggested = "findatex-batch-report.xlsx";
+        File target;
+        if (saveTarget != null) {
+            target = saveTarget.apply(suggested);
+        } else {
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle(I18n.t("FinDatExPlugin.excel-report"));
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Excel", "*.xlsx"));
+            chooser.setInitialDirectory(folder);
+            chooser.setInitialFileName(suggested);
+            target = FileChooserHelper.showSaveDialog(chooser, ui.window());
+        }
+        if (target == null) {
+            return;
+        }
+        panel.background(I18n.t("FinDatExPlugin.check-folder.progress"),
+                (IndustryPanel.ProgressJob<List<FinDatExRunner.FileResult>>) progress -> {
+            List<Path> files = FinDatExRunner.collect(List.of(folder.toPath()), false);
+            if (files.isEmpty()) {
+                return List.of();
+            }
+            List<FinDatExRunner.FileResult> results = FinDatExRunner.checkAll(files,
+                    new FinDatExRunner.Options(null, validator::profilesFor, false), progress);
+            progress.message(I18n.t("FinDatExPlugin.excel-report.writing", target.getName()));
+            FinDatExReport.writeBatchXlsx(results, folder.getName(), target.toPath());
+            for (FinDatExRunner.FileResult r : results) {
+                if (r.result() != null) {
+                    FinDatExTemplates.Template template = r.result().file().template();
+                    UsageEvents.findatexCheck("batch", template.template, template.version, r.result().profiles(),
+                            r.result().file().records().size(), 0, r.millis(), (int) r.count(Severity.ERROR),
+                            (int) r.count(Severity.WARNING), FinDatExScore.percent(r.score().overall()), false);
+                }
+            }
+            return results;
+        }, results -> {
+            if (results.isEmpty()) {
+                PanelStatus.precondition(panel.status(), I18n.t("FinDatExPlugin.check-folder.none"));
+                return;
+            }
+            List<FinDatExRunner.FileResult> checked = results.stream().filter(r -> r.result() != null).toList();
+            PanelStatus.info(panel.status(), I18n.t("FinDatExPlugin.check-folder.done", checked.size(),
+                    results.size() - checked.size(),
+                    FinDatExScore.percent(checked.stream().mapToDouble(r -> r.score().overall()).average().orElse(1.0)),
+                    checked.stream().mapToLong(r -> r.count(Severity.ERROR)).sum()));
+            ExportResult.saved(ui.window(), I18n.t("FinDatExPlugin.check-folder.what"), target.toPath());
         });
     }
 

@@ -125,6 +125,20 @@ class ExcelHouseStyleTest {
             assertTrue(error.getBold());
             assertEquals("FF" + FxtExcelTheme.Accent.ERROR.text(), error.getXSSFColor().getARGBHex());
         }
+        // the report of a folder check: the same file twice
+        Path csv = dir.resolve("tpt.csv");
+        Files.writeString(csv, header + "\n" + row + "\n" + row + "\n" + bad + "\n");
+        Path copy = Files.copy(csv, dir.resolve("tpt2.csv"));
+        Path batch = dir.resolve("findatex-batch.xlsx");
+        org.fxt.freexmltoolkit.plugins.findatex.FinDatExReport.writeBatchXlsx(
+                org.fxt.freexmltoolkit.plugins.findatex.FinDatExRunner.checkAll(List.of(csv, copy),
+                        org.fxt.freexmltoolkit.plugins.findatex.FinDatExRunner.Options.defaults(),
+                        org.fxt.freexmltoolkit.service.progress.Progress.NONE), "folder", batch);
+        try (XSSFWorkbook workbook = open(batch)) {
+            assertInfoSheet(workbook.getSheet("Summary"));
+            assertTableSheet(workbook.getSheet("Files"), 0);
+            assertTableSheet(workbook.getSheet("All Findings"), 0);
+        }
     }
 
     @Test

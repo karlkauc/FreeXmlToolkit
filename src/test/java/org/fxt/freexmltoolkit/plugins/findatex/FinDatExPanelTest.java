@@ -60,6 +60,7 @@ class FinDatExPanelTest {
     @AfterEach
     void reset() {
         FinDatExSession.saveTarget = null;
+        FinDatExSession.folderSource = null;
         FinDatExSettings.setProfiles("TPT", null);
     }
 
@@ -210,6 +211,36 @@ class FinDatExPanelTest {
                 org.fxt.freexmltoolkit.service.progress.Progress.NONE);
         assertTrue(html.contains("<span>quality score</span>") && html.contains("FORMAT/52"), "score and findings");
         assertEquals(null, session.report("<x/>", "x.xml", org.fxt.freexmltoolkit.service.progress.Progress.NONE));
+    }
+
+    @Test
+    @DisplayName("Check Folder… checks every file of a folder with the chosen profiles and writes one report")
+    void folder(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+        var tpt = FinDatExSamples.template("TPT", "V8.0");
+        Path folder = java.nio.file.Files.createDirectory(dir.resolve("in"));
+        java.nio.file.Files.writeString(folder.resolve("a.csv"), FinDatExSamples.csv(FinDatExSamples.filled(tpt, "SOLVENCY_II", "DE31")));
+        Map<String, String> bad = FinDatExSamples.filled(tpt, "SOLVENCY_II", "DE31");
+        bad.put("52_Issuer_country", "XX");
+        java.nio.file.Files.writeString(folder.resolve("b.csv"), FinDatExSamples.csv(bad));
+        java.nio.file.Files.writeString(folder.resolve("c.txt"), "no template\n");
+        java.io.File target = dir.resolve("batch.xlsx").toFile();
+        FinDatExSession.folderSource = folder::toFile;
+        FinDatExSession.saveTarget = name -> target;
+        fx(() -> {
+            ((javafx.scene.control.ButtonBase) panel.lookup("#findatex-check-folder")).fire();
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> fx(() -> panel.status().getText()).contains("2 files checked"));
+        assertEquals("2 files checked, 1 not checked - average score 99 %, 1 errors.", fx(() -> panel.status().getText()));
+        try (var workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook(target)) {
+            var files = workbook.getSheet("Files");
+            assertEquals("a.csv", files.getRow(1).getCell(0).getStringCellValue());
+            assertEquals(100.0, files.getRow(1).getCell(4).getNumericCellValue());
+            assertEquals("Solvency II", files.getRow(2).getCell(2).getStringCellValue());
+            assertEquals(1.0, files.getRow(2).getCell(9).getNumericCellValue());
+            assertEquals("FORMAT/52", workbook.getSheet("All Findings").getRow(1).getCell(3).getStringCellValue());
+            assertEquals("c.txt", workbook.getSheet("Not Checked").getRow(1).getCell(0).getStringCellValue());
+        }
     }
 
     @Test

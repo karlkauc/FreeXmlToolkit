@@ -26,10 +26,16 @@ Below: what the next release brings. The released versions are on [What's new in
 - **FinDatEx: quality score, reports and Excel files checked directly.** After a check the FinDatEx panel shows a
   quality score from 0 to 100 % (mandatory fields, format, code lists, cross-field rules, profiles). **Export Excel
   Report…** writes every finding, the field coverage and the checked data with each finding marked on its cell;
-  **Generate Report** shows the same as a page. **Check Excel Template File…** opens a workbook - the template may
+  **Check Report (HTML)** shows the same as a page. **Check Excel Template File…** opens a workbook - the template may
   be on any sheet - and checks it at once, and a finding's line is the row in Excel. **Check with Online Lookups**
   also asks GLEIF and ESMA FIRDS / OpenFIGI and compares the issuer's name and country and the instrument's
   currency with the registers. [More](../industry/findatex.md#score-and-reports)
+
+- **FinDatEx: whole folders and the command line.** **Check Folder…** in the FinDatEx panel checks every CSV and
+  Excel file of a folder and writes one report: a line per file with its score, every finding, and the files that
+  are no template files. The same check runs as `fxt-cli findatex FILE|DIR…` with `--profile`, `--online`,
+  `--report` (Excel or HTML) and JSON output - exit code 1 when a file has errors.
+  [More](../automate/cli-validate.md#findatex)
 
 - **The Large File Viewer no longer freezes on long data.** Rows full of Base64 data or other long values without
   spaces kept the window busy for many seconds while the viewer coloured them (a 1.37 GB file: over 30 seconds).

@@ -217,3 +217,39 @@ fxt-cli mic [MIC...] [--file FILE]... [-f text|json]
 
 Exit code `0` when every MIC is in the list and active, `1` when one is invalid, not in the list or expired, `3` when
 the list cannot be downloaded or the administrator turned it off (`mic.allowed=false`).
+
+## findatex
+
+Checks FinDatEx template files — EMT, EET, EPT and TPT, as CSV or Excel workbook — against the field
+definitions of their template, the mandatory and conditional fields of the chosen profiles and the cross-field
+rules, and prints the findings with a quality score. The checks, rule ids and the score are those of the
+[FinDatEx extension](../industry/findatex.md); the extension does not have to be switched on.
+
+```bash
+fxt-cli findatex FILE|DIR... [--profile CODE]... [--template NAME [--template-version VERSION]]
+                 [-r] [--online] [--report FILE] [--max-findings N] [--fail-on-warning] [-f text|json]
+```
+
+| Option | Meaning |
+|---|---|
+| `FILE\|DIR...` | Template files, or folders: of a folder every `.csv`, `.txt`, `.tsv`, `.xlsx`, `.xls` and `.xlsm` file is looked at; files that are no template files are skipped |
+| `--profile CODE` | Profile to check, repeatable or comma-separated: `SOLVENCY_II`, `NW_675`, `SST`, `IORP_EIOPA_ECB` (TPT), `PRIIPS_KID`, `UCITS_KIID` (EPT), `EMT_BASE`, the SFDR / MiFID / IDD profiles of EET. A file is checked for those of the profiles its template has. Default: the template's main profile (EET: the profiles the file declares) |
+| `--template NAME` | Treat every file as this template (`EMT`, `EET`, `EPT`, `TPT`) instead of recognising it by its version field; the columns may then be named by field numbers alone |
+| `--template-version VERSION` | With `--template`: the version (`V7.0`); default: the newest |
+| `-r`, `--recursive` | Look into sub-folders too |
+| `--online` | Also ask GLEIF and ESMA FIRDS / OpenFIGI about the LEIs and ISINs (rules `LEI-LIVE…`, `ISIN-LIVE…`) |
+| `--report FILE` | Write a report. `.xlsx`: for one file the summary, scores, findings, field coverage and the data with every finding marked on its cell; for several files one line per file, all findings and the files not checked. `.html`: the report page of one file |
+| `--max-findings N` | Findings printed per file as text (default 50); `0` prints all |
+| `--fail-on-warning` | Exit code `1` for warnings too |
+| `-f`, `--format FORMAT` | `text` (default) or `json` (per file: template, version, profiles, score and its parts, every finding) |
+
+```
+tpt.xlsx: TPT V8.0, 120 instruments, profiles SOLVENCY_II - score 87 %, 12 errors, 4 warnings
+  error    FORMAT/6  Row 3 (DE0001102580): 6_Valuation_date "30.09.2026": expected a date like 2026-01-31.
+  error    PRESENCE/17  Row 7 (FR0000120271): 17_Instrument_name: the mandatory field is empty (Solvency II).
+  warning  XF-04/POSITION_WEIGHT_SUM  Row 1 (DE0001102580): …
+```
+
+In an Excel workbook the line of a finding is the row in the sheet. Exit code `0` when no file has errors, `1`
+when one has (with `--fail-on-warning` also for warnings), `3` when a file cannot be read, a file named on the
+command line is no template file, or nothing was checked at all.

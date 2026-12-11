@@ -206,8 +206,23 @@ public final class FinDatExReport {
     private static void writeFindings(Sheet sheet, FxtExcelTheme theme, FinDatExCheck.Result result) {
         FxtExcelTheme.tableSheet(sheet);
         int rowNum = theme.writeHeaderRow(sheet, 0, FINDING_HEADERS, i -> i == 0 || i == 1 || i == 5 || i == 7 || i == 8 || i == 13);
+        rowNum = findingRows(sheet, theme, result, null, rowNum, 0);
+        widths(sheet, 2000, 3000, 7500, 4600, 7000, 2800, 13000, 3200, 2400, 5200, 5200, 7000, 22000, 3800);
+        FxtExcelTheme.finishTable(sheet, 0, Math.max(rowNum - 1, 1), FINDING_HEADERS.length - 1);
+    }
+
+    /**
+     * Writes a result's findings from {@code rowNum} on; with {@code fileName} a column naming the file comes
+     * second (the batch report).
+     *
+     * @param offset the number of findings written before (the running number goes on)
+     * @return the next free row
+     */
+    private static int findingRows(Sheet sheet, FxtExcelTheme theme, FinDatExCheck.Result result, String fileName,
+                                   int rowNum, int offset) {
         FinDatExTemplates.Template template = result.file().template();
-        int number = 0;
+        int shift = fileName == null ? 0 : 1;
+        int number = offset;
         for (FinDatExFinding finding : result.findings()) {
             if (rowNum > MAX_ROWS) {
                 break;
@@ -215,23 +230,25 @@ public final class FinDatExReport {
             boolean stripe = rowNum % 2 == 0;
             Row row = sheet.createRow(rowNum++);
             FxtExcelTheme.cell(row, 0, ++number, theme.body(Role.CENTER, stripe));
-            FxtExcelTheme.cell(row, 1, severityName(finding.severity()), theme.accentText(accent(finding.severity()), stripe));
-            FxtExcelTheme.cell(row, 2, FxtExcelTheme.safe(finding.rule()), theme.body(Role.MONO, stripe));
-            FxtExcelTheme.cell(row, 3, kindName(finding.kind()), theme.body(Role.TEXT, stripe));
-            FxtExcelTheme.cell(row, 4, profileNames(template, finding.profiles()), theme.body(Role.MUTED, stripe));
-            FxtExcelTheme.cell(row, 5, finding.field() == null ? "" : finding.field().num, theme.body(Role.CENTER, stripe));
-            FxtExcelTheme.cell(row, 6, finding.field() == null ? "" : FxtExcelTheme.safe(finding.field().code),
+            if (fileName != null) {
+                FxtExcelTheme.cell(row, 1, FxtExcelTheme.safe(fileName), theme.body(Role.NAME, stripe));
+            }
+            FxtExcelTheme.cell(row, 1 + shift, severityName(finding.severity()), theme.accentText(accent(finding.severity()), stripe));
+            FxtExcelTheme.cell(row, 2 + shift, FxtExcelTheme.safe(finding.rule()), theme.body(Role.MONO, stripe));
+            FxtExcelTheme.cell(row, 3 + shift, kindName(finding.kind()), theme.body(Role.TEXT, stripe));
+            FxtExcelTheme.cell(row, 4 + shift, profileNames(template, finding.profiles()), theme.body(Role.MUTED, stripe));
+            FxtExcelTheme.cell(row, 5 + shift, finding.field() == null ? "" : finding.field().num, theme.body(Role.CENTER, stripe));
+            FxtExcelTheme.cell(row, 6 + shift, finding.field() == null ? "" : FxtExcelTheme.safe(finding.field().code),
                     theme.body(Role.NAME, stripe));
-            number(row, 7, finding.record(), theme, stripe);
-            number(row, 8, finding.line(), theme, stripe);
-            FxtExcelTheme.cell(row, 9, FxtExcelTheme.safe(finding.instrument()), theme.body(Role.MONO, stripe));
-            FxtExcelTheme.cell(row, 10, FxtExcelTheme.safe(finding.fund()), theme.body(Role.MONO, stripe));
-            FxtExcelTheme.cell(row, 11, FxtExcelTheme.clip(FxtExcelTheme.safe(finding.value())), theme.body(Role.TEXT, stripe));
-            FxtExcelTheme.cell(row, 12, FxtExcelTheme.clip(FxtExcelTheme.safe(finding.message())), theme.body(Role.WRAP, stripe));
-            FxtExcelTheme.cell(row, 13, Math.max(1, finding.occurrences()), theme.body(Role.CENTER, stripe));
+            number(row, 7 + shift, finding.record(), theme, stripe);
+            number(row, 8 + shift, finding.line(), theme, stripe);
+            FxtExcelTheme.cell(row, 9 + shift, FxtExcelTheme.safe(finding.instrument()), theme.body(Role.MONO, stripe));
+            FxtExcelTheme.cell(row, 10 + shift, FxtExcelTheme.safe(finding.fund()), theme.body(Role.MONO, stripe));
+            FxtExcelTheme.cell(row, 11 + shift, FxtExcelTheme.clip(FxtExcelTheme.safe(finding.value())), theme.body(Role.TEXT, stripe));
+            FxtExcelTheme.cell(row, 12 + shift, FxtExcelTheme.clip(FxtExcelTheme.safe(finding.message())), theme.body(Role.WRAP, stripe));
+            FxtExcelTheme.cell(row, 13 + shift, Math.max(1, finding.occurrences()), theme.body(Role.CENTER, stripe));
         }
-        widths(sheet, 2000, 3000, 7500, 4600, 7000, 2800, 13000, 3200, 2400, 5200, 5200, 7000, 22000, 3800);
-        FxtExcelTheme.finishTable(sheet, 0, Math.max(rowNum - 1, 1), FINDING_HEADERS.length - 1);
+        return rowNum;
     }
 
     private static void writeByRule(Sheet sheet, FxtExcelTheme theme, FinDatExCheck.Result result) {
@@ -455,6 +472,123 @@ public final class FinDatExReport {
         Map<String, List<FinDatExFinding>> out = new LinkedHashMap<>();
         sorted.forEach(e -> out.put(e.getKey(), e.getValue()));
         return out;
+    }
+
+    // ------------------------------------------------------------------ batch
+
+    /**
+     * Writes the report of a folder check: a summary, one line per file with its score, every finding of every
+     * file, and the files that were not checked.
+     *
+     * @param results the outcome of each file, in the order checked
+     * @param source  what was checked (the folder), for the summary
+     * @param output  the {@code .xlsx} file to write
+     */
+    public static void writeBatchXlsx(List<FinDatExRunner.FileResult> results, String source, Path output)
+            throws IOException {
+        try (SXSSFWorkbook workbook = new SXSSFWorkbook(ROW_WINDOW)) {
+            ExportMetadataService metadata = ServiceRegistry.get(ExportMetadataService.class);
+            if (metadata != null) {
+                metadata.setExcelMetadata(workbook.getXSSFWorkbook(), "FinDatEx Check — " + source);
+            }
+            FxtExcelTheme theme = new FxtExcelTheme(workbook);
+            List<FinDatExRunner.FileResult> checked = results.stream()
+                    .filter(r -> r.status() == FinDatExRunner.Status.CHECKED).toList();
+            List<FinDatExRunner.FileResult> others = results.stream()
+                    .filter(r -> r.status() != FinDatExRunner.Status.CHECKED).toList();
+
+            Sheet summary = workbook.createSheet("Summary");
+            FxtExcelTheme.infoSheet(summary);
+            int row = theme.writeTitle(summary, 0, "FinDatEx Check — " + FxtExcelTheme.safe(source));
+            row++;
+            row = theme.writeSection(summary, row, "Files", 1);
+            row = theme.writeLabelValue(summary, row, "Checked", String.valueOf(checked.size()));
+            long skipped = others.stream().filter(r -> r.status() == FinDatExRunner.Status.SKIPPED).count();
+            row = theme.writeLabelValue(summary, row, "No Template File", String.valueOf(skipped));
+            long failed = others.size() - skipped;
+            row = theme.writeLabelValue(summary, row, "Not Readable", String.valueOf(failed),
+                    failed > 0 ? theme.value(Accent.ERROR) : theme.value());
+            row = theme.writeLabelValue(summary, row, "Checked at", TIMESTAMP.format(LocalDateTime.now()));
+            row = theme.writeLabelValue(summary, row, "Generated by", "FreeXmlToolkit");
+            if (metadata != null) {
+                row = theme.writeLabelValue(summary, row, "Application Version", metadata.getAppVersion());
+            }
+            row++;
+            row = theme.writeSection(summary, row, "Result", 1);
+            double average = checked.stream().mapToDouble(r -> r.score().overall()).average().orElse(1.0);
+            long errors = checked.stream().mapToLong(r -> r.count(Severity.ERROR)).sum();
+            long warnings = checked.stream().mapToLong(r -> r.count(Severity.WARNING)).sum();
+            row = theme.writeLabelValue(summary, row, "Average Quality Score",
+                    checked.isEmpty() ? "–" : FinDatExScore.percent(average) + " %",
+                    checked.isEmpty() ? theme.value() : theme.value(accent(average)));
+            row = theme.writeLabelValue(summary, row, "Files without Errors",
+                    String.valueOf(checked.stream().filter(r -> r.count(Severity.ERROR) == 0).count()));
+            row = theme.writeLabelValue(summary, row, "Errors", String.valueOf(errors),
+                    errors > 0 ? theme.value(Accent.ERROR) : theme.value());
+            theme.writeLabelValue(summary, row, "Warnings", String.valueOf(warnings),
+                    warnings > 0 ? theme.value(Accent.WARNING) : theme.value());
+
+            Sheet files = workbook.createSheet("Files");
+            FxtExcelTheme.tableSheet(files);
+            String[] headers = {"File", "Template", "Profiles", "Instruments", "Score (%)", "Mandatory (%)", "Format (%)",
+                    "Code Lists (%)", "Cross-Field (%)", "Errors", "Warnings", "Hints", "Note"};
+            int rowNum = theme.writeHeaderRow(files, 0, headers, i -> i >= 3 && i <= 11);
+            for (FinDatExRunner.FileResult r : checked) {
+                boolean stripe = rowNum % 2 == 0;
+                Row line = files.createRow(rowNum++);
+                FinDatExTemplates.Template template = r.result().file().template();
+                FxtExcelTheme.cell(line, 0, FxtExcelTheme.safe(r.name()), theme.body(Role.NAME, stripe));
+                FxtExcelTheme.cell(line, 1, template.title(), theme.body(Role.TEXT, stripe));
+                FxtExcelTheme.cell(line, 2, profileNames(template, r.result().profiles()), theme.body(Role.MUTED, stripe));
+                FxtExcelTheme.cell(line, 3, r.result().file().records().size(), theme.body(Role.CENTER, stripe));
+                FxtExcelTheme.cell(line, 4, FinDatExScore.percent(r.score().overall()),
+                        theme.accentText(accent(r.score().overall()), stripe));
+                FxtExcelTheme.cell(line, 5, FinDatExScore.percent(r.score().mandatory()), theme.body(Role.CENTER, stripe));
+                FxtExcelTheme.cell(line, 6, FinDatExScore.percent(r.score().format()), theme.body(Role.CENTER, stripe));
+                FxtExcelTheme.cell(line, 7, FinDatExScore.percent(r.score().codeList()), theme.body(Role.CENTER, stripe));
+                FxtExcelTheme.cell(line, 8, FinDatExScore.percent(r.score().crossField()), theme.body(Role.CENTER, stripe));
+                FxtExcelTheme.cell(line, 9, r.count(Severity.ERROR), theme.body(Role.CENTER, stripe));
+                FxtExcelTheme.cell(line, 10, r.count(Severity.WARNING), theme.body(Role.CENTER, stripe));
+                FxtExcelTheme.cell(line, 11, r.count(Severity.INFO), theme.body(Role.CENTER, stripe));
+                FxtExcelTheme.cell(line, 12, FxtExcelTheme.clip(FxtExcelTheme.safe(r.message())), theme.body(Role.WRAP, stripe));
+            }
+            widths(files, 11000, 3600, 8000, 3200, 3000, 3600, 3000, 3600, 3800, 2600, 2800, 2400, 14000);
+            FxtExcelTheme.finishTable(files, 0, Math.max(rowNum - 1, 1), headers.length - 1);
+
+            Sheet findings = workbook.createSheet("All Findings");
+            FxtExcelTheme.tableSheet(findings);
+            String[] findingHeaders = new String[FINDING_HEADERS.length + 1];
+            findingHeaders[0] = FINDING_HEADERS[0];
+            findingHeaders[1] = "File";
+            System.arraycopy(FINDING_HEADERS, 1, findingHeaders, 2, FINDING_HEADERS.length - 1);
+            rowNum = theme.writeHeaderRow(findings, 0, findingHeaders, i -> i == 0 || i == 2 || i == 6 || i == 8 || i == 9 || i == 14);
+            for (FinDatExRunner.FileResult r : checked) {
+                rowNum = findingRows(findings, theme, r.result(), r.name(), rowNum, rowNum - 1);
+            }
+            widths(findings, 2000, 9000, 3000, 7500, 4600, 7000, 2800, 13000, 3200, 2400, 5200, 5200, 7000, 22000, 3800);
+            FxtExcelTheme.finishTable(findings, 0, Math.max(rowNum - 1, 1), findingHeaders.length - 1);
+
+            if (!others.isEmpty()) {
+                Sheet skippedSheet = workbook.createSheet("Not Checked");
+                FxtExcelTheme.tableSheet(skippedSheet);
+                String[] skippedHeaders = {"File", "Why", "Detail"};
+                rowNum = theme.writeHeaderRow(skippedSheet, 0, skippedHeaders, i -> false);
+                for (FinDatExRunner.FileResult r : others) {
+                    boolean stripe = rowNum % 2 == 0;
+                    Row line = skippedSheet.createRow(rowNum++);
+                    boolean unreadable = r.status() == FinDatExRunner.Status.FAILED;
+                    FxtExcelTheme.cell(line, 0, FxtExcelTheme.safe(r.name()), theme.body(Role.NAME, stripe));
+                    FxtExcelTheme.cell(line, 1, unreadable ? "Not readable" : "No template file",
+                            unreadable ? theme.accentText(Accent.ERROR, stripe) : theme.body(Role.TEXT, stripe));
+                    FxtExcelTheme.cell(line, 2, FxtExcelTheme.clip(FxtExcelTheme.safe(r.message())), theme.body(Role.WRAP, stripe));
+                }
+                widths(skippedSheet, 11000, 4600, 24000);
+                FxtExcelTheme.finishTable(skippedSheet, 0, Math.max(rowNum - 1, 1), skippedHeaders.length - 1);
+            }
+            try (OutputStream out = Files.newOutputStream(output)) {
+                workbook.write(out);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ HTML

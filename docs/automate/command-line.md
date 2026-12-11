@@ -15,6 +15,7 @@ fxt-cli query -e 'count(//item)' data/order.xml
 fxt-cli xsd-doc schema/order.xsd -o site/
 fxt-cli fop -i data/order.xml -s order2fo.xsl -o order.pdf
 fxt-cli compare old/order.xml new/order.xml
+fxt-cli findatex deliveries/ --profile SOLVENCY_II --report findatex-report.xlsx
 fxt-cli xspec tests/price.xspec -r junit.xml
 fxt-cli merge base.xml mine.xml theirs.xml -o merged.xml
 fxt-cli convert data/order.xml -o order.json
@@ -31,6 +32,7 @@ fxt-cli mcp --root .
 | `validate` | Well-formedness, XSD, DTD, RELAX NG, Schematron, JSON Schema; files, folders, projects | [Validate and query](cli-validate.md#validate) |
 | `query` | XPath, XQuery or JSONPath against files | [Validate and query](cli-validate.md#query) |
 | `lei`, `isin`, `mic` | Look identifiers up at GLEIF, ESMA FIRDS and OpenFIGI, MICs in the ISO 10383 list | [Validate and query](cli-validate.md#lei) |
+| `findatex` | Check FinDatEx template files (EMT, EET, EPT, TPT; CSV or Excel), one file or a folder, with score and report | [Validate and query](cli-validate.md#findatex) |
 | `transform` | XSLT and XQuery, with parameters and profiling | [Transform and publish](cli-transform.md#transform) |
 | `xsd-doc` | Schema documentation | [Transform and publish](cli-transform.md#xsd-doc) |
 | `xspec` | Run XSpec tests | [Transform and publish](cli-transform.md#xspec) |
