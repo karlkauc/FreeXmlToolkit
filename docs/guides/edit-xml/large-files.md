@@ -12,7 +12,10 @@ want to look at, search, analyse or change a part of a large file.
 ## Opening a file in the viewer
 
 - **Opening a large file:** a file of 50 MB or more asks how to open it: **Open in Viewer**,
-  **Open in Editor** or **Cancel**. A file too large for the editor's memory limit (see
+  **Open in Editor** or **Cancel**. From 150 MB on the question recommends the viewer (in the editor,
+  opening and actions such as Fold All take seconds to a minute); from 400 MB, **Open in Editor** asks
+  once more (**Open in Editor Anyway**). In the editor, **Format** and **Minify** of a very large
+  document are refused with a notice when not enough memory is left for them. A file too large for the editor's memory limit (see
   [Memory and large files](../../reference/settings.md#memory)) offers only the viewer, names the memory
   limit the file would need and offers **Increase Memory…**, which opens the memory setting (it takes
   effect after a restart).

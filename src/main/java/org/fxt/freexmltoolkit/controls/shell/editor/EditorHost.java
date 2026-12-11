@@ -332,7 +332,7 @@ public class EditorHost extends BorderPane {
      */
     public Optional<String> getActiveViewText() {
         Tab tab = tabPane.getSelectionModel().getSelectedItem();
-        return tab instanceof EditorTab et ? Optional.of(et.view.getText()) : Optional.empty();
+        return tab instanceof EditorTab et ? Optional.of(et.viewText()) : Optional.empty();
     }
 
     /**
@@ -3689,6 +3689,14 @@ public class EditorHost extends BorderPane {
         return outputChars > MAX_REWRITE_GROWTH * Math.max(1, inputChars) && outputChars > MAX_REWRITE_CHARS_UNCHECKED;
     }
 
+    /** Heap a whole-text rewrite needs per character of the text (copies, new document, undo, parser). */
+    static final long REWRITE_HEAP_PER_CHAR = 48;
+
+    /** @return whether {@code availableHeap} bytes are enough to rewrite a text of {@code chars} characters */
+    static boolean enoughMemoryToRewrite(long chars, long availableHeap) {
+        return chars < 8L * 1024 * 1024 || chars * REWRITE_HEAP_PER_CHAR <= availableHeap;
+    }
+
     /** A rewrite may grow the text this many times... */
     static final int MAX_REWRITE_GROWTH = 8;
     /** ...or to this size, whichever is larger. */
@@ -3706,6 +3714,16 @@ public class EditorHost extends BorderPane {
      * edited meanwhile or the rewrite failed or produced nothing.
      */
     private CompletableFuture<Boolean> transformActiveText(EditorTab et, String mode, TextRewrite rewrite) {
+        long chars = et.view.getCodeArea().getLength();
+        Runtime runtime = Runtime.getRuntime();
+        long available = runtime.maxMemory() - (runtime.totalMemory() - runtime.freeMemory());
+        if (!enoughMemoryToRewrite(chars, available)) {
+            // the rewrite, the new editor document and the undo step all hold the text: with too little memory
+            // left, a 150 MB Format ran for minutes in garbage collection and then failed
+            UsageEvents.formatSkipped(et.document.getFileType().docKind(), mode, "memory");
+            rewriteNotice.accept(RewriteNotice.notEnoughMemory(mode));
+            return CompletableFuture.completedFuture(false);
+        }
         String text = et.text();
         long revision = et.textRevision;
         var kind = et.document.getFileType().docKind();

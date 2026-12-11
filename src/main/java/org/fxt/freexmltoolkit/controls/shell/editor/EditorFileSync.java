@@ -159,7 +159,11 @@ final class EditorFileSync {
                 if (EditorTab.isAbandoned(tab)) {
                     return;
                 }
-                switch (askLargeFile(path, size, maxHeap, false)) {
+                LargeFileChoice choice = askLargeFile(path, size, maxHeap, false);
+                if (choice == LargeFileChoice.EDITOR && LargeFileGuard.confirmsEditor(size)) {
+                    choice = confirmEditor(path, size);
+                }
+                switch (choice) {
                     case EDITOR -> org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> readAndShow(tab, path, openStart));
                     case VIEWER -> {
                         host.closeTabNow(tab);
@@ -298,7 +302,8 @@ final class EditorFileSync {
         String content = (tooLarge
                 ? I18n.t("EditorFileSync.large-file-too-large", LargeFileGuard.formatSize(maxHeap),
                         LargeFileGuard.formatSize(LargeFileGuard.largestOpenable(maxHeap)))
-                : I18n.t("EditorFileSync.large-file-slow")) + "\n\n" + memory;
+                : I18n.t(LargeFileGuard.recommendsViewer(size) ? "EditorFileSync.large-file-recommend-viewer"
+                        : "EditorFileSync.large-file-slow")) + "\n\n" + memory;
         javafx.scene.control.Alert alert = org.fxt.freexmltoolkit.util.DialogHelper.createStyledAlert(
                 javafx.scene.control.Alert.AlertType.CONFIRMATION, I18n.t("EditorFileSync.open-large-file"), header, content);
         javafx.scene.control.ButtonType viewer = new javafx.scene.control.ButtonType(I18n.t("EditorFileSync.open-in-viewer"),
@@ -326,6 +331,39 @@ final class EditorFileSync {
         var answer = alert.showAndWait().orElse(cancel);
         return answer == viewer ? LargeFileChoice.VIEWER : answer == editor ? LargeFileChoice.EDITOR
                 : answer == memoryButton ? LargeFileChoice.MEMORY : LargeFileChoice.CANCEL;
+    }
+
+    /** Test hook: answers the second question for a very large file in the editor ({@code null} = ask). */
+    static java.util.function.Function<Path, LargeFileChoice> editorConfirmAnswer;
+
+    /**
+     * Asks once more before a file of {@link LargeFileGuard#CONFIRM_EDITOR_BYTES} or more opens in the editor:
+     * opening blocks the window for about a minute, and every keystroke can take seconds. FX thread.
+     *
+     * @return {@link LargeFileChoice#EDITOR}, {@link LargeFileChoice#VIEWER} or {@link LargeFileChoice#CANCEL}
+     */
+    private LargeFileChoice confirmEditor(Path path, long size) {
+        if (editorConfirmAnswer != null) {
+            return editorConfirmAnswer.apply(path);
+        }
+        javafx.scene.control.Alert alert = org.fxt.freexmltoolkit.util.DialogHelper.createStyledAlert(
+                javafx.scene.control.Alert.AlertType.WARNING, I18n.t("EditorFileSync.open-large-file"),
+                I18n.t("EditorFileSync.confirm-editor-header", path.getFileName(), LargeFileGuard.formatSize(size)),
+                I18n.t("EditorFileSync.confirm-editor-text"));
+        javafx.scene.control.ButtonType viewer = new javafx.scene.control.ButtonType(I18n.t("EditorFileSync.open-in-viewer"),
+                javafx.scene.control.ButtonBar.ButtonData.YES);
+        javafx.scene.control.ButtonType editor = new javafx.scene.control.ButtonType(
+                I18n.t("EditorFileSync.open-in-editor-anyway"), javafx.scene.control.ButtonBar.ButtonData.OTHER);
+        javafx.scene.control.ButtonType cancel = javafx.scene.control.ButtonType.CANCEL;
+        alert.getButtonTypes().setAll(viewer, editor, cancel);
+        for (javafx.scene.control.ButtonType type : alert.getButtonTypes()) {
+            if (alert.getDialogPane().lookupButton(type) instanceof javafx.scene.control.Button button) {
+                button.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+                javafx.scene.control.ButtonBar.setButtonUniformSize(button, false);
+            }
+        }
+        var answer = alert.showAndWait().orElse(cancel);
+        return answer == editor ? LargeFileChoice.EDITOR : answer == viewer ? LargeFileChoice.VIEWER : LargeFileChoice.CANCEL;
     }
 
     /** Reads {@code path} on the calling worker thread and shows it in {@code tab}. */

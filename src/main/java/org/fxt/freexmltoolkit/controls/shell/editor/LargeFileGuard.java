@@ -15,6 +15,18 @@ public final class LargeFileGuard {
     public static final long WARN_BYTES = 50L * 1024 * 1024;
 
     /**
+     * From this size on, the question recommends the Large File Viewer: in the editor, opening, folding, Format and
+     * Minify each blocked the window for 15-60 s (stress test, 150 MB).
+     */
+    public static final long RECOMMEND_VIEWER_BYTES = 150L * 1024 * 1024;
+
+    /**
+     * From this size on, choosing the editor is confirmed once more: opening blocked the window for about a minute
+     * and a keystroke took up to 46 s (stress test, 500 MB).
+     */
+    public static final long CONFIRM_EDITOR_BYTES = 400L * 1024 * 1024;
+
+    /**
      * Heap needed per byte of file (String, paragraph model, styles, folding, parsed model).
      * Telemetry: a 294 MB file did not fit into a 4 GB heap, so the real factor is above 14.
      */
@@ -47,6 +59,16 @@ public final class LargeFileGuard {
             return Verdict.REFUSE;
         }
         return fileBytes >= WARN_BYTES ? Verdict.WARN : Verdict.OK;
+    }
+
+    /** @return whether the question for a file of this size recommends the Large File Viewer */
+    public static boolean recommendsViewer(long fileBytes) {
+        return fileBytes >= RECOMMEND_VIEWER_BYTES;
+    }
+
+    /** @return whether choosing the editor for a file of this size asks once more */
+    public static boolean confirmsEditor(long fileBytes) {
+        return fileBytes >= CONFIRM_EDITOR_BYTES;
     }
 
     /** @return the largest file that fits the given maximum heap, in bytes */

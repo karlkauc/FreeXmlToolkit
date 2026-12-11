@@ -110,6 +110,29 @@ class SyntaxHighlightManagerV2ViewportTest {
         assertFalse(styleAt(hugeStart + 1).contains("anytag"), "the huge line stays plain");
     }
 
+    @Test
+    @DisplayName("One viewport pass highlights a limited amount of text (folded regions count as visible)")
+    void aViewportPassIsLimitedInCharacters() throws Exception {
+        // after Fold All the "visible" paragraphs spanned the whole 150 MB document: 28 s on the FX thread
+        StringBuilder sb = new StringBuilder();
+        String line = "<a x=\"1\">" + "v".repeat(30_000) + "</a>\n";
+        for (int i = 0; i < 100; i++) {
+            sb.append(line);
+        }
+        String text = sb.toString();
+        assertTrue(text.length() > 2 * 1024 * 1024);
+        WaitForAsyncUtils.waitForAsyncFx(4000, () -> {
+            codeArea.replaceText(text);
+            codeArea.moveTo(0);
+            codeArea.showParagraphAtTop(0);
+            syntaxManager.requestHighlighting();
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> styleAt(1).contains("anytag"));
+        int late = line.length() * 90 + 1;
+        assertFalse(styleAt(late).contains("anytag"), "text far past the limit is left for a later pass");
+    }
+
     private java.util.Collection<String> styleAt(int pos) {
         return WaitForAsyncUtils.waitForAsyncFx(2000, () -> codeArea.getStyleOfChar(pos));
     }

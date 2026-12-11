@@ -54,4 +54,13 @@ class LargeFileGuardTest {
         assertEquals(-1, LargeFileGuard.memoryChoiceFor(3 * GB, choices), "more than this computer has");
         assertEquals(16L * 294 * MB, LargeFileGuard.heapNeeded(294 * MB));
     }
+
+    @org.junit.jupiter.api.Test
+    void largeFilesRecommendTheViewerAndVeryLargeOnesConfirmTheEditor() {
+        long mb = 1024L * 1024;
+        org.junit.jupiter.api.Assertions.assertFalse(LargeFileGuard.recommendsViewer(100 * mb));
+        org.junit.jupiter.api.Assertions.assertTrue(LargeFileGuard.recommendsViewer(150 * mb), "the editor blocked 15-60 s per action");
+        org.junit.jupiter.api.Assertions.assertFalse(LargeFileGuard.confirmsEditor(300 * mb));
+        org.junit.jupiter.api.Assertions.assertTrue(LargeFileGuard.confirmsEditor(500 * mb), "opening blocked about a minute");
+    }
 }

@@ -45,6 +45,11 @@ public record RewriteNotice(String message, boolean warning) {
                 String.valueOf(Math.max(1, resultChars / (1024 * 1024)))), true);
     }
 
+    /** Too little memory is left for the rewrite: the text was kept. */
+    static RewriteNotice notEnoughMemory(String mode) {
+        return new RewriteNotice(I18n.t("RewriteNotice.not-enough-memory", action(mode)), true);
+    }
+
     /** The text could not be read (not well-formed) or the rewrite failed: what and where. */
     static RewriteNotice failed(String mode, String text, Throwable cause) {
         return new RewriteNotice(I18n.t("RewriteNotice.failed", action(mode),

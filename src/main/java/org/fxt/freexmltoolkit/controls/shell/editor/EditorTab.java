@@ -315,6 +315,24 @@ final class EditorTab extends Tab {
         return true;
     }
 
+    /** The editor text as last copied, softly held: the GC may drop it when memory runs short. */
+    private java.lang.ref.SoftReference<String> viewTextCache;
+    private long viewTextCacheRevision = -1;
+
+    /**
+     * @return the editor's text, copied once per text revision: the Inspector reads it several times per
+     *         refresh, and every copy of a 150 MB document took a second on the FX thread
+     */
+    String viewText() {
+        String text = viewTextCache != null && viewTextCacheRevision == textRevision ? viewTextCache.get() : null;
+        if (text == null || text.length() != view.getCodeArea().getLength()) {
+            text = view.getText();
+            viewTextCache = new java.lang.ref.SoftReference<>(text);
+            viewTextCacheRevision = textRevision;
+        }
+        return text;
+    }
+
     void setViewMode(ViewMode mode) {
         if (mode == ViewMode.TEXT && viewMode != null && viewMode != ViewMode.TEXT && longLineLength > 0
                 && textViewRefused()) {
@@ -2054,7 +2072,7 @@ final class EditorTab extends Tab {
             if (!(cur.getParent() instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement pe)) {
                 return null;
             }
-            int idx = pe.getChildElements().indexOf(cur);
+            int idx = elementIndex(pe, cur);
             if (idx < 0) {
                 return null;
             }
@@ -2073,13 +2091,48 @@ final class EditorTab extends Tab {
         }
         org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement cur = root;
         for (int idx : path) {
-            var kids = cur.getChildElements();
-            if (idx < 0 || idx >= kids.size()) {
+            cur = childElementAt(cur, idx);
+            if (cur == null) {
                 return null;
             }
-            cur = kids.get(idx);
         }
         return cur;
+    }
+
+    /**
+     * @return the index of {@code child} among the child elements of {@code parent}, or -1 - without copying the
+     *         children into a list (a 500 MB document's root has millions: a copy on every caret move)
+     */
+    private static int elementIndex(org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement parent,
+                                    org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement child) {
+        int index = 0;
+        for (var node : parent.getChildren()) {
+            if (node == child) {
+                return index;
+            }
+            if (node instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement) {
+                index++;
+            }
+        }
+        return -1;
+    }
+
+    /** @return the {@code index}-th child element of {@code parent}, or null - without copying the children */
+    private static org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement childElementAt(
+            org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement parent, int index) {
+        if (index < 0) {
+            return null;
+        }
+        int seen = 0;
+        for (var node : parent.getChildren()) {
+            if (node instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement element) {
+                if (seen == index) {
+                    return element;
+                }
+                seen++;
+            }
+        }
+        return null;
     }
 
     /**

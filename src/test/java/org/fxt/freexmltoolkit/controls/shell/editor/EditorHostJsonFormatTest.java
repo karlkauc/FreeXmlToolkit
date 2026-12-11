@@ -132,4 +132,12 @@ class EditorHostJsonFormatTest {
         assertFalse(EditorHost.tooLargeToShow(100_000, 5_000_000), "small results are always shown");
         assertTrue(EditorHost.tooLargeToShow(10_000_000, 450_000_000), "deeply nested 10 MB formatted");
     }
+
+    @Test
+    void aLargeRewriteNeedsTheMemoryForIt() {
+        long mb = 1024L * 1024;
+        assertTrue(EditorHost.enoughMemoryToRewrite(5 * mb, 0), "small texts are always rewritten");
+        assertTrue(EditorHost.enoughMemoryToRewrite(50 * mb, 8L * 1024 * mb));
+        assertFalse(EditorHost.enoughMemoryToRewrite(150 * mb, 5L * 1024 * mb), "150 MB with 5 GB left ran out");
+    }
 }

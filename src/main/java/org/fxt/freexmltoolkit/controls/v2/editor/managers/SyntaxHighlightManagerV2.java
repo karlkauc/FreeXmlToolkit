@@ -34,6 +34,8 @@ public class SyntaxHighlightManagerV2 {
     private static final long VERY_LARGE_FILE_THRESHOLD = 2 * 1024 * 1024; // 2MB → viewport mode
     private static final long LARGE_FILE_DEBOUNCE_MS = 800;
     private static final int MAX_HIGHLIGHTABLE_LINE_LENGTH = 200 * 1024; // 200KB
+    /** Most text highlighted per viewport pass. */
+    private static final int VIEWPORT_MAX_CHARS = 256 * 1024;
     /** Extra paragraphs highlighted above/below the visible range (covers tags spanning the edge). */
     private static final int VIEWPORT_BUFFER_PARAGRAPHS = 80;
 
@@ -261,6 +263,20 @@ public class SyntaxHighlightManagerV2 {
             // Runs of paragraphs, each highlighted on its own; a paragraph longer than
             // MAX_HIGHLIGHTABLE_LINE_LENGTH stays plain: a minified multi-MB line is one paragraph, and
             // highlighting it on the FX thread took seconds per keystroke.
+            // Folded regions count as "visible" paragraph indices: after Fold All the range covered the whole
+            // document (150 MB: 28 s). Highlight at most VIEWPORT_MAX_CHARS of text from the first visible line.
+            long chars = 0;
+            for (int par = firstPar; par <= lastPar; par++) {
+                int length = codeArea.getParagraphLength(par);
+                if (length > MAX_HIGHLIGHTABLE_LINE_LENGTH) {
+                    continue; // stays plain anyway (below)
+                }
+                chars += length + 1;
+                if (chars > VIEWPORT_MAX_CHARS) {
+                    lastPar = Math.max(firstPar, par - 1);
+                    break;
+                }
+            }
             int runStart = -1;
             for (int par = firstPar; par <= lastPar + 1; par++) {
                 boolean usable = par <= lastPar && codeArea.getParagraphLength(par) <= MAX_HIGHLIGHTABLE_LINE_LENGTH;
