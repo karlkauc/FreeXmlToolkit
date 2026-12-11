@@ -4818,7 +4818,10 @@ want to look at, search, analyse or change a part of a large file.</p>
 <h2 id="opening-a-file-in-the-viewer">Opening a file in the viewer<a class="headerlink" href="#opening-a-file-in-the-viewer" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>Opening a large file:</strong> a file of 50 MB or more asks how to open it: <strong>Open in Viewer</strong>,
-  <strong>Open in Editor</strong> or <strong>Cancel</strong>. A file too large for the editor's memory limit (see
+  <strong>Open in Editor</strong> or <strong>Cancel</strong>. From 150 MB on the question recommends the viewer (in the editor,
+  opening and actions such as Fold All take seconds to a minute); from 400 MB, <strong>Open in Editor</strong> asks
+  once more (<strong>Open in Editor Anyway</strong>). In the editor, <strong>Format</strong> and <strong>Minify</strong> of a very large
+  document are refused with a notice when not enough memory is left for them. A file too large for the editor's memory limit (see
   <a href="../../../reference/settings/#memory">Memory and large files</a>) offers only the viewer, names the memory
   limit the file would need and offers <strong>Increase Memory…</strong>, which opens the memory setting (it takes
   effect after a restart).</li>
@@ -4829,8 +4832,11 @@ want to look at, search, analyse or change a part of a large file.</p>
   shows the text), <strong>Show as Text</strong> (the text as it is, slow) and <strong>Close</strong>. The same happens when
   you paste such a line into the text view: the document switches to the Tree view before the line is
   laid out, and the bar offers to format it. Typing in a long line you chose to show as text does not
-  switch back. Start the application with <code>-Dfxt.longLineTree=false</code> to open such files in the text
-  view as before.</li>
+  switch back. A line longer than <strong>2 MB</strong> is never shown as text - drawing it made the window hang
+  for minutes: the bar offers <strong>Format</strong> and <strong>Open in Large File Viewer</strong> (for a saved file without
+  unsaved changes; the editor tab closes) instead of <strong>Show as Text</strong>, and switching to the Text view
+  shows the bar again. Start the application with <code>-Dfxt.longLineTree=false</code> to open such files in the
+  text view as before.</li>
 <li><strong>The Tree view of a large document</strong> (20,000 shown nodes or more) opens with the root and its
   children expanded; deeper levels are built when you expand them, so the view opens at once even
   for a file of a hundred megabytes. What you expanded stays expanded after an edit, and selecting a
