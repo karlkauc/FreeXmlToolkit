@@ -36,6 +36,11 @@ public final class PkSettings {
     public static final String TAXONOMY_VERSION = "pk.taxonomy.version";
     /** Whether the additional plausibility checks (INT_*, not FMA rules) run (default on). */
     public static final String RULES_ADDITIONAL = "pk.rules.additional";
+    /**
+     * Rules the regulator does not check as specified; their findings are only info. Stored as
+     * {@code ID=reason;ID=reason} ({@code \}, {@code ;} and {@code =} escaped with {@code \}).
+     */
+    public static final String RULES_RELAXED = "pk.rules.relaxed";
     /** Amount differences above this value are errors (EUR, default 3). */
     public static final String RULES_TOLERANCE = "pk.rules.tolerance";
     /** Amount differences above this value are warnings (EUR, default 0.99). */
@@ -65,7 +70,8 @@ public final class PkSettings {
                 decimal(RULES_TOLERANCE_WARNING, d.toleranceWarning()),
                 decimal(RULES_LOOK_THROUGH_ASSET, d.lookThroughAsset()),
                 decimal(RULES_LOOK_THROUGH_TOTAL, d.lookThroughTotal()),
-                d.maxLookThroughRows(), Boolean.parseBoolean(get(RULES_ADDITIONAL, "true")));
+                d.maxLookThroughRows(), Boolean.parseBoolean(get(RULES_ADDITIONAL, "true")),
+                decodeRelaxed(get(RULES_RELAXED, "")));
     }
 
     /** Stores the parameters of the rule check. */
@@ -75,6 +81,63 @@ public final class PkSettings {
         set(RULES_TOLERANCE_WARNING, options.toleranceWarning().toPlainString());
         set(RULES_LOOK_THROUGH_ASSET, options.lookThroughAsset().toPlainString());
         set(RULES_LOOK_THROUGH_TOTAL, options.lookThroughTotal().toPlainString());
+        set(RULES_RELAXED, encodeRelaxed(options.relaxedRules()));
+    }
+
+    /** @return the relaxed rules as one setting value (see {@link #RULES_RELAXED}) */
+    static String encodeRelaxed(java.util.Map<String, String> rules) {
+        StringBuilder text = new StringBuilder();
+        rules.forEach((id, reason) -> {
+            if (id == null || id.isBlank()) {
+                return;
+            }
+            if (!text.isEmpty()) {
+                text.append(';');
+            }
+            text.append(escape(id.strip()));
+            if (reason != null && !reason.isBlank()) {
+                text.append('=').append(escape(reason.strip()));
+            }
+        });
+        return text.toString();
+    }
+
+    /** @return the relaxed rules of a setting value, in stored order (rule id → reason, empty when none) */
+    static java.util.Map<String, String> decodeRelaxed(String value) {
+        java.util.Map<String, String> rules = new java.util.LinkedHashMap<>();
+        if (value == null || value.isBlank()) {
+            return rules;
+        }
+        StringBuilder id = new StringBuilder();
+        StringBuilder reason = null;
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            StringBuilder target = reason != null ? reason : id;
+            if (ch == '\\' && i + 1 < value.length()) {
+                target.append(value.charAt(++i));
+            } else if (ch == ';') {
+                putRelaxed(rules, id, reason);
+                id = new StringBuilder();
+                reason = null;
+            } else if (ch == '=' && reason == null) {
+                reason = new StringBuilder();
+            } else {
+                target.append(ch);
+            }
+        }
+        putRelaxed(rules, id, reason);
+        return rules;
+    }
+
+    private static void putRelaxed(java.util.Map<String, String> rules, StringBuilder id, StringBuilder reason) {
+        String key = id.toString().strip();
+        if (!key.isEmpty()) {
+            rules.putIfAbsent(key, reason == null ? "" : reason.toString().strip());
+        }
+    }
+
+    private static String escape(String text) {
+        return text.replace("\\", "\\\\").replace(";", "\\;").replace("=", "\\=");
     }
 
     /** @return a non-negative decimal setting, or the fallback */

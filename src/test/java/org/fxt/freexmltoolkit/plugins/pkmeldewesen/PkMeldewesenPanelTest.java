@@ -293,4 +293,34 @@ class PkMeldewesenPanelTest {
         }
         assertEquals("✗ 1 errors · ⚠ 1 warnings - see Problems", text("#pk-status"), "hints are not counted");
     }
+
+    @Test
+    void relaxedRulesAreChosenInTheDialogAndTheRulesOpenFromTheTaxonomy() throws Exception {
+        assertTrue(text("#pk-relaxed-summary").startsWith("Every rule"), text("#pk-relaxed-summary"));
+        java.util.Map<String, String> chosen = WaitForAsyncUtils.waitForAsyncFx(5000, () -> {
+            PkRelaxedRulesDialog dialog = new PkRelaxedRulesDialog(PkRuleCatalog.pfq(),
+                    java.util.Map.of("VDL010", "per FMA", "OLD_1", "from an older version"));
+            var rows = dialog.rowsForTest();
+            PkRelaxedRulesDialog.Row byCode = rows.stream().filter(r -> r.marked.get()).findFirst().orElseThrow();
+            assertEquals("VDL010", byCode.rule.code(), "an FMA code marks its rule");
+            assertEquals("per FMA", byCode.reason.get());
+            PkRelaxedRulesDialog.Row pk261 = rows.stream().filter(r -> r.rule.id().equals("PK_261_2")).findFirst().orElseThrow();
+            assertTrue(PkRelaxedRulesDialog.matches(pk261, "261", false));
+            assertFalse(PkRelaxedRulesDialog.matches(pk261, "261", true));
+            pk261.marked.set(true);
+            pk261.reason.set("Kategorie 8");
+            return dialog.selection();
+        });
+        assertEquals("Kategorie 8", chosen.get("PK_261_2"));
+        assertEquals("per FMA", chosen.get(byId("VDL010")));
+
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> panel.onOpenRules());
+        assertNotNull(opened);
+        assertEquals(PkTaxonomy.RULES_FILE, opened.getFileName().toString());
+        assertTrue(Files.readString(opened).contains("<rule id=\"PK_261_2\""));
+    }
+
+    private static String byId(String code) {
+        return PkRuleCatalog.pfq().rules().stream().filter(r -> r.code().equals(code)).findFirst().orElseThrow().id();
+    }
 }

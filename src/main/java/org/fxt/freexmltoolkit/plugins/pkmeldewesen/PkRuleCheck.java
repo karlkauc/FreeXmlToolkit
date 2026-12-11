@@ -64,7 +64,13 @@ import net.sf.saxon.s9api.XsltExecutable;
 public final class PkRuleCheck {
 
     private static final Processor PROCESSOR = SaxonResourceAccess.restrictedProcessor();
-    private static volatile XsltExecutable pfqRules;
+    /** The compiled rules and what they were compiled from ({@code null}: the bundled stylesheet). */
+    private record Compiled(String key, XsltExecutable executable) {
+    }
+
+    private static volatile Compiled pfqRules;
+    /** Where the rule stylesheet in use is: the active taxonomy's copy (set by the plugin); {@code null} = bundled. */
+    private static volatile java.util.function.Supplier<java.nio.file.Path> rulesLocator = () -> null;
 
     private static final Pattern VRG_ROW = Pattern.compile("VRG (\\S+) · (R\\d{3}-\\d+)");
 
@@ -80,9 +86,24 @@ public final class PkRuleCheck {
      * @param lookThroughTotal not looked-through share of the VRG in % (warning above)
      * @param maxLookThroughRows look-through findings listed per rule and VRG in the report
      * @param additional       whether the additional plausibility checks (INT_*) run
+     * @param relaxedRules     rules the regulator does not check as specified: rule id → reason (may be empty); their
+     *                         errors and warnings become info. Never {@code null}, kept in insertion order
      */
     public record Options(BigDecimal tolerance, BigDecimal toleranceWarning, BigDecimal lookThroughAsset,
-                          BigDecimal lookThroughTotal, int maxLookThroughRows, boolean additional) {
+                          BigDecimal lookThroughTotal, int maxLookThroughRows, boolean additional,
+                          java.util.Map<String, String> relaxedRules) {
+
+        public Options {
+            relaxedRules = relaxedRules == null ? java.util.Map.of()
+                    : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(relaxedRules));
+        }
+
+        /** Options without relaxed rules. */
+        public Options(BigDecimal tolerance, BigDecimal toleranceWarning, BigDecimal lookThroughAsset,
+                       BigDecimal lookThroughTotal, int maxLookThroughRows, boolean additional) {
+            this(tolerance, toleranceWarning, lookThroughAsset, lookThroughTotal, maxLookThroughRows, additional,
+                    java.util.Map.of());
+        }
 
         /** @return the stylesheet's defaults */
         public static Options defaults() {
@@ -90,17 +111,26 @@ public final class PkRuleCheck {
                     new BigDecimal("10"), 25, true);
         }
 
+        /** @return a copy with these relaxed rules (rule id → reason) */
+        public Options withRelaxedRules(java.util.Map<String, String> rules) {
+            return new Options(tolerance, toleranceWarning, lookThroughAsset, lookThroughTotal, maxLookThroughRows,
+                    additional, rules);
+        }
+
         /** @return the options as one line of German text (the check data of a PDF report) */
         public String describe() {
             return "Toleranz Beträge: Fehler über " + tolerance.toPlainString() + " €, Warnung über "
                     + toleranceWarning.toPlainString() + " € · Durchrechnung nicht durchgerechnet: je Fonds "
                     + lookThroughAsset.toPlainString() + " %, je VRG " + lookThroughTotal.toPlainString()
-                    + " % · Zusätzliche Plausibilitätsprüfungen: " + (additional ? "ein" : "aus");
+                    + " % · Zusätzliche Plausibilitätsprüfungen: " + (additional ? "ein" : "aus")
+                    + (relaxedRules.isEmpty() ? "" : " · Von der Aufsicht nicht geprüft (nur Info): "
+                    + String.join(", ", relaxedRules.keySet()));
         }
 
         /** @return a copy with the additional checks switched on or off */
         public Options withAdditional(boolean on) {
-            return new Options(tolerance, toleranceWarning, lookThroughAsset, lookThroughTotal, maxLookThroughRows, on);
+            return new Options(tolerance, toleranceWarning, lookThroughAsset, lookThroughTotal, maxLookThroughRows, on,
+                    relaxedRules);
         }
     }
 
@@ -108,7 +138,8 @@ public final class PkRuleCheck {
      * A finding (a check whose status is error or warning).
      *
      * @param rule     the rule (never {@code null}; unknown ids get a stand-in)
-     * @param status   {@code E} or {@code W}
+     * @param status   {@code E} or {@code W}; {@code I} for a finding of a rule the regulator does not check
+     *                 ({@link Options#relaxedRules})
      * @param vrg      the VRG number, or {@code gesamt} for the checks across VRG and of the header
      * @param object   what the finding is about (row code, asset id, …); empty for the VRG as a whole
      * @param detail   the stylesheet's detail text, or the amounts of a comparison; may be empty
@@ -131,6 +162,11 @@ public final class PkRuleCheck {
             };
         }
 
+        /** @return whether this is a downgraded finding of a rule the regulator does not check */
+        public boolean relaxed() {
+            return "I".equals(status) && !"I".equals(rule.severity());
+        }
+
         /** @return one line for the problem list: code, name, VRG, object and detail */
         public String message() {
             StringBuilder text = new StringBuilder(rule.code()).append(' ').append(rule.name()).append(" – ");
@@ -142,6 +178,9 @@ public final class PkRuleCheck {
                 text.append(": ").append(detail);
             } else if (!rule.message().isEmpty()) {
                 text.append(": ").append(rule.message());
+            }
+            if (relaxed()) {
+                text.append(" (").append(I18n.t("PkRuleCheck.relaxed")).append(')');
             }
             return text.toString();
         }
@@ -185,7 +224,8 @@ public final class PkRuleCheck {
             Xslt30Transformer transformer = stylesheet().load30();
             parameters(transformer, options, true);
             transformer.transform(source(xml, documentName), destination);
-            List<Finding> findings = findings(destination.getXdmNode(), PkLocator.of(xml), PkRuleCatalog.pfq());
+            List<Finding> findings = findings(destination.getXdmNode(), PkLocator.of(xml), PkRuleCatalog.active(),
+                    options.relaxedRules().keySet());
             Durations.record("pk-rules", xml.length(), System.currentTimeMillis() - started);
             return findings;
         } finally {
@@ -289,6 +329,10 @@ public final class PkRuleCheck {
         }
         params.put(new QName("resultsOnly"), new XdmAtomicValue(resultsOnly));
         params.put(new QName("internal"), new XdmAtomicValue(options.additional()));
+        java.util.List<XdmAtomicValue> relaxed = new java.util.ArrayList<>();
+        options.relaxedRules().forEach((id, reason) ->
+                relaxed.add(new XdmAtomicValue(reason == null || reason.isBlank() ? id : id + "|" + reason)));
+        params.put(new QName("relaxedRules"), new net.sf.saxon.s9api.XdmValue(relaxed));
         params.put(new QName("tolerance"), new XdmAtomicValue(options.tolerance()));
         params.put(new QName("toleranceWarning"), new XdmAtomicValue(options.toleranceWarning()));
         params.put(new QName("lookThroughLimitAsset"), new XdmAtomicValue(options.lookThroughAsset()));
@@ -314,28 +358,82 @@ public final class PkRuleCheck {
         }
     }
 
+    /**
+     * Sets where the rule stylesheet in use is (the active taxonomy's copy); a supplier answering {@code null} - or
+     * {@code null} itself - means the bundled stylesheet.
+     */
+    public static void setRulesLocator(java.util.function.Supplier<java.nio.file.Path> locator) {
+        rulesLocator = locator == null ? () -> null : locator;
+    }
+
+    /** @return the rule stylesheet in use, or {@code null} for the bundled one */
+    public static java.nio.file.Path rulesFile() {
+        try {
+            java.nio.file.Path file = rulesLocator.get();
+            return file != null && java.nio.file.Files.isRegularFile(file) ? file : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** @return a key that changes when the file changes ({@code bundled} for the bundled stylesheet) */
+    static String rulesKey(java.nio.file.Path file) {
+        if (file == null) {
+            return "bundled";
+        }
+        try {
+            return file.toAbsolutePath() + "|" + java.nio.file.Files.getLastModifiedTime(file).toMillis() + "|"
+                    + java.nio.file.Files.size(file);
+        } catch (IOException e) {
+            return file.toAbsolutePath().toString();
+        }
+    }
+
     private static XsltExecutable stylesheet() throws SaxonApiException, IOException {
-        XsltExecutable executable = pfqRules;
-        if (executable == null) {
+        java.nio.file.Path file = rulesFile();
+        String key = rulesKey(file);
+        Compiled compiled = pfqRules;
+        if (compiled == null || !compiled.key().equals(key)) {
             synchronized (PkRuleCheck.class) {
-                if (pfqRules == null) {
-                    try (InputStream in = PkRuleCheck.class.getResourceAsStream(PkRuleCatalog.PFQ_RULES)) {
-                        if (in == null) {
-                            throw new IOException("missing resource " + PkRuleCatalog.PFQ_RULES);
-                        }
-                        StreamSource source = new StreamSource(in);
-                        source.setSystemId(PkRuleCheck.class.getResource(PkRuleCatalog.PFQ_RULES).toExternalForm());
-                        pfqRules = PROCESSOR.newXsltCompiler().compile(source);
-                    }
+                compiled = pfqRules;
+                if (compiled == null || !compiled.key().equals(key)) {
+                    compiled = new Compiled(key, compile(file));
+                    pfqRules = compiled;
                 }
-                executable = pfqRules;
             }
         }
-        return executable;
+        return compiled.executable();
+    }
+
+    private static XsltExecutable compile(java.nio.file.Path file) throws SaxonApiException, IOException {
+        if (file != null) {
+            try {
+                return PROCESSOR.newXsltCompiler().compile(new StreamSource(file.toFile()));
+            } catch (SaxonApiException e) {
+                throw new SaxonApiException("The rule stylesheet " + file + " has errors: " + e.getMessage(), e);
+            }
+        }
+        try (InputStream in = PkRuleCheck.class.getResourceAsStream(PkRuleCatalog.PFQ_RULES)) {
+            if (in == null) {
+                throw new IOException("missing resource " + PkRuleCatalog.PFQ_RULES);
+            }
+            StreamSource source = new StreamSource(in);
+            source.setSystemId(PkRuleCheck.class.getResource(PkRuleCatalog.PFQ_RULES).toExternalForm());
+            return PROCESSOR.newXsltCompiler().compile(source);
+        }
     }
 
     /** Reads the findings out of the result tree. */
     static List<Finding> findings(XdmNode results, PkLocator locator, PkRuleCatalog catalog) {
+        return findings(results, locator, catalog, java.util.Set.of());
+    }
+
+    /**
+     * Reads the findings out of the result tree; status {@code I} counts as a finding only for a relaxed rule (for
+     * every other rule it is a key figure without a limit).
+     */
+    static List<Finding> findings(XdmNode results, PkLocator locator, PkRuleCatalog catalog,
+                                  java.util.Set<String> relaxed) {
         List<Finding> findings = new ArrayList<>();
         for (XdmNode root : results.children()) {
             if (root.getNodeKind() != XdmNodeKind.ELEMENT) {
@@ -348,10 +446,10 @@ public final class PkRuleCheck {
                     for (XdmNode child : elements(grp, null)) {
                         String name = child.getNodeName().getLocalName();
                         if ("c".equals(name)) {
-                            add(findings, child, null, nr, group, locator, catalog);
+                            add(findings, child, null, nr, group, locator, catalog, relaxed);
                         } else if ("row".equals(name)) {
                             for (XdmNode c : elements(child, "c")) {
-                                add(findings, c, child, nr, group, locator, catalog);
+                                add(findings, c, child, nr, group, locator, catalog, relaxed);
                             }
                         }
                     }
@@ -362,13 +460,13 @@ public final class PkRuleCheck {
     }
 
     private static void add(List<Finding> findings, XdmNode c, XdmNode row, String vrg, String group,
-                            PkLocator locator, PkRuleCatalog catalog) {
+                            PkLocator locator, PkRuleCatalog catalog, java.util.Set<String> relaxed) {
         String status = attr(c, "s");
-        // "I" is a key figure without a limit (shown in the report), not a finding
-        if (!("E".equals(status) || "W".equals(status))) {
+        String id = attr(c, "id");
+        // "I" is a key figure without a limit (shown in the report), not a finding - unless the rule is relaxed
+        if (!("E".equals(status) || "W".equals(status) || ("I".equals(status) && relaxed.contains(id)))) {
             return;
         }
-        String id = attr(c, "id");
         PkRuleCatalog.Rule rule = catalog.rule(id);
         if (rule == null) {
             rule = new PkRuleCatalog.Rule(id, "", group, status, id, "");

@@ -46,6 +46,8 @@
 	<xsl:param name="resultsFile" as="xs:string?" select="()"/>
 	<!-- false: leave out the additional plausibility checks (ids INT_*), which are not FMA rules -->
 	<xsl:param name="internal" as="xs:boolean" select="true()"/>
+	<!-- rules the regulator does not check as specified: "ID" or "ID|reason"; their errors and warnings become info -->
+	<xsl:param name="relaxedRules" as="xs:string*" select="()"/>
 	<!-- true: the output is the result tree (element results), not the HTML report -->
 	<xsl:param name="resultsOnly" as="xs:boolean" select="false()"/>
 	<!-- true: the report for a PDF/A file (PkReportPdf): no script and no controls, every section open, own stylesheet -->
@@ -3358,6 +3360,12 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 			<xsl:sequence select="$catalogAll/catalog/rule[$internal or not(starts-with(@id, 'INT_'))]"/>
 		</catalog>
 	</xsl:variable>
+	<!-- relaxed rule id → reason (may be empty) -->
+	<xsl:variable name="relaxed" as="map(xs:string, xs:string)"
+	              select="map:merge(for $r in $relaxedRules[normalize-space()]
+	                                return map:entry(normalize-space(substring-before($r || '|', '|')),
+	                                                 normalize-space(substring-after($r, '|'))),
+	                                map {'duplicates': 'use-first'})"/>
 	<xsl:variable name="sevMap" as="map(xs:string, xs:string)"
 	              select="map:merge(for $r in $catalogAll/catalog/rule return map:entry(string($r/@id), string($r/@sev)))"/>
 
@@ -3461,7 +3469,14 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 
 	<xsl:function name="pk:sev" as="xs:string">
 		<xsl:param name="id" as="xs:string"/>
-		<xsl:sequence select="($sevMap($id), 'W')[1]"/>
+		<xsl:sequence select="pk:relax($id, ($sevMap($id), 'W')[1])"/>
+	</xsl:function>
+
+	<!-- the status of a relaxed rule's finding: error and warning become info -->
+	<xsl:function name="pk:relax" as="xs:string">
+		<xsl:param name="id" as="xs:string"/>
+		<xsl:param name="status" as="xs:string"/>
+		<xsl:sequence select="if ($status = ('E', 'W') and map:contains($relaxed, $id)) then 'I' else $status"/>
 	</xsl:function>
 
 	<!-- ISIN check digit (Luhn over the letter-expanded first 11 characters) -->
@@ -3550,7 +3565,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 		<xsl:param name="unit" as="xs:string"/>
 		<xsl:variable name="diff" select="$ist - $soll"/>
 		<c id="{$id}" key="{$key}" ist="{$ist}" soll="{$soll}" diff="{$diff}" u="{$unit}"
-		   s="{if (not($applies)) then 'NA' else if (abs($diff) gt $tol) then pk:sev($id) else if (abs($diff) gt $tolWarn) then 'W' else 'OK'}"/>
+		   s="{if (not($applies)) then 'NA' else if (abs($diff) gt $tol) then pk:sev($id) else if (abs($diff) gt $tolWarn) then pk:relax($id, 'W') else 'OK'}"/>
 	</xsl:function>
 
 	<!-- key figure in % with an explicit status -->
@@ -3559,7 +3574,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 		<xsl:param name="value" as="xs:decimal?"/>
 		<xsl:param name="status" as="xs:string"/>
 		<xsl:param name="detail" as="xs:string?"/>
-		<c id="{$id}" s="{if (empty($value)) then 'NA' else $status}" u="%">
+		<c id="{$id}" s="{if (empty($value)) then 'NA' else pk:relax($id, $status)}" u="%">
 			<xsl:if test="exists($value)"><xsl:attribute name="ist" select="$value"/></xsl:if>
 			<xsl:if test="$detail"><xsl:attribute name="d" select="$detail"/></xsl:if>
 		</c>
@@ -4397,6 +4412,25 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 								</xsl:otherwise>
 							</xsl:choose>
 						</div>
+						<xsl:variable name="relaxedInCatalog" select="$catalog/catalog/rule[map:contains($relaxed, @id)]"/>
+						<xsl:if test="exists($relaxedInCatalog)">
+							<div class="card" id="relaxed">
+								<h3>Abweichend von der Spezifikation: von der Aufsicht nicht geprüft</h3>
+								<p class="note">Diese Regeln laufen, ihre Treffer gelten aber nur als Information (Einstellung im PK-Meldewesen-Panel).</p>
+								<table class="tbl">
+									<thead><tr><th>Regel</th><th class="num">Treffer (Info)</th><th>Begründung</th></tr></thead>
+									<tbody>
+										<xsl:for-each select="$relaxedInCatalog">
+											<tr>
+												<xsl:call-template name="ruleCell"><xsl:with-param name="id" select="string(@id)"/></xsl:call-template>
+												<td class="num"><xsl:value-of select="format-number(count($res//c[@id = current()/@id][@s = 'I']), '#.##0', 'de')"/></td>
+												<td class="hint"><xsl:value-of select="$relaxed(string(@id))"/></td>
+											</tr>
+										</xsl:for-each>
+									</tbody>
+								</table>
+							</div>
+						</xsl:if>
 					</section>
 
 					<!-- ============================ Findings: one table ============================ -->
@@ -4539,7 +4573,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 										<td class="rule" data-sort="{position()}"><span class="code"><xsl:value-of select="pk:code(@id)"/></span>
 											<xsl:if test="pk:code(@id) ne @id"><span class="sid"><xsl:value-of select="@id"/></span></xsl:if>
 											<div class="rname"><xsl:value-of select="@name"/></div>
-											<div class="rmeta"><xsl:value-of select="$grpLabel(@grp)"/> · <xsl:value-of select="if (@old eq 'extra') then 'zusätzlich' else if (@sev eq 'E') then 'Blocking' else 'Non-Blocking'"/></div></td>
+											<div class="rmeta"><xsl:value-of select="$grpLabel(@grp)"/> · <xsl:value-of select="if (@old eq 'extra') then 'zusätzlich' else if (@sev eq 'E') then 'Blocking' else 'Non-Blocking'"/><xsl:if test="map:contains($relaxed, @id)"> · <span class="relaxed">von der Aufsicht nicht geprüft</span></xsl:if></div></td>
 										<td class="comment">
 											<xsl:value-of select="note"/>
 											<xsl:if test="@msg ne ''"><div class="spec">Spec: <xsl:value-of select="@msg"/></div></xsl:if>
@@ -4688,7 +4722,7 @@ return if ($art($v) = ('1', '2', '3', '4') and $val('PK.800.01', $v, 'R800-800')
 					<tr>
 						<xsl:call-template name="ruleCell"><xsl:with-param name="id" select="@id"/></xsl:call-template>
 						<td class="num"><xsl:value-of select="format-number($n, '#.##0', 'de')"/></td>
-						<td><xsl:call-template name="chip"><xsl:with-param name="s" select="if ($n gt 0) then string(@sev) else 'OK'"/></xsl:call-template></td>
+						<td><xsl:call-template name="chip"><xsl:with-param name="s" select="if ($n gt 0) then pk:sev(@id) else 'OK'"/></xsl:call-template></td>
 					</tr>
 				</xsl:for-each>
 			</tbody>

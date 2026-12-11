@@ -37,6 +37,11 @@ import org.apache.logging.log4j.Logger;
  * {@code ~/.freeXmlToolkit/pk-meldewesen/} (or {@code -Dfxt.pk.dir}) holding the FMA's XSDs,
  * workbooks and documentation. The version shipped with the application is copied there on
  * first use; newer ones are imported from the FMA's download ZIP.
+ *
+ * <p>Every version folder also holds the rule stylesheet the checks run ({@link #RULES_FILE}). It is a copy of the
+ * bundled one, kept up to date with the application as long as nobody changed it ({@link #RULES_MARKER} holds the
+ * checksum of the bundled copy written last); a changed copy - or one brought along in an imported ZIP - is the
+ * user's and is never overwritten.</p>
  */
 public final class PkTaxonomy {
 
@@ -53,7 +58,14 @@ public final class PkTaxonomy {
             "PK-Meldewesen_Positionsbeschreibung 2.9.0_Hotfix2.xlsx", "PK-Meldewesen_Validierungen_2.9.0_Hotfix2.xlsx",
             "SOURCE.txt");
 
+    /** The rule stylesheet of the quarterly report in a version folder. */
+    public static final String RULES_FILE = "pk-pfq-rules.xslt";
+    /** Next to {@link #RULES_FILE}: the SHA-256 of the bundled stylesheet last copied there. */
+    static final String RULES_MARKER = ".pk-pfq-rules.bundled.sha256";
+
     private final Path baseDir;
+    /** Version folders whose rule copy was checked in this session. */
+    private final java.util.Set<String> rulesChecked = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** @param baseDir the folder holding one sub-folder per version */
     public PkTaxonomy(Path baseDir) {
@@ -100,7 +112,88 @@ public final class PkTaxonomy {
         } catch (IOException e) {
             logger.warn("Could not install the bundled PK taxonomy: {}", e.getMessage());
         }
+        ensureRules(BUNDLED_VERSION);
         return dir;
+    }
+
+    /**
+     * @param version a version folder name
+     * @return the rule stylesheet the checks of that version run (installed or updated first), or {@code null} when
+     *         the version folder does not exist
+     */
+    public Path rules(String version) {
+        ensureRules(version);
+        Path file = dir(version).resolve(RULES_FILE);
+        return Files.isRegularFile(file) ? file : null;
+    }
+
+    /** @return the rule stylesheet of the version in use, or {@code null} (then the bundled one runs) */
+    public Path activeRules() {
+        return rules(activeVersion());
+    }
+
+    /** @return whether the version's rule stylesheet differs from the bundled copy written there (changed by the user) */
+    public boolean rulesCustomised(String version) {
+        Path file = dir(version).resolve(RULES_FILE);
+        if (!Files.isRegularFile(file)) {
+            return false;
+        }
+        try {
+            Path marker = dir(version).resolve(RULES_MARKER);
+            return !Files.isRegularFile(marker) || !sha256(Files.readAllBytes(file)).equals(Files.readString(marker).strip());
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Copies the bundled rule stylesheet into a version folder: when there is none yet, or when the one there is an
+     * unchanged earlier bundled copy and the application brings a different one. Checked once per session.
+     */
+    synchronized void ensureRules(String version) {
+        Path dir = dir(version);
+        if (!Files.isDirectory(dir) || rulesChecked.contains(version)) {
+            return;
+        }
+        try (InputStream in = PkTaxonomy.class.getResourceAsStream(PkRuleCatalog.PFQ_RULES)) {
+            if (in == null) {
+                logger.warn("Bundled PK rule stylesheet is missing");
+                return;
+            }
+            byte[] bundled = in.readAllBytes();
+            String bundledHash = sha256(bundled);
+            Path file = dir.resolve(RULES_FILE);
+            Path marker = dir.resolve(RULES_MARKER);
+            boolean write;
+            if (!Files.isRegularFile(file)) {
+                write = true;
+            } else if (Files.isRegularFile(marker)) {
+                String written = Files.readString(marker).strip();
+                write = sha256(Files.readAllBytes(file)).equals(written) && !written.equals(bundledHash);
+                if (!write && !sha256(Files.readAllBytes(file)).equals(written)) {
+                    logger.info("PK rules of taxonomy {} were changed by the user and are kept: {}", version, file);
+                }
+            } else {
+                write = false; // brought along (imported ZIP) or written by hand: the user's
+            }
+            if (write) {
+                Path temp = Files.createTempFile(dir, "pk", ".part");
+                Files.write(temp, bundled);
+                Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                Files.writeString(marker, bundledHash);
+            }
+            rulesChecked.add(version);
+        } catch (IOException e) {
+            logger.warn("Could not install the PK rules into taxonomy {}: {}", version, e.getMessage());
+        }
+    }
+
+    static String sha256(byte[] data) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(data));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** @return the installed versions, newest first */
@@ -229,7 +322,8 @@ public final class PkTaxonomy {
 
     /**
      * Imports a taxonomy from the FMA's download ZIP: its schemas, workbooks and documentation go into
-     * a version folder named after the schemas' version. Only the file names count (folders in the
+     * a version folder named after the schemas' version; a rule stylesheet named {@link #RULES_FILE} is taken as the
+     * version's own rules (else the bundled ones are copied). Only the file names count (folders in the
      * ZIP are ignored, so nothing can be written outside the store); other files are skipped. An
      * existing version folder is replaced.
      *
@@ -250,7 +344,8 @@ public final class PkTaxonomy {
                     name = name.substring(name.lastIndexOf('/') + 1);
                     String lower = name.toLowerCase(Locale.ROOT);
                     if (name.isEmpty() || name.startsWith(".") || name.startsWith("~")
-                            || !(lower.endsWith(".xsd") || lower.endsWith(".xlsx") || lower.endsWith(".pdf"))) {
+                            || !(lower.endsWith(".xsd") || lower.endsWith(".xlsx") || lower.endsWith(".pdf")
+                            || lower.equals(RULES_FILE))) {
                         continue;
                     }
                     String xsdVersion = lower.endsWith(".xsd") ? versionOf(name) : null;
@@ -267,8 +362,14 @@ public final class PkTaxonomy {
                 throw new IOException("The ZIP holds no FMA schema (pk_meldung_pfq_<version>.xsd).");
             }
             Path target = baseDir.resolve(version);
+            if (rulesCustomised(version) && !Files.isRegularFile(staging.resolve(RULES_FILE))) {
+                // the user's own rules of this version survive a new import of the FMA files
+                Files.copy(target.resolve(RULES_FILE), staging.resolve(RULES_FILE));
+            }
             deleteTree(target);
             Files.move(staging, target, StandardCopyOption.ATOMIC_MOVE);
+            rulesChecked.remove(version);
+            ensureRules(version); // the bundled rules unless the ZIP brought its own
             if (version.equals(activeVersion())) {
                 Files.deleteIfExists(baseDir.resolve(ACTIVE_DIR).resolve("VERSION"));
                 syncActive();

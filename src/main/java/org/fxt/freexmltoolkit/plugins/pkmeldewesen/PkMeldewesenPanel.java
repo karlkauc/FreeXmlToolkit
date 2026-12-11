@@ -58,6 +58,7 @@ public final class PkMeldewesenPanel extends VBox {
     /** Set while the combo is filled, so filling it does not choose a version. */
     private boolean fillingVersions;
     @FXML private CheckBox additionalChecks;
+    @FXML private Label relaxedLabel;
     @FXML private TextField tolerance;
     @FXML private TextField toleranceWarning;
     @FXML private TextField lookThroughAsset;
@@ -132,6 +133,9 @@ public final class PkMeldewesenPanel extends VBox {
         String text = I18n.t("PkMeldewesenPanel.taxonomy-version", version);
         if (report != null && report.taxonomy() != null && !version.startsWith(report.taxonomy())) {
             text += "\n" + I18n.t("PkMeldewesenPanel.taxonomy-mismatch", report.taxonomy());
+        }
+        if (taxonomy.rulesCustomised(version)) {
+            text += "\n" + I18n.t("PkMeldewesenPanel.rules-customised", PkTaxonomy.RULES_FILE);
         }
         taxonomyLabel.setText(text);
     }
@@ -288,6 +292,7 @@ public final class PkMeldewesenPanel extends VBox {
         toleranceWarning.setText(options.toleranceWarning().toPlainString());
         lookThroughAsset.setText(options.lookThroughAsset().toPlainString());
         lookThroughTotal.setText(options.lookThroughTotal().toPlainString());
+        showRelaxed(options.relaxedRules());
         additionalChecks.selectedProperty().addListener((obs, o, n) -> saveOptions());
         for (TextField field : new TextField[] {tolerance, toleranceWarning, lookThroughAsset, lookThroughTotal}) {
             field.focusedProperty().addListener((obs, o, focused) -> {
@@ -304,7 +309,35 @@ public final class PkMeldewesenPanel extends VBox {
         PkRuleCheck.Options stored = PkSettings.ruleOptions();
         return new PkRuleCheck.Options(number(tolerance, stored.tolerance()), number(toleranceWarning, stored.toleranceWarning()),
                 number(lookThroughAsset, stored.lookThroughAsset()), number(lookThroughTotal, stored.lookThroughTotal()),
-                stored.maxLookThroughRows(), additionalChecks.isSelected());
+                stored.maxLookThroughRows(), additionalChecks.isSelected(), stored.relaxedRules());
+    }
+
+    /** Shows how many rules the regulator does not check, with their codes as tooltip. */
+    private void showRelaxed(java.util.Map<String, String> rules) {
+        relaxedLabel.setText(rules.isEmpty() ? I18n.t("PkMeldewesenPanel.relaxed.none")
+                : I18n.t("PkMeldewesenPanel.relaxed.some", rules.size()));
+        StringBuilder tip = new StringBuilder();
+        rules.forEach((id, reason) -> {
+            PkRuleCatalog.Rule rule = PkRuleCatalog.active().rule(id);
+            tip.append(rule == null ? id : rule.code()).append(reason.isEmpty() ? "" : " – " + reason).append('\n');
+        });
+        relaxedLabel.setTooltip(rules.isEmpty() ? null : new javafx.scene.control.Tooltip(tip.toString().strip()));
+    }
+
+    /** Edits the rules the regulator does not check, saves them and checks the active report again. */
+    @FXML
+    public void onEditRelaxedRules() {
+        PkRuleCheck.Options stored = PkSettings.ruleOptions();
+        new PkRelaxedRulesDialog(PkRuleCatalog.active(), stored.relaxedRules()).showAndWait().ifPresent(rules -> {
+            if (rules.equals(stored.relaxedRules())) {
+                return;
+            }
+            PkSettings.setRuleOptions(options().withRelaxedRules(rules));
+            showRelaxed(rules);
+            if (activeReport() != null) {
+                ui.editorHost().runValidation();
+            }
+        });
     }
 
     private static java.math.BigDecimal number(TextField field, java.math.BigDecimal fallback) {
@@ -792,6 +825,17 @@ public final class PkMeldewesenPanel extends VBox {
             return;
         }
         ui.openFile(schema);
+    }
+
+    /** Opens the rule stylesheet the checks run (the active taxonomy's copy) in the editor. */
+    @FXML
+    public void onOpenRules() {
+        Path rules = taxonomy.activeRules();
+        if (rules == null) {
+            PanelStatus.info(status, I18n.t("PkMeldewesenPanel.no-rules"));
+            return;
+        }
+        ui.openFile(rules);
     }
 
     @FXML

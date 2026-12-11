@@ -99,6 +99,8 @@ public final class PkMeldewesenPlugin implements FxtPlugin {
                 I18n.t("PkMeldewesenPlugin.fma-incoming"), "bi-box-arrow-up-right",
                 ui -> ProjectLinks.openInBrowser(FMA_INCOMING_URL), PkSettings::isEnabled));
         registerSchemas(context);
+        // the checks run the rule stylesheet stored in the active taxonomy's folder
+        PkRuleCheck.setRulesLocator(taxonomy::activeRules);
         context.addValidator(new PkRuleValidator());
         context.addElementDescriber(new PkDescriber(this::dictionary));
         context.addDocumentBadge(PkMeldewesenPlugin::badgeFor);

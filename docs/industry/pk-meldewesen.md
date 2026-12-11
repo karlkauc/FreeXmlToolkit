@@ -43,11 +43,13 @@ Administrators can remove it completely with `plugin.pk-meldewesen.enabled=false
     - **CHECK AN IDENTIFIER** - checks a pasted LEI or ISIN and looks it up online;
     - **GRID** - grid formulas and filters (see below);
     - **SUBMISSION** - **Prepare Submission (ZIP)…** (see below);
-    - **CHECK OPTIONS** - the additional plausibility checks and the limits of the rules (see below);
+    - **CHECK OPTIONS** - the additional plausibility checks, the rules the regulator does not check and the
+      limits of the rules (see below);
     - **TAXONOMY** - the taxonomy in use (a note appears when the report declares another one) and
       the **Taxonomy version** to use, **Import FMA Taxonomy (ZIP)…** (see below), **Open Schema in
-      Editor** (the schema of the active report's module), **Schema Documentation (HTML)**, **FMA
-      Documentation (PDF)** and **Open Taxonomy Folder** with the workbooks.
+      Editor** (the schema of the active report's module), **Schema Documentation (HTML)**, **Open Rule
+      Stylesheet** (the FMA rules the checks run, see below), **FMA Documentation (PDF)** and **Open Taxonomy
+      Folder** with the workbooks.
 - **Help menu:** links to the FMA's pension fund reporting page and to the FMA Incoming Platform,
   where the reports are submitted.
 
@@ -60,12 +62,28 @@ The taxonomy is installed under `~/.freeXmlToolkit/pk-meldewesen/<version>/`.
 The FMA publishes each taxonomy as a ZIP file on its PK-Meldewesen page (an automatic download is not
 possible). **TAXONOMY → Import FMA Taxonomy (ZIP)…** takes the schemas (`pk_meldung_pf?_<version>.xsd`),
 the workbooks and the documentation from it - other files are skipped - into a folder named after
-the schemas' version, e.g. `2.10.0-hotfix1`. Importing the same version again replaces it.
+the schemas' version, e.g. `2.10.0-hotfix1`. Importing the same version again replaces it. A ZIP may also
+bring its own rule stylesheet `pk-pfq-rules.xslt` (see "The rules in the taxonomy folder").
 
 The newest installed version is used unless another is chosen under **Taxonomy version**. The
 choice applies at once: reports opened from then on are bound to its schemas (they are registered
-from a copy in `_active/`), and the FMA labels come from its workbooks. The FMA rules are those of
-taxonomy 2.9.0 Hotfix2 whatever version is chosen.
+from a copy in `_active/`), and the FMA labels come from its workbooks. The FMA rules are those in the
+chosen version's folder.
+
+### The rules in the taxonomy folder
+
+Every version folder holds the rule stylesheet the checks run: `pk-pfq-rules.xslt` (XSLT 3.0, one `rule`
+element per rule, with id, FMA code, severity, message, condition and XPath query). It is a copy of the
+rules shipped with the application, so you can see exactly what is checked, and **TAXONOMY → Open Rule
+Stylesheet** opens it in the editor.
+
+- As long as nobody changes the copy, it follows the application: an update with new rules replaces it.
+- A changed copy is yours: it is never overwritten (not by updates, not by importing the same version
+  again), and the panel says "Own rules" under the taxonomy. To go back to the shipped rules, delete the
+  file; it is copied again the next time the application starts.
+- For a newly imported version the shipped rules are copied, unless the ZIP brought a `pk-pfq-rules.xslt`.
+- A copy with errors is not replaced by the shipped rules: the check reports "The FMA rules could not be run"
+  with the file and the error.
 
 ## Query snippets, templates and favorites
 
@@ -148,9 +166,24 @@ run on every quarterly report while the extension is on:
 | Warning above (EUR) | 0.99 | Amount differences above this value (up to the error limit) are warnings |
 | Not looked through, one fund (%) | 2 | Warning when a fund's share not looked through exceeds this % of the VRG |
 | Not looked through, VRG (%) | 10 | Warning when the VRG's share not looked through exceeds this % |
+| Not checked by the regulator | none | FMA rules the regulator does not check as specified (see below) |
 
 The settings keys are `pk.rules.additional`, `pk.rules.tolerance`, `pk.rules.toleranceWarning`,
-`pk.rules.lookThroughAsset` and `pk.rules.lookThroughTotal`. The annual and the ECB report are
+`pk.rules.lookThroughAsset`, `pk.rules.lookThroughTotal` and `pk.rules.relaxed`.
+
+### Rules the regulator does not check
+
+Some FMA rules are not checked by the regulator the way the specification defines them. For example,
+`PK_261_2` (credit quality step 9 for asset categories other than 1, 2, 5, 6). **CHECK OPTIONS → Edit…**
+next to "Not checked by the regulator" lists every rule (filter by code, id or name). Mark the rules and
+give a reason. When you confirm, the active report is checked again.
+
+- A marked rule still runs. Its findings are **info** ("not checked by the regulator - info only"), not
+  errors or warnings, in the Problems panel, with F8 and in `fxt-cli validate`.
+- The check report (HTML and PDF) lists the marked rules with their hits and reason under "Abweichend von
+  der Spezifikation", marks them in the rule catalogue, and names them in the check data of the PDF.
+- The list is stored as `pk.rules.relaxed` (`ID=reason;ID=reason`, with `\` before a `;` or `=` inside a
+  reason). An administrator can set it in advance in `defaults.properties`. The annual and the ECB report are
 checked against their schema only. A 180 MB quarterly report takes about 20 seconds and needs
 about 2 GB of memory.
 

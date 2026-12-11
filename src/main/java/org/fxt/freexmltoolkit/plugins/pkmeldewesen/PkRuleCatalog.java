@@ -69,6 +69,8 @@ public final class PkRuleCatalog {
     }
 
     private static volatile PkRuleCatalog pfq;
+    /** The catalogue of the last taxonomy stylesheet read, keyed by {@link PkRuleCheck#rulesKey}. */
+    private static volatile java.util.Map.Entry<String, PkRuleCatalog> fromFile;
 
     private final Map<String, Rule> rules;
 
@@ -90,12 +92,43 @@ public final class PkRuleCatalog {
         return catalog;
     }
 
+    /**
+     * @return the catalogue of the rule stylesheet in use ({@link PkRuleCheck#rulesFile}): the active taxonomy's copy,
+     *         or the bundled one; an unreadable copy falls back to the bundled catalogue
+     */
+    public static PkRuleCatalog active() {
+        java.nio.file.Path file = PkRuleCheck.rulesFile();
+        if (file == null) {
+            return pfq();
+        }
+        String key = PkRuleCheck.rulesKey(file);
+        java.util.Map.Entry<String, PkRuleCatalog> cached = fromFile;
+        if (cached != null && cached.getKey().equals(key)) {
+            return cached.getValue();
+        }
+        try (InputStream in = java.nio.file.Files.newInputStream(file)) {
+            PkRuleCatalog catalog = read(in);
+            fromFile = java.util.Map.entry(key, catalog);
+            return catalog;
+        } catch (IOException | RuntimeException e) {
+            return pfq();
+        }
+    }
+
     static PkRuleCatalog load(String resource) {
-        Map<String, Rule> rules = new LinkedHashMap<>();
         try (InputStream in = PkRuleCatalog.class.getResourceAsStream(resource)) {
             if (in == null) {
                 throw new IOException("missing resource " + resource);
             }
+            return read(in);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static PkRuleCatalog read(InputStream in) {
+        Map<String, Rule> rules = new LinkedHashMap<>();
+        try {
             XMLInputFactory factory = XMLInputFactory.newFactory();
             factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
             factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
@@ -110,8 +143,6 @@ public final class PkRuleCatalog {
                 }
             }
             reader.close();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
         } catch (XMLStreamException e) {
             throw new IllegalStateException("rule catalogue unreadable: " + e.getMessage(), e);
         }

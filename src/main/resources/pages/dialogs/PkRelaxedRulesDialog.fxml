@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!--
+  Content of the PK-Meldewesen "Rules Not Checked by the Regulator" dialog: every rule of the
+  quarterly report with a check box and a reason. Findings of a marked rule are only info.
+  Loaded by PkRelaxedRulesDialog (FxmlViews.loadContent), its controller.
+-->
+<VBox spacing="8" prefWidth="760" prefHeight="520" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+    <padding>
+        <Insets topRightBottomLeft="16"/>
+    </padding>
+    <children>
+        <Label wrapText="true" maxWidth="720"
+               text="%PkRelaxedRulesDialog.findings-of-the-marked-rules.text"/>
+        <HBox spacing="8">
+            <children>
+                <TextField fx:id="filterField" id="pk-relaxed-filter" HBox.hgrow="ALWAYS"
+                           promptText="%PkRelaxedRulesDialog.filterField.promptText"/>
+                <CheckBox fx:id="markedOnly" id="pk-relaxed-marked-only" text="%PkRelaxedRulesDialog.markedOnly.text"/>
+            </children>
+        </HBox>
+        <TableView fx:id="table" id="pk-relaxed-table" editable="true" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="markColumn" prefWidth="40" sortable="false"/>
+                <TableColumn fx:id="codeColumn" text="%PkRelaxedRulesDialog.codeColumn.text" prefWidth="110" editable="false"/>
+                <TableColumn fx:id="nameColumn" text="%PkRelaxedRulesDialog.nameColumn.text" prefWidth="300" editable="false"/>
+                <TableColumn fx:id="reasonColumn" text="%PkRelaxedRulesDialog.reasonColumn.text" prefWidth="270"/>
+            </columns>
+        </TableView>
+        <Label fx:id="countLabel" id="pk-relaxed-count" styleClass="fxt-text-sm"/>
+    </children>
+</VBox>
