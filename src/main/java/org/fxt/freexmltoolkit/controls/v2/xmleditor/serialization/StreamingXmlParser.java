@@ -86,8 +86,17 @@ public class StreamingXmlParser {
             org.fxt.freexmltoolkit.controls.v2.xmleditor.model.StartTagLayout.capture(document, xmlContent);
             return document;
         } catch (XMLStreamException e) {
-            throw new XmlParser.XmlParseException("Failed to parse XML string", e);
+            throw new XmlParser.XmlParseException(describe(e), e);
         }
+    }
+
+    /** @return what went wrong, in words the user can act on (the reader's own message, its limit explained) */
+    static String describe(XMLStreamException e) {
+        String reason = e.getMessage() == null ? "" : e.getMessage().strip();
+        if (org.fxt.freexmltoolkit.service.telemetry.QueryFailure.isReaderLimit(reason)) {
+            return org.fxt.freexmltoolkit.i18n.I18n.t("StreamingXmlParser.limit", reason);
+        }
+        return reason.isEmpty() ? "Failed to parse XML string" : "Failed to parse XML string: " + reason;
     }
 
     /**

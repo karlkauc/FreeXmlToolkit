@@ -75,4 +75,22 @@ class InspectorLogTest {
         WaitForAsyncUtils.waitFor(8, TimeUnit.SECONDS, () -> host.getActiveDocument()
                 .map(d -> source.equals(d.getPath())).orElse(false));
     }
+
+    @Test
+    void aLargeLogIsReadOnceNotOnEveryCaretMove(@TempDir Path dir) throws Exception {
+        // every caret move parsed the whole log again: 0.7 s per move for 1 MB
+        StringBuilder log = new StringBuilder();
+        for (int i = 0; log.length() < 1_000_000; i++) {
+            log.append("2026-12-10 10:00:").append(String.format("%02d", i % 60)).append(".000 [INFO ] org.example.Service - Processed order ")
+                    .append(i).append(" in ").append(i % 97).append(" ms\n");
+        }
+        Path file = dir.resolve("big.log");
+        Files.writeString(file, log);
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.openFile(file));
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> host.getActiveText().map(t -> t.length() > 900_000).orElse(false));
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.moveActiveCaretTo(5000));
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> inspector.getNodeNameText() != null && inspector.getNodeNameText().contains("INFO"));
+        org.fxt.freexmltoolkit.test.FxThreadBudget.assertFast(200, 3, "Inspector refresh of a 1 MB log",
+                () -> inspector.refreshForTest());
+    }
 }

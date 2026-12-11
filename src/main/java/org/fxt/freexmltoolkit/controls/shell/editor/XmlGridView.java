@@ -99,6 +99,13 @@ public class XmlGridView extends GridViewShell {
         setContext(ctx);
     }
 
+    /** Shows why the document cannot be displayed (its model could not be parsed) instead of the grid. */
+    public void showParseError(String message) {
+        context = null;
+        canvasView = null;
+        showPlaceholder(I18n.t("XmlGridView.cannot-display", message));
+    }
+
     /** Whether the next {@link #setContext} continues where the current canvas is, see {@link #keepViewStateOnNextContext}. */
     private boolean keepViewState;
 

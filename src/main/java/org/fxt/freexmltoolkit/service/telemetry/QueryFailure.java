@@ -75,6 +75,10 @@ public record QueryFailure(String errorCode, TelemetryEvent.Status status, Error
             if (c instanceof javax.xml.stream.XMLStreamException x && x.getLocation() != null) {
                 return new QueryFailure(c.getClass().getSimpleName(), TelemetryEvent.Status.INVALID_INPUT, null);
             }
+            if (c instanceof javax.xml.stream.XMLStreamException && isReaderLimit(c.getMessage())) {
+                // a document beyond a limit of the reader (1,000 attributes on one element, 1,000 levels)
+                return new QueryFailure("xml_reader_limit", TelemetryEvent.Status.INVALID_INPUT, null);
+            }
         }
         if (isEnvironmentFailure(last)) {
             // a file the OS refuses or a text in an unexpected encoding: the user's environment
@@ -88,6 +92,11 @@ public record QueryFailure(String errorCode, TelemetryEvent.Status status, Error
         }
         ErrorSignature signature = ErrorSignature.of(t);
         return new QueryFailure(signature.errorCode(), TelemetryEvent.Status.ERROR, signature);
+    }
+
+    /** @return whether a StAX message names an exceeded limit of the reader (Woodstox: "Attribute limit (1000) exceeded") */
+    public static boolean isReaderLimit(String message) {
+        return message != null && message.toLowerCase(java.util.Locale.ROOT).matches("(?s).*\\blimit \\(\\d+\\) exceeded.*");
     }
 
     /**

@@ -165,4 +165,13 @@ class QueryFailureTest {
 
         assertEquals(TelemetryEvent.Status.ERROR, QueryFailure.classify(failure).status());
     }
+
+    @org.junit.jupiter.api.Test
+    void aDocumentBeyondAReaderLimitIsUserInput() {
+        var cause = new javax.xml.stream.XMLStreamException("Attribute limit (1000) exceeded");
+        var failure = QueryFailure.classify(new RuntimeException("Failed to parse XML string", cause));
+        org.junit.jupiter.api.Assertions.assertEquals(TelemetryEvent.Status.INVALID_INPUT, failure.status());
+        org.junit.jupiter.api.Assertions.assertTrue(QueryFailure.isReaderLimit("Maximum Element Depth limit (1000) Exceeded"));
+        org.junit.jupiter.api.Assertions.assertFalse(QueryFailure.isReaderLimit("Unexpected close tag </a>"));
+    }
 }

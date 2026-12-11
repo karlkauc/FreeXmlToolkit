@@ -2818,8 +2818,13 @@ public class InspectorPanel extends VBox {
             showValueSections(false);
             return;
         }
-        var log = org.fxt.freexmltoolkit.service.text.LogFile.of(text);
-        var lines = org.fxt.freexmltoolkit.service.text.TextIndex.of(text);
+        if (!text.equals(logCacheText)) { // read once per text: every caret move re-read 1 MB (0.7 s)
+            logCache = org.fxt.freexmltoolkit.service.text.LogFile.of(text);
+            logLinesCache = org.fxt.freexmltoolkit.service.text.TextIndex.of(text);
+            logCacheText = text;
+        }
+        var log = logCache;
+        var lines = logLinesCache;
         int caret = Math.min(editorHost.activeCaretProperty().get(), text.length());
         int line = lines.lineOf(caret);
         String position = I18n.t("InspectorPanel.text-position", line, lines.lines(), lines.columnOf(caret));
@@ -3700,6 +3705,15 @@ public class InspectorPanel extends VBox {
                 && org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.isCsv(d.getPath())).orElse(false);
     }
 
+    /** The log last read and the text it was read from (the text is the same object while it is unchanged). */
+    private String logCacheText;
+    private org.fxt.freexmltoolkit.service.text.LogFile logCache;
+    private org.fxt.freexmltoolkit.service.text.TextIndex logLinesCache;
+    /** The column profiles last computed, for this text, delimiter and header choice. */
+    private String csvProfilesText;
+    private String csvProfilesKey;
+    private java.util.List<org.fxt.freexmltoolkit.service.csv.CsvColumnProfile> csvProfiles;
+
     private java.nio.file.Path activePath() {
         return editorHost.getActiveDocument().map(d -> d.getPath()).orElse(null);
     }
@@ -3735,7 +3749,14 @@ public class InspectorPanel extends VBox {
             return;
         }
         var csv = csvIndex();
-        var profiles = org.fxt.freexmltoolkit.service.csv.CsvColumnProfile.all(csv);
+        String profileKey = csv.delimiter() + "|" + csv.hasHeader();
+        if (!profileKey.equals(csvProfilesKey) || !csv.text().equals(csvProfilesText)) {
+            // profiled once per text: every caret move profiled each column again
+            csvProfiles = org.fxt.freexmltoolkit.service.csv.CsvColumnProfile.all(csv);
+            csvProfilesText = csv.text();
+            csvProfilesKey = profileKey;
+        }
+        var profiles = csvProfiles;
         showCsvFile(csv, profiles);
         var at = csv.at(editorHost.activeCaretProperty().get());
         if (at == null) {

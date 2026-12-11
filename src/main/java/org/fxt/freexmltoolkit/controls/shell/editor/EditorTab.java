@@ -333,6 +333,13 @@ final class EditorTab extends Tab {
         return text;
     }
 
+    /** The longest line measured when the file was read, and the text revision it belongs to (telemetry). */
+    int loadedLongestLine = -1;
+    long loadedLongestRevision = -1;
+
+    /** Why the last parse of the XML model failed, or null (shown by the Graphic view instead of "no content"). */
+    String lastXmlParseError;
+
     void setViewMode(ViewMode mode) {
         if (mode == ViewMode.TEXT && viewMode != null && viewMode != ViewMode.TEXT && longLineLength > 0
                 && textViewRefused()) {
@@ -425,7 +432,11 @@ final class EditorTab extends Tab {
         if (target == ViewMode.GRAPHIC && document.getFileType() != EditorFileType.XSD) {
             ensureXmlGrid();
             ensureXmlModelParsed();
-            xmlGridView.setContext(xmlEditorContext);
+            if (xmlEditorContext == null && lastXmlParseError != null) {
+                xmlGridView.showParseError(lastXmlParseError); // not "no content": say why
+            } else {
+                xmlGridView.setContext(xmlEditorContext);
+            }
             showOnly(xmlGridView);
             return;
         }
@@ -1125,10 +1136,12 @@ final class EditorTab extends Tab {
         }
         try {
             installXmlModel(parseXmlDocument(text), textRevision, XmlIndentDetector.detect(text));
+            lastXmlParseError = null;
         } catch (Exception e) {
             xmlEditorContext = null;
             lastParsedXmlRevision = -1;
             failedXmlParseRevision = textRevision; // the same text fails again: do not re-parse it
+            lastXmlParseError = e.getMessage();
         }
     }
 
@@ -1264,13 +1277,16 @@ final class EditorTab extends Tab {
         org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
             String text = snapshot.getText(); // copying 150 MB took seconds on the FX thread
             org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlDocument parsed;
+            String error = null;
             try {
                 parsed = text == null || text.isBlank() ? null : parseXmlDocument(text);
             } catch (Exception | LinkageError e) {
                 parsed = null;
+                error = e.getMessage();
                 org.fxt.freexmltoolkit.service.telemetry.Telemetry.reportUnlessUserInput(e, "editor.parse_xml");
             }
             var doc = parsed;
+            String parseError = error;
             int indent = XmlIndentDetector.detect(text);
             Platform.runLater(() -> {
                 if (pendingXmlParseRevision != revision) {
@@ -1297,6 +1313,10 @@ final class EditorTab extends Tab {
                         xmlEditorContext = null;
                         lastParsedXmlRevision = -1;
                         failedXmlParseRevision = revision;
+                    }
+                    lastXmlParseError = doc == null ? parseError : null;
+                    if (doc == null && parseError != null && xmlGridView != null && viewMode == ViewMode.GRAPHIC) {
+                        xmlGridView.showParseError(parseError);
                     }
                     modelInstalledCallback.run();
                 }

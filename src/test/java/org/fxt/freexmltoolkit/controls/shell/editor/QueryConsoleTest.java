@@ -104,6 +104,10 @@ class QueryConsoleTest {
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
                 () -> host.editorTabOf(host.getActiveDocument().orElseThrow()).xmlGridView != null));
         WaitForAsyncUtils.waitForFxEvents();
+        // the Graphic view says why it shows nothing
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000, () ->
+                host.editorTabOf(host.getActiveDocument().orElseThrow()).xmlGridView.lookupAll(".label").stream()
+                        .anyMatch(n -> ((javafx.scene.control.Label) n).getText().contains("Attribute limit (1000) exceeded"))));
         WaitForAsyncUtils.waitForAsyncFx(5000, () -> host.setActiveViewMode(ViewMode.TEXT));
 
         QueryConsole console = WaitForAsyncUtils.waitForAsyncFx(2000, () -> new QueryConsole(host));

@@ -244,7 +244,7 @@ public class EditorHost extends BorderPane {
                 activeViewMode.set(et.viewMode);
                 UsageEvents.activeDocumentChanged(et.document, et.document.getFileType().docKind(),
                         et.viewMode != null ? et.viewMode.name().toLowerCase(java.util.Locale.ROOT) : null,
-                        docShapeOf(et.view.getCodeArea()), docLengthOf(et.view.getCodeArea()));
+                        docShapeOf(et), docLengthOf(et.view.getCodeArea()));
             } else {
                 UsageEvents.activeDocumentChanged(null, null, null);
                 activeSchema.set(null);
@@ -1920,21 +1920,24 @@ public class EditorHost extends BorderPane {
 
     /**
      * Measures a code area for {@code ui_stall} telemetry (size and line lengths, no content).
-     * Holds the area only weakly so a closed tab is never kept alive by the telemetry context.
-     * The longest line is reported as -1 (unknown) for documents with more than
-     * {@value #DOC_SHAPE_MAX_SCANNED_LINES} lines.
+     * Holds the tab only weakly so a closed tab is never kept alive by the telemetry context.
+     * Above {@value #DOC_SHAPE_MAX_SCANNED_LINES} lines the longest line is the one measured when the
+     * file was read, or -1 (unknown) once the text changed.
      */
-    static java.util.function.Supplier<UsageEvents.DocShape> docShapeOf(
-            org.fxmisc.richtext.CodeArea area) {
-        java.lang.ref.WeakReference<org.fxmisc.richtext.CodeArea> ref = new java.lang.ref.WeakReference<>(area);
+    static java.util.function.Supplier<UsageEvents.DocShape> docShapeOf(EditorTab tab) {
+        java.lang.ref.WeakReference<EditorTab> ref = new java.lang.ref.WeakReference<>(tab);
         return () -> {
-            org.fxmisc.richtext.CodeArea a = ref.get();
+            EditorTab t = ref.get();
+            org.fxmisc.richtext.CodeArea a = t == null ? null : t.view.getCodeArea();
             if (a == null) {
                 return null;
             }
             int lines = a.getParagraphs().size();
             if (lines > DOC_SHAPE_MAX_SCANNED_LINES) {
-                return new UsageEvents.DocShape(a.getLength(), lines, -1);
+                // too many to walk now; the longest line measured when the file was read still holds while
+                // the text is unchanged (large documents were "unknown" in a fifth of the stalls)
+                int loaded = t.loadedLongestRevision == t.textRevision ? t.loadedLongestLine : -1;
+                return new UsageEvents.DocShape(a.getLength(), lines, loaded);
             }
             int maxLen = 0;
             for (int p = 0; p < lines; p++) {

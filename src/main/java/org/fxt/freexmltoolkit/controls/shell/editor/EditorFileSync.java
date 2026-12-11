@@ -419,6 +419,8 @@ final class EditorFileSync {
                 // Loading is no edit: Ctrl+Z right after opening emptied the editor
                 tab.view.getCodeArea().getUndoManager().forgetHistory();
             }
+            tab.loadedLongestLine = longestLine;
+            tab.loadedLongestRevision = tab.textRevision;
             tab.refreshPreviewIfActive();
             tab.endLoading();
             tab.document.setEncoding(encoding);

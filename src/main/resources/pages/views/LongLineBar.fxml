@@ -16,17 +16,17 @@
         <IconifyIcon iconLiteral="bi-text-wrap" iconSize="16" styleClass="fxt-hint-bar-icon"/>
         <Label fx:id="message" id="long-line-text" wrapText="true" minWidth="0" maxWidth="Infinity"
                styleClass="fxt-hint-bar-text" HBox.hgrow="ALWAYS"/>
-        <Button fx:id="formatButton" id="long-line-format" text="%LongLineBar.format.text" styleClass="fxt-primary-button"
+        <Button fx:id="formatButton" id="long-line-format" minWidth="-Infinity" text="%LongLineBar.format.text" styleClass="fxt-primary-button"
                 onAction="#onFormat">
             <graphic><IconifyIcon iconLiteral="bi-text-indent-left" iconSize="16"/></graphic>
         </Button>
-        <Button fx:id="textButton" id="long-line-show-text" text="%LongLineBar.showText.text"
+        <Button fx:id="textButton" id="long-line-show-text" minWidth="-Infinity" text="%LongLineBar.showText.text"
                 styleClass="fxt-tool-button, fxt-tool-neutral" onAction="#onShowText"/>
-        <Button fx:id="viewerButton" id="long-line-open-viewer" text="%LongLineBar.openViewer.text"
+        <Button fx:id="viewerButton" id="long-line-open-viewer" minWidth="-Infinity" text="%LongLineBar.openViewer.text"
                 styleClass="fxt-tool-button, fxt-tool-neutral" onAction="#onOpenViewer">
             <graphic><IconifyIcon iconLiteral="bi-file-earmark-text" iconSize="16"/></graphic>
         </Button>
-        <Button fx:id="dismissButton" id="long-line-dismiss" text="%LongLineBar.dismiss.text"
+        <Button fx:id="dismissButton" id="long-line-dismiss" minWidth="-Infinity" text="%LongLineBar.dismiss.text"
                 styleClass="fxt-tool-button, fxt-tool-neutral" onAction="#onDismiss"/>
     </children>
 </fx:root>
