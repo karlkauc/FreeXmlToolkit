@@ -2915,6 +2915,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Newer taxonomies">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-rules-in-the-taxonomy-folder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The rules in the taxonomy folder
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2936,6 +2953,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="FMA rules (quarterly report)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rules-the-regulator-does-not-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules the regulator does not check
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -4668,6 +4702,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Newer taxonomies">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-rules-in-the-taxonomy-folder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The rules in the taxonomy folder
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4689,6 +4740,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="FMA rules (quarterly report)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rules-the-regulator-does-not-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules the regulator does not check
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -4820,11 +4888,13 @@ Administrators can remove it completely with <code>plugin.pk-meldewesen.enabled=
 <li><strong>CHECK AN IDENTIFIER</strong> - checks a pasted LEI or ISIN and looks it up online;</li>
 <li><strong>GRID</strong> - grid formulas and filters (see below);</li>
 <li><strong>SUBMISSION</strong> - <strong>Prepare Submission (ZIP)…</strong> (see below);</li>
-<li><strong>CHECK OPTIONS</strong> - the additional plausibility checks and the limits of the rules (see below);</li>
+<li><strong>CHECK OPTIONS</strong> - the additional plausibility checks, the rules the regulator does not check and the
+  limits of the rules (see below);</li>
 <li><strong>TAXONOMY</strong> - the taxonomy in use (a note appears when the report declares another one) and
   the <strong>Taxonomy version</strong> to use, <strong>Import FMA Taxonomy (ZIP)…</strong> (see below), <strong>Open Schema in
-  Editor</strong> (the schema of the active report's module), <strong>Schema Documentation (HTML)</strong>, <strong>FMA
-  Documentation (PDF)</strong> and <strong>Open Taxonomy Folder</strong> with the workbooks.</li>
+  Editor</strong> (the schema of the active report's module), <strong>Schema Documentation (HTML)</strong>, <strong>Open Rule
+  Stylesheet</strong> (the FMA rules the checks run, see below), <strong>FMA Documentation (PDF)</strong> and <strong>Open Taxonomy
+  Folder</strong> with the workbooks.</li>
 </ul>
 </li>
 <li><strong>Help menu:</strong> links to the FMA's pension fund reporting page and to the FMA Incoming Platform,
@@ -4836,11 +4906,26 @@ Administrators can remove it completely with <code>plugin.pk-meldewesen.enabled=
 <p>The FMA publishes each taxonomy as a ZIP file on its PK-Meldewesen page (an automatic download is not
 possible). <strong>TAXONOMY → Import FMA Taxonomy (ZIP)…</strong> takes the schemas (<code>pk_meldung_pf?_&lt;version&gt;.xsd</code>),
 the workbooks and the documentation from it - other files are skipped - into a folder named after
-the schemas' version, e.g. <code>2.10.0-hotfix1</code>. Importing the same version again replaces it.</p>
+the schemas' version, e.g. <code>2.10.0-hotfix1</code>. Importing the same version again replaces it. A ZIP may also
+bring its own rule stylesheet <code>pk-pfq-rules.xslt</code> (see "The rules in the taxonomy folder").</p>
 <p>The newest installed version is used unless another is chosen under <strong>Taxonomy version</strong>. The
 choice applies at once: reports opened from then on are bound to its schemas (they are registered
-from a copy in <code>_active/</code>), and the FMA labels come from its workbooks. The FMA rules are those of
-taxonomy 2.9.0 Hotfix2 whatever version is chosen.</p>
+from a copy in <code>_active/</code>), and the FMA labels come from its workbooks. The FMA rules are those in the
+chosen version's folder.</p>
+<h3 id="the-rules-in-the-taxonomy-folder">The rules in the taxonomy folder<a class="headerlink" href="#the-rules-in-the-taxonomy-folder" title="Permanent link">¶</a></h3>
+<p>Every version folder holds the rule stylesheet the checks run: <code>pk-pfq-rules.xslt</code> (XSLT 3.0, one <code>rule</code>
+element per rule, with id, FMA code, severity, message, condition and XPath query). It is a copy of the
+rules shipped with the application, so you can see exactly what is checked, and <strong>TAXONOMY → Open Rule
+Stylesheet</strong> opens it in the editor.</p>
+<ul>
+<li>As long as nobody changes the copy, it follows the application: an update with new rules replaces it.</li>
+<li>A changed copy is yours: it is never overwritten (not by updates, not by importing the same version
+  again), and the panel says "Own rules" under the taxonomy. To go back to the shipped rules, delete the
+  file; it is copied again the next time the application starts.</li>
+<li>For a newly imported version the shipped rules are copied, unless the ZIP brought a <code>pk-pfq-rules.xslt</code>.</li>
+<li>A copy with errors is not replaced by the shipped rules: the check reports "The FMA rules could not be run"
+  with the file and the error.</li>
+</ul>
 <h2 id="query-snippets-templates-and-favorites">Query snippets, templates and favorites<a class="headerlink" href="#query-snippets-templates-and-favorites" title="Permanent link">¶</a></h2>
 <p>Once the extension is used, it adds:</p>
 <ul>
@@ -4946,12 +5031,30 @@ run on every quarterly report while the extension is on:</p>
 <td>10</td>
 <td>Warning when the VRG's share not looked through exceeds this %</td>
 </tr>
+<tr>
+<td>Not checked by the regulator</td>
+<td>none</td>
+<td>FMA rules the regulator does not check as specified (see below)</td>
+</tr>
 </tbody>
 </table>
 <p>The settings keys are <code>pk.rules.additional</code>, <code>pk.rules.tolerance</code>, <code>pk.rules.toleranceWarning</code>,
-<code>pk.rules.lookThroughAsset</code> and <code>pk.rules.lookThroughTotal</code>. The annual and the ECB report are
+<code>pk.rules.lookThroughAsset</code>, <code>pk.rules.lookThroughTotal</code> and <code>pk.rules.relaxed</code>.</p>
+<h3 id="rules-the-regulator-does-not-check">Rules the regulator does not check<a class="headerlink" href="#rules-the-regulator-does-not-check" title="Permanent link">¶</a></h3>
+<p>Some FMA rules are not checked by the regulator the way the specification defines them. For example,
+<code>PK_261_2</code> (credit quality step 9 for asset categories other than 1, 2, 5, 6). <strong>CHECK OPTIONS → Edit…</strong>
+next to "Not checked by the regulator" lists every rule (filter by code, id or name). Mark the rules and
+give a reason. When you confirm, the active report is checked again.</p>
+<ul>
+<li>A marked rule still runs. Its findings are <strong>info</strong> ("not checked by the regulator - info only"), not
+  errors or warnings, in the Problems panel, with F8 and in <code>fxt-cli validate</code>.</li>
+<li>The check report (HTML and PDF) lists the marked rules with their hits and reason under "Abweichend von
+  der Spezifikation", marks them in the rule catalogue, and names them in the check data of the PDF.</li>
+<li>The list is stored as <code>pk.rules.relaxed</code> (<code>ID=reason;ID=reason</code>, with <code>\</code> before a <code>;</code> or <code>=</code> inside a
+  reason). An administrator can set it in advance in <code>defaults.properties</code>. The annual and the ECB report are
 checked against their schema only. A 180 MB quarterly report takes about 20 seconds and needs
-about 2 GB of memory.</p>
+about 2 GB of memory.</li>
+</ul>
 <h2 id="fma-labels">FMA labels<a class="headerlink" href="#fma-labels" title="Permanent link">¶</a></h2>
 <p>The codes of a report get the names and explanations of the taxonomy's <em>Positionsbeschreibung</em>
 and <em>Dictionary</em> workbooks:</p>
