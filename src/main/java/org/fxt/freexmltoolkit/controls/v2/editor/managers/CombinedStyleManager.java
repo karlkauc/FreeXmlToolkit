@@ -159,7 +159,13 @@ public class CombinedStyleManager {
             StyleSpans<Collection<String>> base = fitted(syntaxStyles, textLength);
             codeArea.setStyleSpans(0, errorRanges.isEmpty() && matchRanges.isEmpty() ? base : withOverlays(base, 0));
         } else {
-            for (int[] region : changedRegions(textLength)) {
+            List<int[]> regions = changedRegions(textLength);
+            if (regions.size() > MAX_SEPARATE_REGIONS) {
+                // thousands of query hits: one restyle of the stretch they cover - one edit of the
+                // document instead of one per hit (each a change event and a paragraph restyle)
+                regions = List.of(new int[]{regions.getFirst()[0], regions.getLast()[1]});
+            }
+            for (int[] region : regions) {
                 StyleSpans<Collection<String>> current = codeArea.getStyleSpans(region[0], region[1]);
                 codeArea.setStyleSpans(region[0], withOverlays(withoutOverlays(current), region[0]));
             }
@@ -182,12 +188,18 @@ public class CombinedStyleManager {
         return builder.create();
     }
 
-    /** The ranges covered by an overlay now or at the last apply, merged and clipped to the text. */
+    /** Above this many changed overlay regions they are restyled as one stretch. */
+    static final int MAX_SEPARATE_REGIONS = 200;
+
+    /**
+     * The ranges that gained or lost an overlay since the last apply, merged and clipped to the text:
+     * a range in the same layer before and after keeps its styles (showing the next of 10,000 query hits
+     * restyled all of them).
+     */
     private List<int[]> changedRegions(int textLength) {
         NavigableMap<Integer, Integer> all = new TreeMap<>();
-        for (var layer : List.of(appliedErrors, appliedMatches, errorRanges, matchRanges)) {
-            layer.forEach((start, end) -> all.merge(start, end, Math::max));
-        }
+        addDifference(all, appliedErrors, errorRanges);
+        addDifference(all, appliedMatches, matchRanges);
         List<int[]> regions = new ArrayList<>();
         for (var range : all.entrySet()) {
             int start = range.getKey();
@@ -203,6 +215,24 @@ public class CombinedStyleManager {
             }
         }
         return regions;
+    }
+
+    /** Adds to {@code into} the ranges that are in only one of {@code before} and {@code after}. */
+    private static void addDifference(NavigableMap<Integer, Integer> into, NavigableMap<Integer, Integer> before,
+                                      NavigableMap<Integer, Integer> after) {
+        if (before == after) {
+            return;
+        }
+        before.forEach((start, end) -> {
+            if (!end.equals(after.get(start))) {
+                into.merge(start, end, Math::max);
+            }
+        });
+        after.forEach((start, end) -> {
+            if (!end.equals(before.get(start))) {
+                into.merge(start, end, Math::max);
+            }
+        });
     }
 
     /** {@code styles} without the overlay classes (what the syntax layer painted). */

@@ -115,4 +115,31 @@ class EditorHostYamlTest {
         // formatting again changes nothing and does not mark the document changed again
         assertFalse(WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.formatActive()).get(5, TimeUnit.SECONDS));
     }
+
+    @Test
+    void switchingALongListToTheTreeKeepsThePlaceWithoutStallingTheUi(@TempDir Path tmp) throws Exception {
+        // a list of thousands of small records: every record used to be expanded by default, and the
+        // tree recounted its rows once per record - a 1 MB YAML hung the UI for minutes
+        StringBuilder yaml = new StringBuilder("orders:\n");
+        for (int i = 0; i < 3000; i++) {
+            yaml.append("  - id: ").append(i).append("\n    customer:\n      name: Customer ").append(i)
+                    .append("\n      city: Vienna\n    amount: ").append(i).append(".5\n");
+        }
+        String text = yaml.toString();
+        Path file = tmp.resolve("orders.yaml");
+        Files.writeString(file, text);
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.openFile(file));
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS,
+                () -> host.getActiveText().map(t -> t.contains("Customer 2999")).orElse(false));
+        int caret = text.indexOf("Customer 1500") + 3;
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.moveActiveCaretTo(caret));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        EditorTab tab = WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.editorTabOf(host.getActiveDocument().orElseThrow()));
+        long cpu = org.fxt.freexmltoolkit.test.FxThreadBudget.cpuUntil(() -> host.setActiveViewMode(ViewMode.TREE),
+                () -> tab.jsonTreeView != null && tab.jsonTreeView.getSelectedNode() != null, 60);
+        var selected = WaitForAsyncUtils.waitForAsyncFx(2000, () -> tab.jsonTreeView.getSelectedNode());
+        assertEquals("Customer 1500", String.valueOf(((org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonPrimitive) selected).getValue()), "the caret's value is selected");
+        assertTrue(cpu < 3000, "switching to the Tree took " + cpu + " ms of FX-thread CPU time");
+    }
 }

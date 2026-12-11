@@ -39,6 +39,12 @@ public record RewriteNotice(String message, boolean warning) {
         return new RewriteNotice(I18n.t("RewriteNotice.empty", action(mode)), true);
     }
 
+    /** The result would be too large to show (deeply nested data formatted): the text was kept. */
+    static RewriteNotice tooLarge(String mode, long resultChars) {
+        return new RewriteNotice(I18n.t("RewriteNotice.too-large", action(mode),
+                String.valueOf(Math.max(1, resultChars / (1024 * 1024)))), true);
+    }
+
     /** The text could not be read (not well-formed) or the rewrite failed: what and where. */
     static RewriteNotice failed(String mode, String text, Throwable cause) {
         return new RewriteNotice(I18n.t("RewriteNotice.failed", action(mode),

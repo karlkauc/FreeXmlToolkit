@@ -88,4 +88,22 @@ class QueryEditorViewTest {
         });
         assertFalse(ran.get(), "a plain Enter must not run the query");
     }
+
+    @Test
+    void typingInALargeModuleStaysOffTheFxThreadAndIsHighlightedAfterwards() throws Exception {
+        // every keystroke highlighted the whole module on the FX thread: 2-6 s per key for 1-5 MB
+        StringBuilder xq = new StringBuilder("xquery version \"3.1\";\n");
+        for (int i = 0; xq.length() < 1_000_000; i++) {
+            xq.append("declare function local:f").append(i).append("($o) { if ($o gt ").append(i)
+                    .append(") then \"big\" else $o };\n");
+        }
+        String text = xq.append("local:f1(1)\n").toString();
+        WaitForAsyncUtils.waitForAsyncFx(10_000, () -> view.setText(text));
+        int[] at = {text.length() - 1};
+        org.fxt.freexmltoolkit.test.FxThreadBudget.assertFast(60, 5, "a keystroke in a 1 MB XQuery module",
+                () -> view.getCodeArea().insertText(at[0]++, " "));
+        int keyword = text.lastIndexOf("declare") + 2;
+        WaitForAsyncUtils.waitFor(10, java.util.concurrent.TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> view.getCodeArea().getStyleOfChar(keyword).contains("xq-keyword")));
+    }
 }

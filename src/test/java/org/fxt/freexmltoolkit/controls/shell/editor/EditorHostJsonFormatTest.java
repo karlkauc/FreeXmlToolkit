@@ -98,4 +98,38 @@ class EditorHostJsonFormatTest {
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> host.getActiveText()
                 .map(t -> t.indexOf("\"a\"") < t.indexOf("\"b\"")).orElse(false));
     }
+
+    @Test
+    void formattingALargeDocumentBuildsItOffTheFxThreadAndIsOneUndo(@TempDir Path tmp) throws Exception {
+        // the editor document of a formatted multi-MB JSON was built on the FX thread (46 s for
+        // deeply nested 10 MB JSON, then an OutOfMemoryError)
+        String compact = org.fxt.freexmltoolkit.test.LargeDocuments.json(2 * 1024 * 1024).replaceAll("\\s*\n\\s*", "");
+        Path json = tmp.resolve("large.json");
+        Files.writeString(json, compact);
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.openFile(json));
+        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS,
+                () -> host.getActiveText().map(t -> t.length() == compact.length()).orElse(false));
+        WaitForAsyncUtils.sleep(700, TimeUnit.MILLISECONDS);
+
+        java.util.concurrent.atomic.AtomicReference<java.util.concurrent.CompletableFuture<Boolean>> format =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        long cpu = org.fxt.freexmltoolkit.test.FxThreadBudget.cpuUntil(() -> format.set(host.formatActive()),
+                () -> format.get() != null && format.get().isDone(), 60);
+        assertTrue(format.get().get(), "formatted");
+        assertTrue(host.getActiveText().orElseThrow().contains("\n    {\n"), "pretty printed");
+        assertTrue(cpu < 1500, "Format of 2 MB JSON took " + cpu + " ms of FX-thread CPU time");
+
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> {
+            host.activeEditorView().getCodeArea().undo();
+            return null;
+        });
+        assertEquals(compact, host.getActiveText().orElseThrow(), "one undo restores the original text");
+    }
+
+    @Test
+    void aResultManyTimesLargerThanTheTextIsTooLargeToShow() {
+        assertFalse(EditorHost.tooLargeToShow(10_000_000, 30_000_000), "a normal Format");
+        assertFalse(EditorHost.tooLargeToShow(100_000, 5_000_000), "small results are always shown");
+        assertTrue(EditorHost.tooLargeToShow(10_000_000, 450_000_000), "deeply nested 10 MB formatted");
+    }
 }

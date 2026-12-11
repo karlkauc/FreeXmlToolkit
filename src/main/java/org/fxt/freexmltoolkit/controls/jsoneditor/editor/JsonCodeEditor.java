@@ -845,6 +845,40 @@ public class JsonCodeEditor extends VBox {
      */
     public void setText(String text) {
         codeArea.replaceText(text != null ? text : "");
+        afterSetText(text);
+    }
+
+    /**
+     * Builds the document of a large text off the FX thread (the line split and paragraph tree took
+     * seconds on the FX thread for JSON of a few MB, a minute for deeply nested JSON after Format).
+     * Thread-safe.
+     *
+     * @return the prepared text, or null when the text is short enough for {@link #setText(String)}
+     */
+    public org.fxt.freexmltoolkit.controls.v2.editor.XmlCodeEditorV2.PreparedText prepareText(String text) {
+        if (text == null || text.length() < org.fxt.freexmltoolkit.controls.v2.editor.XmlCodeEditorV2.PREPARE_THRESHOLD_CHARS) {
+            return null;
+        }
+        return new org.fxt.freexmltoolkit.controls.v2.editor.XmlCodeEditorV2.PreparedText(text,
+                org.fxmisc.richtext.model.ReadOnlyStyledDocument.fromString(text, codeArea.getInitialParagraphStyle(),
+                        codeArea.getInitialTextStyle(), codeArea.getSegOps()));
+    }
+
+    /**
+     * Sets a text prepared by {@link #prepareText}: as a load (no undo step) or, with {@code undoable}, as an edit
+     * the user can undo (Format, Minify).
+     */
+    public void setText(org.fxt.freexmltoolkit.controls.v2.editor.XmlCodeEditorV2.PreparedText prepared, boolean undoable) {
+        if (undoable) {
+            codeArea.replace(0, codeArea.getLength(), prepared.document());
+        } else {
+            org.fxt.freexmltoolkit.controls.v2.editor.TextEdits.withoutUndo(codeArea,
+                    () -> codeArea.replace(0, codeArea.getLength(), prepared.document()));
+        }
+        afterSetText(prepared.text());
+    }
+
+    private void afterSetText(String text) {
         codeArea.moveTo(0);
         codeArea.requestFollowCaret();
         if (text != null && !text.isEmpty()) {

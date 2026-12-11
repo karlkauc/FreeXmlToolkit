@@ -213,4 +213,41 @@ class CombinedStyleManagerTest {
         var entry = ranges.floorEntry(offset);
         return entry != null && entry.getValue() > offset;
     }
+
+    @Test
+    void thousandsOfMatchesAreAppliedInOneEditAndAMovedSelectionRestylesNothing() {
+        // 10,000 query hits restyled one by one (and all again on every Next) froze the UI for seconds
+        int hits = 5000;
+        String text = "<a>xx</a>\n".repeat(hits);
+        java.util.Map<Integer, Integer> first = new java.util.HashMap<>();
+        java.util.Map<Integer, Integer> second = new java.util.HashMap<>();
+        for (int i = 0; i < hits; i++) {
+            first.put(i * 10 + 3, 2);   // the "xx"
+            second.put(i * 10 + 1, 1);  // the "a"
+        }
+        int[] edits = {0};
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> {
+            area.replaceText(text);
+            area.richChanges().subscribe(c -> edits[0]++);
+            manager.setMatchRanges(first);
+            manager.applyNow();
+        });
+        assertEquals(1, edits[0], "one edit of the document for all hits");
+        assertTrue(styleAt(area, 3).contains(CombinedStyleManager.MATCH_STYLE));
+        assertTrue(styleAt(area, (hits - 1) * 10 + 3).contains(CombinedStyleManager.MATCH_STYLE));
+        assertFalse(styleAt(area, 5).contains(CombinedStyleManager.MATCH_STYLE));
+
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> {
+            manager.setMatchRanges(first); // the same hits again (Next / Previous)
+            manager.applyNow();
+        });
+        assertEquals(1, edits[0], "unchanged hits are not restyled");
+
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> {
+            manager.setMatchRanges(second);
+            manager.applyNow();
+        });
+        assertFalse(styleAt(area, 3).contains(CombinedStyleManager.MATCH_STYLE), "old hits lose the overlay");
+        assertTrue(styleAt(area, (hits - 1) * 10 + 1).contains(CombinedStyleManager.MATCH_STYLE));
+    }
 }

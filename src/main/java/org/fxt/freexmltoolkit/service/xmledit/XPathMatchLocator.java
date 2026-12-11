@@ -107,14 +107,13 @@ public final class XPathMatchLocator {
         }
         List<NodeMatch> matches = new ArrayList<>();
         int atomics = 0;
-        // Parent paths repeat heavily; memoize the per-path text scan.
-        Map<List<Step>, Optional<ElementRegion>> regions = new HashMap<>();
+        Lookups lookups = new Lookups(xml);
         for (XdmItem item : result) {
             if (!(item instanceof XdmNode node)) {
                 atomics++;
                 continue;
             }
-            matches.add(toMatch(xml, node, regions));
+            matches.add(toMatch(xml, node, lookups));
         }
         if (matches.isEmpty() && atomics > 0) {
             throw new XPathEditException("The XPath returns values, not nodes — "
@@ -205,7 +204,7 @@ public final class XPathMatchLocator {
      */
     public static List<ResultItem> items(String xml, XdmNode document, XdmValue result) {
         List<ResultItem> items = new ArrayList<>();
-        Map<List<Step>, Optional<ElementRegion>> regions = new HashMap<>();
+        Lookups lookups = new Lookups(xml);
         for (XdmItem item : result) {
             if (items.size() >= MAX_ITEMS) {
                 break;
@@ -214,7 +213,7 @@ public final class XPathMatchLocator {
             if (item instanceof XdmNode node && node.getRoot() != null
                     && node.getRoot().equals(document)
                     && node.getNodeKind() != XdmNodeKind.DOCUMENT) {
-                items.add(new ResultItem(toMatch(xml, node, regions), value));
+                items.add(new ResultItem(toMatch(xml, node, lookups), value));
             } else {
                 items.add(new ResultItem(null, value));
             }
@@ -320,13 +319,19 @@ public final class XPathMatchLocator {
 
     // ---------------------------------------------------------------------
 
-    private static NodeMatch toMatch(String xml, XdmNode node,
-                                     Map<List<Step>, Optional<ElementRegion>> regions) {
+    /** Per-document lookups shared by the matches of one run: one scan of the text, sibling positions. */
+    private record Lookups(XmlNodeSpanLocator.Index index, Map<XdmNode, Integer> positions) {
+        Lookups(String xml) {
+            this(new XmlNodeSpanLocator.Index(xml), new HashMap<>());
+        }
+    }
+
+    private static NodeMatch toMatch(String xml, XdmNode node, Lookups lookups) {
         XdmNodeKind kind = node.getNodeKind();
         switch (kind) {
             case ELEMENT -> {
-                List<Step> path = XmlNodeSpanLocator.pathOf(node);
-                Optional<ElementRegion> region = regionOf(xml, path, regions);
+                List<Step> path = XmlNodeSpanLocator.pathOf(node, lookups.positions());
+                Optional<ElementRegion> region = lookups.index().region(path);
                 if (region.isEmpty() || !tagNameMatches(xml, region.get(), node)) {
                     return unlocated(node, kind, path, null,
                             "Cannot locate the element in the document text");
@@ -339,8 +344,8 @@ public final class XPathMatchLocator {
                 if (parent == null || parent.getNodeKind() != XdmNodeKind.ELEMENT) {
                     return unlocated(node, kind, List.of(), null, "Attribute without element parent");
                 }
-                List<Step> path = XmlNodeSpanLocator.pathOf(parent);
-                Optional<ElementRegion> region = regionOf(xml, path, regions);
+                List<Step> path = XmlNodeSpanLocator.pathOf(parent, lookups.positions());
+                Optional<ElementRegion> region = lookups.index().region(path);
                 if (region.isEmpty() || !tagNameMatches(xml, region.get(), parent)) {
                     return unlocated(node, kind, path, node.getNodeName().getLocalName(),
                             "Cannot locate the owning element in the document text");
@@ -360,8 +365,8 @@ public final class XPathMatchLocator {
                 if (parent == null || parent.getNodeKind() != XdmNodeKind.ELEMENT) {
                     return unlocated(node, kind, List.of(), null, "Text node without element parent");
                 }
-                List<Step> path = XmlNodeSpanLocator.pathOf(parent);
-                Optional<ElementRegion> region = regionOf(xml, path, regions);
+                List<Step> path = XmlNodeSpanLocator.pathOf(parent, lookups.positions());
+                Optional<ElementRegion> region = lookups.index().region(path);
                 if (region.isEmpty() || !tagNameMatches(xml, region.get(), parent)) {
                     return unlocated(node, kind, path, null,
                             "Cannot locate the owning element in the document text");
@@ -379,11 +384,6 @@ public final class XPathMatchLocator {
                         kind + " nodes cannot be replaced as text ranges");
             }
         }
-    }
-
-    private static Optional<ElementRegion> regionOf(String xml, List<Step> path,
-                                                    Map<List<Step>, Optional<ElementRegion>> memo) {
-        return memo.computeIfAbsent(path, p -> XmlNodeSpanLocator.elementRegion(xml, p));
     }
 
     /**

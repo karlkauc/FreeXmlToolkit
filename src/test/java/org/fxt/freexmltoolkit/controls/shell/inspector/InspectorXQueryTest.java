@@ -100,4 +100,43 @@ class InspectorXQueryTest {
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> inspector.getProblemTexts().stream()
                 .anyMatch(t -> t.contains("$unused")));
     }
+
+    @Test
+    void aModuleWithThousandsOfFunctionsListsTheFirstOnesAndMoreOnRequest(@TempDir Path dir) throws Exception {
+        // a 1 MB module (~7,000 functions) built one row per function on every caret move and
+        // stalled the UI for 20-40 s
+        StringBuilder xq = new StringBuilder("xquery version \"3.1\";\n");
+        int functions = 3000;
+        for (int i = 0; i < functions; i++) {
+            xq.append("declare function local:f").append(i).append("($x) { $x + ").append(i).append(" };\n");
+        }
+        xq.append("<r/>\n");
+        Path file = dir.resolve("many.xq");
+        Files.writeString(file, xq);
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.openFile(file));
+        WaitForAsyncUtils.waitFor(8, TimeUnit.SECONDS, () -> host.getActiveText().map(t -> t.contains("local:f2999")).orElse(false));
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.moveActiveCaretTo(1));
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> "Main module".equals(inspector.getNodeNameText()));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        List<String> texts = inspector.getXsltTexts();
+        assertTrue(texts.contains("local:f0#1 · line 2"), texts.toString());
+        assertFalse(texts.contains("local:f2999#1 · line 3001"), "the list is cut off");
+        String more = "Show more (" + (functions - InspectorPanel.LINK_ROWS_SHOWN) + " not shown)";
+        assertTrue(texts.contains(more), texts.toString());
+        assertTrue(texts.size() < 200, "rows built: " + texts.size());
+
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            var label = (javafx.scene.control.Label) inspector.lookup(".fxt-inspector-show-more");
+            label.getOnMouseClicked().handle(null);
+        });
+        texts = inspector.getXsltTexts();
+        int shown = InspectorPanel.LINK_ROWS_SHOWN + InspectorPanel.LINK_ROWS_MORE;
+        assertTrue(texts.contains("local:f" + (shown - 1) + "#1 · line " + (shown + 1)), texts.toString());
+        assertFalse(texts.contains(more), "the old 'show more' row is replaced");
+
+        // moving the caret within the prolog rebuilds the overview: it must stay quick
+        org.fxt.freexmltoolkit.test.FxThreadBudget.assertFast(400, 3, "Inspector refresh of a 3,000-function module",
+                () -> inspector.refreshForTest());
+    }
 }

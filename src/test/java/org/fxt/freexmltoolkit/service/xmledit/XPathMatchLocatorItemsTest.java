@@ -50,4 +50,25 @@ class XPathMatchLocatorItemsTest {
         assertFalse(items.get(1).isLocated(), "a constructed element");
         assertEquals("a", items.get(1).value());
     }
+
+    @Test
+    void tenThousandHitsInALargeDocumentAreLocatedQuickly() throws Exception {
+        // every hit used to scan the whole text again (and count its preceding siblings): a 10 MB
+        // document with 38k orders kept the query running for minutes
+        StringBuilder xml = new StringBuilder("<orders>\n");
+        for (int i = 0; i < 12_000; i++) {
+            xml.append("  <order id=\"").append(i).append("\"><customer><name>C").append(i)
+                    .append("</name></customer><amount>").append(i).append("</amount></order>\n");
+        }
+        String text = xml.append("</orders>\n").toString();
+        long start = System.nanoTime();
+        var items = XPathMatchLocator.locateItems(text, new XPathQuery("//order/customer", Map.of()));
+        long ms = (System.nanoTime() - start) / 1_000_000;
+        assertEquals(XPathMatchLocator.MAX_ITEMS, items.size());
+        assertTrue(items.stream().allMatch(XPathMatchLocator.ResultItem::isLocated));
+        var last = items.getLast().match();
+        assertEquals(XPathMatchLocator.MAX_ITEMS, last.path().get(1).position(), "the 10,000th order");
+        assertTrue(last.matchedText().startsWith("<customer><name>C9999<"), last.matchedText());
+        assertTrue(ms < 5_000, "locating took " + ms + " ms");
+    }
 }

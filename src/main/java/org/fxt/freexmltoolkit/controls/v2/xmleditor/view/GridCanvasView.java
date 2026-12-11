@@ -846,10 +846,53 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
      * Main render method. Clears the canvas and draws visible rows.
      */
     public void render() {
+        javafx.scene.Node hidden = hiddenAncestor();
+        if (hidden != null) {
+            // not on screen (the document shows its Text view): draw once it is shown again - drawing a
+            // hidden grid on every model or query change kept the render thread busy (deeply nested
+            // documents: seconds per change)
+            renderWhenShown(hidden);
+            return;
+        }
         if (!queryTargets.isEmpty() && queryMappedFor != rebuildCount) {
             mapQueryHighlights(); // the rows were rebuilt: map the hits onto the new ones
         }
+        paintCount++;
         painter.render();
+    }
+
+    /** How often the grid was painted (tests). */
+    int paintCount;
+
+    /** The invisible node this view sits in (itself or an ancestor), or null when it is visible. */
+    private javafx.scene.Node hiddenAncestor() {
+        for (javafx.scene.Node node = this; node != null; node = node.getParent()) {
+            if (!node.isVisible()) {
+                return node;
+            }
+        }
+        return null;
+    }
+
+    /** The node whose visibility a skipped {@link #render()} waits for. */
+    private javafx.scene.Node awaitedNode;
+    private final javafx.beans.value.ChangeListener<Boolean> shownAgain = (obs, was, visible) -> {
+        if (visible) {
+            obs.removeListener(this.shownAgain);
+            awaitedNode = null;
+            render();
+        }
+    };
+
+    private void renderWhenShown(javafx.scene.Node hidden) {
+        if (awaitedNode == hidden) {
+            return;
+        }
+        if (awaitedNode != null) {
+            awaitedNode.visibleProperty().removeListener(shownAgain);
+        }
+        awaitedNode = hidden;
+        hidden.visibleProperty().addListener(shownAgain);
     }
 
     // ==================== Filters ====================

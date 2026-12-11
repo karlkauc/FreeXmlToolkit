@@ -91,6 +91,21 @@ final class JsonEditorView implements EditorView {
     }
 
     @Override
+    public org.fxt.freexmltoolkit.controls.v2.editor.XmlCodeEditorV2.PreparedText prepareText(String text) {
+        return editor.prepareText(text);
+    }
+
+    @Override
+    public void setText(org.fxt.freexmltoolkit.controls.v2.editor.XmlCodeEditorV2.PreparedText prepared) {
+        editor.setText(prepared, false);
+    }
+
+    @Override
+    public void setTextAsEdit(org.fxt.freexmltoolkit.controls.v2.editor.XmlCodeEditorV2.PreparedText prepared) {
+        editor.setText(prepared, true);
+    }
+
+    @Override
     public String getText() {
         return editor.getText();
     }

@@ -38,6 +38,11 @@ public interface EditorView {
         setText(prepared.text());
     }
 
+    /** Replaces the text with one prepared by {@link #prepareText} as an edit the user can undo (Format, Minify). */
+    default void setTextAsEdit(XmlCodeEditorV2.PreparedText prepared) {
+        setText(prepared.text());
+    }
+
     /** @return the current editor text. */
     String getText();
 

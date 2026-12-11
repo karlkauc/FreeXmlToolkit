@@ -402,10 +402,19 @@ final class GridPainter<N> {
      * value cell with the wrapped value or the grey preview, the cell frames and the expand arrow.
      */
     private void drawRow(int visibleIndex) {
-        drawRowAt(view.visibleRows.get(visibleIndex), view.rowYPositions[visibleIndex] - view.scrollOffsetY,
-                view.rowHeights[visibleIndex], view.rowSpanHeight(visibleIndex),
-                exporting ? Math.max(view.totalWidth, cullRight)
-                        : Math.max(view.totalWidth, view.viewportWidthModel() + view.scrollOffsetX));
+        FlatRow row = view.visibleRows.get(visibleIndex);
+        double top = view.rowYPositions[visibleIndex] - view.scrollOffsetY;
+        double own = view.rowHeights[visibleIndex];
+        double span = view.rowSpanHeight(visibleIndex);
+        double right = exporting ? Math.max(view.totalWidth, cullRight)
+                : Math.max(view.totalWidth, view.viewportWidthModel() + view.scrollOffsetX);
+        if (!exporting && (row.getLabelX() > cullRight || right < cullLeft
+                || top > cullBottom || top + Math.max(own, span) < cullTop)) {
+            // off screen: an ancestor of the first visible row docked far right of the viewport (a
+            // document nested 500 levels deep drew - and clipped - every one of them on each repaint)
+            return;
+        }
+        drawRowAt(row, top, own, span, right);
     }
 
     /** Space kept free between the clipped name and the value column. */

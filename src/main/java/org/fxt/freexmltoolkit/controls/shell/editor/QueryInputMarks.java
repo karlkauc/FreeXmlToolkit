@@ -88,7 +88,8 @@ final class QueryInputMarks {
         this.version = version;
         this.xml = xml;
         this.status = status == null ? s -> { } : status;
-        area.textProperty().addListener((obs, oldText, newText) -> {
+        // plain-text changes, not textProperty: that one builds the whole text on every keystroke
+        area.plainTextChanges().subscribe(change -> {
             marks.clear();
             restyle();
             this.status.accept(Status.NONE);
@@ -97,6 +98,7 @@ final class QueryInputMarks {
             }
         });
         debounce.setOnFinished(e -> check());
+        restyleDelay.setOnFinished(e -> restyleInBackground());
 
         popupTitle.getStyleClass().add("fxt-debug-hover-title");
         popupText.getStyleClass().add("fxt-debug-hover-value");
@@ -280,9 +282,41 @@ final class QueryInputMarks {
         return new int[] {start, end};
     }
 
+    /**
+     * Up to this length the input is highlighted right away on the FX thread; a longer one (an XQuery
+     * module of MB) in the background after a short pause: highlighting 1-5 MB on every keystroke stalled
+     * the UI for seconds per key.
+     */
+    static final int SYNC_RESTYLE_LIMIT = 64 * 1024;
+    private final PauseTransition restyleDelay = new PauseTransition(javafx.util.Duration.millis(150));
+    private long restyleGeneration;
+
     private void restyle() {
-        String text = area.getText();
-        area.setStyleSpans(0, XPathSyntaxHighlighter.computeHighlighting(text));
+        if (area.getLength() <= SYNC_RESTYLE_LIMIT) {
+            restyleGeneration++; // a background result still on its way is outdated
+            restyleWith(XPathSyntaxHighlighter.computeHighlighting(area.getText()));
+        } else {
+            restyleDelay.playFromStart();
+        }
+    }
+
+    private void restyleInBackground() {
+        long generation = ++restyleGeneration;
+        var snapshot = area.getContent().snapshot(); // immutable: read on the worker
+        FxtGui.executorService.submit(() -> {
+            String text = snapshot.getText();
+            StyleSpans<Collection<String>> spans = XPathSyntaxHighlighter.computeHighlighting(text);
+            Platform.runLater(() -> {
+                if (generation == restyleGeneration && area.getLength() == text.length()) {
+                    restyleWith(spans);
+                }
+            });
+        });
+    }
+
+    /** Applies the syntax spans of the whole text, then the marks on top. */
+    private void restyleWith(StyleSpans<Collection<String>> syntax) {
+        area.setStyleSpans(0, syntax);
         for (Mark m : marks) {
             if (m.start() >= m.end() || m.end() > area.getLength()) {
                 continue;

@@ -87,6 +87,38 @@ class QueryConsoleTest {
     }
 
     @Test
+    void queryRunsWhenTheGraphicViewCouldNotShowTheDocument(@TempDir Path tmp) throws Exception {
+        // 2,000 attributes on one element: the XML model's parser refuses it (limit 1,000), so the
+        // Graphic view has no canvas - running a query used to throw a NullPointerException
+        StringBuilder xml = new StringBuilder("<root><item");
+        for (int i = 0; i < 2000; i++) {
+            xml.append(" a").append(i).append("=\"").append(i).append('"');
+        }
+        Path file = tmp.resolve("wide.xml");
+        Files.writeString(file, xml.append("/></root>").toString());
+
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.openFile(file));
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS,
+                () -> host.getActiveText().map(t -> t.contains("a1999")).orElse(false));
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> host.setActiveViewMode(ViewMode.GRAPHIC));
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> host.editorTabOf(host.getActiveDocument().orElseThrow()).xmlGridView != null));
+        WaitForAsyncUtils.waitForFxEvents();
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> host.setActiveViewMode(ViewMode.TEXT));
+
+        QueryConsole console = WaitForAsyncUtils.waitForAsyncFx(2000, () -> new QueryConsole(host));
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            console.setXPath("//item");
+            console.runForTest();
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> {
+            String r = console.getResultsText();
+            return r != null && r.contains("item");
+        });
+    }
+
+    @Test
     void statsLabelShowsRunStatisticsOnlyWhenTheDeveloperFlagIsOn(@TempDir Path tmp) throws Exception {
         Path file = tmp.resolve("doc.xml");
         Files.writeString(file, "<root><item>a</item></root>");

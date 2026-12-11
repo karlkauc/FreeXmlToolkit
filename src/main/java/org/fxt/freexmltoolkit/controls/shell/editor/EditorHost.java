@@ -3665,6 +3665,19 @@ public class EditorHost extends BorderPane {
         return transformActiveText(et, "minify", text -> text.replaceAll(">\\s+<", "><").strip());
     }
 
+    /**
+     * Whether a rewrite result is too large for the editor: Format of deeply nested JSON indents every
+     * line by its depth - 10 MB became ~450 MB and the editor ran out of memory building it.
+     */
+    static boolean tooLargeToShow(long inputChars, long outputChars) {
+        return outputChars > MAX_REWRITE_GROWTH * Math.max(1, inputChars) && outputChars > MAX_REWRITE_CHARS_UNCHECKED;
+    }
+
+    /** A rewrite may grow the text this many times... */
+    static final int MAX_REWRITE_GROWTH = 8;
+    /** ...or to this size, whichever is larger. */
+    static final long MAX_REWRITE_CHARS_UNCHECKED = 32L * 1024 * 1024;
+
     /** A whole-text rewrite (format/minify) that may fail on invalid content. */
     @FunctionalInterface
     private interface TextRewrite {
@@ -3693,14 +3706,28 @@ public class EditorHost extends BorderPane {
                 failure = org.fxt.freexmltoolkit.service.telemetry.QueryFailure.of(e);
                 error = e;
             }
-            String output = rewritten;
+            boolean tooLarge = rewritten != null && tooLargeToShow(text.length(), rewritten.length());
+            String output = tooLarge ? null : rewritten;
+            org.fxt.freexmltoolkit.controls.v2.editor.XmlCodeEditorV2.PreparedText prepared = null;
+            if (output != null && !output.isBlank() && !output.equals(text)) {
+                prepared = et.view.prepareText(output); // the document is built here, not on the FX thread
+            }
             var outcome = failure;
             Exception cause = error;
+            var preparedOutput = prepared;
+            long resultChars = rewritten == null ? 0 : rewritten.length();
             Platform.runLater(() -> {
                 et.endLoading();
                 boolean changedMeanwhile = et.textRevision != revision || EditorTab.isAbandoned(et);
                 boolean apply = output != null && !output.isBlank() && !output.equals(text) && !changedMeanwhile;
-                if (apply) {
+                if (tooLarge) {
+                    UsageEvents.formatSkipped(kind, mode, "too_large");
+                    rewriteNotice.accept(RewriteNotice.tooLarge(mode, resultChars));
+                } else if (apply && preparedOutput != null) {
+                    et.view.setTextAsEdit(preparedOutput);
+                    et.document.setDirty(true);
+                    UsageEvents.formatted(kind, mode, null);
+                } else if (apply) {
                     et.view.setText(output);
                     et.document.setDirty(true);
                     UsageEvents.formatted(kind, mode, null);

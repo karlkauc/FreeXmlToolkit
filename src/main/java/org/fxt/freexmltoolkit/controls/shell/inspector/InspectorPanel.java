@@ -1272,6 +1272,11 @@ public class InspectorPanel extends VBox {
     }
 
     /** Test seam: types into the Value text area. */
+    /** Rebuilds the pane now, as the debounced caret listener does. */
+    void refreshForTest() {
+        refresh();
+    }
+
     void setJsonValueTextForTest(String text) {
         xmlTextArea.setText(text);
     }
@@ -4974,13 +4979,41 @@ public class InspectorPanel extends VBox {
             xsltBox.getChildren().add(none);
             return;
         }
-        for (Link link : links) {
+        addLinkRows(links, 0, LINK_ROWS_SHOWN, warn, xsltBox.getChildren().size());
+    }
+
+    /** Links shown at first per list; a document with thousands of declarations would stall the UI. */
+    static final int LINK_ROWS_SHOWN = 50;
+    /** Links added by each click on "show more". */
+    static final int LINK_ROWS_MORE = 200;
+
+    /**
+     * Adds the rows of {@code links} from {@code from} on (at most {@code count}) at {@code at} in the
+     * connections box, then a "show more" row for the rest.
+     */
+    private void addLinkRows(List<Link> links, int from, int count, boolean warn, int at) {
+        int to = Math.min(links.size(), from + count);
+        List<Node> rows = new java.util.ArrayList<>(to - from + 1);
+        for (Link link : links.subList(from, to)) {
             HBox row = linkRow(link.text(), link.open());
             if (warn) {
                 row.getStyleClass().add("fxt-inspector-xslt-conflict");
             }
-            xsltBox.getChildren().add(row);
+            rows.add(row);
         }
+        if (to < links.size()) {
+            Label more = new Label(I18n.t("InspectorPanel.show-more-links", links.size() - to));
+            more.getStyleClass().addAll("fxt-inspector-usage-row", "fxt-inspector-usage-link", "fxt-inspector-show-more");
+            more.setOnMouseClicked(e -> {
+                int index = xsltBox.getChildren().indexOf(more);
+                if (index >= 0) {
+                    xsltBox.getChildren().remove(index);
+                    addLinkRows(links, to, LINK_ROWS_MORE, warn, index);
+                }
+            });
+            rows.add(more);
+        }
+        xsltBox.getChildren().addAll(Math.min(at, xsltBox.getChildren().size()), rows);
     }
 
     private HBox linkRow(String text, Runnable open) {

@@ -170,9 +170,26 @@ public final class XQueryIndex {
         lineStarts = starts.stream().mapToInt(Integer::intValue).toArray();
     }
 
-    /** @return the index of a query text */
+    /**
+     * The index last built: the Inspector asks for it on every caret move, and building it for a
+     * document with thousands of declarations takes long enough to stall the UI.
+     */
+    private static volatile XQueryIndex last;
+
+    /** @return the index of a query text (the previous one again when the text did not change) */
     public static XQueryIndex of(String text) {
-        XQueryIndex index = new XQueryIndex(text == null ? "" : text);
+        String source = text == null ? "" : text;
+        XQueryIndex cached = last;
+        if (cached != null && cached.text.length() == source.length() && cached.text.equals(source)) {
+            return cached;
+        }
+        XQueryIndex index = build(source);
+        last = index;
+        return index;
+    }
+
+    private static XQueryIndex build(String text) {
+        XQueryIndex index = new XQueryIndex(text);
         try {
             index.lex();
         } catch (RuntimeException e) {

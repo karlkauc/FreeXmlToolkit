@@ -246,26 +246,47 @@ public class SyntaxHighlightManagerV2 {
             }
             int firstPar = 0;
             int lastPar = Math.min(paraCount - 1, VIEWPORT_BUFFER_PARAGRAPHS * 2);
-            try {
-                int fv = codeArea.firstVisibleParToAllParIndex();
-                int lv = codeArea.lastVisibleParToAllParIndex();
-                firstPar = Math.max(0, fv - VIEWPORT_BUFFER_PARAGRAPHS);
-                lastPar = Math.min(paraCount - 1, lv + VIEWPORT_BUFFER_PARAGRAPHS);
-            } catch (Exception notLaidOut) {
-                // viewport not available yet — highlight the top chunk as a fallback
+            if (paraCount > VIEWPORT_BUFFER_PARAGRAPHS * 2) {
+                // only asked when it narrows the range: answering lays out the visible paragraphs, and
+                // for a document of a few huge lines that alone took seconds per keystroke
+                try {
+                    int fv = codeArea.firstVisibleParToAllParIndex();
+                    int lv = codeArea.lastVisibleParToAllParIndex();
+                    firstPar = Math.max(0, fv - VIEWPORT_BUFFER_PARAGRAPHS);
+                    lastPar = Math.min(paraCount - 1, lv + VIEWPORT_BUFFER_PARAGRAPHS);
+                } catch (Exception notLaidOut) {
+                    // viewport not available yet — highlight the top chunk as a fallback
+                }
             }
-            int start = codeArea.getAbsolutePosition(firstPar, 0);
-            int end = codeArea.getAbsolutePosition(lastPar, codeArea.getParagraphLength(lastPar));
-            if (end <= start || start < 0 || end > totalLen) {
-                return;
-            }
-            String sub = codeArea.getText(start, end);
-            StyleSpans<Collection<String>> spans = computeHighlighting(sub);
-            if (start + spans.length() <= totalLen) {
-                codeArea.setStyleSpans(start, spans);
+            // Runs of paragraphs, each highlighted on its own; a paragraph longer than
+            // MAX_HIGHLIGHTABLE_LINE_LENGTH stays plain: a minified multi-MB line is one paragraph, and
+            // highlighting it on the FX thread took seconds per keystroke.
+            int runStart = -1;
+            for (int par = firstPar; par <= lastPar + 1; par++) {
+                boolean usable = par <= lastPar && codeArea.getParagraphLength(par) <= MAX_HIGHLIGHTABLE_LINE_LENGTH;
+                if (usable && runStart < 0) {
+                    runStart = par;
+                } else if (!usable && runStart >= 0) {
+                    highlightParagraphs(runStart, par - 1, totalLen);
+                    runStart = -1;
+                }
             }
         } catch (Exception e) {
             logger.debug("Viewport highlighting failed: {}", e.getMessage());
+        }
+    }
+
+    /** Highlights paragraphs {@code first..last} (inclusive) in place. */
+    private void highlightParagraphs(int first, int last, int totalLen) {
+        int start = codeArea.getAbsolutePosition(first, 0);
+        int end = codeArea.getAbsolutePosition(last, codeArea.getParagraphLength(last));
+        if (end <= start || start < 0 || end > totalLen) {
+            return;
+        }
+        String sub = codeArea.getText(start, end);
+        StyleSpans<Collection<String>> spans = computeHighlighting(sub);
+        if (start + spans.length() <= totalLen) {
+            codeArea.setStyleSpans(start, spans);
         }
     }
 

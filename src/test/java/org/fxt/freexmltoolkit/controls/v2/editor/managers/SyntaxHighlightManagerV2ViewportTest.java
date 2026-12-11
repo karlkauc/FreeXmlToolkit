@@ -85,6 +85,31 @@ class SyntaxHighlightManagerV2ViewportTest {
                 "a tag in the middle (never scrolled into view) must remain unstyled in viewport mode");
     }
 
+    @Test
+    @DisplayName("Viewport mode leaves a multi-MB line plain and highlights the lines around it")
+    void aHugeLineIsNotHighlightedOnTheFxThread() throws Exception {
+        // a minified document is one paragraph: highlighting "the visible paragraphs" meant the whole
+        // multi-MB line, on the FX thread, after every keystroke
+        StringBuilder sb = new StringBuilder("<root>\n");
+        while (sb.length() < 2_500_000) {
+            sb.append("<a x=\"1\">v</a>");
+        }
+        int hugeStart = 7;
+        sb.append("\n<b>tail</b>\n</root>\n");
+        String text = sb.toString();
+        WaitForAsyncUtils.waitForAsyncFx(4000, () -> {
+            codeArea.replaceText(text);
+            codeArea.moveTo(0);
+            codeArea.showParagraphAtTop(0);
+            syntaxManager.requestHighlighting();
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> styleAt(1).contains("anytag"));
+        int tail = text.indexOf("<b>") + 1;
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> styleAt(tail).contains("anytag"));
+        assertFalse(styleAt(hugeStart + 1).contains("anytag"), "the huge line stays plain");
+    }
+
     private java.util.Collection<String> styleAt(int pos) {
         return WaitForAsyncUtils.waitForAsyncFx(2000, () -> codeArea.getStyleOfChar(pos));
     }

@@ -70,4 +70,19 @@ class GridQueryHighlightsTest {
         assertTrue(view.queryHitsOf(itemTable()).isEmpty());
         assertFalse(view.isQueryHit(customer));
     }
+
+    @Test
+    void aHiddenGridPaintsOnlyOnceItIsShownAgain() {
+        // a hidden grid (the document in its Text view) painted on every query and model change: for a
+        // deeply nested document each paint kept the render thread busy for seconds
+        int before = WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            view.setVisible(false);
+            return view.paintCount;
+        });
+        highlight(List.of(new GridCanvasView.Target<>(context.getDocument().getRootElement(), null)));
+        highlight(List.of());
+        assertEquals(before, (int) WaitForAsyncUtils.waitForAsyncFx(2000, () -> view.paintCount), "nothing painted while hidden");
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> view.setVisible(true));
+        assertEquals(before + 1, (int) WaitForAsyncUtils.waitForAsyncFx(2000, () -> view.paintCount), "painted once when shown");
+    }
 }

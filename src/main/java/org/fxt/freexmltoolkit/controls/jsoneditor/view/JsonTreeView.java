@@ -254,17 +254,20 @@ public class JsonTreeView extends VBox implements PropertyChangeListener,
             return;
         }
 
-        TreeItem<JsonNode> rootItem = createTreeItem(rootValue);
+        TreeItem<JsonNode> rootItem = createTreeItem(rootValue, 1);
         rootItem.setExpanded(true);
         treeView.setRoot(rootItem);
 
         updateStatus(I18n.t("JsonTreeView.node-count", String.valueOf(countNodes(rootValue))));
     }
 
+    /** Containers among more siblings than this start collapsed, however few children they have. */
+    static final int AUTO_EXPAND_MAX_SIBLINGS = 20;
+
     /**
-     * Creates a TreeItem for a JsonNode and its children.
+     * Creates a TreeItem for a JsonNode ({@code siblings}: how many children its parent has).
      */
-    private TreeItem<JsonNode> createTreeItem(JsonNode node) {
+    private TreeItem<JsonNode> createTreeItem(JsonNode node, int siblings) {
         TreeItem<JsonNode> item = new LazyJsonItem(node);
         nodeIdToTreeItem.put(node.getId(), item);
 
@@ -273,8 +276,10 @@ public class JsonTreeView extends VBox implements PropertyChangeListener,
             if (!node.getChildren().isEmpty()) {
                 item.setExpanded(restoreExpanded.contains(node.getId()));
             }
-        } else if (container && node.getChildCount() <= 10) {
-            // Expand objects and arrays by default if they have few children
+        } else if (container && node.getChildCount() <= 10 && siblings <= AUTO_EXPAND_MAX_SIBLINGS) {
+            // Expand objects and arrays by default if they have few children - but not each of
+            // thousands of records in a list: opening the list then built every record's children,
+            // and the tree recounted its rows once per record (a 1 MB YAML hung for minutes)
             item.setExpanded(true);
         }
 
@@ -302,9 +307,10 @@ public class JsonTreeView extends VBox implements PropertyChangeListener,
         public javafx.collections.ObservableList<TreeItem<JsonNode>> getChildren() {
             if (!childrenCreated) {
                 childrenCreated = true;
-                List<TreeItem<JsonNode>> children = new ArrayList<>();
-                for (JsonNode child : getValue().getChildren()) {
-                    children.add(createTreeItem(child));
+                List<JsonNode> nodes = getValue().getChildren();
+                List<TreeItem<JsonNode>> children = new ArrayList<>(nodes.size());
+                for (JsonNode child : nodes) {
+                    children.add(createTreeItem(child, nodes.size()));
                 }
                 super.getChildren().setAll(children);
             }

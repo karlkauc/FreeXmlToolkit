@@ -63,16 +63,40 @@ public final class XmlNodeSpanLocator {
      *         names, 1-based index among same-local-name siblings)
      */
     public static List<Step> pathOf(XdmNode element) {
+        return pathOf(element, null);
+    }
+
+    /**
+     * {@link #pathOf(XdmNode)} for many elements of one document: {@code positions} remembers each
+     * element's position among its same-name siblings, filled for all children of a parent at once
+     * (counting the preceding siblings per element is quadratic for thousands of siblings).
+     *
+     * @param positions cache shared by the calls for one document, or {@code null}
+     */
+    public static List<Step> pathOf(XdmNode element, Map<XdmNode, Integer> positions) {
         List<Step> steps = new ArrayList<>();
         XdmNode current = element;
         while (current != null && current.getNodeKind() == XdmNodeKind.ELEMENT) {
             String localName = current.getNodeName().getLocalName();
-            int position = 1;
-            for (XdmSequenceIterator<XdmNode> it = current.axisIterator(Axis.PRECEDING_SIBLING); it.hasNext(); ) {
-                XdmNode sibling = it.next();
-                if (sibling.getNodeKind() == XdmNodeKind.ELEMENT
-                        && localName.equals(sibling.getNodeName().getLocalName())) {
-                    position++;
+            Integer position = positions == null ? null : positions.get(current);
+            if (position == null && positions != null && current.getParent() != null) {
+                Map<String, Integer> counts = new HashMap<>();
+                for (XdmSequenceIterator<XdmNode> it = current.getParent().axisIterator(Axis.CHILD); it.hasNext(); ) {
+                    XdmNode child = it.next();
+                    if (child.getNodeKind() == XdmNodeKind.ELEMENT) {
+                        positions.put(child, counts.merge(child.getNodeName().getLocalName(), 1, Integer::sum));
+                    }
+                }
+                position = positions.get(current);
+            }
+            if (position == null) {
+                position = 1;
+                for (XdmSequenceIterator<XdmNode> it = current.axisIterator(Axis.PRECEDING_SIBLING); it.hasNext(); ) {
+                    XdmNode sibling = it.next();
+                    if (sibling.getNodeKind() == XdmNodeKind.ELEMENT
+                            && localName.equals(sibling.getNodeName().getLocalName())) {
+                        position++;
+                    }
                 }
             }
             steps.add(0, new Step(localName, position));
@@ -125,6 +149,39 @@ public final class XmlNodeSpanLocator {
             regions.add(Optional.ofNullable(current).map(XmlNodeSpanLocator::region));
         }
         return regions;
+    }
+
+    /**
+     * Resolves many paths against one text: the text is scanned once, on the first lookup (resolving
+     * each path with {@link #elementRegion} scans the whole text per path - minutes for thousands of
+     * query hits in a 10 MB document).
+     */
+    public static final class Index {
+        private final String xml;
+        private El document;
+        private final Map<List<Step>, Optional<ElementRegion>> resolved = new HashMap<>();
+
+        public Index(String xml) {
+            this.xml = xml;
+        }
+
+        /** @return the text layout of the element at {@code path}, empty when it does not resolve */
+        public Optional<ElementRegion> region(List<Step> path) {
+            if (xml == null || path == null || path.isEmpty()) {
+                return Optional.empty();
+            }
+            return resolved.computeIfAbsent(path, p -> {
+                if (document == null) {
+                    document = new El("", 0);
+                    document.children.addAll(scan(xml));
+                }
+                El current = document;
+                for (int i = 0; current != null && i < p.size(); i++) {
+                    current = current.nth(p.get(i));
+                }
+                return Optional.ofNullable(current).map(XmlNodeSpanLocator::region);
+            });
+        }
     }
 
     private static ElementRegion region(El el) {

@@ -44,6 +44,11 @@ final class XmlEditorView implements EditorView {
     }
 
     @Override
+    public void setTextAsEdit(XmlCodeEditorV2.PreparedText prepared) {
+        editor.setTextAsEdit(prepared);
+    }
+
+    @Override
     public String getText() {
         return editor.getText();
     }

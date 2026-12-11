@@ -557,6 +557,12 @@ public class XmlCodeEditorV2 extends VBox implements org.fxt.freexmltoolkit.cont
         afterSetText(prepared.text());
     }
 
+    /** Same as {@link #setText(PreparedText)}, but as an edit the user can undo (Format, Minify). */
+    public void setTextAsEdit(PreparedText prepared) {
+        codeArea.replace(0, codeArea.getLength(), prepared.document());
+        afterSetText(prepared.text());
+    }
+
     private void afterSetText(String text) {
         rememberLoadedText(text);
         // Move cursor to the beginning and scroll to top

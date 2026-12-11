@@ -667,8 +667,34 @@ final class EditorTab extends Tab {
             if (jsonEditorContext == null || !viewMode.isStructured() || currentJsonSelection != null) {
                 return; // no model, another view, or the user chose a node meanwhile
             }
-            revealJsonNode(jsonNodeAtOffset(offset));
+            // finding the value means reading the whole text (a YAML parse): on a worker, not the FX thread
+            long revision = textRevision;
+            var snapshot = view.getCodeArea().getContent().snapshot();
+            boolean yaml = document.getFileType() == EditorFileType.YAML;
+            org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
+                java.util.List<Integer> path = textPathAt(snapshot.getText(), offset, yaml);
+                Platform.runLater(() -> {
+                    if (isAbandoned(this) || textRevision != revision || jsonEditorContext == null
+                            || jsonEditorContext.getDocument() == null || !viewMode.isStructured()
+                            || currentJsonSelection != null) {
+                        return;
+                    }
+                    revealJsonNode(path == null ? null : org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonTextLocator
+                            .nodeAt(jsonEditorContext.getDocument(), path));
+                });
+            });
         });
+    }
+
+    /** @return the child-index path of the JSON / YAML value at a text offset, or null */
+    private static java.util.List<Integer> textPathAt(String text, int offset, boolean yaml) {
+        if (yaml) {
+            var parsed = org.fxt.freexmltoolkit.service.yaml.YamlDocument.parse(text);
+            var segments = parsed.pathAt(offset);
+            return segments == null ? null : parsed.indexesOf(segments);
+        }
+        var span = org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonTextLocator.scan(text);
+        return org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonTextLocator.pathAt(span, offset);
     }
 
     /** @return the model node of the JSON / YAML value at a text offset (the shared model must be current) */
@@ -676,15 +702,8 @@ final class EditorTab extends Tab {
         if (jsonEditorContext == null || jsonEditorContext.getDocument() == null) {
             return null;
         }
-        java.util.List<Integer> path;
-        if (document.getFileType() == EditorFileType.YAML) {
-            var yaml = org.fxt.freexmltoolkit.service.yaml.YamlDocument.parse(view.getText());
-            var segments = yaml.pathAt(offset);
-            path = segments == null ? null : yaml.indexesOf(segments);
-        } else {
-            var span = org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonTextLocator.scan(view.getText());
-            path = org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonTextLocator.pathAt(span, offset);
-        }
+        java.util.List<Integer> path = textPathAt(view.getText(), offset,
+                document.getFileType() == EditorFileType.YAML);
         return path == null ? null
                 : org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonTextLocator.nodeAt(jsonEditorContext.getDocument(), path);
     }
@@ -1839,7 +1858,8 @@ final class EditorTab extends Tab {
                     }
                 } else if (viewMode == ViewMode.TREE && xmlInstanceTreeView != null) {
                     xmlInstanceTreeView.selectNode(element);
-                } else if (viewMode == ViewMode.GRAPHIC && xmlGridView != null) {
+                } else if (viewMode == ViewMode.GRAPHIC && xmlGridView != null
+                        && xmlGridView.getCanvasView() != null) {
                     xmlGridView.getCanvasView().revealProblem(element, attribute);
                 }
             });
@@ -1894,6 +1914,9 @@ final class EditorTab extends Tab {
                 }
             } else if (viewMode == ViewMode.GRAPHIC && xmlGridView != null) {
                 var canvas = xmlGridView.getCanvasView();
+                if (canvas == null) { // the model could not be shown (parse error, empty document)
+                    return;
+                }
                 java.util.List<org.fxt.freexmltoolkit.controls.v2.xmleditor.view.GridCanvasView.Target<
                         org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlNode>> targets = new java.util.ArrayList<>();
                 for (var h : hits) {
@@ -1914,7 +1937,7 @@ final class EditorTab extends Tab {
     /** Removes the query hits' highlights from every view of this document. */
     void clearQueryHits() {
         view.clearSearchMatches();
-        if (xmlGridView != null) {
+        if (xmlGridView != null && xmlGridView.getCanvasView() != null) {
             xmlGridView.getCanvasView().setQueryHighlights(java.util.List.of());
         }
     }
