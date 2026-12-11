@@ -290,7 +290,36 @@ final class EditorTab extends Tab {
         };
     }
 
+    /**
+     * Length of the line that made this document open in the Tree view ({@link LongLines}), 0 when none. A switch
+     * to the Text view checks it again (the text may have been formatted meanwhile).
+     */
+    int longLineLength;
+    /** Told the longest line when a switch to the Text view was refused because the line is too long. */
+    java.util.function.IntConsumer onLongLineRefused;
+
+    /** @return whether the Text view must not be shown: a line is longer than {@link LongLines#TEXT_VIEW_LIMIT} */
+    private boolean textViewRefused() {
+        var area = view.getCodeArea();
+        int longest = 0;
+        for (int i = 0, n = area.getParagraphs().size(); i < n; i++) {
+            longest = Math.max(longest, area.getParagraphLength(i));
+        }
+        longLineLength = longest >= LongLines.THRESHOLD ? longest : 0;
+        if (LongLines.textViewAllowed(longest)) {
+            return false;
+        }
+        if (onLongLineRefused != null) {
+            onLongLineRefused.accept(longest);
+        }
+        return true;
+    }
+
     void setViewMode(ViewMode mode) {
+        if (mode == ViewMode.TEXT && viewMode != null && viewMode != ViewMode.TEXT && longLineLength > 0
+                && textViewRefused()) {
+            return; // laying out a multi-MB line hangs the window: the bar offers Format and the viewer instead
+        }
         // Persist any pending (debounced) graphical edit before switching, so the
         // text we read below — and the new view — see the latest model state. Deferred
         // grid edits of a large document stay deferred for structured views (the model is

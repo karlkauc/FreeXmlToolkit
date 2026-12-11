@@ -22,6 +22,10 @@
         </Button>
         <Button fx:id="textButton" id="long-line-show-text" text="%LongLineBar.showText.text"
                 styleClass="fxt-tool-button, fxt-tool-neutral" onAction="#onShowText"/>
+        <Button fx:id="viewerButton" id="long-line-open-viewer" text="%LongLineBar.openViewer.text"
+                styleClass="fxt-tool-button, fxt-tool-neutral" onAction="#onOpenViewer">
+            <graphic><IconifyIcon iconLiteral="bi-file-earmark-text" iconSize="16"/></graphic>
+        </Button>
         <Button fx:id="dismissButton" id="long-line-dismiss" text="%LongLineBar.dismiss.text"
                 styleClass="fxt-tool-button, fxt-tool-neutral" onAction="#onDismiss"/>
     </children>

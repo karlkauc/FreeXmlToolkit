@@ -18,10 +18,12 @@ public final class LongLineBar extends HBox {
     @FXML private Label message;
     @FXML private Button formatButton;
     @FXML private Button textButton;
+    @FXML private Button viewerButton;
     @FXML private Button dismissButton;
 
     private final Runnable onFormat;
     private final Runnable onShowText;
+    private final Runnable onOpenViewer;
 
     /**
      * @param longestLine the length of the longest line
@@ -30,20 +32,33 @@ public final class LongLineBar extends HBox {
      * @param onShowText  shows the text view as it is
      */
     public LongLineBar(int longestLine, boolean canFormat, Runnable onFormat, Runnable onShowText) {
-        this(longestLine, canFormat, false, onFormat, onShowText);
+        this(longestLine, canFormat, false, onFormat, onShowText, null);
     }
 
     /**
-     * @param inserted whether the line came from an edit (a paste) rather than from opening the file
+     * @param inserted     whether the line came from an edit (a paste) rather than from opening the file
+     * @param onOpenViewer opens the file in the Large File Viewer; null when it cannot (unsaved changes, no file)
      */
-    public LongLineBar(int longestLine, boolean canFormat, boolean inserted, Runnable onFormat, Runnable onShowText) {
+    public LongLineBar(int longestLine, boolean canFormat, boolean inserted, Runnable onFormat, Runnable onShowText,
+                       Runnable onOpenViewer) {
         this.onFormat = onFormat;
         this.onShowText = onShowText;
+        this.onOpenViewer = onOpenViewer;
         FxmlViews.load(this, "/pages/views/LongLineBar.fxml");
-        message.setText(I18n.t(inserted ? "LongLineBar.inserted" : "LongLineBar.message",
-                String.format(java.util.Locale.ROOT, "%,d", longestLine)));
-        formatButton.setVisible(canFormat);
-        formatButton.setManaged(canFormat);
+        boolean textAllowed = LongLines.textViewAllowed(longestLine);
+        String key = textAllowed ? (inserted ? "LongLineBar.inserted" : "LongLineBar.message")
+                : (inserted ? "LongLineBar.inserted-too-long" : "LongLineBar.too-long");
+        message.setText(I18n.t(key, String.format(java.util.Locale.ROOT, "%,d", longestLine),
+                LongLines.TEXT_VIEW_LIMIT / (1024 * 1024)));
+        show(formatButton, canFormat);
+        // a line over the limit is never shown as text: "Show as Text" made the window hang
+        show(textButton, textAllowed);
+        show(viewerButton, !textAllowed && onOpenViewer != null);
+    }
+
+    private static void show(Button button, boolean visible) {
+        button.setVisible(visible);
+        button.setManaged(visible);
     }
 
     @FXML
@@ -56,6 +71,14 @@ public final class LongLineBar extends HBox {
     public void onShowText() {
         close();
         onShowText.run();
+    }
+
+    @FXML
+    public void onOpenViewer() {
+        close();
+        if (onOpenViewer != null) {
+            onOpenViewer.run();
+        }
     }
 
     @FXML

@@ -15,6 +15,18 @@ public final class LongLines {
     /** A line at least this long opens the document in the Tree view. */
     public static final int THRESHOLD = 50_000;
 
+    /**
+     * A line longer than this is never shown in the text editor, not even on request: JavaFX lays out and draws
+     * the whole line for every change and every repaint (a 10 MB line: 47 s per page down, a 150 MB one hung).
+     * Such a document can be formatted or opened in the Large File Viewer.
+     */
+    public static final int TEXT_VIEW_LIMIT = 2 * 1024 * 1024;
+
+    /** @return whether a line of this length may be shown in the text editor at the user's request */
+    public static boolean textViewAllowed(int longestLine) {
+        return longestLine <= TEXT_VIEW_LIMIT;
+    }
+
     private LongLines() {
     }
 

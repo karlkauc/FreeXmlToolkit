@@ -23,8 +23,11 @@ want to look at, search, analyse or change a part of a large file.
   shows the text), **Show as Text** (the text as it is, slow) and **Close**. The same happens when
   you paste such a line into the text view: the document switches to the Tree view before the line is
   laid out, and the bar offers to format it. Typing in a long line you chose to show as text does not
-  switch back. Start the application with `-Dfxt.longLineTree=false` to open such files in the text
-  view as before.
+  switch back. A line longer than **2 MB** is never shown as text - drawing it made the window hang
+  for minutes: the bar offers **Format** and **Open in Large File Viewer** (for a saved file without
+  unsaved changes; the editor tab closes) instead of **Show as Text**, and switching to the Text view
+  shows the bar again. Start the application with `-Dfxt.longLineTree=false` to open such files in the
+  text view as before.
 - **The Tree view of a large document** (20,000 shown nodes or more) opens with the root and its
   children expanded; deeper levels are built when you expand them, so the view opens at once even
   for a file of a hundred megabytes. What you expanded stays expanded after an edit, and selecting a

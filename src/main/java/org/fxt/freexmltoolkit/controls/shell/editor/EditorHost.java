@@ -641,11 +641,27 @@ public class EditorHost extends BorderPane {
         } else {
             tab.setViewMode(ViewMode.TREE);
         }
+        tab.longLineLength = longestLine;
+        tab.onLongLineRefused = longest -> tab.showTopBar(longLineBar(tab, longest, false));
+        tab.showTopBar(longLineBar(tab, longestLine, inserted));
+        return true;
+    }
+
+    /** The bar above a document shown in the Tree view because of a long line: Format, show the text, viewer. */
+    private LongLineBar longLineBar(EditorTab tab, int longestLine, boolean inserted) {
         boolean canFormat = switch (tab.document.getFileType()) {
             case XML, XSD, XSLT, SCHEMATRON, XPROC, JSON, YAML -> true;
             default -> false;
         };
-        tab.showTopBar(new LongLineBar(longestLine, canFormat, inserted,
+        java.nio.file.Path file = tab.document.isUntitled() ? null : tab.document.getPath();
+        Runnable openViewer = file == null || tab.document.isDirty() ? null : () -> {
+            // the viewer reads the file itself: the editor's copy of it is not needed any more
+            openLargeFileViewer(file);
+            if (!tab.document.isDirty()) {
+                closeTab(tab);
+            }
+        };
+        return new LongLineBar(longestLine, canFormat, inserted,
                 () -> {
                     tabPane.getSelectionModel().select(tab);
                     formatActive().thenAccept(formatted -> {
@@ -657,8 +673,8 @@ public class EditorHost extends BorderPane {
                 () -> {
                     tabPane.getSelectionModel().select(tab);
                     setActiveViewMode(ViewMode.TEXT);
-                }));
-        return true;
+                },
+                openViewer);
     }
 
     /**
