@@ -34,8 +34,9 @@ per record via Saxon, `run` lists + counts + cursors, `extract` writes matches b
 `background(label, Job, done, failed)` with one shared progress bar; `DiskStamp` polled every 2 s while focused →
 changed bar + Reload) with the panes `LargeFileStructurePane` (tree + records, pages identity-keyed by `Node`,
 Go to XPath / child #, export), `LargeFileWindowPane` (an `XmlGridView` over the window's `XmlEditorContext`,
-undo/redo, Apply/Discard) and `LargeFileStatisticsPane`. Apply = `applyWindow`: release the index, patch,
-re-index, show the same `WindowSpec` again (its start cursor stays valid: bytes before the window are
+undo/redo, Apply/Discard) and `LargeFileStatisticsPane`. Apply = `applyWindow`: minimal replacement (unchanged
+records keep their bytes), in place when it fits else a copy, follow index + checkpoints (`patched`, re-index only
+when that fails), show the same `WindowSpec` again (its start cursor stays valid: bytes before the window are
 unchanged). Unapplied edits ask on window switch / reload / tab close (`confirmClose`, `setCloser`) and on exit
 (`EditorFileSync.confirmExit` → `confirmDiscard`); test hook `LargeFileView.pendingAnswer`. Opened by
 `EditorHost.openLargeFileViewer`, offered by `EditorFileSync` for files ≥ 50 MB / too large. `fxt-cli validate`
