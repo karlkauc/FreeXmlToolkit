@@ -1448,7 +1448,8 @@ public final class UsageEvents {
     /** The words a Large File Viewer job is reported under; anything else becomes {@code other}. */
     private static final java.util.Set<String> LARGE_VIEWER_ACTIONS = java.util.Set.of("index", "search", "find_path",
             "go_to_xpath", "locate", "structure_root", "children", "count_children", "extract", "export", "window",
-            "apply", "validate", "well_formed", "statistics", "structure_index");
+            "apply", "validate", "well_formed", "statistics", "structure_index", "filter",
+            "extract_matches");
     private static final java.util.Set<String> LARGE_VIEWER_TABS =
             java.util.Set.of("text", "problems", "structure", "graphic", "statistics");
 

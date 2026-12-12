@@ -61,15 +61,31 @@ public final class LargeRecordExport {
      */
     public static Result export(LargeXmlStructure structure, Node parent, Format format, Path target,
                                 BooleanSupplier cancelled, LongConsumer progress) throws IOException {
-        return export(structure, parent, format, target, EXCEL_ROWS, cancelled, progress);
+        return export(structure, parent, format, target, EXCEL_ROWS, null, cancelled, progress);
+    }
+
+    /** As {@link #export}, only the children {@code filter} accepts ({@code null} = all). */
+    public static Result export(LargeXmlStructure structure, Node parent, Format format, Path target,
+                                java.util.function.Predicate<Node> filter, BooleanSupplier cancelled,
+                                LongConsumer progress) throws IOException {
+        return export(structure, parent, format, target, EXCEL_ROWS, filter, cancelled, progress);
+    }
+
+    /** The children of a parent that a filter accepts, in document order. */
+    private static void forEach(LargeXmlStructure structure, Node parent, java.util.function.Predicate<Node> filter,
+                                java.util.function.Predicate<Node> sink, BooleanSupplier cancelled,
+                                LongConsumer progress) throws IOException {
+        structure.forEachChild(parent, null, FxtExcelTheme.MAX_CELL_LENGTH,
+                child -> filter != null && !filter.test(child) || sink.test(child), cancelled, progress);
     }
 
     /** As {@link #export}, with the rows per sheet given (tests). */
     static Result export(LargeXmlStructure structure, Node parent, Format format, Path target, int rowsPerSheet,
-                         BooleanSupplier cancelled, LongConsumer progress) throws IOException {
+                         java.util.function.Predicate<Node> filter, BooleanSupplier cancelled, LongConsumer progress)
+            throws IOException {
         Set<String> keys = new LinkedHashSet<>();
         boolean[] anyText = {false};
-        structure.forEachChild(parent, null, FxtExcelTheme.MAX_CELL_LENGTH, child -> {
+        forEach(structure, parent, filter, child -> {
             for (String key : child.fields().keySet()) {
                 if (keys.size() >= MAX_COLUMNS) {
                     break;
@@ -87,9 +103,9 @@ public final class LargeRecordExport {
             headers.add("Text");
         }
         return format == Format.CSV
-                ? writeCsv(structure, parent, target, headers, List.copyOf(keys), anyText[0], cancelled, progress)
-                : writeXlsx(structure, parent, target, headers, List.copyOf(keys), anyText[0], rowsPerSheet, cancelled,
-                progress);
+                ? writeCsv(structure, parent, filter, target, headers, List.copyOf(keys), anyText[0], cancelled, progress)
+                : writeXlsx(structure, parent, filter, target, headers, List.copyOf(keys), anyText[0], rowsPerSheet,
+                cancelled, progress);
     }
 
     private static List<String> values(Node child, List<String> keys, boolean text) {
@@ -105,7 +121,8 @@ public final class LargeRecordExport {
         return values;
     }
 
-    private static Result writeCsv(LargeXmlStructure structure, Node parent, Path target, List<String> headers,
+    private static Result writeCsv(LargeXmlStructure structure, Node parent, java.util.function.Predicate<Node> filter,
+                                   Path target, List<String> headers,
                                    List<String> keys, boolean text, BooleanSupplier cancelled, LongConsumer progress)
             throws IOException {
         long[] rows = {0};
@@ -113,7 +130,7 @@ public final class LargeRecordExport {
         try (Writer out = new BufferedWriter(Files.newBufferedWriter(target, StandardCharsets.UTF_8), 1 << 16)) {
             out.write('﻿'); // lets spreadsheet tools detect UTF-8
             writeCsvLine(out, headers);
-            structure.forEachChild(parent, null, FxtExcelTheme.MAX_CELL_LENGTH, child -> {
+            forEach(structure, parent, filter, child -> {
                 try {
                     writeCsvLine(out, values(child, keys, text));
                     rows[0]++;
@@ -152,7 +169,8 @@ public final class LargeRecordExport {
         return quote ? '"' + value.replace("\"", "\"\"") + '"' : value;
     }
 
-    private static Result writeXlsx(LargeXmlStructure structure, Node parent, Path target, List<String> headers,
+    private static Result writeXlsx(LargeXmlStructure structure, Node parent, java.util.function.Predicate<Node> filter,
+                                    Path target, List<String> headers,
                                     List<String> keys, boolean text, int rowsPerSheet, BooleanSupplier cancelled,
                                     LongConsumer progress) throws IOException {
         long[] rows = {0};
@@ -176,7 +194,7 @@ public final class LargeRecordExport {
                 current[0] = sheet;
             };
             newSheet.run();
-            structure.forEachChild(parent, null, FxtExcelTheme.MAX_CELL_LENGTH, child -> {
+            forEach(structure, parent, filter, child -> {
                 if (rowNum[0] >= rowsPerSheet) {
                     newSheet.run();
                 }

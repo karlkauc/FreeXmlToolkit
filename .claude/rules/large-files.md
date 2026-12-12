@@ -19,7 +19,16 @@ ancestors' xmlns, `patch(edited)` strips the wrapper, refuses changed parent att
 unencodable chars), `LargeFilePatcher` (byte-range splice into a temp file next to it + atomic replace, refuses
 when size/mtime changed), `LargeXmlStatistics` (one pass, per name path; per-parent min/max from contiguous runs,
 no per-element maps), `LargeRecordExport` (CSV / SXSSF XLSX in `FxtExcelTheme`, two passes),
-`LargeFileValidation` (streaming XSD/well-formedness via `XercesXmlValidationService.validateStream`). UI
+`LargeFileValidation` (streaming XSD/well-formedness via `XercesXmlValidationService.validateStream`). `LargeFileIndexCache` (row index + checkpoints per file
+fingerprint in `~/.freeXmlToolkit/cache/largefile/`, LRU, setting `largefile.indexCache.maxMb`), `LargeXmlCheckpoints`
+(open-element stack every 64 MB → `pathAt`/`resolve`/totals without reading from the start; `patched` follows an
+edit), `LargeFileJournal` + `LargeFilePatcher.applyInPlace` (same-length writes, old bytes journaled first, Restore
+offered on open; `LargeXmlWindow.inPlacePatchFor` pads only element-only parents; `LargeFileIndex.patched` rescans
+just the rows around a change), `LargeFileIndex.search(SearchOptions)` (units of 256 blocks on `largefile.threads`
+threads, hits in file order in batches, count / byte range) and `nextHit`, `LargeRecordFilter` (conditions or XPath
+per record via Saxon, `run` lists + counts + cursors, `extract` writes matches byte for byte; UI
+`LargeRecordFilterBar` in the Structure tab). Rows: the ListView shows a window of `rowWindow` rows from `base`,
+`LargeFileScrollRail` covers the whole file. UI
 `controls/shell/editor/LargeFileView` (Text | Problems | Structure | Graphic | Statistics; `ListView` over
 `RowNumbers`, a list that stores nothing — a standalone `VirtualFlow` rendered no cells; jobs via
 `background(label, Job, done, failed)` with one shared progress bar; `DiskStamp` polled every 2 s while focused →

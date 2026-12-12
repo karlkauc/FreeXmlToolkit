@@ -125,6 +125,26 @@ records; a new sheet every 1,048,575 rows). The columns are the same as in the t
 cut. The export reads the file twice (first the columns, then the rows), so memory stays flat: two
 million records take about half a minute.
 
+**Filter** above the table shows only the children of the selected element that match — out of all
+of them, not only the loaded 1,000. Two ways to say which:
+
+- **Conditions** on the table's columns (an attribute such as `@status`, a child element's text such
+  as `amount`, `Element` for the name, `Text` for the element's own text): `=`, `≠`, *contains*,
+  *starts with*, *matches regex*, `<`, `>`, `≤`, `≥`, *is empty*, *is not empty*; **All conditions
+  (AND)** or **Any condition (OR)**, **Match case** for text. Numbers compare by value (`1.0` = `1`,
+  `9` < `10`); dates in ISO form (`2026-01-31`) compare correctly as text.
+- **XPath**: an XPath 3.1 expression evaluated on each child, which matches when it is true, for
+  example `@status = 'open' and sum(item/@price) > 100`. The namespace prefixes declared in the file
+  above the element can be used; unprefixed names mean the default namespace there.
+
+**Apply Filter** reads the element's children once from start to end; matches appear in the table as
+they are found and the line above it counts them ("5,555 of 50,000 children of /orders[1] match"); the
+first 10,000 are listed. Double-click a match to see it in the Text tab, Alt+double-click (or
+**Show in Graphic**) to open the grid at that child. **Matches ▾** exports the matches as **CSV** or
+**Excel** (all of them, like Export) or **extracts them as XML**: a new file with the same root and
+ancestors (start tags as in the file) and every matching child byte for byte. **Clear** lists the
+children again.
+
 **Structure index:** for an XML file of 128 MB or more, the viewer reads the file once more in the
 background after opening it and notes every 64 MB which elements are open there; the info line shows
 *structure index 37 %* and then *structure index ready*. From then on **Show in Structure**, **Go to**,

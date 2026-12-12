@@ -36,6 +36,7 @@ import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
 import org.fxt.freexmltoolkit.controls.shell.FxmlViews;
 import org.fxt.freexmltoolkit.i18n.I18n;
 import org.fxt.freexmltoolkit.service.largefile.LargeRecordExport;
+import org.fxt.freexmltoolkit.service.largefile.LargeRecordFilter;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlCheckpoints;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.Cursor;
@@ -91,6 +92,34 @@ final class LargeFileStructurePane extends VBox {
     @FXML private Button graphicButton;
     @FXML private MenuButton exportButton;
     @FXML private TableView<Node> records;
+    @FXML private javafx.scene.control.ToggleButton filterToggle;
+    @FXML private javafx.scene.layout.VBox filterHost;
+
+    /** The most matches a filter lists. */
+    static int maxListedMatches = 10_000;
+    /** Test hook: the target of Extract Matches as XML instead of a file chooser. */
+    static java.util.function.Supplier<File> extractTarget;
+
+    private LargeRecordFilterBar filterBar;
+    /** The filter shown in the table, or {@code null}. */
+    private FilterState filterState;
+    /** Counts filter runs; batches of an older run are dropped. */
+    private int filterGeneration;
+    /** The field columns of the records table (offered in the filter). */
+    private List<String> recordKeys = List.of();
+
+    /** A filter applied to the children of {@link #recordsParent}. */
+    private static final class FilterState {
+        final Node parent;
+        final java.util.function.Predicate<Node> predicate;
+        final Map<Node, Cursor> cursors = new IdentityHashMap<>();
+        boolean running = true;
+
+        FilterState(Node parent, java.util.function.Predicate<Node> predicate) {
+            this.parent = parent;
+            this.predicate = predicate;
+        }
+    }
 
     private final Host host;
     /** Loaded children per element (identity: a re-read node is another node). */
@@ -416,6 +445,9 @@ final class LargeFileStructurePane extends VBox {
     // ---- records ------------------------------------------------------------------------------
 
     private void showRecords(Node parent) {
+        if (filterState != null && filterState.parent != parent) {
+            dropFilter();
+        }
         recordsParent = parent;
         childField.setDisable(!parent.hasChildren());
         exportButton.setDisable(!parent.hasChildren());
@@ -443,7 +475,7 @@ final class LargeFileStructurePane extends VBox {
     /** The table: one row per child, a column per field (attributes and leaf texts) of the loaded children. */
     private void fillRecords(Node parent) {
         Loaded state = loaded.get(parent);
-        if (state == null) {
+        if (state == null || filterState != null && filterState.parent == parent) {
             return;
         }
         takeKnownPageIndex(parent, state);
@@ -463,6 +495,10 @@ final class LargeFileStructurePane extends VBox {
         }
         if (anyText) {
             records.getColumns().add(column(I18n.t("LargeFileView.column-text"), 160, Node::text));
+        }
+        recordKeys = List.copyOf(keys);
+        if (filterBar != null) {
+            filterBar.setFields(recordKeys);
         }
         records.getItems().setAll(state.nodes);
         String range = state.nodes.isEmpty() ? "0" : String.format(Locale.ROOT, "%,d–%,d", state.firstIndex + 1,
@@ -724,6 +760,15 @@ final class LargeFileStructurePane extends VBox {
     /** A records row: a page of the shown element's children starting at that row. */
     void showRecordInGraphic(Node row) {
         Node parent = recordsParent;
+        FilterState filtered = filterState;
+        if (row != null && parent != null && filtered != null && filtered.parent == parent) {
+            Cursor cursor = filtered.cursors.get(row);
+            if (cursor != null) {
+                host.showInGraphic(new LargeFileView.WindowSpec(parent, ancestorsOf(parent), parent,
+                        cursor.index() == 0 ? null : cursor, PAGE));
+            }
+            return;
+        }
         Loaded state = parent == null ? null : loaded.get(parent);
         if (row == null || state == null || !state.covers(row.index())) {
             return;
@@ -766,6 +811,10 @@ final class LargeFileStructurePane extends VBox {
     }
 
     private void export(LargeRecordExport.Format format) {
+        export(format, null);
+    }
+
+    private void export(LargeRecordExport.Format format, java.util.function.Predicate<Node> filter) {
         Node parent = recordsParent;
         LargeXmlStructure structure = host.structure();
         if (parent == null || structure == null || !parent.hasChildren()) {
@@ -780,20 +829,182 @@ final class LargeFileStructurePane extends VBox {
             String extension = format == LargeRecordExport.Format.CSV ? "csv" : "xlsx";
             chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
                     format == LargeRecordExport.Format.CSV ? "CSV" : "Excel", "*." + extension));
-            chooser.setInitialFileName(parent.name() + "." + extension);
+            chooser.setInitialFileName(parent.name() + (filter == null ? "" : "-matches") + "." + extension);
             target = org.fxt.freexmltoolkit.util.FileChooserHelper.showSaveDialog(chooser, host.window());
         }
         if (target == null) {
             return;
         }
         host.background("export", I18n.t("LargeFileView.exporting", parent.xpath()),
-                (cancelled, progress) -> LargeRecordExport.export(structure, parent, format, target.toPath(), cancelled,
-                        progress),
+                (cancelled, progress) -> LargeRecordExport.export(structure, parent, format, target.toPath(), filter,
+                        cancelled, progress),
                 result -> {
                     host.status(I18n.t("LargeFileView.exported", String.format(Locale.ROOT, "%,d", result.rows()),
                             target.getName()));
                     ExportResult.saved(host.window(), I18n.t("LargeFileView.export-what", parent.name()), target);
                 });
+    }
+
+    // ---- filter -------------------------------------------------------------------------------
+
+    @FXML
+    public void onToggleFilter() {
+        if (filterToggle.isSelected()) {
+            if (filterBar == null) {
+                filterBar = new LargeRecordFilterBar(new LargeRecordFilterBar.Actions() {
+                    @Override
+                    public void apply() {
+                        applyFilter();
+                    }
+
+                    @Override
+                    public void clear() {
+                        clearFilter();
+                    }
+
+                    @Override
+                    public void exportMatches(LargeRecordExport.Format format) {
+                        FilterState filtered = filterState;
+                        if (filtered != null && !filtered.running) {
+                            export(format, filtered.predicate);
+                        }
+                    }
+
+                    @Override
+                    public void extractMatches() {
+                        extractFilterMatches();
+                    }
+                });
+                filterBar.setFields(recordKeys);
+            }
+            filterHost.getChildren().setAll(filterBar);
+        } else {
+            filterHost.getChildren().clear();
+            clearFilter();
+        }
+    }
+
+    /** Runs the bar's filter over all children of the selected element; matches fill the table as found. */
+    void applyFilter() {
+        Node parent = recordsParent;
+        LargeXmlStructure structure = host.structure();
+        if (parent == null || structure == null || filterBar == null || !parent.hasChildren()) {
+            return;
+        }
+        java.util.function.Predicate<Node> predicate;
+        try {
+            predicate = filterBar.build(structure, parent, ancestorsOf(parent));
+        } catch (IllegalArgumentException e) {
+            host.status(I18n.t("LargeRecordFilterBar.invalid", e.getMessage()));
+            return;
+        } catch (java.io.IOException e) {
+            host.status(I18n.t("LargeFileView.cannot-read-the-file", e.getMessage()));
+            return;
+        }
+        int generation = ++filterGeneration;
+        FilterState state = new FilterState(parent, predicate);
+        filterState = state;
+        records.getItems().clear();
+        loadMoreButton.setDisable(true);
+        childField.setDisable(true);
+        filterBar.setState(true, false);
+        recordsLabel.setText(I18n.t("LargeRecordFilterBar.filtering", parent.xpath()));
+        host.background("filter", I18n.t("LargeRecordFilterBar.filtering", parent.xpath()),
+                (cancelled, progress) -> LargeRecordFilter.run(structure, parent, predicate, maxListedMatches,
+                        batch -> javafx.application.Platform.runLater(() -> {
+                            if (generation == filterGeneration) {
+                                records.getItems().addAll(batch);
+                                recordsLabel.setText(I18n.t("LargeRecordFilterBar.matches-so-far",
+                                        String.format(Locale.ROOT, "%,d", records.getItems().size()), parent.xpath()));
+                            }
+                        }), cancelled, progress),
+                result -> {
+                    if (generation != filterGeneration) {
+                        return;
+                    }
+                    state.running = false;
+                    for (int i = 0; i < result.listed().size(); i++) {
+                        state.cursors.put(result.listed().get(i), result.cursors().get(i));
+                    }
+                    if (records.getItems().size() != result.listed().size()) {
+                        records.getItems().setAll(result.listed());
+                    }
+                    String text = I18n.t("LargeRecordFilterBar.result", String.format(Locale.ROOT, "%,d", result.matched()),
+                            String.format(Locale.ROOT, "%,d", result.scanned()), parent.xpath());
+                    if (result.matched() > result.listed().size()) {
+                        text += " " + I18n.t("LargeRecordFilterBar.first-listed",
+                                String.format(Locale.ROOT, "%,d", result.listed().size()));
+                    }
+                    if (result.skipped() > 0) {
+                        text += " " + I18n.t("LargeRecordFilterBar.skipped", String.format(Locale.ROOT, "%,d", result.skipped()));
+                    }
+                    recordsLabel.setText(text);
+                    host.status(text);
+                    filterBar.setState(false, true);
+                },
+                () -> {
+                    if (generation == filterGeneration) {
+                        dropFilter();
+                        fillRecords(parent);
+                    }
+                });
+    }
+
+    /** Back to the plain listing of the children. */
+    void clearFilter() {
+        Node parent = filterState == null ? null : filterState.parent;
+        dropFilter();
+        if (parent != null && parent == recordsParent) {
+            childField.setDisable(false);
+            fillRecords(parent);
+        }
+    }
+
+    private void dropFilter() {
+        filterGeneration++;
+        filterState = null;
+        if (filterBar != null) {
+            filterBar.setState(false, false);
+        }
+    }
+
+    private void extractFilterMatches() {
+        FilterState filtered = filterState;
+        LargeXmlStructure structure = host.structure();
+        if (filtered == null || filtered.running || structure == null) {
+            return;
+        }
+        Node parent = filtered.parent;
+        File target;
+        if (extractTarget != null) {
+            target = extractTarget.get();
+        } else {
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle(I18n.t("LargeRecordFilterBar.extract-title"));
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("XML", "*.xml"));
+            chooser.setInitialFileName(parent.name() + "-matches.xml");
+            target = org.fxt.freexmltoolkit.util.FileChooserHelper.showSaveDialog(chooser, host.window());
+        }
+        if (target == null) {
+            return;
+        }
+        List<Node> ancestors = ancestorsOf(parent);
+        host.background("extract_matches", I18n.t("LargeRecordFilterBar.extracting", parent.xpath()),
+                (cancelled, progress) -> LargeRecordFilter.extract(structure, parent, ancestors, filtered.predicate,
+                        target.toPath(), cancelled, progress),
+                written -> {
+                    host.status(I18n.t("LargeFileView.exported", String.format(Locale.ROOT, "%,d", written),
+                            target.getName()));
+                    ExportResult.saved(host.window(), I18n.t("LargeRecordFilterBar.extract-what", parent.name()), target);
+                });
+    }
+
+    LargeRecordFilterBar filterBarForTesting() {
+        if (!filterToggle.isSelected()) {
+            filterToggle.setSelected(true);
+            onToggleFilter();
+        }
+        return filterBar;
     }
 
     static String label(Node node) {

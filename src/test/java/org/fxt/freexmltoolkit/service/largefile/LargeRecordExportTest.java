@@ -70,7 +70,7 @@ class LargeRecordExportTest {
     void xlsx() throws Exception {
         LargeXmlStructure structure = structure(25);
         Path target = dir.resolve("out.xlsx");
-        var result = LargeRecordExport.export(structure, structure.root(), Format.XLSX, target, 11, null, null);
+        var result = LargeRecordExport.export(structure, structure.root(), Format.XLSX, target, 11, null, null, null);
         assertEquals(26, result.rows());
         assertEquals(3, result.sheets(), "10 rows + header per sheet");
         try (InputStream in = Files.newInputStream(target); XSSFWorkbook workbook = new XSSFWorkbook(in)) {

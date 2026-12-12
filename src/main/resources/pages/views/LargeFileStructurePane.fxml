@@ -8,6 +8,7 @@
 <?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.control.TreeView?>
 <?import javafx.scene.layout.HBox?>
@@ -54,6 +55,15 @@
                                 <TextField fx:id="childField" id="large-file-child" prefColumnCount="8"
                                            promptText="%LargeFileStructurePane.childField.promptText" onAction="#onGoToChild"/>
                                 <Region HBox.hgrow="ALWAYS"/>
+                                <ToggleButton fx:id="filterToggle" text="%LargeFileStructurePane.filterToggle.text" id="large-file-filter"
+                                              onAction="#onToggleFilter" minWidth="-Infinity">
+                                    <graphic>
+                                        <IconifyIcon iconLiteral="bi-funnel" iconSize="16"/>
+                                    </graphic>
+                                    <tooltip>
+                                        <Tooltip text="%LargeFileStructurePane.filterToggle.tooltip"/>
+                                    </tooltip>
+                                </ToggleButton>
                                 <Button fx:id="loadMoreButton" text="%LargeFileView.loadMoreButton.text" id="large-file-load-more"
                                         onAction="#onLoadMore" disable="true" minWidth="-Infinity">
                                     <graphic>
@@ -89,6 +99,7 @@
                                 </MenuButton>
                             </children>
                         </HBox>
+                        <VBox fx:id="filterHost" id="large-file-filter-host"/>
                         <TableView fx:id="records" id="large-file-records" VBox.vgrow="ALWAYS">
                             <placeholder>
                                 <Label text="%LargeFileView.no-child-elements.text"/>

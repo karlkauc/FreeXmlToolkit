@@ -5248,6 +5248,13 @@
     -fx-border-width: 0 0 1 0;
 }
 
+/* Record filter of the Structure tab (LargeRecordFilterBar) */
+.fxt-large-file-filter {
+    -fx-background-color: -fxt-bg-subtle;
+    -fx-border-color: -fxt-border;
+    -fx-border-width: 1 0 1 0;
+}
+
 /* XSpec results (XSpecView) */
 .fxt-xspec-failed {
     -fx-text-fill: -fxt-danger;

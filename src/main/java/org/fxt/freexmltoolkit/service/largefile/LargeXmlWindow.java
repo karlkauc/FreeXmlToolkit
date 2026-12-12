@@ -158,7 +158,7 @@ public final class LargeXmlWindow {
     }
 
     /** @return the namespace declarations in scope at the parent's parent, outer first (inner wins) */
-    private static Map<String, String> declarations(LargeXmlStructure structure, List<Node> ancestors)
+    static Map<String, String> declarations(LargeXmlStructure structure, List<Node> ancestors)
             throws IOException {
         Map<String, String> declared = new LinkedHashMap<>();
         for (Node ancestor : ancestors) {

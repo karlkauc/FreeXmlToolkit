@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import javafx.scene.Scene;
@@ -22,6 +23,7 @@ import org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement;
 import org.fxt.freexmltoolkit.di.ServiceRegistry;
 import org.fxt.freexmltoolkit.service.PropertiesService;
 import org.fxt.freexmltoolkit.service.largefile.LargeFilePatcher;
+import org.fxt.freexmltoolkit.service.largefile.LargeRecordFilter;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.Node;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -51,6 +53,7 @@ class LargeFileViewEditingTest {
     void reset() {
         LargeFileView.pendingAnswer = null;
         LargeFileStructurePane.exportTarget = null;
+        LargeFileStructurePane.extractTarget = null;
     }
 
     private static Path orders(Path dir, int count) throws Exception {
@@ -207,6 +210,63 @@ class LargeFileViewEditingTest {
         WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS, () -> fx(() -> window.contextForTesting() != again
                 && window.contextForTesting() != null && !window.isDirty()));
         assertFalse(Files.readString(file).contains("st=\"x\""));
+    }
+
+    @Test
+    void filterRecordsByConditionsAndXPathShowExportAndExtractMatches(@TempDir Path dir) throws Exception {
+        Path file = orders(dir, 3_000);
+        LargeFileView view = open(file);
+        fxRun(view::selectStructureForTesting);
+        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> fx(() -> view.recordsForTesting().size() == 1000));
+        LargeFileStructurePane pane = fx(view::structurePaneForTesting);
+        LargeRecordFilterBar bar = fx(pane::filterBarForTesting);
+        fxRun(() -> {
+            bar.setConditionForTesting(0, "@id", LargeRecordFilter.Op.EQUALS, "2500");
+            bar.setConditionForTesting(1, "amount", LargeRecordFilter.Op.GREATER, "8990");
+            bar.setAnyForTesting(true);
+            pane.applyFilter();
+        });
+        waitIdle(view);
+        assertEquals(List.of("2500", "2997", "2998", "2999", "3000"),
+                fx(() -> view.recordsForTesting().stream().map(n -> n.fields().get("@id")).toList()));
+        assertTrue(fx(view::recordsLabelForTesting).startsWith("5 of 3,000 children of /orders"),
+                fx(view::recordsLabelForTesting));
+
+        // a match far from the loaded page opens in the grid at its place
+        LargeFileWindowPane window = fx(view::windowPaneForTesting);
+        Node match = fx(() -> view.recordsForTesting().get(1));
+        fxRun(() -> pane.showRecordInGraphic(match));
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS, () -> fx(() -> window.contextForTesting() != null));
+        assertEquals("2997", fx(() -> window.contextForTesting().getDocument().getRootElement().getChildElements()
+                .getFirst().getAttribute("id")));
+
+        fxRun(view::selectStructureForTesting);
+        fxRun(() -> {
+            bar.setXPathForTesting("amount mod 1000 = 0");
+            pane.applyFilter();
+        });
+        waitIdle(view);
+        assertEquals(List.of("1000", "2000", "3000"),
+                fx(() -> view.recordsForTesting().stream().map(n -> n.fields().get("@id")).toList()));
+
+        Path csv = dir.resolve("m.csv");
+        LargeFileStructurePane.exportTarget = format -> csv.toFile();
+        fxRun(bar::onExportCsv);
+        waitIdle(view);
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> Files.exists(csv) && Files.readAllLines(csv).size() == 4);
+
+        Path xml = dir.resolve("m.xml");
+        LargeFileStructurePane.extractTarget = xml::toFile;
+        fxRun(bar::onExtract);
+        waitIdle(view);
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> Files.exists(xml) && Files.size(xml) > 0);
+        String extracted = Files.readString(xml);
+        assertEquals(3, extracted.split("<order ", -1).length - 1, extracted);
+        assertTrue(extracted.contains("<orders xmlns=\"urn:o\">") && extracted.strip().endsWith("</orders>"), extracted);
+
+        // clearing lists the children again
+        fxRun(bar::onClear);
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> fx(() -> view.recordsForTesting().size() == 1000));
     }
 
     @Test
