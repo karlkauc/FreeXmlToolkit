@@ -266,6 +266,48 @@ public final class LargeValueProfile {
         return Kind.STRING;
     }
 
+    /**
+     * Adds the values of another profile (of another part of the file): counts, lengths, kinds, smallest and
+     * largest add up exactly, the distinct estimate is that of both; the frequent values are exact while
+     * both are and together they have at most {@link #COUNTERS} distinct values.
+     */
+    public void merge(LargeValueProfile other) {
+        count += other.count;
+        empty += other.empty;
+        minLength = Math.min(minLength, other.minLength);
+        maxLength = Math.max(maxLength, other.maxLength);
+        for (int i = 0; i < kinds.length; i++) {
+            kinds[i] += other.kinds[i];
+        }
+        if (other.minNumber != null && (minNumber == null || other.minNumber.compareTo(minNumber) < 0)) {
+            minNumber = other.minNumber;
+        }
+        if (other.maxNumber != null && (maxNumber == null || other.maxNumber.compareTo(maxNumber) > 0)) {
+            maxNumber = other.maxNumber;
+        }
+        minLong = Math.min(minLong, other.minLong);
+        maxLong = Math.max(maxLong, other.maxLong);
+        if (other.minText != null && (minText == null || other.minText.compareTo(minText) < 0)) {
+            minText = other.minText;
+        }
+        if (other.maxText != null && (maxText == null || other.maxText.compareTo(maxText) > 0)) {
+            maxText = other.maxText;
+        }
+        for (int i = 0; i < M; i++) {
+            registers[i] = (byte) Math.max(registers[i], other.registers[i]);
+        }
+        other.counters.forEach((value, counter) -> counters.merge(value, new long[] {counter[0]}, (a, b) -> {
+            a[0] += b[0];
+            return a;
+        }));
+        if (other.evicted || counters.size() > COUNTERS) {
+            evicted = true;
+        }
+        if (counters.size() > CAPACITY) {
+            prune();
+        }
+    }
+
     /** @return the profile so far */
     public Profile snapshot() {
         Map<Kind, Long> byKind = new EnumMap<>(Kind.class);

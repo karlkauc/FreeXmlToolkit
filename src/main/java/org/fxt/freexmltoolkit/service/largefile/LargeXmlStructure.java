@@ -845,6 +845,15 @@ public final class LargeXmlStructure {
         new Scanner(index.bomLength(), 0, progress, MAX_VALUE).runWithDepth(listener, cancelled);
     }
 
+    /**
+     * Reads from {@code from} - the start of the document, or a checkpoint's offset with {@code depth}
+     * elements open - until the listener stops it.
+     */
+    void scanFrom(long from, int depth, Listener listener, BooleanSupplier cancelled, LongConsumer progress)
+            throws IOException {
+        new Scanner(Math.max(from, index.bomLength()), depth, progress, MAX_VALUE).runWithDepth(listener, cancelled);
+    }
+
     // ---- the scanner --------------------------------------------------------------------------
 
     /** The attributes of the start tag just read, decoded on demand. */

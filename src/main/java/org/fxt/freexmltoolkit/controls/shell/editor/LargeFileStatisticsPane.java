@@ -185,7 +185,8 @@ final class LargeFileStatisticsPane extends VBox {
                 fromCache[0] = true;
                 return stored.get();
             }
-            LargeXmlStatistics.Result scanned = LargeXmlStatistics.scan(structure, profile, cancelled, progress);
+            LargeXmlStatistics.Result scanned = LargeXmlStatistics.scan(structure, profile,
+                    LargeFileView.searchThreads(), cancelled, progress);
             org.fxt.freexmltoolkit.service.largefile.LargeStatisticsCache.store(file, cache, scanned, profile);
             return scanned;
         }, stats -> {

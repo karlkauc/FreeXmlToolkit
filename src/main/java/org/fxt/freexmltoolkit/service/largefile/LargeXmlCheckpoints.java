@@ -92,6 +92,11 @@ public final class LargeXmlCheckpoints {
         return pageSize;
     }
 
+    /** @return the checkpoints in file order */
+    List<Checkpoint> list() {
+        return checkpoints;
+    }
+
     /** @return the number of checkpoints */
     public int size() {
         return checkpoints.size();
