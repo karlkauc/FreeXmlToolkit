@@ -3177,6 +3177,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="query">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#records-of-a-large-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Records of a large file
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4658,6 +4675,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="query">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#records-of-a-large-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Records of a large file
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4970,10 +5004,56 @@ correct names:</p>
 <a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>fxt-cli<span class="w"> </span>query<span class="w"> </span>--lang-version<span class="w"> </span><span class="m">2</span>.0<span class="w"> </span>-e<span class="w"> </span><span class="s1">'string-join(//ISIN, ",")'</span><span class="w"> </span>fund.xml<span class="w">        </span><span class="c1"># fails with XPath 3.x</span>
 <a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>fxt-cli<span class="w"> </span>query<span class="w"> </span>--lang-version<span class="w"> </span><span class="m">1</span>.0<span class="w"> </span>-e<span class="w"> </span><span class="s1">'count(//Position)'</span><span class="w"> </span>fund.xml<span class="w">               </span><span class="c1"># the JDK's XPath 1.0 engine</span>
 </code></pre></div>
+<h3 id="records-of-a-large-file">Records of a large file<a class="headerlink" href="#records-of-a-large-file" title="Permanent link">¶</a></h3>
+<p><code>query</code> reads its inputs into memory. For an XML file of any size - such as the ones the
+<a href="../../guides/edit-xml/large-files/">Large File Viewer</a> shows - <code>--records PATH</code> reads the file as a stream
+instead: the expression is a condition, tested with each child of the element at <code>PATH</code> as the context item
+(<code>PATH</code> is names from the root with optional positions, like <code>/shop/orders</code> or <code>/db/table[2]</code>), and the
+matching records are printed as they are in the file, one after another.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--records PATH</code></td>
+<td>Test each child of the element at <code>PATH</code>; one XML file as input</td>
+</tr>
+<tr>
+<td><code>--count</code></td>
+<td>Print only the number of matching records</td>
+</tr>
+<tr>
+<td><code>--threads N</code></td>
+<td>Parts of the file read at once: 0 = automatic (up to 4), 1 for hard disks and network drives</td>
+</tr>
+<tr>
+<td><code>-f json</code></td>
+<td>One object with <code>file</code>, <code>records</code> (the element's XPath), <code>matched</code>, <code>tested</code>, <code>skipped</code></td>
+</tr>
+<tr>
+<td><code>-o FILE</code></td>
+<td>Write the records to <code>FILE</code> in the file's own encoding</td>
+</tr>
+</tbody>
+</table>
+<p>The prefixes declared above the records can be used, and unprefixed names mean the default namespace there.
+The first run on a file of 64 MB or more reads it to build the indexes the viewer uses and keeps them in its cache
+(<code>~/.freeXmlToolkit/cache/largefile</code>); further queries on the unchanged file only read the records, on several
+threads. A record larger than 16 MB, or one that is not well-formed on its own, is not tested (the count is
+reported on standard error). Exit code 0 when a record matches, 1 when none does, 3 when the path matches no
+element, the condition does not compile or the file cannot be read.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>fxt-cli<span class="w"> </span>query<span class="w"> </span>--records<span class="w"> </span>/shop/orders<span class="w"> </span>-e<span class="w"> </span><span class="s2">"xs:decimal(amount) gt 1000"</span><span class="w"> </span>orders.xml<span class="w"> </span>&gt;<span class="w"> </span>big-orders.txt
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>fxt-cli<span class="w"> </span>query<span class="w"> </span>--records<span class="w"> </span>/shop/orders<span class="w"> </span>--count<span class="w"> </span>-e<span class="w"> </span><span class="s2">"@status = 'open' and item[@sku = 'S1']"</span><span class="w"> </span>orders.xml
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>fxt-cli<span class="w"> </span>query<span class="w"> </span>--records<span class="w"> </span>/shop/orders<span class="w"> </span>-f<span class="w"> </span>json<span class="w"> </span>-e<span class="w"> </span><span class="s2">"customer = 'C42'"</span><span class="w"> </span>orders.xml
+</code></pre></div>
 <h2 id="lei">lei<a class="headerlink" href="#lei" title="Permanent link">¶</a></h2>
 <p>Looks LEIs up at GLEIF: legal name, country, registration and entity status, next renewal. See
 <a href="../../industry/identifier-lookup/">Online Identifier Lookup</a>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>fxt-cli<span class="w"> </span>lei<span class="w"> </span><span class="o">[</span>LEI...<span class="o">]</span><span class="w"> </span><span class="o">[</span>--file<span class="w"> </span>FILE<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>-f<span class="w"> </span>text<span class="p">|</span>json<span class="o">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>fxt-cli<span class="w"> </span>lei<span class="w"> </span><span class="o">[</span>LEI...<span class="o">]</span><span class="w"> </span><span class="o">[</span>--file<span class="w"> </span>FILE<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>-f<span class="w"> </span>text<span class="p">|</span>json<span class="o">]</span>
 </code></pre></div>
 <table>
 <thead>
@@ -5006,7 +5086,7 @@ found in a file are listed, not looked up.</p>
 <h2 id="isin">isin<a class="headerlink" href="#isin" title="Permanent link">¶</a></h2>
 <p>Looks ISINs up at ESMA FIRDS (name, CFI code, issuer LEI, currency, EU trading venues), the ISINs FIRDS does not know
 at OpenFIGI (name, security type, ticker, FIGI). See <a href="../../industry/identifier-lookup/">Online Identifier Lookup</a>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>fxt-cli<span class="w"> </span>isin<span class="w"> </span><span class="o">[</span>ISIN...<span class="o">]</span><span class="w"> </span><span class="o">[</span>--file<span class="w"> </span>FILE<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--no-openfigi<span class="o">]</span><span class="w"> </span><span class="o">[</span>-f<span class="w"> </span>text<span class="p">|</span>json<span class="o">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>fxt-cli<span class="w"> </span>isin<span class="w"> </span><span class="o">[</span>ISIN...<span class="o">]</span><span class="w"> </span><span class="o">[</span>--file<span class="w"> </span>FILE<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--no-openfigi<span class="o">]</span><span class="w"> </span><span class="o">[</span>-f<span class="w"> </span>text<span class="p">|</span>json<span class="o">]</span>
 </code></pre></div>
 <table>
 <thead>
@@ -5041,7 +5121,7 @@ lookups off (<code>isin.allowed=false</code>).</p>
 <p>Looks MICs (market identifier codes) up in the ISO 10383 list: market name, operating MIC or segment, country,
 status. The public list is downloaded once from <code>www.iso20022.org</code> and renewed after a week; no code is sent. See
 <a href="../../industry/identifier-lookup/#mics-market-identifier-codes">Online Identifier Lookup</a>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>fxt-cli<span class="w"> </span>mic<span class="w"> </span><span class="o">[</span>MIC...<span class="o">]</span><span class="w"> </span><span class="o">[</span>--file<span class="w"> </span>FILE<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>-f<span class="w"> </span>text<span class="p">|</span>json<span class="o">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>fxt-cli<span class="w"> </span>mic<span class="w"> </span><span class="o">[</span>MIC...<span class="o">]</span><span class="w"> </span><span class="o">[</span>--file<span class="w"> </span>FILE<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>-f<span class="w"> </span>text<span class="p">|</span>json<span class="o">]</span>
 </code></pre></div>
 <table>
 <thead>
@@ -5072,8 +5152,8 @@ the list cannot be downloaded or the administrator turned it off (<code>mic.allo
 definitions of their template, the mandatory and conditional fields of the chosen profiles and the cross-field
 rules, and prints the findings with a quality score. The checks, rule ids and the score are those of the
 <a href="../../industry/findatex/">FinDatEx extension</a>; the extension does not have to be switched on.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>fxt-cli<span class="w"> </span>findatex<span class="w"> </span>FILE<span class="p">|</span>DIR...<span class="w"> </span><span class="o">[</span>--profile<span class="w"> </span>CODE<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--template<span class="w"> </span>NAME<span class="w"> </span><span class="o">[</span>--template-version<span class="w"> </span>VERSION<span class="o">]]</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">                 </span><span class="o">[</span>-r<span class="o">]</span><span class="w"> </span><span class="o">[</span>--online<span class="o">]</span><span class="w"> </span><span class="o">[</span>--report<span class="w"> </span>FILE<span class="o">]</span><span class="w"> </span><span class="o">[</span>--max-findings<span class="w"> </span>N<span class="o">]</span><span class="w"> </span><span class="o">[</span>--fail-on-warning<span class="o">]</span><span class="w"> </span><span class="o">[</span>-f<span class="w"> </span>text<span class="p">|</span>json<span class="o">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>fxt-cli<span class="w"> </span>findatex<span class="w"> </span>FILE<span class="p">|</span>DIR...<span class="w"> </span><span class="o">[</span>--profile<span class="w"> </span>CODE<span class="o">]</span>...<span class="w"> </span><span class="o">[</span>--template<span class="w"> </span>NAME<span class="w"> </span><span class="o">[</span>--template-version<span class="w"> </span>VERSION<span class="o">]]</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">                 </span><span class="o">[</span>-r<span class="o">]</span><span class="w"> </span><span class="o">[</span>--online<span class="o">]</span><span class="w"> </span><span class="o">[</span>--report<span class="w"> </span>FILE<span class="o">]</span><span class="w"> </span><span class="o">[</span>--max-findings<span class="w"> </span>N<span class="o">]</span><span class="w"> </span><span class="o">[</span>--fail-on-warning<span class="o">]</span><span class="w"> </span><span class="o">[</span>-f<span class="w"> </span>text<span class="p">|</span>json<span class="o">]</span>
 </code></pre></div>
 <table>
 <thead>
@@ -5125,10 +5205,10 @@ rules, and prints the findings with a quality score. The checks, rule ids and th
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>tpt.xlsx: TPT V8.0, 120 instruments, profiles SOLVENCY_II - score 87 %, 12 errors, 4 warnings
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>  error    FORMAT/6  Row 3 (DE0001102580): 6_Valuation_date "30.09.2026": expected a date like 2026-01-31.
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>  error    PRESENCE/17  Row 7 (FR0000120271): 17_Instrument_name: the mandatory field is empty (Solvency II).
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>  warning  XF-04/POSITION_WEIGHT_SUM  Row 1 (DE0001102580): …
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>tpt.xlsx: TPT V8.0, 120 instruments, profiles SOLVENCY_II - score 87 %, 12 errors, 4 warnings
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>  error    FORMAT/6  Row 3 (DE0001102580): 6_Valuation_date "30.09.2026": expected a date like 2026-01-31.
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>  error    PRESENCE/17  Row 7 (FR0000120271): 17_Instrument_name: the mandatory field is empty (Solvency II).
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>  warning  XF-04/POSITION_WEIGHT_SUM  Row 1 (DE0001102580): …
 </code></pre></div>
 <p>In an Excel workbook the line of a finding is the row in the sheet. Exit code <code>0</code> when no file has errors, <code>1</code>
 when one has (with <code>--fail-on-warning</code> also for warnings), <code>3</code> when a file cannot be read, a file named on the

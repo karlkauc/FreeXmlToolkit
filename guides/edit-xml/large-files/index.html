@@ -4845,6 +4845,16 @@ want to look at, search, analyse or change a part of a large file.</p>
 <p>The tab is named <code>&lt;file&gt; (viewer)</code>. While the file is read for the first time, a progress bar
 shows how far it is (a 1 GB file takes a few seconds on an SSD); <strong>Cancel</strong> stops it. The bar above
 the text shows the size, the number of lines and the encoding.</p>
+<p><strong>Reading starts at once:</strong> while a large file is indexed for the first time, its start is shown
+after a moment and grows as the index does (the info line says <em>… lines so far · indexing 37 %</em>). You
+can scroll, select, copy and go to a line in the part already indexed; the place you chose stays when
+indexing ends. Search, validation and the XML tabs are available once the whole file is indexed.</p>
+<p><strong>Opening the same file again is instant:</strong> for a file of 64 MB or more, the viewer keeps its index in
+the application's cache folder (<code>~/.freeXmlToolkit/cache/largefile</code>). It is used only while the file
+is unchanged (same size, time and first and last 64 KB); the status line then says <em>Index read from the
+cache</em>. The size of the cache is set under <strong>Settings → Appearance → Memory → Large File Viewer: index
+cache (GB)</strong> (default 2 GB, 0 turns it off; the entries used longest ago are removed first); <strong>Clear</strong>
+next to it deletes it.</p>
 <p>The viewer has five tabs: <strong>Text</strong>, <strong>Problems</strong>, <strong>Structure</strong>, <strong>Graphic</strong> and <strong>Statistics</strong>. The
 last three are available for XML files.</p>
 <h2 id="text">Text<a class="headerlink" href="#text" title="Permanent link">¶</a></h2>
@@ -4858,7 +4868,11 @@ last three are available for XML files.</p>
 <tbody>
 <tr>
 <td>Scroll</td>
-<td>Mouse wheel, scroll bar, Page Up / Page Down, Home / End</td>
+<td>Mouse wheel, Page Up / Page Down, Home / End (first / last line of the file)</td>
+</tr>
+<tr>
+<td>Move anywhere in the file</td>
+<td>Click or drag in the scroll bar on the right; it stands for the whole file, its tooltip names the line and how far into the file it is</td>
 </tr>
 <tr>
 <td>Go to a line</td>
@@ -4884,12 +4898,34 @@ last three are available for XML files.</p>
 <td>Show in Structure</td>
 <td>Right-click a row or a match → <strong>Show in Structure</strong></td>
 </tr>
+<tr>
+<td>Bookmark</td>
+<td><strong>Ctrl+F2</strong> (or right-click → <strong>Toggle Bookmark</strong>) sets or removes one on the selected line; <strong>F2</strong> / <strong>Shift+F2</strong> go to the next / previous; <strong>Ctrl+Shift+1…9</strong> gives it a number, <strong>Ctrl+1…9</strong> jumps to it from anywhere</td>
+</tr>
+<tr>
+<td>Back / forward</td>
+<td><strong>Alt+←</strong> returns to where you were before a jump (Go to line, a match, a bookmark, Show in Text / Structure, Go to XPath, Go to child #, a switch between Text and Structure) - a row in the Text tab or an element in the Structure tab, shown in its tab; <strong>Alt+→</strong> goes forward again</td>
+</tr>
 </tbody>
 </table>
-<p>The search runs in the background over the whole file and lists up to 10,000 matches with their
-line numbers; clicking one shows its line. <strong>Show in Structure</strong> opens the Structure tab at the
+<p>The search runs in the background over the whole file, reading several parts of it at the same time,
+and lists up to 10,000 matches with their line numbers as they are found - the first one is shown
+while the search goes on; clicking one shows its line. Past the last listed match, <strong>F3</strong> goes on
+searching the file for the next one, however far away; without a search, <strong>F3</strong> / <strong>Shift+F3</strong> find
+the next / previous match from the selected row. Right-click a match → <strong>Count All Matches</strong> counts
+every match in the file (the list keeps its first ones). In the Structure tab, right-click an element →
+<strong>Find in This Element</strong> limits the search to its bytes (the ✕ next to <strong>Find</strong> searches the whole
+file again). The target button next to the find field (◎) limits matches to a part of the XML:
+<strong>Names</strong> (element and attribute names), <strong>Attribute values</strong> or <strong>Text</strong> (element text, CDATA
+included) - searching <code>open</code> in attribute values finds <code>status="open"</code> but not <code>&lt;open&gt;</code>. Each line is
+judged on its own, which fits files with one tag per line; in a value or comment that spans lines the
+judgement can be wrong. <strong>Settings → Appearance → Memory → Large File Viewer: parts read at once (search, filter, statistics)</strong> sets how
+many parts are read at once (0 = automatic, up to 4; 1 for hard disks and network drives). <strong>Show in Structure</strong> opens the Structure tab at the
 element that contains the row (or the match), with the tree expanded down to it. The status bar
 shows the line and the byte offset of the selection.</p>
+<p>The scroll bar marks search hits (blue), validation problems (red) and bookmarks (yellow), so you see where in the file
+they are. A file of any number of lines can be scrolled to its end: the list holds ten million rows at
+a time and moves on as you scroll (130 GB can have billions of lines).</p>
 <p>XML is coloured line by line (tags, attributes, values, comments). A line longer than 4 KB, such as a
 minified document on one line, is shown as several rows; the continuation rows are marked with <code>↪</code>
 instead of a line number. A match that spans two such rows is not found.</p>
@@ -4943,6 +4979,34 @@ of the element are counted once (a few seconds for a 1 GB file); after that the 
 records; a new sheet every 1,048,575 rows). The columns are the same as in the table; values are not
 cut. The export reads the file twice (first the columns, then the rows), so memory stays flat: two
 million records take about half a minute.</p>
+<p><strong>Filter</strong> above the table shows only the children of the selected element that match — out of all
+of them, not only the loaded 1,000. Two ways to say which:</p>
+<ul>
+<li><strong>Conditions</strong> on the table's columns (an attribute such as <code>@status</code>, a child element's text such
+  as <code>amount</code>, <code>Element</code> for the name, <code>Text</code> for the element's own text): <code>=</code>, <code>≠</code>, <em>contains</em>,
+  <em>starts with</em>, <em>matches regex</em>, <code>&lt;</code>, <code>&gt;</code>, <code>≤</code>, <code>≥</code>, <em>is empty</em>, <em>is not empty</em>; <strong>All conditions
+  (AND)</strong> or <strong>Any condition (OR)</strong>, <strong>Match case</strong> for text. Numbers compare by value (<code>1.0</code> = <code>1</code>,
+  <code>9</code> &lt; <code>10</code>); dates in ISO form (<code>2026-01-31</code>) compare correctly as text.</li>
+<li><strong>XPath</strong>: an XPath 3.1 expression evaluated on each child, which matches when it is true, for
+  example <code>@status = 'open' and sum(item/@price) &gt; 100</code>. The namespace prefixes declared in the file
+  above the element can be used; unprefixed names mean the default namespace there.</li>
+</ul>
+<p><strong>Apply Filter</strong> reads the element's children once from start to end - once the structure index is
+built, in several parts at the same time (as many as the search, see <em>Settings → Large File Viewer:
+parts read at once (search, filter, statistics)</em>); matches appear in the table as
+they are found and the line above it counts them ("5,555 of 50,000 children of /orders[1] match"); the
+first 10,000 are listed. Double-click a match to see it in the Text tab, Alt+double-click (or
+<strong>Show in Graphic</strong>) to open the grid at that child. <strong>Matches ▾</strong> exports the matches as <strong>CSV</strong> or
+<strong>Excel</strong> (all of them, like Export) or <strong>extracts them as XML</strong>: a new file with the same root and
+ancestors (start tags as in the file) and every matching child byte for byte. <strong>Clear</strong> lists the
+children again.</p>
+<p><strong>Structure index:</strong> for an XML file of 128 MB or more, the viewer reads the file once more in the
+background after opening it and notes every 64 MB which elements are open there; the info line shows
+<em>structure index 37 %</em> and then <em>structure index ready</em>. From then on <strong>Show in Structure</strong>, <strong>Go to</strong>,
+<strong>Child #</strong> and <strong>Previous page…</strong> read at most 64 MB instead of everything before the element, and
+the table shows the number of children of a large element ("of <em>n</em>") without counting them. The
+index is kept in the cache like the row index, so it is made only once per file version; you can work
+in the viewer while it is made.</p>
 <p>The structure is read from the bytes of the file on demand, so the first 1,000 children of the root
 of a 1 GB file appear in well under a second. Reading assumes a well-formed document; DTD
 declarations are skipped; the predefined entities and character references (<code>&amp;#233;</code>) are decoded,
@@ -4965,19 +5029,31 @@ inline editing. A window is at most 20 MB:</p>
 has changes that are not written yet.</p>
 <ul>
 <li><strong>Apply to File</strong> (<strong>Ctrl+S</strong>) writes the window into the file. Only the window's bytes are
-  replaced; everything before and after it stays byte for byte as it was. The file is written to a
-  temporary file next to it, which then replaces the original, so the original is untouched if
-  writing fails or is cancelled. Afterwards the file is indexed again and the same window is shown.
-  A 1 GB file takes about 10–20 seconds on an SSD.</li>
-<li><strong>Discard</strong> drops the changes and reads the window again from the file.</li>
+  replaced; everything before and after it stays byte for byte as it was, and so does every element
+  in the window you did not change. Afterwards the same window is shown again. How it is written:</li>
+<li><strong>In place</strong> (status: <em>written in place, without copying the file</em>), when the changed content is
+    not longer than before and the window's parent holds only elements (no text next to them, no
+    <code>xml:space="preserve"</code>): only the changed bytes are written into the file itself, the rest of the
+    window's length is filled with spaces between the elements. This takes a moment even for a file of
+    130 GB and needs no free space. The bytes being replaced are first saved in a journal; if the
+    program or computer stops in the middle, the next opening of the file says so and offers
+    <strong>Restore</strong> (the content from before the change) or <strong>Keep as Is</strong>.</li>
+<li><strong>As a copy</strong> otherwise (the content got longer, or a backup is kept): the file is written to a
+    temporary file next to it, which then replaces the original, so the original is untouched if
+    writing fails or is cancelled. A 1 GB file takes about 10–20 seconds on an SSD.</li>
 </ul>
+<p>Either way the index is not built again: only the rows around the change are read, the rest is
+  moved by the difference; the structure index follows too as long as the window keeps the same
+  elements (else it is made again in the background).
+- <strong>Discard</strong> drops the changes and reads the window again from the file.</p>
 <p>Moving to another window, reloading or closing the tab with changes that are not written asks
 first: <strong>Apply to File</strong>, <strong>Discard</strong> or <strong>Cancel</strong>. Quitting the application offers to discard
 them.</p>
 <p>Notes on writing:</p>
 <ul>
-<li>The window's content is written as the grid formats it (indentation, attribute quotes); the rest
-  of the file keeps its formatting.</li>
+<li>An element you changed is written as the grid formats it (attribute quotes), on one line where it
+  was; unchanged elements and the rest of the file keep their formatting. If you added or removed
+  elements, the window's whole content is written as the grid formats it.</li>
 <li>The attributes of the window's parent element (the grid's top row) cannot be changed from a window
   of its children; only the children are written.</li>
 <li>Characters the file's encoding cannot represent (for example € in an ISO-8859-1 file) are written as
@@ -4992,7 +5068,9 @@ them.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../img/large-file-statistics.png" data-desc-position="bottom"><img alt="Large File Viewer, Statistics tab with counts per element" src="../../../img/large-file-statistics.png"></a>
 <em>Counts, occurrences per parent, attributes and a sample value for every element</em></p>
 <p><strong>Scan</strong> reads the whole file once and lists every element path (names from the root, without
-positions, such as <code>/orders/order/item</code>):</p>
+positions, such as <code>/orders/order/item</code>). For a file of 64 MB or more the result is kept in the index
+cache: scanning the same, unchanged file again shows it at once (the summary says <em>From the cache</em>);
+any change to the file makes it read again.</p>
 <table>
 <thead>
 <tr>
@@ -5014,6 +5092,14 @@ positions, such as <code>/orders/order/item</code>):</p>
 <td>How often it occurs in one parent element: one number, or the range (<code>0–3</code> means some parents have none)</td>
 </tr>
 <tr>
+<td><strong>Type</strong></td>
+<td>What the texts look like (with <strong>Value profile</strong>): integer, decimal, boolean, date, date-time, time or text</td>
+</tr>
+<tr>
+<td><strong>Distinct</strong></td>
+<td>How many different texts there are (<code>≈</code> when estimated: above 100 different values the count is an estimate, about 2 % off)</td>
+</tr>
+<tr>
 <td><strong>Attributes</strong></td>
 <td>The attribute names seen</td>
 </tr>
@@ -5028,8 +5114,25 @@ positions, such as <code>/orders/order/item</code>):</p>
 </tbody>
 </table>
 <p>The summary line counts elements, attributes, the depth and the paths. Double-click a path to show
-its first element in the Structure tab. A 1 GB file takes about 10 seconds; at most 10,000 different
-paths are listed.</p>
+its first element in the Structure tab. A 1 GB file takes about 10 seconds (about twice as long with
+<strong>Value profile</strong>); at most 10,000 different paths are listed.</p>
+<p><strong>Value profile</strong> (on by default) also looks at every text and attribute value. Select a path to see,
+below the table, for its text or each of its attributes (<strong>Values of</strong>): how many values there are and
+how many are empty, their lengths, the share of each type, the smallest and largest value (numbers by
+value) and the most frequent values with their share. The memory needed stays small however large the
+file is.</p>
+<p>Double-click a frequent value (or right-click → <strong>Filter Records by This Value</strong>) to see the records
+that have it: the Structure tab opens at the first element holding such records and filters its
+children - for an element's text by that element (<code>status = open</code> for <code>/orders/order/status</code>), for an
+attribute by the attribute (<code>@status = open</code>).</p>
+<p><strong>Generate XSD</strong> writes an XML Schema that describes the file from the statistics and opens it as a
+new document: one element declaration per path with its type inline; children whose order never varies
+become a sequence with minOccurs / maxOccurs from the occurrences per parent (otherwise a repeating
+choice); text and attribute types from the value profile (text when some values are empty); up to 20
+different values of a text that recur become an enumeration; an attribute present on every element is
+required; elements and attributes of other namespaces are allowed by <code>xs:any</code> / <code>xs:anyAttribute</code>.
+The schema validates the file it was made from — check its types and occurrences against the data
+you expect before using it for other files.</p>
 <h2 id="validation">Validation<a class="headerlink" href="#validation" title="Permanent link">¶</a></h2>
 <p><strong>Validate</strong> in the toolbar checks the whole file while reading it as a stream, so memory stays
 flat whatever its size (a 1 GB file: well-formedness in about 10 seconds, XML Schema validation in
@@ -5072,7 +5175,8 @@ written). The viewer's own <strong>Apply to File</strong> is no change from outs
   the editor if it fits the memory limit.</li>
 <li>UTF-8, ASCII and single-byte encodings such as ISO-8859-1 are supported; UTF-16 and UTF-32 files
   are not.</li>
-<li>Writing needs free space for a second copy of the file in its folder (a third one with the <code>.bak</code> backup).</li>
+<li>Writing as a copy needs free space for a second copy of the file in its folder (a third one with the
+  <code>.bak</code> backup); writing in place needs none.</li>
 </ul>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">¶</a></h2>
 <ul>

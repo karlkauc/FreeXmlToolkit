@@ -1278,6 +1278,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#bookmarks-in-the-large-file-viewer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bookmarks in the Large File Viewer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-bookmarks-are-stored" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4757,6 +4768,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#bookmarks-in-the-large-file-viewer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bookmarks in the Large File Viewer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-bookmarks-are-stored" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4892,6 +4914,12 @@ bookmarks of a new, never-saved document are kept once it is saved.</p>
 (another program, <code>git pull</code>), the bookmark looks for its text near the old place (up to 50 lines away) and moves
 there. If the text cannot be found, the bookmark stays on its line and turns <strong>amber</strong> - check the line and set the
 bookmark again. A short note tells you how many bookmarks moved or lost their line.</p>
+<h2 id="bookmarks-in-the-large-file-viewer">Bookmarks in the Large File Viewer<a class="headerlink" href="#bookmarks-in-the-large-file-viewer" title="Permanent link">¶</a></h2>
+<p>The <a href="../large-files/">Large File Viewer</a> has the same keys: <strong>Ctrl+F2</strong>, <strong>F2</strong> / <strong>Shift+F2</strong>,
+<strong>Ctrl+Shift+1…9</strong> and <strong>Ctrl+1…9</strong>. Its bookmarks remember the position of their line in the file
+(not only the line number), so they work in files with billions of lines; they are listed in the
+Bookmarks panel with the others, and opening one there opens the file in the viewer at that line. When
+you write a part of the file with <strong>Apply to File</strong>, the bookmarks behind it move with the text.</p>
 <h2 id="where-bookmarks-are-stored">Where bookmarks are stored<a class="headerlink" href="#where-bookmarks-are-stored" title="Permanent link">¶</a></h2>
 <p>Bookmarks are saved in <code>~/.freeXmlToolkit/bookmarks.json</code> (file path → bookmarks) a moment after each change and
 when the application closes. They never leave your computer.</p>
