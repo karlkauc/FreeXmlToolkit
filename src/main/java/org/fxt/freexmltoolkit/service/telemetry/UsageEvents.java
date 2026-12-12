@@ -1445,6 +1445,71 @@ public final class UsageEvents {
                 .meta("online", online));
     }
 
+    /** The words a Large File Viewer job is reported under; anything else becomes {@code other}. */
+    private static final java.util.Set<String> LARGE_VIEWER_ACTIONS = java.util.Set.of("index", "search", "find_path",
+            "go_to_xpath", "locate", "structure_root", "children", "count_children", "extract", "export", "window",
+            "apply", "validate", "well_formed", "statistics");
+    private static final java.util.Set<String> LARGE_VIEWER_TABS =
+            java.util.Set.of("text", "problems", "structure", "graphic", "statistics");
+
+    /**
+     * A job of the Large File Viewer ended (indexing, search, structure, window, validation, statistics, export,
+     * writing an edit back). Carries the action as a fixed word, how long it took, the file's size and the heap in
+     * use - no path, element name, search text or message. A failure names the exception class only.
+     *
+     * @param action     one of the fixed words of {@link #LARGE_VIEWER_ACTIONS}
+     * @param status     {@code OK}, {@code CANCELLED} or {@code ERROR}
+     * @param durationMs how long the job ran
+     * @param fileBytes  size of the file shown
+     * @param failure    what ended the job, or {@code null}
+     */
+    public static void largeViewerJob(String action, TelemetryEvent.Status status, long durationMs, long fileBytes,
+                                      Throwable failure) {
+        Runtime runtime = Runtime.getRuntime();
+        long heapMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024);
+        action("large_viewer_job", b -> {
+            b.status(status == null ? TelemetryEvent.Status.OK : status).durationMs(durationMs).inputBytes(fileBytes)
+                    .meta("action", LARGE_VIEWER_ACTIONS.contains(action) ? action : "other").meta("heap_mb", heapMb);
+            if (failure != null) {
+                b.errorCode(failure.getClass().getName());
+            }
+        });
+    }
+
+    /**
+     * A Large File Viewer was closed: how long it was open, which tabs were shown and how many jobs of each kind
+     * ran (the paging jobs of the Structure tab are not reported one by one).
+     *
+     * @param fileBytes     size of the file shown
+     * @param rows          lines of the file, {@code -1} when it was never indexed
+     * @param openMs        how long the viewer was open
+     * @param jobs          finished jobs per action word
+     * @param tabs          the tabs shown ({@code text}, {@code problems}, {@code structure}, {@code graphic},
+     *                      {@code statistics})
+     * @param slowestAction the action of the slowest job, empty when none ran
+     * @param slowestMs     its duration
+     * @param failedJobs    jobs that ended with an error
+     */
+    public static void largeViewerSummary(long fileBytes, long rows, long openMs, Map<String, Integer> jobs,
+                                          java.util.Collection<String> tabs, String slowestAction, long slowestMs,
+                                          int failedJobs) {
+        Map<String, Integer> known = new java.util.TreeMap<>();
+        if (jobs != null) {
+            jobs.forEach((action, count) -> known.merge(LARGE_VIEWER_ACTIONS.contains(action) ? action : "other",
+                    count == null ? 0 : count, Integer::sum));
+        }
+        String jobList = String.join(",", known.entrySet().stream().map(e -> e.getKey() + ":" + e.getValue()).toList());
+        String tabList = tabs == null ? "" : String.join(",",
+                tabs.stream().filter(LARGE_VIEWER_TABS::contains).sorted().distinct().toList());
+        send("large_viewer_summary", TelemetryEvent.Category.ACTION, b -> {
+            b.status(TelemetryEvent.Status.OK).durationMs(openMs).inputBytes(fileBytes).errorCount(failedJobs)
+                    .meta("rows", rows).meta("jobs", jobList).meta("tabs", tabList).meta("slowest_ms", slowestMs);
+            if (slowestAction != null && LARGE_VIEWER_ACTIONS.contains(slowestAction)) {
+                b.meta("slowest", slowestAction);
+            }
+        });
+    }
+
     /**
      * The online identifier check (LEIs at GLEIF, ISINs at ESMA FIRDS / OpenFIGI, MICs against ISO 10383) finished,
      * was cancelled or found nothing to check. A service that could not be asked is the network's or the service's,

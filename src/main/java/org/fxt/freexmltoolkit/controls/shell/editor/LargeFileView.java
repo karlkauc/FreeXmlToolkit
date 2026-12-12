@@ -59,6 +59,8 @@ import org.fxt.freexmltoolkit.controls.v2.xmleditor.editor.XmlEditorContext;
 import org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlDocument;
 import org.fxt.freexmltoolkit.controls.v2.xmleditor.serialization.XmlParser;
 import org.fxt.freexmltoolkit.i18n.I18n;
+import org.fxt.freexmltoolkit.service.telemetry.Telemetry;
+import org.fxt.freexmltoolkit.service.telemetry.TelemetryEvent;
 import org.fxt.freexmltoolkit.service.largefile.LargeFileIndex;
 import org.fxt.freexmltoolkit.service.largefile.LargeFilePatcher;
 import org.fxt.freexmltoolkit.service.largefile.LargeFileValidation;
@@ -185,6 +187,8 @@ public class LargeFileView extends VBox {
     private Runnable onIndexed = () -> { };
     private java.util.function.BiConsumer<String, String> documentOpener = (name, text) -> { };
     private Runnable closer = () -> { };
+    /** What the viewer did, for the usage statistics: fixed words, durations and the file size only. */
+    private final LargeViewerJobs jobs = new LargeViewerJobs();
 
     public LargeFileView(Path path) {
         this.path = path;
@@ -227,6 +231,9 @@ public class LargeFileView extends VBox {
                 }
             }
         });
+        views.getSelectionModel().selectedItemProperty().addListener((obs, o, tab) -> jobs.tabShown(
+                tab == structureTab ? "structure" : tab == graphicTab ? "graphic" : tab == statisticsTab ? "statistics"
+                        : tab == problemsTab ? "problems" : "text"));
         addEventFilter(KeyEvent.KEY_PRESSED, this::onKey);
         setUpProblems();
         setXmlTabsDisabled(true);
@@ -265,12 +272,18 @@ public class LargeFileView extends VBox {
     // ---- background jobs ----------------------------------------------------------------------
 
     /** Runs a job with the progress bar (relative to the file size); {@code done} and {@code failed} on the FX thread. */
-    <T> void background(String label, Job<T> job, Consumer<T> done, Runnable failed) {
+    <T> void background(String action, String label, Job<T> job, Consumer<T> done, Runnable failed) {
         LargeFileIndex current = index; // NOPMD - the view owns the index and closes it on dispose
-        background(label, current == null ? path.toFile().length() : current.size(), job, done, failed);
+        background(action, label, current == null ? path.toFile().length() : current.size(), job, done, failed);
     }
 
-    private <T> void background(String label, long total, Job<T> job, Consumer<T> done, Runnable failed) {
+    /**
+     * @param action the fixed word the job is reported under in the usage statistics ({@code search}, {@code window},
+     *               ...); never a label, those name files and elements
+     */
+    private <T> void background(String action, String label, long total, Job<T> job, Consumer<T> done,
+                                Runnable failed) {
+        long started = System.nanoTime();
         AtomicBoolean cancelled = new AtomicBoolean();
         running.add(cancelled);
         shownJob = cancelled;
@@ -283,6 +296,7 @@ public class LargeFileView extends VBox {
         org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
             try {
                 T result = job.run(() -> cancelled.get() || closed.get(), progress);
+                jobs.finished(action, TelemetryEvent.Status.OK, started, total, null);
                 Platform.runLater(() -> {
                     finished(cancelled);
                     if (!closed.get()) {
@@ -290,16 +304,23 @@ public class LargeFileView extends VBox {
                     }
                 });
             } catch (CancellationException e) {
+                jobs.finished(action, TelemetryEvent.Status.CANCELLED, started, total, null);
                 Platform.runLater(() -> {
                     finished(cancelled);
                     status.setText(I18n.t("LargeFileView.cancelled", label));
                     failed.run();
                 });
-            } catch (Exception | StackOverflowError e) {
+            } catch (Throwable e) { // NOPMD - an Error (out of memory) must end the job too, or its progress stays forever
+                if (e instanceof Error && !(e instanceof StackOverflowError)) {
+                    Telemetry.reportError(e, "large_viewer"); // frees the memory reserve first
+                }
+                jobs.finished(action, TelemetryEvent.Status.ERROR, started, total, e);
                 logger.debug("{} failed: {}", label, e.getMessage(), e);
+                String reason = e instanceof OutOfMemoryError ? I18n.t("LargeFileView.out-of-memory")
+                        : e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
                 Platform.runLater(() -> {
                     finished(cancelled);
-                    status.setText(I18n.t("LargeFileView.failed", label, e.getMessage()));
+                    status.setText(I18n.t("LargeFileView.failed", label, reason));
                     failed.run();
                 });
             }
@@ -335,7 +356,7 @@ public class LargeFileView extends VBox {
     /** (Re)indexes the file; {@code after} runs on the FX thread once it is shown (may be {@code null}). */
     private void index(Runnable after) {
         long t0 = System.nanoTime();
-        background(I18n.t("LargeFileView.indexing", path.getFileName()), path.toFile().length(),
+        background("index", I18n.t("LargeFileView.indexing", path.getFileName()), path.toFile().length(),
                 (cancelled, progress) -> {
                     DiskStamp before = DiskStamp.of(path);
                     return Map.entry(before, LargeFileIndex.build(path, progress, cancelled));
@@ -672,7 +693,7 @@ public class LargeFileView extends VBox {
             return;
         }
         findButton.setDisable(true);
-        background(I18n.t("LargeFileView.searching"),
+        background("search", I18n.t("LargeFileView.searching"),
                 (cancelled, progress) -> searched.search(pattern, MAX_HITS, progress, cancelled),
                 this::showHits, () -> findButton.setDisable(false));
     }
@@ -729,7 +750,7 @@ public class LargeFileView extends VBox {
         if (current == null) {
             return;
         }
-        background(I18n.t("LargeFileView.finding", namePath),
+        background("find_path", I18n.t("LargeFileView.finding", namePath),
                 (cancelled, progress) -> current.firstOffsetOf(namePath, cancelled, progress), offset -> {
                     if (offset >= 0) {
                         revealOffset(offset + 1);
@@ -744,8 +765,8 @@ public class LargeFileView extends VBox {
         }
 
         @Override
-        public <T> void background(String label, Job<T> job, Consumer<T> done, Runnable failed) {
-            LargeFileView.this.background(label, job, done, failed);
+        public <T> void background(String action, String label, Job<T> job, Consumer<T> done, Runnable failed) {
+            LargeFileView.this.background(action, label, job, done, failed);
         }
 
         @Override
@@ -781,8 +802,8 @@ public class LargeFileView extends VBox {
         }
 
         @Override
-        public <T> void background(String label, Job<T> job, Consumer<T> done, Runnable failed) {
-            LargeFileView.this.background(label, job, done, failed);
+        public <T> void background(String action, String label, Job<T> job, Consumer<T> done, Runnable failed) {
+            LargeFileView.this.background(action, label, job, done, failed);
         }
 
         @Override
@@ -833,7 +854,7 @@ public class LargeFileView extends VBox {
         if (current == null) {
             return;
         }
-        background(I18n.t("LargeFileView.reading-the-structure"), (cancelled, progress) -> current.root(), root -> {
+        background("structure_root", I18n.t("LargeFileView.reading-the-structure"), (cancelled, progress) -> current.root(), root -> {
             boolean fits = root.end() - root.start() <= LargeXmlWindow.MAX_WINDOW_BYTES;
             loadWindow(fits ? new WindowSpec(null, List.of(), root, null, 1)
                     : new WindowSpec(root, List.of(), root, null, PAGE), false);
@@ -853,7 +874,7 @@ public class LargeFileView extends VBox {
         windowRequested = true;
         windowPane.showMessage(I18n.t("LargeFileView.loading-window"));
         WindowSpec previous = shown == null ? null : shown.spec();
-        background(I18n.t("LargeFileView.loading-window"), (cancelled, progress) -> {
+        background("window", I18n.t("LargeFileView.loading-window"), (cancelled, progress) -> {
             ShownWindow window = readWindow(current, spec, cancelled, progress);
             XmlDocument document = new XmlParser().parse(window.window().text());
             return Map.entry(window, document);
@@ -943,7 +964,7 @@ public class LargeFileView extends VBox {
         if (first <= 0 || spec.parent() == null || currentStructure == null) {
             return;
         }
-        background(I18n.t("LargeFileView.counting-children", spec.parent().name()),
+        background("count_children", I18n.t("LargeFileView.counting-children", spec.parent().name()),
                 (cancelled, progress) -> currentStructure.pageIndex(spec.parent(), PAGE, cancelled, progress), pages -> {
                     Cursor cursor = pages.pageOf(Math.max(0, first - Math.max(1, Math.min(PAGE, spec.maxCount()))));
                     loadWindow(new WindowSpec(spec.parent(), spec.ancestors(), spec.subject(),
@@ -1017,7 +1038,7 @@ public class LargeFileView extends VBox {
         LargeFileIndex old = releaseIndex(); // NOPMD - closed by the write job below
         long t0 = System.nanoTime();
         boolean keepBackup = keepBackup();
-        background(I18n.t("LargeFileView.writing", path.getFileName()), window.fileSize(), (cancelled, progress) -> {
+        background("apply", I18n.t("LargeFileView.writing", path.getFileName()), window.fileSize(), (cancelled, progress) -> {
             closeQuietly(old);
             LargeFilePatcher.Result result = LargeFilePatcher.apply(path, window.fileSize(), window.fileModified(),
                     List.of(patch), keepBackup, progress, cancelled);
@@ -1161,7 +1182,7 @@ public class LargeFileView extends VBox {
         }
         validateButton.setDisable(true);
         long t0 = System.nanoTime();
-        background(schema == null ? I18n.t("LargeFileView.checking-well-formedness")
+        background(schema == null ? "well_formed" : "validate", schema == null ? I18n.t("LargeFileView.checking-well-formedness")
                         : I18n.t("LargeFileView.validating-against", schema.getName()),
                 (cancelled, progress) -> LargeFileValidation.validate(path, schema, MAX_PROBLEMS, progress, cancelled),
                 result -> showProblems(result, schema, (System.nanoTime() - t0) / 1_000_000),
@@ -1191,7 +1212,11 @@ public class LargeFileView extends VBox {
 
     /** Releases the file and stops running jobs. */
     public void close() {
-        closed.set(true);
+        if (closed.compareAndSet(false, true)) {
+            LargeFileIndex current = index; // NOPMD - closed below
+            jobs.closed(current == null ? path.toFile().length() : current.size(),
+                    current == null ? -1 : current.rowCount());
+        }
         onCancel();
         changeCheck.stop();
         closeQuietly(index);

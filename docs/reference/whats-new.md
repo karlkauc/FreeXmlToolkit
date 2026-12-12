@@ -41,6 +41,10 @@ Below: what the next release brings. The released versions are on [What's new in
   spaces kept the window busy for many seconds while the viewer coloured them (a 1.37 GB file: over 30 seconds).
   The colouring now takes milliseconds per screen. [More](../guides/edit-xml/large-files.md)
 
+- **The Large File Viewer says when memory runs out.** A search, statistics scan or other job of the viewer that ran
+  out of memory left its progress bar running forever. The job now ends and the status line says that memory was
+  not enough. [More](../guides/edit-xml/large-files.md)
+
 - **Opening an export no longer ends in an error when no program handles its type.** After an export, **Open** shows
   the file selected in its folder instead and says why, rather than an error dialog. [More](settings.md#after-an-export)
 

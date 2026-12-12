@@ -58,10 +58,10 @@ final class LargeFileStructurePane extends VBox {
         LargeXmlStructure structure();
 
         /** Runs a job off the FX thread with the progress bar; {@code failed} runs on the FX thread after an error. */
-        <T> void background(String label, LargeFileView.Job<T> job, Consumer<T> done, Runnable failed);
+        <T> void background(String action, String label, LargeFileView.Job<T> job, Consumer<T> done, Runnable failed);
 
-        default <T> void background(String label, LargeFileView.Job<T> job, Consumer<T> done) {
-            background(label, job, done, () -> { });
+        default <T> void background(String action, String label, LargeFileView.Job<T> job, Consumer<T> done) {
+            background(action, label, job, done, () -> { });
         }
 
         void status(String text);
@@ -215,7 +215,7 @@ final class LargeFileStructurePane extends VBox {
         rootRequested = true;
         LargeXmlStructure structure = host.structure();
         recordsLabel.setText(I18n.t("LargeFileView.reading-the-structure"));
-        host.background(I18n.t("LargeFileView.reading-the-structure"), (cancelled, progress) -> structure.root(), root -> {
+        host.background("structure_root", I18n.t("LargeFileView.reading-the-structure"), (cancelled, progress) -> structure.root(), root -> {
             TreeItem<Object> item = treeItem(root);
             tree.setRoot(item);
             item.setExpanded(true);
@@ -261,7 +261,7 @@ final class LargeFileStructurePane extends VBox {
         state.loading = true;
         Cursor from = state.next;
         boolean firstPage = from.offset() == parent.start();
-        host.background(I18n.t("LargeFileView.reading-children", parent.name()),
+        host.background("children", I18n.t("LargeFileView.reading-children", parent.name()),
                 (cancelled, progress) -> structure.children(parent, firstPage ? null : from, PAGE, cancelled, progress),
                 page -> {
                     state.loading = false;
@@ -287,7 +287,7 @@ final class LargeFileStructurePane extends VBox {
             Cursor cursor = index.pageOf(state.firstIndex - 1);
             LargeXmlStructure structure = host.structure();
             state.loading = true;
-            host.background(I18n.t("LargeFileView.reading-children", parent.name()),
+            host.background("children", I18n.t("LargeFileView.reading-children", parent.name()),
                     (cancelled, progress) -> structure.children(parent, cursor, PAGE, cancelled, progress), page -> {
                         state.loading = false;
                         state.nodes.addAll(0, page.children());
@@ -306,7 +306,7 @@ final class LargeFileStructurePane extends VBox {
             return;
         }
         state.loading = true;
-        host.background(I18n.t("LargeFileView.reading-children", parent.name()),
+        host.background("children", I18n.t("LargeFileView.reading-children", parent.name()),
                 (cancelled, progress) -> structure.children(parent, cursor, PAGE, cancelled, progress), page -> {
                     state.loading = false;
                     state.nodes.clear();
@@ -327,7 +327,7 @@ final class LargeFileStructurePane extends VBox {
             return;
         }
         LargeXmlStructure structure = host.structure();
-        host.background(I18n.t("LargeFileView.counting-children", parent.name()),
+        host.background("count_children", I18n.t("LargeFileView.counting-children", parent.name()),
                 (cancelled, progress) -> structure.pageIndex(parent, PAGE, cancelled, progress), index -> {
                     state.pageIndex = index;
                     if (parent == recordsParent) {
@@ -457,7 +457,7 @@ final class LargeFileStructurePane extends VBox {
         if (structure == null || path == null || path.isBlank()) {
             return;
         }
-        host.background(I18n.t("LargeFileView.finding", path.strip()),
+        host.background("go_to_xpath", I18n.t("LargeFileView.finding", path.strip()),
                 (cancelled, progress) -> structure.resolve(path, PAGE, cancelled, progress), steps -> reveal(steps, null));
     }
 
@@ -510,7 +510,7 @@ final class LargeFileStructurePane extends VBox {
         if (structure == null) {
             return;
         }
-        host.background(I18n.t("LargeFileView.finding-the-element"),
+        host.background("locate", I18n.t("LargeFileView.finding-the-element"),
                 (cancelled, progress) -> structure.pathAt(offset, PAGE, cancelled, progress), steps -> {
                     if (steps.isEmpty()) {
                         host.status(I18n.t("LargeFileView.outside-the-root"));
@@ -698,7 +698,7 @@ final class LargeFileStructurePane extends VBox {
         if (node == null || structure == null) {
             return;
         }
-        host.background(I18n.t("LargeFileView.reading", node.name()),
+        host.background("extract", I18n.t("LargeFileView.reading", node.name()),
                 (cancelled, progress) -> structure.text(node, LargeFileView.MAX_EXTRACT_BYTES),
                 text -> host.openDocument(node.name() + "-" + node.position() + ".xml", text));
     }
@@ -734,7 +734,7 @@ final class LargeFileStructurePane extends VBox {
         if (target == null) {
             return;
         }
-        host.background(I18n.t("LargeFileView.exporting", parent.xpath()),
+        host.background("export", I18n.t("LargeFileView.exporting", parent.xpath()),
                 (cancelled, progress) -> LargeRecordExport.export(structure, parent, format, target.toPath(), cancelled,
                         progress),
                 result -> {

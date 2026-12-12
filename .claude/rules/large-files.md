@@ -31,3 +31,9 @@ unchanged). Unapplied edits ask on window switch / reload / tab close (`confirmC
 (`EditorFileSync.confirmExit` → `confirmDiscard`); test hook `LargeFileView.pendingAnswer`. Opened by
 `EditorHost.openLargeFileViewer`, offered by `EditorFileSync` for files ≥ 50 MB / too large. `fxt-cli validate`
 streams XML files ≥ 64 MB. Docs: `docs/guides/edit-xml/large-files.md`.
+
+Telemetry: every `background(action, label, …)` job names a fixed action word (never the label - it holds file and
+element names); `LargeViewerJobs` sends `large_viewer_job` (paging jobs only when ≥ 2 s or failed) and one
+`large_viewer_summary` at `close()`. A new job needs its word in `UsageEvents.LARGE_VIEWER_ACTIONS` and in
+`docs/administer/privacy-telemetry.md`. `background` catches `Throwable`: an `OutOfMemoryError` in a job ends the
+progress, is shown (`LargeFileView.out-of-memory`) and reported (`where=large_viewer`). Test: `LargeFileViewTelemetryTest`.

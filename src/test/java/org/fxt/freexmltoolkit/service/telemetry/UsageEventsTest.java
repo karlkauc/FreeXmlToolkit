@@ -659,6 +659,32 @@ class UsageEventsTest {
     }
 
     @Test
+    void largeViewerJobsCarryFixedWordsOnly() {
+        UsageEvents.largeViewerJob("search", TelemetryEvent.Status.OK, 4_200, 130_000_000_000L, null);
+        UsageEvents.largeViewerJob("Reading /secret/path", TelemetryEvent.Status.ERROR, 12, 5,
+                new java.io.IOException("SECRET message"));
+        List<TelemetryEvent> jobs = telemetry.events("large_viewer_job");
+        assertEquals("search", jobs.get(0).meta().get("action"));
+        assertEquals(4_200L, jobs.get(0).durationMs());
+        assertEquals(130_000_000_000L, jobs.get(0).inputBytes());
+        assertEquals("other", jobs.get(1).meta().get("action"));
+        assertEquals("java.io.IOException", jobs.get(1).errorCode());
+
+        UsageEvents.largeViewerSummary(130_000_000_000L, 2_000_000_000L, 3_600_000,
+                java.util.Map.of("children", 40, "search", 2, "My SECRET job", 1), List.of("text", "structure", "SECRET tab"),
+                "search", 9_000, 1);
+        TelemetryEvent summary = single("large_viewer_summary");
+        assertEquals("children:40,other:1,search:2", summary.meta().get("jobs"));
+        assertEquals("structure,text", summary.meta().get("tabs"));
+        assertEquals("search", summary.meta().get("slowest"));
+        assertEquals(9_000L, ((Number) summary.meta().get("slowest_ms")).longValue());
+        assertEquals(2_000_000_000L, ((Number) summary.meta().get("rows")).longValue());
+        assertEquals(3_600_000L, summary.durationMs());
+        assertEquals(1, summary.errorCount());
+        assertFalse(telemetry.events().toString().contains("SECRET"), telemetry.events().toString());
+    }
+
+    @Test
     void identifierCheckResults() {
         UsageEvents.identifierCheck("menu", 10, 5, 2, 3, 0, 0, 0, 3, false, List.of("ISIN", "ISIN"));
         UsageEvents.identifierCheck("menu", 10, 5, 2, 0, 0, 0, 0, 2, false, List.of("GLEIF"));

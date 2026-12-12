@@ -29,7 +29,7 @@ final class LargeFileStatisticsPane extends VBox {
     interface Host {
         LargeXmlStructure structure();
 
-        <T> void background(String label, LargeFileView.Job<T> job, Consumer<T> done, Runnable failed);
+        <T> void background(String action, String label, LargeFileView.Job<T> job, Consumer<T> done, Runnable failed);
 
         /** Shows the first element with this path (names only) in the Structure tab. */
         void showPath(String path);
@@ -82,7 +82,7 @@ final class LargeFileStatisticsPane extends VBox {
         }
         scanButton.setDisable(true);
         long t0 = System.nanoTime();
-        host.background(I18n.t("LargeFileStatisticsPane.scanning"),
+        host.background("statistics", I18n.t("LargeFileStatisticsPane.scanning"),
                 (cancelled, progress) -> LargeXmlStatistics.scan(structure, cancelled, progress), stats -> {
                     scanButton.setDisable(false);
                     show(stats, (System.nanoTime() - t0) / 1_000_000);
