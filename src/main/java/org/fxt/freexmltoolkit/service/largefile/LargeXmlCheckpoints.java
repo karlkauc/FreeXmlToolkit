@@ -33,7 +33,7 @@ public final class LargeXmlCheckpoints {
     public static final long DEFAULT_INTERVAL = 64L * 1024 * 1024;
     /** The name of the section in a {@link LargeFileIndexCache} entry. */
     public static final String SECTION = "xml-checkpoints";
-    private static final int FORMAT = 2;
+    private static final int FORMAT = 3; // 3: positions and counters as long
 
     /**
      * One open element (or the document, {@code step == null}) at a checkpoint.
@@ -44,7 +44,7 @@ public final class LargeXmlCheckpoints {
      * @param page     the cursor of the last page of its children begun so far ({@code null} before the first
      *                 full page)
      */
-    record Level(Step step, Map<String, Integer> counters, long children, Cursor page) {
+    record Level(Step step, Map<String, Long> counters, long children, Cursor page) {
         Level {
             counters = Map.copyOf(counters);
         }
@@ -156,7 +156,7 @@ public final class LargeXmlCheckpoints {
                 } else {
                     // a child of the element is open: the cursor starts at that child
                     Step child = levels.get(i + 1).step();
-                    Map<String, Integer> before = new HashMap<>(element.counters());
+                    Map<String, Long> before = new HashMap<>(element.counters());
                     before.computeIfPresent(child.name(), (name, count) -> count <= 1 ? null : count - 1);
                     anchors.add(new Cursor(child.start(), before));
                 }
@@ -352,7 +352,7 @@ public final class LargeXmlCheckpoints {
         out.writeBoolean(step != null);
         if (step != null) {
             out.writeUTF(step.name());
-            out.writeInt(step.position());
+            out.writeLong(step.position());
             out.writeLong(step.index());
             out.writeLong(step.start());
             writeCursor(out, step.page());
@@ -363,7 +363,7 @@ public final class LargeXmlCheckpoints {
         if (!in.readBoolean()) {
             return null;
         }
-        return new Step(in.readUTF(), in.readInt(), in.readLong(), in.readLong(), readCursor(in));
+        return new Step(in.readUTF(), in.readLong(), in.readLong(), in.readLong(), readCursor(in));
     }
 
     private static void writeCursor(DataOutputStream out, Cursor cursor) throws IOException {
@@ -381,19 +381,19 @@ public final class LargeXmlCheckpoints {
         return new Cursor(in.readLong(), readCounters(in));
     }
 
-    private static void writeCounters(DataOutputStream out, Map<String, Integer> counters) throws IOException {
+    private static void writeCounters(DataOutputStream out, Map<String, Long> counters) throws IOException {
         out.writeInt(counters.size());
-        for (Map.Entry<String, Integer> counter : counters.entrySet()) {
+        for (Map.Entry<String, Long> counter : counters.entrySet()) {
             out.writeUTF(counter.getKey());
-            out.writeInt(counter.getValue());
+            out.writeLong(counter.getValue());
         }
     }
 
-    private static Map<String, Integer> readCounters(DataInputStream in) throws IOException {
+    private static Map<String, Long> readCounters(DataInputStream in) throws IOException {
         int size = in.readInt();
-        Map<String, Integer> counters = new LinkedHashMap<>();
+        Map<String, Long> counters = new LinkedHashMap<>();
         for (int i = 0; i < size; i++) {
-            counters.put(in.readUTF(), in.readInt());
+            counters.put(in.readUTF(), in.readLong());
         }
         return counters;
     }

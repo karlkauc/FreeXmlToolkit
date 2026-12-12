@@ -54,7 +54,7 @@ public final class LargeXmlStructure {
      * @param fields       its attributes ({@code @name}) and the texts of its child elements without
      *                     children of their own (by name; the first of each), in document order
      */
-    public record Node(String name, long start, long contentStart, long end, int position, long index, String xpath,
+    public record Node(String name, long start, long contentStart, long end, long position, long index, String xpath,
                        boolean hasChildren, String text, Map<String, String> fields) {
     }
 
@@ -65,7 +65,7 @@ public final class LargeXmlStructure {
      * @param positions the same-name counters of the children before it (their sum is the number of
      *                  children before it)
      */
-    public record Cursor(long offset, Map<String, Integer> positions) {
+    public record Cursor(long offset, Map<String, Long> positions) {
         public Cursor {
             positions = Map.copyOf(positions);
         }
@@ -73,7 +73,7 @@ public final class LargeXmlStructure {
         /** @return the number of children before the cursor */
         public long index() {
             long sum = 0;
-            for (int count : positions.values()) {
+            for (long count : positions.values()) {
                 sum += count;
             }
             return sum;
@@ -87,7 +87,7 @@ public final class LargeXmlStructure {
      * @param next      where the next page starts (inside the parent), or -1 when all were listed
      * @param positions the same-name counters after this page (for the positions of the next page)
      */
-    public record Page(List<Node> children, long next, Map<String, Integer> positions) {
+    public record Page(List<Node> children, long next, Map<String, Long> positions) {
         /** @return the cursor of the next page, or {@code null} when all children were listed */
         public Cursor nextCursor() {
             return next < 0 ? null : new Cursor(next, positions);
@@ -141,7 +141,7 @@ public final class LargeXmlStructure {
      * @param page     the cursor of the page (of the given page size) that lists it among its siblings;
      *                 {@code null} for the root
      */
-    public record Step(String name, int position, long index, long start, Cursor page) {
+    public record Step(String name, long position, long index, long start, Cursor page) {
     }
 
     private final LargeFileIndex index;
@@ -235,7 +235,7 @@ public final class LargeXmlStructure {
      * @param cancelled polled per megabyte (may be {@code null})
      * @param progress  receives the offset reached (may be {@code null})
      */
-    public Page children(Node parent, long from, Map<String, Integer> positions, int max, BooleanSupplier cancelled,
+    public Page children(Node parent, long from, Map<String, Long> positions, int max, BooleanSupplier cancelled,
                          LongConsumer progress) throws IOException {
         List<Node> children = new ArrayList<>();
         ScanResult result = scanChildren(parent, from, positions, max, MAX_VALUE, true, children::add, cancelled, progress);
@@ -273,13 +273,13 @@ public final class LargeXmlStructure {
             }
         }
         List<Cursor> pages = new ArrayList<>();
-        Map<String, Integer> counters = new HashMap<>();
+        Map<String, Long> counters = new HashMap<>();
         long[] count = {0};
         scanChildren(parent, parent.start(), null, Long.MAX_VALUE, MAX_VALUE, false, child -> {
             if (count[0] % pageSize == 0) {
                 pages.add(new Cursor(child.start(), counters));
             }
-            counters.merge(child.name(), 1, Integer::sum);
+            counters.merge(child.name(), 1L, Long::sum);
             count[0]++;
             return true;
         }, cancelled, progress);
@@ -307,7 +307,7 @@ public final class LargeXmlStructure {
         if (anchor.index() == target && target > 0) {
             return anchor;      // index 0: the anchor is the parent's start, the first child is read below
         }
-        Map<String, Integer> counters = new HashMap<>(anchor.positions());
+        Map<String, Long> counters = new HashMap<>(anchor.positions());
         Cursor[] found = new Cursor[1];
         boolean fromStart = anchor.index() == 0;
         scanChildren(parent, fromStart ? parent.start() : anchor.offset(), fromStart ? null : anchor.positions(),
@@ -316,14 +316,14 @@ public final class LargeXmlStructure {
                         found[0] = new Cursor(child.start(), counters);
                         return false;
                     }
-                    counters.merge(child.name(), 1, Integer::sum);
+                    counters.merge(child.name(), 1L, Long::sum);
                     return true;
                 }, cancelled, progress);
         return found[0];
     }
 
     /** Where a child listing stopped. */
-    private record ScanResult(long next, Map<String, Integer> positions) {
+    private record ScanResult(long next, Map<String, Long> positions) {
     }
 
     /**
@@ -331,11 +331,11 @@ public final class LargeXmlStructure {
      *
      * @param withFields whether attributes and leaf texts are read (else fields and text are empty)
      */
-    private ScanResult scanChildren(Node parent, long from, Map<String, Integer> positions, long max, int valueLimit,
+    private ScanResult scanChildren(Node parent, long from, Map<String, Long> positions, long max, int valueLimit,
                                     boolean withFields, Predicate<Node> sink, BooleanSupplier cancelled,
                                     LongConsumer progress) throws IOException {
         boolean first = from <= parent.start();
-        Map<String, Integer> counters = new HashMap<>(positions == null ? Map.of() : positions);
+        Map<String, Long> counters = new HashMap<>(positions == null ? Map.of() : positions);
         long[] next = {-1};
         long[] listed = {0};
         long before = new Cursor(from, counters).index();
@@ -439,7 +439,7 @@ public final class LargeXmlStructure {
             }
 
             private void finishChild(long end) {
-                int position = counters.merge(childName, 1, Integer::sum);
+                long position = counters.merge(childName, 1L, Long::sum);
                 Map<String, String> fields = withFields ? fields(childAttributes, valueLimit) : Map.of();
                 if (withFields) {
                     leafTexts.forEach((k, v) -> {
@@ -538,7 +538,7 @@ public final class LargeXmlStructure {
     /** An open element during {@link #pathAt}: its step and the counters of its children. */
     private static final class Frame {
         final Step step;
-        final Map<String, Integer> counters = new HashMap<>();
+        final Map<String, Long> counters = new HashMap<>();
         long children;
         Cursor page;
         /** whether a checkpoint was taken while it was open (its total is then kept) */
@@ -565,7 +565,7 @@ public final class LargeXmlStructure {
             if (!root && children % pageSize == 0) {
                 page = new Cursor(start, counters);
             }
-            int position = counters.merge(name, 1, Integer::sum);
+            long position = counters.merge(name, 1L, Long::sum);
             Step child = new Step(name, position, children, start, root ? null : page);
             children++;
             return new Frame(child, null);
@@ -668,13 +668,13 @@ public final class LargeXmlStructure {
             Node[] match = new Node[1];
             Cursor[] page = new Cursor[1];
             Cursor anchor = anchorFor(parent, name, wanted, pageSize);
-            Map<String, Integer> counters = new HashMap<>(anchor == null ? Map.of() : anchor.positions());
+            Map<String, Long> counters = new HashMap<>(anchor == null ? Map.of() : anchor.positions());
             scanChildren(parent, anchor == null ? parent.start() : anchor.offset(),
                     anchor == null ? null : anchor.positions(), Long.MAX_VALUE, MAX_VALUE, false, child -> {
                 if (child.index() % pageSize == 0) {
                     page[0] = new Cursor(child.start(), counters);
                 }
-                counters.merge(child.name(), 1, Integer::sum);
+                counters.merge(child.name(), 1L, Long::sum);
                 boolean hit = name.equals("*") ? child.index() + 1 == wanted
                         : child.name().equals(name) && child.position() == wanted;
                 if (hit) {
@@ -708,7 +708,7 @@ public final class LargeXmlStructure {
         }
         Cursor best = null;
         for (Cursor anchor : known.anchors(parent.start(), parent.contentStart())) {
-            long before = name.equals("*") ? anchor.index() : anchor.positions().getOrDefault(name, 0);
+            long before = name.equals("*") ? anchor.index() : anchor.positions().getOrDefault(name, 0L);
             if (before >= wanted) {
                 break;
             }

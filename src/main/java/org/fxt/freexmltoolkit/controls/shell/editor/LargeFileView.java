@@ -1730,8 +1730,8 @@ public class LargeFileView extends VBox {
         LargeXmlWindow window = LargeXmlWindow.ofChildren(structure, spec.parent(), spec.ancestors(), fit);
         Cursor next;
         if (fit.size() < page.children().size()) {
-            Map<String, Integer> counters = new HashMap<>(spec.start() == null ? Map.of() : spec.start().positions());
-            fit.forEach(child -> counters.merge(child.name(), 1, Integer::sum));
+            Map<String, Long> counters = new HashMap<>(spec.start() == null ? Map.of() : spec.start().positions());
+            fit.forEach(child -> counters.merge(child.name(), 1L, Long::sum));
             next = new Cursor(page.children().get(fit.size()).start(), counters);
         } else {
             next = spec.maxCount() == 1 ? null : page.nextCursor();

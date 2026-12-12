@@ -421,7 +421,7 @@ public final class LargeRecordFilter {
             long endIndex = part + 1 < anchors.size() ? anchors.get(part + 1).index() : total;
             List<Node> found = new ArrayList<>();
             List<LargeXmlStructure.Cursor> foundCursors = new ArrayList<>();
-            Map<String, Integer> counters = new java.util.HashMap<>(from.positions());
+            Map<String, Long> counters = new java.util.HashMap<>(from.positions());
             long[] counts = new long[2];
             long[] reached = {from.offset()};
             structure.forEachChild(parent, part == 0 ? null : from, VALUE_LIMIT, child -> {
@@ -436,7 +436,7 @@ public final class LargeRecordFilter {
                         foundCursors.add(new LargeXmlStructure.Cursor(child.start(), counters));
                     }
                 }
-                counters.merge(child.name(), 1, Integer::sum);
+                counters.merge(child.name(), 1L, Long::sum);
                 return true;
             }, () -> stop.get() || cancelled != null && cancelled.getAsBoolean(), at -> {
                 if (at > reached[0]) {
@@ -494,7 +494,7 @@ public final class LargeRecordFilter {
                                         LongConsumer progress) throws IOException {
         List<Node> listed = new ArrayList<>();
         List<LargeXmlStructure.Cursor> cursors = new ArrayList<>();
-        Map<String, Integer> counters = new java.util.HashMap<>();
+        Map<String, Long> counters = new java.util.HashMap<>();
         List<Node> batch = new ArrayList<>();
         long[] counts = new long[2];
         long[] lastFlush = {System.nanoTime()};
@@ -510,7 +510,7 @@ public final class LargeRecordFilter {
                     batch.add(child);
                 }
             }
-            counters.merge(child.name(), 1, Integer::sum);
+            counters.merge(child.name(), 1L, Long::sum);
             if (batches != null && !batch.isEmpty()
                     && (batch.size() >= 200 || System.nanoTime() - lastFlush[0] > 200_000_000L)) {
                 batches.accept(List.copyOf(batch));
