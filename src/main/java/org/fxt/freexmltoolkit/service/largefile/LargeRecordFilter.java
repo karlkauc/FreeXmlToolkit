@@ -214,39 +214,41 @@ public final class LargeRecordFilter {
         });
         try {
             XPathExecutable executable = compiler.compile(expression);
-            return new XPathFilter(structure, processor.newDocumentBuilder(), executable.load(), declared);
+            return new XPathFilter(structure, processor, executable, declared);
         } catch (SaxonApiException e) {
             throw new IllegalArgumentException(e.getMessage(), e);
         }
     }
 
-    /** A compiled XPath filter; runs one record at a time (several jobs may share it). */
+    /** A compiled XPath filter; thread-safe (each thread gets its own document builder and selector). */
     public static final class XPathFilter implements Predicate<Node> {
         private final LargeXmlStructure structure;
-        private final DocumentBuilder builder;
-        private final XPathSelector selector;
         private final Map<String, String> declared;
-        private long skipped;
+        private final ThreadLocal<DocumentBuilder> builders;
+        private final ThreadLocal<XPathSelector> selectors;
+        private final java.util.concurrent.atomic.AtomicLong skipped = new java.util.concurrent.atomic.AtomicLong();
 
-        private XPathFilter(LargeXmlStructure structure, DocumentBuilder builder, XPathSelector selector,
+        private XPathFilter(LargeXmlStructure structure, Processor processor, XPathExecutable executable,
                             Map<String, String> declared) {
             this.structure = structure;
-            this.builder = builder;
-            this.selector = selector;
             this.declared = declared;
+            this.builders = ThreadLocal.withInitial(processor::newDocumentBuilder);
+            this.selectors = ThreadLocal.withInitial(executable::load);
         }
 
         /** @return the records that could not be read */
-        public synchronized long skipped() {
-            return skipped;
+        public long skipped() {
+            return skipped.get();
         }
 
         @Override
-        public synchronized boolean test(Node node) {
+        public boolean test(Node node) {
             if (node.end() - node.start() > MAX_XPATH_RECORD) {
-                skipped++;
+                skipped.incrementAndGet();
                 return false;
             }
+            DocumentBuilder builder = builders.get();
+            XPathSelector selector = selectors.get();
             try {
                 String text = structure.text(node.start(), node.end(), MAX_XPATH_RECORD);
                 String record = LargeXmlWindow.withInheritedNamespaces(text, node.name(), declared);
@@ -259,13 +261,13 @@ public final class LargeRecordFilter {
                     }
                 }
                 if (element == null) {
-                    skipped++;
+                    skipped.incrementAndGet();
                     return false;
                 }
                 selector.setContextItem(element);
                 return selector.effectiveBooleanValue();
             } catch (SaxonApiException | IOException | RuntimeException e) {
-                skipped++;
+                skipped.incrementAndGet();
                 return false;
             }
         }
@@ -281,6 +283,200 @@ public final class LargeRecordFilter {
     public static Result run(LargeXmlStructure structure, Node parent, Predicate<Node> filter, int maxListed,
                              Consumer<List<Node>> batches, BooleanSupplier cancelled, LongConsumer progress)
             throws IOException {
+        return run(structure, parent, filter, maxListed, batches, cancelled, progress, 1);
+    }
+
+    /**
+     * As {@link #run(LargeXmlStructure, Node, Predicate, int, Consumer, BooleanSupplier, LongConsumer)} on
+     * {@code threads} threads: the children are split at the structure's checkpoints (every 64 MB) and the
+     * parts read at the same time; matches, cursors and batches come in file order all the same. Without
+     * checkpoints for the parent it reads on one thread.
+     *
+     * @param progress receives the parent's start plus the bytes done so far
+     */
+    public static Result run(LargeXmlStructure structure, Node parent, Predicate<Node> filter, int maxListed,
+                             Consumer<List<Node>> batches, BooleanSupplier cancelled, LongConsumer progress,
+                             int threads) throws IOException {
+        LargeXmlCheckpoints known = structure.checkpoints();
+        List<LargeXmlStructure.Cursor> anchors = known == null || known.total(parent.start()) < 0 ? List.of()
+                : known.anchors(parent.start(), parent.contentStart());
+        if (threads <= 1 || anchors.size() < 2) {
+            return runSequential(structure, parent, filter, maxListed, batches, cancelled, progress);
+        }
+        return new ParallelRun(structure, parent, filter, maxListed, batches, cancelled, progress, anchors,
+                known.total(parent.start())).run(threads);
+    }
+
+    /** One part of the children: from one checkpoint anchor to the next. */
+    private record Part(List<Node> listed, List<LargeXmlStructure.Cursor> cursors, long matched, long scanned) {
+    }
+
+    /** The parallel filter: parts taken from a shared counter, merged in file order. */
+    private static final class ParallelRun {
+        private final LargeXmlStructure structure;
+        private final Node parent;
+        private final Predicate<Node> filter;
+        private final int maxListed;
+        private final Consumer<List<Node>> batches;
+        private final BooleanSupplier cancelled;
+        private final LongConsumer progress;
+        private final List<LargeXmlStructure.Cursor> anchors;
+        private final long total;
+        private final Part[] parts;
+        private final java.util.concurrent.atomic.AtomicInteger nextPart = new java.util.concurrent.atomic.AtomicInteger();
+        private final java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean();
+        private final java.util.concurrent.atomic.AtomicLong bytesDone = new java.util.concurrent.atomic.AtomicLong();
+        private final Object lock = new Object();
+        private final List<Node> listed = new ArrayList<>();
+        private final List<LargeXmlStructure.Cursor> cursors = new ArrayList<>();
+        private long matched;
+        private long scanned;
+        private int flushed;
+        private Exception failure;
+
+        ParallelRun(LargeXmlStructure structure, Node parent, Predicate<Node> filter, int maxListed,
+                    Consumer<List<Node>> batches, BooleanSupplier cancelled, LongConsumer progress,
+                    List<LargeXmlStructure.Cursor> anchors, long total) {
+            this.structure = structure;
+            this.parent = parent;
+            this.filter = filter;
+            this.maxListed = maxListed;
+            this.batches = batches;
+            this.cancelled = cancelled;
+            this.progress = progress;
+            this.anchors = anchors;
+            this.total = total;
+            this.parts = new Part[anchors.size()];
+        }
+
+        Result run(int threads) throws IOException {
+            // futures read by the caller
+            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> {
+                Thread thread = new Thread(r, "fxt-large-filter");
+                thread.setDaemon(true);
+                return thread;
+            });
+            try {
+                List<java.util.concurrent.Future<?>> futures = new ArrayList<>();
+                for (int i = 0; i < threads; i++) {
+                    futures.add(pool.submit(this::work));
+                }
+                for (java.util.concurrent.Future<?> future : futures) {
+                    future.get();
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                stop.set(true);
+                throw new java.util.concurrent.CancellationException("Filter interrupted");
+            } catch (java.util.concurrent.ExecutionException e) {
+                throw new IOException(e.getCause());
+            } finally {
+                pool.shutdownNow();
+            }
+            synchronized (lock) {
+                if (failure instanceof IOException io) {
+                    throw io;
+                }
+                if (failure instanceof RuntimeException runtime) {
+                    throw runtime;
+                }
+            }
+            if (cancelled != null && cancelled.getAsBoolean()) {
+                throw new java.util.concurrent.CancellationException("Filter cancelled");
+            }
+            long skipped = filter instanceof XPathFilter x ? x.skipped() : 0;
+            synchronized (lock) {
+                return new Result(List.copyOf(listed), List.copyOf(cursors), matched, scanned, skipped);
+            }
+        }
+
+        private void work() {
+            int part;
+            while (!stop.get() && (part = nextPart.getAndIncrement()) < parts.length) {
+                try {
+                    Part done = read(part);
+                    synchronized (lock) {
+                        parts[part] = done;
+                        flush();
+                    }
+                } catch (IOException | RuntimeException e) {
+                    synchronized (lock) {
+                        if (failure == null) {
+                            failure = e;
+                        }
+                    }
+                    stop.set(true);
+                }
+            }
+        }
+
+        private Part read(int part) throws IOException {
+            LargeXmlStructure.Cursor from = anchors.get(part);
+            long endIndex = part + 1 < anchors.size() ? anchors.get(part + 1).index() : total;
+            List<Node> found = new ArrayList<>();
+            List<LargeXmlStructure.Cursor> foundCursors = new ArrayList<>();
+            Map<String, Integer> counters = new java.util.HashMap<>(from.positions());
+            long[] counts = new long[2];
+            long[] reached = {from.offset()};
+            structure.forEachChild(parent, part == 0 ? null : from, VALUE_LIMIT, child -> {
+                if (child.index() >= endIndex || stop.get()) {
+                    return false;
+                }
+                counts[1]++;
+                if (filter.test(child)) {
+                    counts[0]++;
+                    if (found.size() < maxListed) {
+                        found.add(child);
+                        foundCursors.add(new LargeXmlStructure.Cursor(child.start(), counters));
+                    }
+                }
+                counters.merge(child.name(), 1, Integer::sum);
+                return true;
+            }, () -> stop.get() || cancelled != null && cancelled.getAsBoolean(), at -> {
+                if (at > reached[0]) {
+                    report(at - reached[0]);
+                    reached[0] = at;
+                }
+            });
+            long partEnd = part + 1 < anchors.size() ? anchors.get(part + 1).offset() : parent.end();
+            if (partEnd > reached[0]) {
+                report(partEnd - reached[0]);
+            }
+            return new Part(found, foundCursors, counts[0], counts[1]);
+        }
+
+        private void report(long bytes) {
+            long done = bytesDone.addAndGet(bytes);
+            if (progress != null) {
+                progress.accept(parent.start() + done);
+            }
+        }
+
+        /** Hands on the parts done in file order (holding the lock). */
+        private void flush() {
+            while (flushed < parts.length && parts[flushed] != null) {
+                Part part = parts[flushed];
+                parts[flushed] = null;
+                flushed++;
+                matched += part.matched();
+                scanned += part.scanned();
+                int room = maxListed - listed.size();
+                if (room > 0 && !part.listed().isEmpty()) {
+                    int take = Math.min(room, part.listed().size());
+                    List<Node> batch = part.listed().subList(0, take);
+                    listed.addAll(batch);
+                    cursors.addAll(part.cursors().subList(0, take));
+                    if (batches != null) {
+                        batches.accept(List.copyOf(batch));
+                    }
+                }
+            }
+        }
+    }
+
+    private static Result runSequential(LargeXmlStructure structure, Node parent, Predicate<Node> filter,
+                                        int maxListed, Consumer<List<Node>> batches, BooleanSupplier cancelled,
+                                        LongConsumer progress) throws IOException {
         List<Node> listed = new ArrayList<>();
         List<LargeXmlStructure.Cursor> cursors = new ArrayList<>();
         Map<String, Integer> counters = new java.util.HashMap<>();

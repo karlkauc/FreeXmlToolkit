@@ -77,7 +77,7 @@ searching the file for the next one, however far away; without a search, **F3** 
 the next / previous match from the selected row. Right-click a match → **Count All Matches** counts
 every match in the file (the list keeps its first ones). In the Structure tab, right-click an element →
 **Find in This Element** limits the search to its bytes (the ✕ next to **Find** searches the whole
-file again). **Settings → Appearance → Memory → Large File Viewer: parts searched at once** sets how
+file again). **Settings → Appearance → Memory → Large File Viewer: parts read at once (search, filter)** sets how
 many parts are read at once (0 = automatic, up to 4; 1 for hard disks and network drives). **Show in Structure** opens the Structure tab at the
 element that contains the row (or the match), with the tree expanded down to it. The status bar
 shows the line and the byte offset of the selection.
@@ -144,7 +144,9 @@ of them, not only the loaded 1,000. Two ways to say which:
   example `@status = 'open' and sum(item/@price) > 100`. The namespace prefixes declared in the file
   above the element can be used; unprefixed names mean the default namespace there.
 
-**Apply Filter** reads the element's children once from start to end; matches appear in the table as
+**Apply Filter** reads the element's children once from start to end - once the structure index is
+built, in several parts at the same time (as many as the search, see *Settings → Large File Viewer:
+parts read at once (search, filter)*); matches appear in the table as
 they are found and the line above it counts them ("5,555 of 50,000 children of /orders[1] match"); the
 first 10,000 are listed. Double-click a match to see it in the Text tab, Alt+double-click (or
 **Show in Graphic**) to open the grid at that child. **Matches ▾** exports the matches as **CSV** or

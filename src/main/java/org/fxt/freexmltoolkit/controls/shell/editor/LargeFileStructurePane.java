@@ -917,7 +917,7 @@ final class LargeFileStructurePane extends VBox {
                                 recordsLabel.setText(I18n.t("LargeRecordFilterBar.matches-so-far",
                                         String.format(Locale.ROOT, "%,d", records.getItems().size()), parent.xpath()));
                             }
-                        }), cancelled, progress),
+                        }), cancelled, progress, LargeFileView.searchThreads()),
                 result -> {
                     if (generation != filterGeneration) {
                         return;

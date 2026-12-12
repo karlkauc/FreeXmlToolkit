@@ -28,7 +28,7 @@ edit), `LargeFileJournal` + `LargeFilePatcher.applyInPlace` (same-length writes,
 offered on open; `LargeXmlWindow.inPlacePatchFor` pads only element-only parents; `LargeFileIndex.patched` rescans
 just the rows around a change), `LargeFileIndex.search(SearchOptions)` (units of 256 blocks on `largefile.threads`
 threads, hits in file order in batches, count / byte range) and `nextHit`, `LargeRecordFilter` (conditions or XPath
-per record via Saxon, `run` lists + counts + cursors, `extract` writes matches byte for byte; UI
+per record via Saxon, `run` lists + counts + cursors - on `largefile.threads` threads in parts between checkpoint anchors, merged in file order; `XPathFilter` keeps a builder/selector per thread, `extract` writes matches byte for byte; UI
 `LargeRecordFilterBar` in the Structure tab). Rows: the ListView shows a window of `rowWindow` rows from `base`,
 `LargeFileScrollRail` covers the whole file. UI
 `controls/shell/editor/LargeFileView` (Text | Problems | Structure | Graphic | Statistics; `ListView` over

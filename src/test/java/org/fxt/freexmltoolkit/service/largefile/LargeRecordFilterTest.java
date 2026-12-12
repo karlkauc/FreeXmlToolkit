@@ -57,6 +57,37 @@ class LargeRecordFilterTest {
     }
 
     @Test
+    @DisplayName("on several threads the matches, cursors, counts and batches equal those of one thread")
+    void parallelEqualsSequential() throws Exception {
+        LargeXmlStructure structure = orders(6_000);
+        structure.setCheckpoints(structure.buildCheckpoints(16 * 1024, 1000, null, null));
+        Node parent = ordersElement(structure);
+        assertTrue(structure.checkpoints().anchors(parent.start(), parent.contentStart()).size() > 10);
+        List<Predicate<Node>> filters = List.of(
+                LargeRecordFilter.conditions(List.of(new LargeRecordFilter.Condition("@status",
+                        LargeRecordFilter.Op.EQUALS, "open")), false, true),
+                LargeRecordFilter.xpath(structure, parent, List.of(structure.root()), "sum(item/@price) > 3000"));
+        for (Predicate<Node> filter : filters) {
+            for (int limit : new int[] {50, 100_000}) {
+                List<Node> oneBatches = new ArrayList<>();
+                List<Node> manyBatches = new java.util.concurrent.CopyOnWriteArrayList<>();
+                long[] lastProgress = {0};
+                LargeRecordFilter.Result one = LargeRecordFilter.run(structure, parent, filter, limit,
+                        oneBatches::addAll, null, null, 1);
+                LargeRecordFilter.Result many = LargeRecordFilter.run(structure, parent, filter, limit,
+                        manyBatches::addAll, null, at -> lastProgress[0] = Math.max(lastProgress[0], at), 4);
+                assertEquals(one.listed(), many.listed());
+                assertEquals(one.cursors(), many.cursors());
+                assertEquals(List.of(one.matched(), one.scanned(), one.skipped()),
+                        List.of(many.matched(), many.scanned(), many.skipped()));
+                assertEquals(6_000, many.scanned());
+                assertEquals(oneBatches, manyBatches);
+                assertEquals(parent.end(), lastProgress[0], "progress reaches the end of the parent");
+            }
+        }
+    }
+
+    @Test
     @DisplayName("conditions: text and numeric comparisons, AND and OR, case")
     void conditions() throws Exception {
         LargeXmlStructure structure = orders(30);
