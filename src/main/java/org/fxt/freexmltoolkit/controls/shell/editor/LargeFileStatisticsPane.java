@@ -1,5 +1,7 @@
 package org.fxt.freexmltoolkit.controls.shell.editor;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
@@ -14,7 +16,9 @@ import javafx.scene.layout.VBox;
 import org.fxt.freexmltoolkit.controls.shell.FxmlColumns;
 import org.fxt.freexmltoolkit.controls.shell.FxmlViews;
 import org.fxt.freexmltoolkit.i18n.I18n;
+import org.fxt.freexmltoolkit.service.largefile.LargeValueProfile;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStatistics;
+import org.fxt.freexmltoolkit.service.largefile.LargeXsdInference;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStatistics.PathStats;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure;
 
@@ -33,6 +37,11 @@ final class LargeFileStatisticsPane extends VBox {
 
         /** Shows the first element with this path (names only) in the Structure tab. */
         void showPath(String path);
+
+        /** Opens a text as a new, unsaved document. */
+        void openDocument(String name, String text);
+
+        void status(String text);
     }
 
     @FXML private Button scanButton;
@@ -44,6 +53,21 @@ final class LargeFileStatisticsPane extends VBox {
     @FXML private TableColumn<PathStats, String> attributesColumn;
     @FXML private TableColumn<PathStats, String> textColumn;
     @FXML private TableColumn<PathStats, String> sampleColumn;
+    @FXML private TableColumn<PathStats, String> typeColumn;
+    @FXML private TableColumn<PathStats, String> distinctColumn;
+    @FXML private javafx.scene.control.CheckBox profileCheck;
+    @FXML private Button xsdButton;
+    @FXML private Label detailTitle;
+    @FXML private Label detailFacts;
+    @FXML private javafx.scene.control.ComboBox<String> valueSource;
+    @FXML private TableView<LargeValueProfile.TopValue> topValues;
+    @FXML private TableColumn<LargeValueProfile.TopValue, String> topValueColumn;
+    @FXML private TableColumn<LargeValueProfile.TopValue, String> topCountColumn;
+    @FXML private TableColumn<LargeValueProfile.TopValue, LargeValueProfile.TopValue> topShareColumn;
+
+    /** The text of the elements in the value-source choice. */
+    private static final String TEXT_SOURCE = "";
+    private boolean profiled;
 
     private final Host host;
     private LargeXmlStatistics.Result result;
@@ -59,6 +83,53 @@ final class LargeFileStatisticsPane extends VBox {
         FxmlColumns.text(attributesColumn, p -> String.join(", ", p.attributes()));
         FxmlColumns.text(textColumn, p -> p.hasText() ? I18n.t("LargeFileStatisticsPane.yes") : "");
         FxmlColumns.text(sampleColumn, PathStats::sample);
+        FxmlColumns.text(typeColumn, p -> p.values() == null || p.values().kind() == null ? ""
+                : kindName(p.values().kind()));
+        FxmlColumns.text(distinctColumn, p -> p.values() == null || p.values().nonEmpty() == 0 ? ""
+                : distinct(p.values()));
+        FxmlColumns.text(topValueColumn, LargeValueProfile.TopValue::value);
+        FxmlColumns.text(topCountColumn, v -> String.format(Locale.ROOT, "%,d", v.count()));
+        topShareColumn.setCellValueFactory(c -> new javafx.beans.property.ReadOnlyObjectWrapper<>(c.getValue()));
+        topShareColumn.setCellFactory(c -> new javafx.scene.control.TableCell<>() {
+            private final javafx.scene.control.ProgressBar bar = new javafx.scene.control.ProgressBar();
+
+            {
+                bar.setMaxWidth(Double.MAX_VALUE);
+                bar.setPrefWidth(120);
+            }
+
+            @Override
+            protected void updateItem(LargeValueProfile.TopValue item, boolean empty) {
+                super.updateItem(item, empty);
+                LargeValueProfile.Profile profile = shownProfile;
+                if (empty || item == null || profile == null || profile.nonEmpty() == 0) {
+                    setGraphic(null);
+                    setText(null);
+                    return;
+                }
+                double share = (double) item.count() / profile.nonEmpty();
+                bar.setProgress(share);
+                setGraphic(bar);
+                setText(String.format(Locale.ROOT, "%.1f %%", share * 100));
+                setContentDisplay(javafx.scene.control.ContentDisplay.LEFT);
+            }
+        });
+        valueSource.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(String source) {
+                return source == null ? "" : source.equals(TEXT_SOURCE) ? I18n.t("LargeFileStatisticsPane.source-text")
+                        : "@" + source;
+            }
+
+            @Override
+            public String fromString(String string) {
+                return null;
+            }
+        });
+        paths.getSelectionModel().selectedItemProperty().addListener((obs, o, item) -> showDetails(item));
+        valueSource.valueProperty().addListener((obs, o, source) -> showProfile(
+                paths.getSelectionModel().getSelectedItem(), source));
+        showDetails(null);
         paths.setRowFactory(t -> {
             TableRow<PathStats> row = new TableRow<>();
             row.setOnMouseClicked(e -> {
@@ -82,11 +153,109 @@ final class LargeFileStatisticsPane extends VBox {
         }
         scanButton.setDisable(true);
         long t0 = System.nanoTime();
+        boolean profile = profileCheck.isSelected();
+        xsdButton.setDisable(true);
         host.background("statistics", I18n.t("LargeFileStatisticsPane.scanning"),
-                (cancelled, progress) -> LargeXmlStatistics.scan(structure, cancelled, progress), stats -> {
+                (cancelled, progress) -> LargeXmlStatistics.scan(structure, profile, cancelled, progress), stats -> {
                     scanButton.setDisable(false);
+                    profiled = profile;
                     show(stats, (System.nanoTime() - t0) / 1_000_000);
                 }, () -> scanButton.setDisable(false));
+    }
+
+    /** Writes a schema from the statistics and opens it as a new document. */
+    @FXML
+    public void onGenerateXsd() {
+        LargeXmlStatistics.Result stats = result;
+        LargeXmlStructure structure = host.structure();
+        if (stats == null || structure == null) {
+            return;
+        }
+        host.background("infer_xsd", I18n.t("LargeFileStatisticsPane.writing-xsd"), (cancelled, progress) -> {
+            return LargeXsdInference.generate(stats, LargeXsdInference.defaultNamespace(structure));
+        }, xsd -> {
+            String name = stats.paths().isEmpty() ? "schema" : stats.paths().getFirst().path().substring(1);
+            host.openDocument(name.replace(':', '_') + ".xsd", xsd);
+            host.status(I18n.t("LargeFileStatisticsPane.xsd-opened"));
+        }, () -> { });
+    }
+
+    private LargeValueProfile.Profile shownProfile;
+
+    private void showDetails(PathStats item) {
+        if (item == null) {
+            detailTitle.setText(I18n.t("LargeFileStatisticsPane.detailTitle.text"));
+            valueSource.getItems().clear();
+            valueSource.setVisible(false);
+            showProfile(null, null);
+            return;
+        }
+        detailTitle.setText(item.path());
+        List<String> sources = new ArrayList<>();
+        if (item.values() != null) {
+            sources.add(TEXT_SOURCE);
+        }
+        sources.addAll(item.attributeValues().keySet());
+        valueSource.getItems().setAll(sources);
+        valueSource.setVisible(!sources.isEmpty());
+        if (sources.isEmpty()) {
+            showProfile(item, null);
+        } else {
+            valueSource.setValue(sources.getFirst());
+            showProfile(item, sources.getFirst());
+        }
+    }
+
+    private void showProfile(PathStats item, String source) {
+        LargeValueProfile.Profile profile = item == null || source == null ? null
+                : source.equals(TEXT_SOURCE) ? item.values() : item.attributeValues().get(source);
+        shownProfile = profile;
+        if (profile == null) {
+            topValues.getItems().clear();
+            detailFacts.setText(item == null ? "" : profiled ? I18n.t("LargeFileStatisticsPane.no-values")
+                    : I18n.t("LargeFileStatisticsPane.not-profiled"));
+            return;
+        }
+        detailFacts.setText(facts(profile));
+        boolean unique = !profile.top().isEmpty() && profile.top().getFirst().count() <= 1;
+        topValues.setPlaceholder(new Label(I18n.t(unique ? "LargeFileStatisticsPane.all-unique"
+                : "LargeFileStatisticsPane.topValues.placeholder")));
+        topValues.getItems().setAll(unique ? List.of() : profile.top());
+    }
+
+    /** One line of facts about a profile. */
+    static String facts(LargeValueProfile.Profile profile) {
+        StringBuilder text = new StringBuilder(I18n.t("LargeFileStatisticsPane.facts-values",
+                String.format(Locale.ROOT, "%,d", profile.count()), String.format(Locale.ROOT, "%,d", profile.empty())));
+        if (profile.nonEmpty() > 0) {
+            text.append(" · ").append(I18n.t("LargeFileStatisticsPane.facts-length", profile.minLength(), profile.maxLength()));
+            text.append(" · ").append(I18n.t("LargeFileStatisticsPane.facts-distinct", distinct(profile)));
+            StringBuilder kinds = new StringBuilder();
+            profile.kinds().forEach((kind, n) -> {
+                if (!kinds.isEmpty()) {
+                    kinds.append(", ");
+                }
+                kinds.append(kindName(kind)).append(' ').append(String.format(Locale.ROOT, "%.0f %%",
+                        100.0 * n / profile.nonEmpty()));
+            });
+            text.append(" · ").append(I18n.t("LargeFileStatisticsPane.facts-types", kinds));
+            if (profile.min() != null) {
+                text.append(" · ").append(I18n.t("LargeFileStatisticsPane.facts-range", cut(profile.min()), cut(profile.max())));
+            }
+        }
+        return text.toString();
+    }
+
+    private static String cut(String value) {
+        return value.length() > 40 ? value.substring(0, 40) + "…" : value;
+    }
+
+    private static String distinct(LargeValueProfile.Profile profile) {
+        return (profile.distinctExact() ? "" : "≈ ") + String.format(Locale.ROOT, "%,d", profile.distinct());
+    }
+
+    static String kindName(LargeValueProfile.Kind kind) {
+        return I18n.t("LargeFileStatisticsPane.kind." + kind.name());
     }
 
     private void show(LargeXmlStatistics.Result stats, long ms) {
@@ -99,18 +268,28 @@ final class LargeFileStatisticsPane extends VBox {
             text += " " + I18n.t("LargeFileStatisticsPane.dropped", String.format(Locale.ROOT, "%,d", stats.droppedPaths()));
         }
         summaryLabel.setText(text);
+        xsdButton.setDisable(stats.paths().isEmpty());
     }
 
     /** Forgets the statistics (after the file changed). */
     void reset() {
         result = null;
         paths.getItems().clear();
+        xsdButton.setDisable(true);
         summaryLabel.setText(I18n.t("LargeFileStatisticsPane.summaryLabel.text"));
     }
 
     // test access
     LargeXmlStatistics.Result resultForTesting() {
         return result;
+    }
+
+    TableView<LargeValueProfile.TopValue> topValuesForTesting() {
+        return topValues;
+    }
+
+    String factsForTesting() {
+        return detailFacts.getText();
     }
 
     TableView<PathStats> tableForTesting() {

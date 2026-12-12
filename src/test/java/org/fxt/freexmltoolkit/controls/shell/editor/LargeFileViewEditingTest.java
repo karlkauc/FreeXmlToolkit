@@ -379,6 +379,14 @@ class LargeFileViewEditingTest {
         var result = fx(stats::resultForTesting);
         assertEquals(1 + 2 * 1_200, result.elements());
         assertEquals("/orders/order/amount", result.paths().get(2).path());
+        // value profile of the selected path, its frequent values and the schema from the statistics
+        fxRun(() -> stats.tableForTesting().getSelectionModel().select(1));
+        assertTrue(fx(stats::factsForTesting).startsWith("1,200 values, 0 empty"), fx(stats::factsForTesting));
+        assertTrue(fx(stats::factsForTesting).contains("types: integer 100 %"), fx(stats::factsForTesting));
+        assertEquals(20, fx(() -> stats.topValuesForTesting().getItems().size()));
+        fxRun(stats::onGenerateXsd);
+        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> fx(() -> host.getActiveText()
+                .map(t -> t.contains("<xs:schema") && t.contains("targetNamespace=\"urn:o\"")).orElse(false)));
 
         // export all 1,200 children, not only the loaded page
         LargeFileStructurePane pane = fx(view::structurePaneForTesting);

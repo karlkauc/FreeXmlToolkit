@@ -1236,6 +1236,16 @@ public class LargeFileView extends VBox {
         public void showPath(String namePath) {
             LargeFileView.this.showPath(namePath);
         }
+
+        @Override
+        public void openDocument(String name, String text) {
+            documentOpener.accept(name, text);
+        }
+
+        @Override
+        public void status(String text) {
+            status.setText(text);
+        }
     }
 
     // ---- graphic: a window of the file in the grid ---------------------------------------------

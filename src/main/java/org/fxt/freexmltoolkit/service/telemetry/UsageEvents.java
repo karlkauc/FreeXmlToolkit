@@ -1449,7 +1449,7 @@ public final class UsageEvents {
     private static final java.util.Set<String> LARGE_VIEWER_ACTIONS = java.util.Set.of("index", "search", "find_path",
             "go_to_xpath", "locate", "structure_root", "children", "count_children", "extract", "export", "window",
             "apply", "validate", "well_formed", "statistics", "structure_index", "filter",
-            "extract_matches");
+            "extract_matches", "infer_xsd");
     private static final java.util.Set<String> LARGE_VIEWER_TABS =
             java.util.Set.of("text", "problems", "structure", "graphic", "statistics");
 

@@ -1,16 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 <?import org.fxt.freexmltoolkit.controls.icons.IconifyIcon?>
-
 <!--
-  Statistics tab of the Large File Viewer: element paths with counts, read in one streaming pass.
+  Statistics tab of the Large File Viewer: element paths with counts and value profiles, read in one
+  streaming pass; details of the selected path below; a schema from the statistics.
   Loaded by LargeFileStatisticsPane (fx:root).
 -->
 <fx:root type="javafx.scene.layout.VBox" spacing="4" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
@@ -20,27 +24,75 @@
                 <Insets top="4" right="8" bottom="2" left="8"/>
             </padding>
             <children>
-                <Button fx:id="scanButton" text="%LargeFileStatisticsPane.scanButton.text" id="large-file-stats-scan" onAction="#onScan">
+                <Button fx:id="scanButton" text="%LargeFileStatisticsPane.scanButton.text" id="large-file-stats-scan" onAction="#onScan"
+                        minWidth="-Infinity">
                     <graphic>
                         <IconifyIcon iconLiteral="bi-play-fill" iconSize="16"/>
                     </graphic>
                 </Button>
-                <Label fx:id="summaryLabel" id="large-file-stats-summary" wrapText="true"
+                <CheckBox fx:id="profileCheck" id="large-file-stats-profile" text="%LargeFileStatisticsPane.profileCheck.text"
+                          selected="true" minWidth="-Infinity">
+                    <tooltip>
+                        <Tooltip text="%LargeFileStatisticsPane.profileCheck.tooltip"/>
+                    </tooltip>
+                </CheckBox>
+                <Label fx:id="summaryLabel" id="large-file-stats-summary" wrapText="true" HBox.hgrow="ALWAYS"
                        text="%LargeFileStatisticsPane.summaryLabel.text"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="xsdButton" text="%LargeFileStatisticsPane.xsdButton.text" id="large-file-stats-xsd"
+                        onAction="#onGenerateXsd" disable="true" minWidth="-Infinity">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-file-earmark-code" iconSize="16"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%LargeFileStatisticsPane.xsdButton.tooltip"/>
+                    </tooltip>
+                </Button>
             </children>
         </HBox>
-        <TableView fx:id="paths" id="large-file-stats" VBox.vgrow="ALWAYS">
-            <columns>
-                <TableColumn fx:id="pathColumn" text="%LargeFileStatisticsPane.pathColumn.text" prefWidth="260"/>
-                <TableColumn fx:id="countColumn" text="%LargeFileStatisticsPane.countColumn.text" prefWidth="100"/>
-                <TableColumn fx:id="perParentColumn" text="%LargeFileStatisticsPane.perParentColumn.text" prefWidth="110"/>
-                <TableColumn fx:id="attributesColumn" text="%LargeFileStatisticsPane.attributesColumn.text" prefWidth="220"/>
-                <TableColumn fx:id="textColumn" text="%LargeFileStatisticsPane.textColumn.text" prefWidth="60"/>
-                <TableColumn fx:id="sampleColumn" text="%LargeFileStatisticsPane.sampleColumn.text" prefWidth="260"/>
-            </columns>
-            <placeholder>
-                <Label text="%LargeFileStatisticsPane.placeholder.text"/>
-            </placeholder>
-        </TableView>
+        <SplitPane orientation="VERTICAL" dividerPositions="0.62" VBox.vgrow="ALWAYS">
+            <items>
+                <TableView fx:id="paths" id="large-file-stats">
+                    <columns>
+                        <TableColumn fx:id="pathColumn" text="%LargeFileStatisticsPane.pathColumn.text" prefWidth="240"/>
+                        <TableColumn fx:id="countColumn" text="%LargeFileStatisticsPane.countColumn.text" prefWidth="100"/>
+                        <TableColumn fx:id="perParentColumn" text="%LargeFileStatisticsPane.perParentColumn.text" prefWidth="100"/>
+                        <TableColumn fx:id="typeColumn" text="%LargeFileStatisticsPane.typeColumn.text" prefWidth="90"/>
+                        <TableColumn fx:id="distinctColumn" text="%LargeFileStatisticsPane.distinctColumn.text" prefWidth="90"/>
+                        <TableColumn fx:id="attributesColumn" text="%LargeFileStatisticsPane.attributesColumn.text" prefWidth="200"/>
+                        <TableColumn fx:id="textColumn" text="%LargeFileStatisticsPane.textColumn.text" prefWidth="50"/>
+                        <TableColumn fx:id="sampleColumn" text="%LargeFileStatisticsPane.sampleColumn.text" prefWidth="220"/>
+                    </columns>
+                    <placeholder>
+                        <Label text="%LargeFileStatisticsPane.placeholder.text"/>
+                    </placeholder>
+                </TableView>
+                <VBox spacing="4" id="large-file-stats-details">
+                    <padding>
+                        <Insets top="4" right="8" bottom="4" left="8"/>
+                    </padding>
+                    <children>
+                        <HBox spacing="8" alignment="CENTER_LEFT">
+                            <children>
+                                <Label fx:id="detailTitle" id="large-file-stats-detail-title"
+                                       text="%LargeFileStatisticsPane.detailTitle.text"/>
+                                <ComboBox fx:id="valueSource" id="large-file-stats-source" accessibleText="%LargeFileStatisticsPane.valueSource.accessibleText"/>
+                            </children>
+                        </HBox>
+                        <Label fx:id="detailFacts" id="large-file-stats-facts" wrapText="true"/>
+                        <TableView fx:id="topValues" id="large-file-stats-top" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="topValueColumn" text="%LargeFileStatisticsPane.topValueColumn.text" prefWidth="260"/>
+                                <TableColumn fx:id="topCountColumn" text="%LargeFileStatisticsPane.topCountColumn.text" prefWidth="100"/>
+                                <TableColumn fx:id="topShareColumn" text="%LargeFileStatisticsPane.topShareColumn.text" prefWidth="220"/>
+                            </columns>
+                            <placeholder>
+                                <Label text="%LargeFileStatisticsPane.topValues.placeholder"/>
+                            </placeholder>
+                        </TableView>
+                    </children>
+                </VBox>
+            </items>
+        </SplitPane>
     </children>
 </fx:root>

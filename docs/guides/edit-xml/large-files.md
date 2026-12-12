@@ -229,13 +229,30 @@ positions, such as `/orders/order/item`):
 | **Element** | The element, indented by its depth (the full path in the tooltip) |
 | **Count** | How many elements have this path |
 | **Per Parent** | How often it occurs in one parent element: one number, or the range (`0–3` means some parents have none) |
+| **Type** | What the texts look like (with **Value profile**): integer, decimal, boolean, date, date-time, time or text |
+| **Distinct** | How many different texts there are (`≈` when estimated: above 100 different values the count is an estimate, about 2 % off) |
 | **Attributes** | The attribute names seen |
 | **Text** | Whether the element has text of its own |
 | **Sample** | The first text found |
 
 The summary line counts elements, attributes, the depth and the paths. Double-click a path to show
-its first element in the Structure tab. A 1 GB file takes about 10 seconds; at most 10,000 different
-paths are listed.
+its first element in the Structure tab. A 1 GB file takes about 10 seconds (about twice as long with
+**Value profile**); at most 10,000 different paths are listed.
+
+**Value profile** (on by default) also looks at every text and attribute value. Select a path to see,
+below the table, for its text or each of its attributes (**Values of**): how many values there are and
+how many are empty, their lengths, the share of each type, the smallest and largest value (numbers by
+value) and the most frequent values with their share. The memory needed stays small however large the
+file is.
+
+**Generate XSD** writes an XML Schema that describes the file from the statistics and opens it as a
+new document: one element declaration per path with its type inline; children whose order never varies
+become a sequence with minOccurs / maxOccurs from the occurrences per parent (otherwise a repeating
+choice); text and attribute types from the value profile (text when some values are empty); up to 20
+different values of a text that recur become an enumeration; an attribute present on every element is
+required; elements and attributes of other namespaces are allowed by `xs:any` / `xs:anyAttribute`.
+The schema validates the file it was made from — check its types and occurrences against the data
+you expect before using it for other files.
 
 ## Validation
 
