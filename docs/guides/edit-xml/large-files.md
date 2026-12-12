@@ -54,7 +54,8 @@ last three are available for XML files.
 
 | Action | How |
 |---|---|
-| Scroll | Mouse wheel, scroll bar, Page Up / Page Down, Home / End |
+| Scroll | Mouse wheel, Page Up / Page Down, Home / End (first / last line of the file) |
+| Move anywhere in the file | Click or drag in the scroll bar on the right; it stands for the whole file, its tooltip names the line and how far into the file it is |
 | Go to a line | Type the number into **Line** (or press **Ctrl+G**) and press Enter |
 | Select | Click a row; Shift+click or Shift+arrow keys extend the selection |
 | Copy | **Ctrl+C** copies the selected rows (up to 100,000) |
@@ -66,6 +67,10 @@ The search runs in the background over the whole file and lists up to 10,000 mat
 line numbers; clicking one shows its line. **Show in Structure** opens the Structure tab at the
 element that contains the row (or the match), with the tree expanded down to it. The status bar
 shows the line and the byte offset of the selection.
+
+The scroll bar marks search hits (blue) and validation problems (red), so you see where in the file
+they are. A file of any number of lines can be scrolled to its end: the list holds ten million rows at
+a time and moves on as you scroll (130 GB can have billions of lines).
 
 XML is coloured line by line (tags, attributes, values, comments). A line longer than 4 KB, such as a
 minified document on one line, is shown as several rows; the continuation rows are marked with `↪`

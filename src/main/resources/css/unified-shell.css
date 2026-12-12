@@ -5776,3 +5776,41 @@
     -fx-background-color: -fxt-primary-fill, -fxt-primary-fill;
     -fx-text-fill: -fxt-on-primary;
 }
+
+/* Large File Viewer: scroll rail over the whole file (LargeFileScrollRail) */
+.fxt-lf-rail {
+    -fx-background-color: -fxt-bg-surface;
+    -fx-border-color: -fxt-border;
+    -fx-border-width: 0 0 0 1;
+    -fx-cursor: hand;
+}
+
+.fxt-lf-rail-thumb {
+    -fx-background-color: -fxt-text-muted;
+    -fx-background-radius: 3;
+    -fx-opacity: 0.6;
+}
+
+.fxt-lf-rail-mark {
+    -fx-opacity: 0.9;
+}
+
+.fxt-lf-rail-hit {
+    -fx-background-color: -fxt-primary;
+}
+
+.fxt-lf-rail-problem {
+    -fx-background-color: -fxt-danger;
+}
+
+.fxt-lf-rail-bookmark {
+    -fx-background-color: -fxt-warning;
+}
+
+/* the list's own scroll bar only covers the row window; the rail covers the file */
+.fxt-large-file-rows > .virtual-flow > .scroll-bar:vertical {
+    -fx-pref-width: 0;
+    -fx-max-width: 0;
+    -fx-opacity: 0;
+    -fx-padding: 0;
+}

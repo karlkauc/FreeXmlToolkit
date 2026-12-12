@@ -184,6 +184,58 @@ class LargeFileViewTest {
     }
 
     @Test
+    void aWindowOfRowsReachesEveryRowOfAFileLargerThanTheWindow(@TempDir Path dir) throws Exception {
+        int window = LargeFileView.rowWindow;
+        int margin = LargeFileView.rebaseMargin;
+        LargeFileView.rowWindow = 5_000;
+        LargeFileView.rebaseMargin = 200;
+        try {
+            LargeFileView view = open(orders(dir, 20_000));
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> view.showRow(19_000));
+            WaitForAsyncUtils.waitForFxEvents();
+            assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, view::windowBaseForTesting) > 0, "the window moved");
+            assertEquals(19_000, WaitForAsyncUtils.waitForAsyncFx(2000, view::selectionForTesting)[0]);
+            assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, view::statusForTesting).startsWith("Line 19,001"));
+
+            // End / Home go to the file's last / first row, not the window's
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> view.showRow(0));
+            WaitForAsyncUtils.waitForFxEvents();
+            assertEquals(0, WaitForAsyncUtils.waitForAsyncFx(2000, view::windowBaseForTesting));
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> view.showRow(Long.MAX_VALUE));
+            WaitForAsyncUtils.waitForFxEvents();
+            assertEquals(20_001, WaitForAsyncUtils.waitForAsyncFx(2000, view::selectionForTesting)[0], "the last row");
+
+            // the rail moves anywhere; the thumb follows
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> view.scrollToRow(10_000));
+            WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                    () -> Math.abs(view.firstVisibleFileRowForTesting() - 10_000) <= 5));
+            double thumb = WaitForAsyncUtils.waitForAsyncFx(2000, () -> view.railForTesting().thumbFraction());
+            assertEquals(0.5, thumb, 0.01);
+
+            // scrolling to the window's edge moves the window on
+            long base = WaitForAsyncUtils.waitForAsyncFx(2000, view::windowBaseForTesting);
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> view.scrollToRow(base + 4_950));
+            WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                    () -> view.windowBaseForTesting() != base));
+            WaitForAsyncUtils.waitForFxEvents();
+            assertEquals(base + 4_950, WaitForAsyncUtils.waitForAsyncFx(2000, view::firstVisibleFileRowForTesting), 5);
+
+            // search hits are marked on the rail
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                view.setFindForTesting("id=\"1999\\d\"", true);
+                view.onFind();
+            });
+            WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                    () -> view.railForTesting().marks(LargeFileScrollRail.Mark.HIT).length == 10));
+            assertEquals(0.9995, WaitForAsyncUtils.waitForAsyncFx(2000,
+                    () -> view.railForTesting().marks(LargeFileScrollRail.Mark.HIT))[0], 0.001);
+        } finally {
+            LargeFileView.rowWindow = window;
+            LargeFileView.rebaseMargin = margin;
+        }
+    }
+
+    @Test
     void validatesAgainstASchemaAndListsProblems(@TempDir Path dir) throws Exception {
         Path xsd = Files.writeString(dir.resolve("orders.xsd"), """
                 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">

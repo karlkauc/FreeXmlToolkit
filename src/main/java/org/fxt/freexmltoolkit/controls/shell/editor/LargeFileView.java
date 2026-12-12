@@ -167,6 +167,14 @@ public class LargeFileView extends VBox {
     private final Path path;
     private final ListView<Integer> flow = new ListView<>();
     private final RowNumbers rowNumbers = new RowNumbers();
+    private final LargeFileScrollRail rail = new LargeFileScrollRail();
+    /** The most rows the list holds at once; a larger file is shown through a moving window of rows. */
+    static int rowWindow = 10_000_000;
+    /** Rows from a window edge at which the window moves on. */
+    static int rebaseMargin = 2_000;
+    private javafx.scene.control.skin.VirtualFlow<?> virtualFlow;
+    private boolean rebasing;
+    private boolean edgeCheckPending;
     private final LargeFileStructurePane structurePane;
     private final LargeFileWindowPane windowPane;
     private final LargeFileStatisticsPane statisticsPane;
@@ -210,7 +218,25 @@ public class LargeFileView extends VBox {
         flow.setId("large-file-flow");
         flow.getStyleClass().add("fxt-large-file-rows");
         flow.setContextMenu(textMenu());
-        rowsSlot.getChildren().add(flow);
+        HBox rowsBox = new HBox(flow, rail);
+        HBox.setHgrow(flow, javafx.scene.layout.Priority.ALWAYS);
+        rowsSlot.getChildren().add(rowsBox);
+        rail.setOnSeek(row -> scrollToRow(row));
+        rail.setDescriber(this::describeRow);
+        flow.skinProperty().addListener((obs, o, skin) -> Platform.runLater(this::attachVirtualFlow));
+        flow.heightProperty().addListener((obs, o, h) -> updateRail());
+        flow.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+            if (index == null || e.isShiftDown()) {
+                return;
+            }
+            if (e.getCode() == javafx.scene.input.KeyCode.HOME) {
+                showRow(0);
+                e.consume();
+            } else if (e.getCode() == javafx.scene.input.KeyCode.END) {
+                showRow(index.rowCount() - 1);
+                e.consume();
+            }
+        });
         results.setCellFactory(list -> new HitCell());
         results.getSelectionModel().selectedItemProperty().addListener((obs, o, hit) -> {
             if (hit != null) {
@@ -387,7 +413,10 @@ public class LargeFileView extends VBox {
         setDisableControls(false);
         setXmlTabsDisabled(structure == null);
         flow.getSelectionModel().clearSelection();
-        rowNumbers.setSize((int) Math.min(Integer.MAX_VALUE - 8, built.rowCount()));
+        rowNumbers.setWindow(0, (int) Math.min(rowWindow, built.rowCount()));
+        rail.setMarks(LargeFileScrollRail.Mark.HIT, null);
+        rail.setMarks(LargeFileScrollRail.Mark.PROBLEM, null);
+        updateRail();
         info.setText(I18n.t("LargeFileView.info", path.getFileName(), LargeFileGuard.formatSize(built.size()),
                 String.format(Locale.ROOT, "%,d", built.lineCount()), built.charset().name()));
         status.setText(built.fromCache()
@@ -465,7 +494,7 @@ public class LargeFileView extends VBox {
         index = null;
         structure = null;
         flow.getSelectionModel().clearSelection();
-        rowNumbers.setSize(0);
+        rowNumbers.setWindow(0, 0);
         results.getItems().clear();
         structurePane.reset();
         statisticsPane.reset();
@@ -605,10 +634,149 @@ public class LargeFileView extends VBox {
         if (index == null) {
             return;
         }
-        int target = (int) Math.max(0, Math.min(row, rowNumbers.size() - 1));
+        long wanted = Math.max(0, Math.min(row, index.rowCount() - 1));
+        moveWindowTo(wanted);
+        int target = (int) Math.max(0, Math.min(wanted - rowNumbers.base(), rowNumbers.size() - 1));
         flow.getSelectionModel().clearAndSelect(target);
         flow.scrollTo(Math.max(0, target - 3));
         flow.getFocusModel().focus(target);
+        scrolled();
+    }
+
+    /** Scrolls so that {@code row} is at the top, without changing the selection (the rail). */
+    void scrollToRow(long row) {
+        if (index == null) {
+            return;
+        }
+        long wanted = Math.max(0, Math.min(row, index.rowCount() - 1));
+        moveWindowTo(wanted);
+        flow.scrollTo((int) Math.max(0, Math.min(wanted - rowNumbers.base(), rowNumbers.size() - 1)));
+        scrolled();
+    }
+
+    /**
+     * Moves the window of rows so that {@code row} lies well inside it (nothing to do for a file that fits
+     * the window, or a row already away from its edges). The selection keeps its rows where they are still in
+     * the window.
+     */
+    private void moveWindowTo(long row) {
+        long total = index == null ? 0 : index.rowCount();
+        if (total <= rowWindow) {
+            return;
+        }
+        long base = rowNumbers.base();
+        long end = base + rowNumbers.size();
+        boolean inside = row >= base && row < end
+                && (row >= base + rebaseMargin || base == 0)
+                && (row < end - rebaseMargin || end >= total);
+        if (inside) {
+            return;
+        }
+        long newBase = Math.max(0, Math.min(total - rowWindow, row - rowWindow / 2));
+        if (newBase == base) {
+            return;
+        }
+        long[] selected = selectedRange();
+        rebasing = true;
+        try {
+            flow.getSelectionModel().clearSelection();
+            rowNumbers.setWindow(newBase, rowWindow);
+            if (selected[0] >= 0) {
+                long from = Math.max(selected[0], newBase);
+                long to = Math.min(selected[1], newBase + rowWindow - 1);
+                if (from <= to) {
+                    flow.getSelectionModel().selectRange((int) (from - newBase), (int) (to - newBase) + 1);
+                }
+            }
+        } finally {
+            rebasing = false;
+        }
+    }
+
+    /** Finds the list's VirtualFlow once the skin exists, to follow scrolling. */
+    private void attachVirtualFlow() {
+        if (flow.lookup(".virtual-flow") instanceof javafx.scene.control.skin.VirtualFlow<?> found && found != virtualFlow) {
+            virtualFlow = found;
+            found.positionProperty().addListener((obs, o, n) -> scrolled());
+        }
+    }
+
+    /** @return the first visible row of the file, or -1 */
+    private long firstVisibleRow() {
+        if (virtualFlow == null || rowNumbers.size() == 0) {
+            return -1;
+        }
+        // with a fixed cell size the position maps linearly to the top row (the visible cells lag behind a
+        // scrollTo until the next layout)
+        double viewport = virtualFlow.getHeight();
+        double scrollable = Math.max(0, rowNumbers.size() * ROW_HEIGHT - viewport);
+        long top = (long) Math.floor(virtualFlow.getPosition() * scrollable / ROW_HEIGHT + 1e-6);
+        return rowNumbers.base() + Math.max(0, Math.min(top, rowNumbers.size() - 1));
+    }
+
+    /** Follows scrolling: the window moves on near its edges; the rail shows the position. */
+    private void scrolled() {
+        if (rebasing || index == null) {
+            return;
+        }
+        updateRail();
+        if (!edgeCheckPending) {
+            edgeCheckPending = true;
+            Platform.runLater(() -> checkWindowEdges(3));
+        }
+    }
+
+    /**
+     * Moves the window on when the visible rows came near one of its edges. Runs after the list was laid
+     * out (the first visible cell is stale before), retried a few pulses while a layout is pending.
+     */
+    private void checkWindowEdges(int retries) {
+        if (index == null || virtualFlow == null) {
+            edgeCheckPending = false;
+            return;
+        }
+        if ((virtualFlow.isNeedsLayout() || flow.isNeedsLayout()) && retries > 0) {
+            Platform.runLater(() -> checkWindowEdges(retries - 1));
+            return;
+        }
+        edgeCheckPending = false;
+        updateRail();
+        long top = firstVisibleRow();
+        if (top < 0 || index.rowCount() <= rowWindow) {
+            return;
+        }
+        long base = rowNumbers.base();
+        int at = (int) (top - base);
+        boolean nearStart = at < rebaseMargin && base > 0;
+        boolean nearEnd = at > rowNumbers.size() - rebaseMargin && base + rowNumbers.size() < index.rowCount();
+        if (nearStart || nearEnd) {
+            moveWindowTo(top);
+            flow.scrollTo((int) Math.max(0, top - rowNumbers.base()));
+            updateRail();
+        }
+    }
+
+    private void updateRail() {
+        LargeFileIndex current = index; // NOPMD - the view owns the index and closes it on dispose
+        long total = current == null ? 0 : current.rowCount();
+        long top = Math.max(0, firstVisibleRow());
+        long visible = Math.max(1, (long) (flow.getHeight() / ROW_HEIGHT));
+        rail.setPosition(total, top, visible);
+    }
+
+    /** The rail's tooltip: the line at a row. */
+    private String describeRow(long row) {
+        LargeFileIndex current = index; // NOPMD - the view owns the index and closes it on dispose
+        if (current == null) {
+            return null;
+        }
+        try {
+            LargeFileIndex.Row r = current.row(row);
+            return I18n.t("LargeFileView.rail-line", String.format(Locale.ROOT, "%,d", r.line()),
+                    String.format(Locale.ROOT, "%.1f", 100.0 * r.offset() / Math.max(1, current.size())));
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     /** Shows a 1-based line (the view of an editor's "go to line"). */
@@ -630,7 +798,7 @@ public class LargeFileView extends VBox {
             min = Math.min(min, i);
             max = Math.max(max, i);
         }
-        return new long[] {min, max};
+        return new long[] {rowNumbers.base() + min, rowNumbers.base() + max};
     }
 
     private void selectionChanged() {
@@ -769,6 +937,11 @@ public class LargeFileView extends VBox {
         findButton.setDisable(false);
         views.getSelectionModel().select(textTab);
         results.getItems().setAll(hits);
+        LargeFileIndex searched = index; // NOPMD - the view owns the index and closes it on dispose
+        if (searched != null) {
+            double rows = Math.max(1, searched.rowCount());
+            rail.setMarks(LargeFileScrollRail.Mark.HIT, hits.stream().mapToDouble(hit -> hit.row() / rows).toArray());
+        }
         if (!split.getItems().contains(results)) {
             results.setVisible(true);
             results.setManaged(true);
@@ -1277,6 +1450,12 @@ public class LargeFileView extends VBox {
         validateButton.setDisable(false);
         problemsTab.setDisable(false);
         problems.getItems().setAll(result.problems());
+        LargeFileIndex checked = index; // NOPMD - the view owns the index and closes it on dispose
+        if (checked != null) {
+            double lines = Math.max(1, checked.lineCount());
+            rail.setMarks(LargeFileScrollRail.Mark.PROBLEM,
+                    result.problems().stream().mapToDouble(problem -> (problem.line() - 1) / lines).toArray());
+        }
         String against = schema == null ? I18n.t("LargeFileView.well-formedness") : schema.getName();
         String text;
         if (result.schemaError() != null) {
@@ -1309,13 +1488,26 @@ public class LargeFileView extends VBox {
 
     // ---- cells --------------------------------------------------------------------------------
 
-    /** The row numbers 0..n-1 as a list that stores nothing (n can be tens of millions). */
+    /**
+     * The list positions 0..n-1 of a window of rows (row = {@link #base()} + position), a list that stores
+     * nothing (n is up to {@link #rowWindow}).
+     */
     static final class RowNumbers extends ObservableListBase<Integer> {
         private int size;
+        private long base;
 
-        void setSize(int newSize) {
+        /** @return the file row at list position 0 */
+        long base() {
+            return base;
+        }
+
+        void setWindow(long newBase, int newSize) {
+            if (newBase == base && newSize == size) {
+                return;
+            }
             int old = size;
             beginChange();
+            base = newBase;
             size = newSize;
             if (old > 0) {
                 nextRemove(0, java.util.Collections.nCopies(old, 0));
@@ -1364,7 +1556,7 @@ public class LargeFileView extends VBox {
                 return;
             }
             try {
-                LargeFileIndex.Row r = current.row(row);
+                LargeFileIndex.Row r = current.row(rowNumbers.base() + row);
                 number.setText(r.continuation() ? "↪" : String.format(Locale.ROOT, "%,d", r.line()));
                 text.getChildren().setAll(highlight(r.text()));
             } catch (IOException e) {
@@ -1522,6 +1714,18 @@ public class LargeFileView extends VBox {
         return "flow " + flow.getWidth() + "x" + flow.getHeight() + " cells=" + rowNumbers.size()
                 + " slot " + rowsSlot.getWidth() + "x" + rowsSlot.getHeight() + " view " + getWidth() + "x" + getHeight()
                 + " scene=" + (getScene() != null);
+    }
+
+    LargeFileScrollRail railForTesting() {
+        return rail;
+    }
+
+    long windowBaseForTesting() {
+        return rowNumbers.base();
+    }
+
+    long firstVisibleFileRowForTesting() {
+        return firstVisibleRow();
     }
 
     int firstVisibleRowForTesting() {
