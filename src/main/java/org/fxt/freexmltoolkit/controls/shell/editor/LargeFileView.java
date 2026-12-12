@@ -397,8 +397,12 @@ public class LargeFileView extends VBox {
     // ---- index --------------------------------------------------------------------------------
 
     /** (Re)indexes the file; {@code after} runs on the FX thread once it is shown (may be {@code null}). */
+    /** whether the index job runs */
+    private boolean indexing;
+
     private void index(Runnable after) {
         long t0 = System.nanoTime();
+        indexing = true;
         LargeFileJournal.Pending interrupted = LargeFileJournal.inUserCache().pending(path).orElse(null);
         boolean restore = interrupted != null && askRestore(interrupted);
         background("index", I18n.t("LargeFileView.indexing", path.getFileName()), path.toFile().length(),
@@ -411,18 +415,67 @@ public class LargeFileView extends VBox {
                         }
                     }
                     DiskStamp before = DiskStamp.of(path);
-                    return Map.entry(before, LargeFileIndex.open(path, indexCache(), progress, cancelled));
+                    return Map.entry(before, LargeFileIndex.open(path, indexCache(), progress, cancelled,
+                            partial -> Platform.runLater(() -> installPartial(partial))));
                 }, built -> {
+                    indexing = false;
                     installIndex(built.getValue(), built.getKey());
                     logger.debug("Indexed {} in {} ms", path, (System.nanoTime() - t0) / 1_000_000);
                     if (after != null) {
                         after.run();
                     }
                     onIndexed.run();
-                }, () -> info.setText(I18n.t("LargeFileView.cannot-be-shown", path.getFileName(), status.getText())));
+                }, () -> {
+                    indexing = false;
+                    LargeFileIndex part = index; // NOPMD - closed here: the whole index did not come
+                    if (part != null && part.isPartial()) {
+                        index = null;
+                        flow.getSelectionModel().clearSelection();
+                        rowNumbers.setWindow(0, 0);
+                        closeQuietly(part);
+                    }
+                    info.setText(I18n.t("LargeFileView.cannot-be-shown", path.getFileName(), status.getText()));
+                });
+    }
+
+    /**
+     * Shows the part of the file indexed so far (from the index job): rows can be read, scrolled, selected and
+     * copied, Go to line works within it; search and the XML tabs wait for the whole index.
+     */
+    private void installPartial(LargeFileIndex part) {
+        LargeFileIndex old = index; // NOPMD - the view owns the index and closes it on dispose
+        if (closed.get() || old != null && !old.isPartial() || !isBusyIndexing()) {
+            closeQuietly(part);
+            return;
+        }
+        index = part;
+        long base = rowNumbers.base();
+        rowNumbers.setWindow(base, (int) Math.max(0, Math.min(rowWindow, part.rowCount() - base)));
+        lineField.setDisable(false);
+        updateRail();
+        long total = path.toFile().length();
+        info.setText(I18n.t("LargeFileView.info-indexing", path.getFileName(), LargeFileGuard.formatSize(total),
+                String.format(Locale.ROOT, "%,d", part.lineCount()),
+                total <= 0 ? 0 : (int) Math.min(99, part.size() * 100 / total)));
+        if (old == null) {
+            status.setText(I18n.t("LargeFileView.reading-while-indexing"));
+        }
+        closeQuietly(old);
+        if (partialObserver != null) {
+            partialObserver.accept(part);
+        }
+    }
+
+    /** Test hook: told on the FX thread after each partial index is shown. */
+    static Consumer<LargeFileIndex> partialObserver;
+
+    /** @return whether the index job runs (a partial index is only shown then) */
+    private boolean isBusyIndexing() {
+        return indexing;
     }
 
     private void installIndex(LargeFileIndex built, DiskStamp diskStamp) {
+        LargeFileIndex shownPart = index != null && index.isPartial() && index != built ? index : null;
         index = built;
         structure = looksLikeXml(built) ? new LargeXmlStructure(built) : null;
         stamp = diskStamp;
@@ -430,8 +483,14 @@ public class LargeFileView extends VBox {
         changedBar.setManaged(false);
         setDisableControls(false);
         setXmlTabsDisabled(structure == null);
-        flow.getSelectionModel().clearSelection();
-        rowNumbers.setWindow(0, (int) Math.min(rowWindow, built.rowCount()));
+        if (shownPart != null) {
+            // the rows shown while indexing stay where they are, with the selection
+            rowNumbers.setWindow(rowNumbers.base(), (int) Math.min(rowWindow, built.rowCount() - rowNumbers.base()));
+            closeQuietly(shownPart);
+        } else {
+            flow.getSelectionModel().clearSelection();
+            rowNumbers.setWindow(0, (int) Math.min(rowWindow, built.rowCount()));
+        }
         rail.setMarks(LargeFileScrollRail.Mark.HIT, null);
         rail.setMarks(LargeFileScrollRail.Mark.PROBLEM, null);
         refreshBookmarks();
@@ -758,7 +817,7 @@ public class LargeFileView extends VBox {
     /** Shows the row that contains byte {@code offset}; before the file is indexed, once it is. */
     public void showOffset(long offset) {
         LargeFileIndex current = index; // NOPMD - the view owns the index and closes it on dispose
-        if (current == null) {
+        if (current == null || current.isPartial() && offset >= current.size()) {
             pendingOffset = offset;
             return;
         }
@@ -1147,6 +1206,9 @@ public class LargeFileView extends VBox {
     @FXML
     public void onFind() {
         LargeFileIndex searched = index; // NOPMD - the view owns the index and closes it on dispose
+        if (searched != null && searched.isPartial()) {
+            return;
+        }
         Pattern pattern = searched == null ? null : findPattern();
         if (pattern == null) {
             return;
@@ -1221,6 +1283,9 @@ public class LargeFileView extends VBox {
      * with no list yet, from the selected row - the search goes on in the file.
      */
     private void nextHit(int delta) {
+        if (index != null && index.isPartial()) {
+            return;
+        }
         int size = results.getItems().size();
         int current = results.getSelectionModel().getSelectedIndex();
         if (size == 0) {
@@ -1949,6 +2014,13 @@ public class LargeFileView extends VBox {
             }
             int old = size;
             beginChange();
+            if (newBase == base && newSize > old) {
+                // the same rows and more after them (the index grows while it is built): the selection stays
+                size = newSize;
+                nextAdd(old, newSize);
+                endChange();
+                return;
+            }
             base = newBase;
             size = newSize;
             if (old > 0) {
@@ -2065,8 +2137,12 @@ public class LargeFileView extends VBox {
         return structure;
     }
 
+    LargeFileIndex partialIndexForTesting() {
+        return index != null && index.isPartial() ? index : null;
+    }
+
     LargeFileIndex indexForTesting() {
-        return index;
+        return index != null && index.isPartial() ? null : index;
     }
 
     long[] selectionForTesting() {

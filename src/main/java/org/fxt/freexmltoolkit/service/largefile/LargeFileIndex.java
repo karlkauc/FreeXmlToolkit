@@ -66,6 +66,8 @@ public final class LargeFileIndex implements AutoCloseable {
     private final BitSet blockContinuation;
     private boolean fromCache;
     private final FileChannel channel;
+    /** see {@link #isPartial()} */
+    private boolean partial;
     private final Map<Long, List<Row>> cache = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<Long, List<Row>> eldest) {
@@ -97,6 +99,26 @@ public final class LargeFileIndex implements AutoCloseable {
      * @throws IOException if the file cannot be read, or it is UTF-16/32
      */
     public static LargeFileIndex build(Path path, LongConsumer progress, BooleanSupplier cancelled) throws IOException {
+        return build(path, progress, cancelled, null);
+    }
+
+    /** First partial index after this long, then at growing intervals up to {@link #PARTIAL_MAX_INTERVAL_MS}. */
+    static volatile long partialFirstMs = 400;
+
+    /** Test hook: the first partial index after {@code ms} (0 = after every megabyte). */
+    public static void setPartialFirstMs(long ms) {
+        partialFirstMs = ms;
+    }
+    private static final long PARTIAL_MAX_INTERVAL_MS = 4_000;
+
+    /**
+     * Builds the index; while it reads, hands on indexes of the part read so far.
+     *
+     * @param partials receives, from the building thread, an index of the rows before the last block start
+     *                 read (see {@link #isPartial()}); its owner closes it. May be {@code null}.
+     */
+    public static LargeFileIndex build(Path path, LongConsumer progress, BooleanSupplier cancelled,
+                                       java.util.function.Consumer<LargeFileIndex> partials) throws IOException {
         long size = Files.size(path);
         byte[] head = new byte[(int) Math.min(size, 4096)];
         try (InputStream in = Files.newInputStream(path)) {
@@ -121,6 +143,9 @@ public final class LargeFileIndex implements AutoCloseable {
         entries.add(bom, 1, false, 0);
         RowScan scan = new RowScan(entries, size, 0, 0, 1, Long.MAX_VALUE);
         long position = 0;
+        long started = System.nanoTime();
+        long interval = partialFirstMs;
+        long nextPartial = started + interval * 1_000_000;
         try (FileChannel in = FileChannel.open(path, StandardOpenOption.READ)) {
             ByteBuffer buffer = ByteBuffer.allocate(READ_BUFFER);
             int read;
@@ -135,11 +160,30 @@ public final class LargeFileIndex implements AutoCloseable {
                 if (progress != null) {
                     progress.accept(position);
                 }
+                if (partials != null && System.nanoTime() >= nextPartial && position < size && entries.size > 1) {
+                    partials.accept(partial(path, charset, bom, entries));
+                    interval = Math.min(PARTIAL_MAX_INTERVAL_MS, interval * 2);
+                    nextPartial = System.nanoTime() + interval * 1_000_000;
+                }
             }
         }
         long lineTotal = size > bom && endsWithNewline(path, size) ? scan.line - 1 : scan.line;
         return new LargeFileIndex(path, size, charset, bom, Math.max(1, scan.row + 1), Math.max(1, lineTotal),
                 entries.offsets(), entries.lines(), entries.rows(), entries.continuation());
+    }
+
+    /** An index of the rows before the last entry: they are complete, whatever follows. */
+    private static LargeFileIndex partial(Path path, Charset charset, int bom, Entries entries) throws IOException {
+        int last = entries.size - 1;
+        long cut = entries.offsets[last];
+        long rows = entries.rows[last];
+        boolean continued = entries.continuation.get(last);
+        long lines = continued ? entries.lines[last] : entries.lines[last] - 1;
+        LargeFileIndex index = new LargeFileIndex(path, cut, charset, bom, Math.max(1, rows), Math.max(1, lines),
+                Arrays.copyOf(entries.offsets, last), Arrays.copyOf(entries.lines, last),
+                Arrays.copyOf(entries.rows, last), entries.continuation.get(0, last));
+        index.partial = true;
+        return index;
     }
 
     /**
@@ -333,15 +377,28 @@ public final class LargeFileIndex implements AutoCloseable {
      */
     public static LargeFileIndex open(Path path, LargeFileIndexCache cache, LongConsumer progress,
                                       BooleanSupplier cancelled) throws IOException {
+        return open(path, cache, progress, cancelled, null);
+    }
+
+    /** As {@link #open(Path, LargeFileIndexCache, LongConsumer, BooleanSupplier)}, with partial indexes while it builds. */
+    public static LargeFileIndex open(Path path, LargeFileIndexCache cache, LongConsumer progress,
+                                      BooleanSupplier cancelled, java.util.function.Consumer<LargeFileIndex> partials)
+            throws IOException {
         if (cache == null || !cache.enabled() || Files.size(path) < LargeFileIndexCache.MIN_CACHED_SIZE) {
-            return build(path, progress, cancelled);
+            return build(path, progress, cancelled, partials);
         }
-        return open(path, cache, LargeFileIndexCache.Fingerprint.of(path), progress, cancelled);
+        return open(path, cache, LargeFileIndexCache.Fingerprint.of(path), progress, cancelled, partials);
     }
 
     /** {@link #open} without the size threshold, for tests. */
     static LargeFileIndex open(Path path, LargeFileIndexCache cache, LargeFileIndexCache.Fingerprint fingerprint,
                                LongConsumer progress, BooleanSupplier cancelled) throws IOException {
+        return open(path, cache, fingerprint, progress, cancelled, null);
+    }
+
+    private static LargeFileIndex open(Path path, LargeFileIndexCache cache, LargeFileIndexCache.Fingerprint fingerprint,
+                                       LongConsumer progress, BooleanSupplier cancelled,
+                                       java.util.function.Consumer<LargeFileIndex> partials) throws IOException {
         byte[] stored = cache.load(fingerprint).map(sections -> sections.get(SECTION)).orElse(null);
         if (stored != null) {
             try {
@@ -354,7 +411,7 @@ public final class LargeFileIndex implements AutoCloseable {
                 logger.debug("Ignoring the cached index of {}", path, e);
             }
         }
-        LargeFileIndex built = build(path, progress, cancelled);
+        LargeFileIndex built = build(path, progress, cancelled, partials);
         cache.store(fingerprint, Map.of(SECTION, built.toSection()));
         return built;
     }
@@ -921,6 +978,14 @@ public final class LargeFileIndex implements AutoCloseable {
     }
 
     /** @return the file size in bytes */
+    /**
+     * @return whether this is the index of the first part of a file still being indexed: {@link #size()} is
+     *         the bytes covered (complete rows), not the file's size
+     */
+    public boolean isPartial() {
+        return partial;
+    }
+
     public long size() {
         return size;
     }

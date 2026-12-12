@@ -40,6 +40,11 @@ The tab is named `<file> (viewer)`. While the file is read for the first time, a
 shows how far it is (a 1 GB file takes a few seconds on an SSD); **Cancel** stops it. The bar above
 the text shows the size, the number of lines and the encoding.
 
+**Reading starts at once:** while a large file is indexed for the first time, its start is shown
+after a moment and grows as the index does (the info line says *… lines so far · indexing 37 %*). You
+can scroll, select, copy and go to a line in the part already indexed; the place you chose stays when
+indexing ends. Search, validation and the XML tabs are available once the whole file is indexed.
+
 **Opening the same file again is instant:** for a file of 64 MB or more, the viewer keeps its index in
 the application's cache folder (`~/.freeXmlToolkit/cache/largefile`). It is used only while the file
 is unchanged (same size, time and first and last 64 KB); the status line then says *Index read from the

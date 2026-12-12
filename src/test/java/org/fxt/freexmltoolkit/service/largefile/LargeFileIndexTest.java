@@ -56,6 +56,42 @@ class LargeFileIndexTest {
     }
 
     @Test
+    @DisplayName("partial indexes while building cover complete rows, the same as the whole index")
+    void partialIndexesArePrefixesOfTheWholeIndex() throws Exception {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < 120_000; i++) {
+            text.append("<r n=\"").append(i).append("\">").append("x".repeat(i % 50)).append("</r>\n");
+            if (i % 9_999 == 0) {
+                text.append("y".repeat(9_000)).append('\n');   // a long line split into rows
+            }
+        }
+        Path file = dir.resolve("p.xml");
+        Files.writeString(file, text, StandardCharsets.UTF_8);
+        long first = LargeFileIndex.partialFirstMs;
+        LargeFileIndex.partialFirstMs = 0;
+        List<LargeFileIndex> parts = new java.util.ArrayList<>();
+        try (LargeFileIndex whole = LargeFileIndex.build(file, null, null, parts::add)) {
+            assertTrue(parts.size() >= 3, "a partial index per megabyte: " + parts.size());
+            long previous = 0;
+            for (LargeFileIndex part : parts) {
+                assertTrue(part.isPartial());
+                assertTrue(part.rowCount() > previous, "grows");
+                previous = part.rowCount();
+                assertEquals(whole.offsetOfRow(part.rowCount()), part.size(), "ends where a row starts");
+                for (long row : new long[] {0, part.rowCount() / 2, part.rowCount() - 1}) {
+                    assertEquals(whole.row(row), part.row(row), "row " + row);
+                }
+                assertEquals(whole.row(part.rowCount() - 1).line(), part.lineCount());
+                assertEquals(whole.rowOfLine(part.lineCount()), part.rowOfLine(part.lineCount()));
+                part.close();
+            }
+            assertFalse(whole.isPartial());
+        } finally {
+            LargeFileIndex.partialFirstMs = first;
+        }
+    }
+
+    @Test
     @DisplayName("a long line is split into rows of at most 4 KB, never inside a UTF-8 character")
     void longLine() throws Exception {
         StringBuilder line = new StringBuilder("<a>");

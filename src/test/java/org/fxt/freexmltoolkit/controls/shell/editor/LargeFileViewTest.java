@@ -226,6 +226,44 @@ class LargeFileViewTest {
     }
 
     @Test
+    void theStartOfTheFileCanBeReadWhileTheRestIsIndexed(@TempDir Path dir) throws Exception {
+        Path file = orders(dir, 400_000);
+        java.util.List<Long> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        LargeFileView[] opened = new LargeFileView[1];
+        String[] texts = new String[2];
+        org.fxt.freexmltoolkit.service.largefile.LargeFileIndex.setPartialFirstMs(0);
+        LargeFileView.partialObserver = part -> {
+            LargeFileView view = opened[0];
+            seen.add(part.rowCount());
+            if (seen.size() == 1 && view != null) {
+                texts[0] = view.statusForTesting();
+                texts[1] = view.infoForTesting();
+                view.showRow(500);   // the user reads and selects while indexing
+            }
+        };
+        try {
+            LargeFileView view = WaitForAsyncUtils.waitForAsyncFx(5000, () -> {
+                LargeFileView v = host.openLargeFileViewer(file);
+                opened[0] = v;
+                return v;
+            });
+            WaitForAsyncUtils.waitFor(60, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                    () -> view.indexForTesting() != null && !view.isBusyForTesting()));
+            assertFalse(seen.isEmpty(), "partial indexes were shown");
+            assertTrue(seen.getFirst() < 400_002);
+            assertTrue(texts[0].startsWith("You can read the start"), texts[0]);
+            assertTrue(texts[1].contains("lines so far · indexing"), texts[1]);
+            assertEquals(500, WaitForAsyncUtils.waitForAsyncFx(2000, view::currentRowForTesting),
+                    "the place chosen while indexing stays");
+            assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, view::infoForTesting).contains("400,002 lines"));
+            assertEquals(null, WaitForAsyncUtils.waitForAsyncFx(2000, view::partialIndexForTesting));
+        } finally {
+            LargeFileView.partialObserver = null;
+            org.fxt.freexmltoolkit.service.largefile.LargeFileIndex.setPartialFirstMs(400);
+        }
+    }
+
+    @Test
     void structureTreeRecordsShowInTextAndExtract(@TempDir Path dir) throws Exception {
         Path file = orders(dir, 2_500);
         LargeFileView view = open(file);
