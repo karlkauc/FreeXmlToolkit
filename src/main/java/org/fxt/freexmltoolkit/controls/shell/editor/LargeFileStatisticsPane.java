@@ -288,6 +288,10 @@ final class LargeFileStatisticsPane extends VBox {
         return topValues;
     }
 
+    void setValueSourceForTesting(String attribute) {
+        valueSource.setValue(attribute);
+    }
+
     String factsForTesting() {
         return detailFacts.getText();
     }

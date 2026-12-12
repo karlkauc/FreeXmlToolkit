@@ -23,6 +23,7 @@ import org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement;
 import org.fxt.freexmltoolkit.di.ServiceRegistry;
 import org.fxt.freexmltoolkit.service.PropertiesService;
 import org.fxt.freexmltoolkit.service.largefile.LargeFilePatcher;
+import org.fxt.freexmltoolkit.service.largefile.LargeValueProfile;
 import org.fxt.freexmltoolkit.service.largefile.LargeRecordFilter;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.Node;
 import org.junit.jupiter.api.AfterEach;
@@ -383,7 +384,10 @@ class LargeFileViewEditingTest {
         fxRun(() -> stats.tableForTesting().getSelectionModel().select(1));
         assertTrue(fx(stats::factsForTesting).startsWith("1,200 values, 0 empty"), fx(stats::factsForTesting));
         assertTrue(fx(stats::factsForTesting).contains("types: integer 100 %"), fx(stats::factsForTesting));
-        assertEquals(20, fx(() -> stats.topValuesForTesting().getItems().size()));
+        assertTrue(fx(() -> stats.topValuesForTesting().getItems().isEmpty()), "unique ids: no frequent values");
+        fxRun(() -> stats.setValueSourceForTesting("st"));
+        assertEquals(List.of(new LargeValueProfile.TopValue("open", 1_200)),
+                fx(() -> List.copyOf(stats.topValuesForTesting().getItems())));
         fxRun(stats::onGenerateXsd);
         WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> fx(() -> host.getActiveText()
                 .map(t -> t.contains("<xs:schema") && t.contains("targetNamespace=\"urn:o\"")).orElse(false)));
