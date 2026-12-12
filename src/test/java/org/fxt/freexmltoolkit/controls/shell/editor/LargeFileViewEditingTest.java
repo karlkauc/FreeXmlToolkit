@@ -388,6 +388,20 @@ class LargeFileViewEditingTest {
         fxRun(() -> stats.setValueSourceForTesting("st"));
         assertEquals(List.of(new LargeValueProfile.TopValue("open", 1_200)),
                 fx(() -> List.copyOf(stats.topValuesForTesting().getItems())));
+        // a frequent value filters the records that have it
+        assertEquals(null, fx(stats::filterTarget), "nothing selected");
+        fxRun(() -> stats.topValuesForTesting().getSelectionModel().select(0));
+        assertEquals(new LargeFileStatisticsPane.FilterTarget("/orders", "@st", "open"), fx(stats::filterTarget));
+        fxRun(() -> stats.tableForTesting().getSelectionModel().select(0));
+        assertEquals(null, fx(stats::filterTarget), "the root's values have no records around them");
+        fxRun(() -> {
+            stats.tableForTesting().getSelectionModel().select(1);
+            stats.setValueSourceForTesting("st");
+            stats.topValuesForTesting().getSelectionModel().select(0);
+        });
+        fxRun(() -> stats.filterTargetForTesting());
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS, () -> fx(view::recordsLabelForTesting)
+                .startsWith("1,200 of 1,200 children of /orders"));
         fxRun(stats::onGenerateXsd);
         WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> fx(() -> host.getActiveText()
                 .map(t -> t.contains("<xs:schema") && t.contains("targetNamespace=\"urn:o\"")).orElse(false)));
@@ -395,6 +409,7 @@ class LargeFileViewEditingTest {
         // export all 1,200 children, not only the loaded page
         LargeFileStructurePane pane = fx(view::structurePaneForTesting);
         fxRun(view::selectStructureForTesting);
+        fxRun(() -> pane.filterBarForTesting().onClear());
         WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> fx(() -> view.recordsForTesting().size() == 1000));
         Path csv = dir.resolve("orders.csv");
         LargeFileStructurePane.exportTarget = format -> csv.toFile();

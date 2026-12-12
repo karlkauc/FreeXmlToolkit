@@ -256,6 +256,11 @@ how many are empty, their lengths, the share of each type, the smallest and larg
 value) and the most frequent values with their share. The memory needed stays small however large the
 file is.
 
+Double-click a frequent value (or right-click → **Filter Records by This Value**) to see the records
+that have it: the Structure tab opens at the first element holding such records and filters its
+children - for an element's text by that element (`status = open` for `/orders/order/status`), for an
+attribute by the attribute (`@status = open`).
+
 **Generate XSD** writes an XML Schema that describes the file from the statistics and opens it as a
 new document: one element declaration per path with its type inline; children whose order never varies
 become a sequence with minOccurs / maxOccurs from the occurrences per parent (otherwise a repeating

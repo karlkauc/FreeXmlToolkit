@@ -1408,6 +1408,24 @@ public class LargeFileView extends VBox {
         }
     }
 
+    /**
+     * Filters the children of the first element with {@code parentPath} (names, no positions) by
+     * {@code field} = {@code value} in the Structure tab.
+     */
+    void filterByValue(String parentPath, String field, String value) {
+        LargeXmlStructure current = structure;
+        if (current == null) {
+            return;
+        }
+        background("find_path", I18n.t("LargeFileView.finding", parentPath),
+                (cancelled, progress) -> current.firstOffsetOf(parentPath, cancelled, progress), offset -> {
+                    if (offset >= 0) {
+                        views.getSelectionModel().select(structureTab);
+                        structurePane.filterChildrenAt(offset + 1, field, value);
+                    }
+                }, () -> { });
+    }
+
     /** Shows the first element with a path (names from the root, no positions) in the Structure tab. */
     void showPath(String namePath) {
         LargeXmlStructure current = structure;
@@ -1493,6 +1511,11 @@ public class LargeFileView extends VBox {
         @Override
         public LargeFileIndexCache cache() {
             return indexCache();
+        }
+
+        @Override
+        public void filterByValue(String parentPath, String field, String value) {
+            LargeFileView.this.filterByValue(parentPath, field, value);
         }
     }
 

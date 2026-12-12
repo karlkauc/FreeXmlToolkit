@@ -999,6 +999,35 @@ final class LargeFileStructurePane extends VBox {
                 });
     }
 
+    /**
+     * Shows the element containing {@code offset} and filters its children: those whose {@code field} equals
+     * {@code value} (Statistics → Filter Records by This Value).
+     */
+    void filterChildrenAt(long offset, String field, String value) {
+        LargeXmlStructure structure = host.structure();
+        if (structure == null) {
+            return;
+        }
+        host.background("locate", I18n.t("LargeFileView.finding-the-element"),
+                (cancelled, progress) -> structure.pathAt(offset, PAGE, cancelled, progress), steps -> {
+                    if (steps.isEmpty()) {
+                        host.status(I18n.t("LargeFileView.outside-the-root"));
+                        return;
+                    }
+                    reveal(steps, node -> {
+                        if (recordsParent != node) {
+                            showRecords(node);
+                        }
+                        if (!filterToggle.isSelected()) {
+                            filterToggle.setSelected(true);
+                            onToggleFilter();
+                        }
+                        filterBar.setSingleCondition(field, LargeRecordFilter.Op.EQUALS, value);
+                        applyFilter();
+                    });
+                });
+    }
+
     LargeRecordFilterBar filterBarForTesting() {
         if (!filterToggle.isSelected()) {
             filterToggle.setSelected(true);

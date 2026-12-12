@@ -47,6 +47,10 @@ final class LargeFileStatisticsPane extends VBox {
         default org.fxt.freexmltoolkit.service.largefile.LargeFileIndexCache cache() {
             return null;
         }
+
+        /** Filters the children of the first element with {@code parentPath} by {@code field} = {@code value}. */
+        default void filterByValue(String parentPath, String field, String value) {
+        }
     }
 
     @FXML private Button scanButton;
@@ -135,6 +139,18 @@ final class LargeFileStatisticsPane extends VBox {
         valueSource.valueProperty().addListener((obs, o, source) -> showProfile(
                 paths.getSelectionModel().getSelectedItem(), source));
         showDetails(null);
+        javafx.scene.control.MenuItem filterItem = new javafx.scene.control.MenuItem(
+                I18n.t("LargeFileStatisticsPane.filter-by-value"),
+                new org.fxt.freexmltoolkit.controls.icons.IconifyIcon("bi-funnel"));
+        filterItem.setOnAction(e -> filterBySelectedValue());
+        javafx.scene.control.ContextMenu valueMenu = new javafx.scene.control.ContextMenu(filterItem);
+        valueMenu.setOnShowing(e -> filterItem.setDisable(filterTarget() == null));
+        topValues.setContextMenu(valueMenu);
+        topValues.setOnMouseClicked(e -> {
+            if (e.getClickCount() == 2 && e.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
+                filterBySelectedValue();
+            }
+        });
         paths.setRowFactory(t -> {
             TableRow<PathStats> row = new TableRow<>();
             row.setOnMouseClicked(e -> {
@@ -299,7 +315,49 @@ final class LargeFileStatisticsPane extends VBox {
         summaryLabel.setText(I18n.t("LargeFileStatisticsPane.summaryLabel.text"));
     }
 
+    /** What filtering by a value of the shown profile means. */
+    record FilterTarget(String parentPath, String field, String value) {
+    }
+
+    /**
+     * For the selected value: an element's text filters its parent's siblings (the records) by the element
+     * name, an attribute's value filters the element's siblings by {@code @name}; {@code null} when there is
+     * no element around the records (the value of the root or of a child of the root).
+     */
+    FilterTarget filterTarget() {
+        PathStats item = paths.getSelectionModel().getSelectedItem();
+        LargeValueProfile.TopValue top = topValues.getSelectionModel().getSelectedItem();
+        String source = valueSource.getValue();
+        if (item == null || top == null || source == null) {
+            return null;
+        }
+        String recordPath = source.equals(TEXT_SOURCE) ? parentPath(item.path()) : item.path();
+        String parent = recordPath == null ? null : parentPath(recordPath);
+        if (parent == null) {
+            return null;
+        }
+        String field = source.equals(TEXT_SOURCE) ? item.path().substring(item.path().lastIndexOf('/') + 1) : "@" + source;
+        return new FilterTarget(parent, field, top.value());
+    }
+
+    /** @return the path without its last step, or {@code null} for the root */
+    private static String parentPath(String path) {
+        int slash = path.lastIndexOf('/');
+        return slash <= 0 ? null : path.substring(0, slash);
+    }
+
+    private void filterBySelectedValue() {
+        FilterTarget target = filterTarget();
+        if (target != null) {
+            host.filterByValue(target.parentPath(), target.field(), target.value());
+        }
+    }
+
     // test access
+    void filterTargetForTesting() {
+        filterBySelectedValue();
+    }
+
     LargeXmlStatistics.Result resultForTesting() {
         return result;
     }

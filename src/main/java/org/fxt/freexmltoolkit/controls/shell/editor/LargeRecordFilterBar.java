@@ -239,6 +239,23 @@ public final class LargeRecordFilterBar extends VBox {
         matchesButton.setDisable(running || !active);
     }
 
+    /** Replaces the bar's filter with one condition (conditions mode). */
+    void setSingleCondition(String field, Op op, String value) {
+        modeBox.setValue(MODE_CONDITIONS);
+        while (rows.size() > 1) {
+            Row last = rows.removeLast();
+            conditionRows.getChildren().remove(last.box());
+        }
+        if (rows.isEmpty()) {
+            addRow();
+        }
+        Row row = rows.getFirst();
+        row.field().setValue(field);
+        row.field().getEditor().setText(field);
+        row.op().setValue(op);
+        row.value().setText(value);
+    }
+
     // ---- test access --------------------------------------------------------------------------
 
     void setConditionForTesting(int index, String field, Op op, String value) {
