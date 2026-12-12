@@ -42,6 +42,11 @@ final class LargeFileStatisticsPane extends VBox {
         void openDocument(String name, String text);
 
         void status(String text);
+
+        /** @return the index cache (statistics of an unchanged file are kept there), or {@code null} */
+        default org.fxt.freexmltoolkit.service.largefile.LargeFileIndexCache cache() {
+            return null;
+        }
     }
 
     @FXML private Button scanButton;
@@ -155,12 +160,27 @@ final class LargeFileStatisticsPane extends VBox {
         long t0 = System.nanoTime();
         boolean profile = profileCheck.isSelected();
         xsdButton.setDisable(true);
-        host.background("statistics", I18n.t("LargeFileStatisticsPane.scanning"),
-                (cancelled, progress) -> LargeXmlStatistics.scan(structure, profile, cancelled, progress), stats -> {
-                    scanButton.setDisable(false);
-                    profiled = profile;
-                    show(stats, (System.nanoTime() - t0) / 1_000_000);
-                }, () -> scanButton.setDisable(false));
+        var cache = host.cache();
+        java.nio.file.Path file = structure.index().path();
+        boolean[] fromCache = {false};
+        host.background("statistics", I18n.t("LargeFileStatisticsPane.scanning"), (cancelled, progress) -> {
+            var stored = org.fxt.freexmltoolkit.service.largefile.LargeStatisticsCache.load(file, cache, profile);
+            if (stored.isPresent()) {
+                fromCache[0] = true;
+                return stored.get();
+            }
+            LargeXmlStatistics.Result scanned = LargeXmlStatistics.scan(structure, profile, cancelled, progress);
+            org.fxt.freexmltoolkit.service.largefile.LargeStatisticsCache.store(file, cache, scanned, profile);
+            return scanned;
+        }, stats -> {
+            scanButton.setDisable(false);
+            profiled = profile || stats.paths().stream().anyMatch(p -> p.values() != null
+                    || p.attributeValues() != null && !p.attributeValues().isEmpty());
+            show(stats, (System.nanoTime() - t0) / 1_000_000);
+            if (fromCache[0]) {
+                summaryLabel.setText(summaryLabel.getText() + " " + I18n.t("LargeFileStatisticsPane.from-cache"));
+            }
+        }, () -> scanButton.setDisable(false));
     }
 
     /** Writes a schema from the statistics and opens it as a new document. */

@@ -231,7 +231,9 @@ Notes on writing:
 *Counts, occurrences per parent, attributes and a sample value for every element*
 
 **Scan** reads the whole file once and lists every element path (names from the root, without
-positions, such as `/orders/order/item`):
+positions, such as `/orders/order/item`). For a file of 64 MB or more the result is kept in the index
+cache: scanning the same, unchanged file again shows it at once (the summary says *From the cache*);
+any change to the file makes it read again.
 
 | Column | Shows |
 |---|---|

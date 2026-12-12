@@ -1489,6 +1489,11 @@ public class LargeFileView extends VBox {
         public void status(String text) {
             status.setText(text);
         }
+
+        @Override
+        public LargeFileIndexCache cache() {
+            return indexCache();
+        }
     }
 
     // ---- graphic: a window of the file in the grid ---------------------------------------------

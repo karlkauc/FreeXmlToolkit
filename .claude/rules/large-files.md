@@ -18,7 +18,7 @@ sibling `index`, XPaths, fields; `pageIndex` (page cursors + total), `resolve(pa
 ancestors' xmlns, `patch(edited)` strips the wrapper, refuses changed parent attributes, char refs for
 unencodable chars), `LargeFilePatcher` (byte-range splice into a temp file next to it + atomic replace, refuses
 when size/mtime changed), `LargeXmlStatistics` (one pass, per name path; per-parent min/max from contiguous runs,
-no per-element maps), `LargeRecordExport` (CSV / SXSSF XLSX in `FxtExcelTheme`, two passes),
+no per-element maps) - kept in the cache by `LargeStatisticsCache` (section `statistics`, files ≥ 64 MB; profiled ones serve both kinds), `LargeRecordExport` (CSV / SXSSF XLSX in `FxtExcelTheme`, two passes),
 `LargeFileValidation` (streaming XSD/well-formedness via `XercesXmlValidationService.validateStream`). `LargeFileIndexCache` (row index + checkpoints per file
 fingerprint in `~/.freeXmlToolkit/cache/largefile/`, LRU, setting `largefile.indexCache.maxMb`), `LargeXmlCheckpoints`
 (open-element stack every 64 MB → `pathAt`/`resolve`/totals without reading from the start; also the end of every
