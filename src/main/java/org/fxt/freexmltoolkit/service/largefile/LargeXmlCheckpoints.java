@@ -1,0 +1,294 @@
+package org.fxt.freexmltoolkit.service.largefile;
+
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+import java.util.function.LongConsumer;
+
+import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.Cursor;
+import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.Step;
+
+/**
+ * Snapshots of the open elements at regular byte distances through an XML file (about every
+ * {@value #DEFAULT_INTERVAL} bytes), made in one pass by {@link LargeXmlStructure#buildCheckpoints}.
+ * With them, finding the element at an offset, the children around child number <i>n</i> or an
+ * element by its path reads at most one interval of the file instead of everything before it - for a
+ * file of 130 GB, a fraction of a second instead of minutes. They also hold the number of children of
+ * every element that spans a checkpoint (the long ones, which would take longest to count).
+ *
+ * <p>Immutable; the {@link Cursor}s and {@link Step}s are those of a fixed page size
+ * ({@link #pageSize()}).
+ */
+public final class LargeXmlCheckpoints {
+
+    /** The default distance between two checkpoints. */
+    public static final long DEFAULT_INTERVAL = 64L * 1024 * 1024;
+    /** The name of the section in a {@link LargeFileIndexCache} entry. */
+    public static final String SECTION = "xml-checkpoints";
+    private static final int FORMAT = 1;
+
+    /**
+     * One open element (or the document, {@code step == null}) at a checkpoint.
+     *
+     * @param step     the element's step from its parent
+     * @param counters the same-name counters of its children so far
+     * @param children the number of its children so far
+     * @param page     the cursor of the last page of its children begun so far ({@code null} before the first
+     *                 full page)
+     */
+    record Level(Step step, Map<String, Integer> counters, long children, Cursor page) {
+        Level {
+            counters = Map.copyOf(counters);
+        }
+    }
+
+    /**
+     * The state before the start tag at {@code offset}.
+     *
+     * @param offset the offset of a start tag's {@code <}
+     * @param levels the document first, then the open elements from the root down
+     */
+    record Checkpoint(long offset, List<Level> levels) {
+        Checkpoint {
+            levels = List.copyOf(levels);
+        }
+    }
+
+    private final long interval;
+    private final int pageSize;
+    private final List<Checkpoint> checkpoints;
+    private final Map<Long, Long> totals;
+
+    LargeXmlCheckpoints(long interval, int pageSize, List<Checkpoint> checkpoints, Map<Long, Long> totals) {
+        this.interval = interval;
+        this.pageSize = pageSize;
+        this.checkpoints = List.copyOf(checkpoints);
+        this.totals = Map.copyOf(totals);
+    }
+
+    /** @return the page size of the stored cursors */
+    public int pageSize() {
+        return pageSize;
+    }
+
+    /** @return the number of checkpoints */
+    public int size() {
+        return checkpoints.size();
+    }
+
+    /** @return the distance between checkpoints in bytes */
+    public long interval() {
+        return interval;
+    }
+
+    /** @return the last checkpoint at or before {@code offset}, or {@code null} */
+    Checkpoint before(long offset) {
+        int lo = 0;
+        int hi = checkpoints.size() - 1;
+        Checkpoint found = null;
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            Checkpoint checkpoint = checkpoints.get(mid);
+            if (checkpoint.offset() <= offset) {
+                found = checkpoint;
+                lo = mid + 1;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        return found;
+    }
+
+    /**
+     * @param elementStart the offset of an element's {@code <}
+     * @return its number of children, or -1 when the checkpoints do not know it (it spans no checkpoint)
+     */
+    public long total(long elementStart) {
+        Long total = totals.get(elementStart);
+        return total == null ? -1 : total;
+    }
+
+    /**
+     * The places in an element's children where a listing can start, known from the checkpoints: a
+     * cursor at the element's first child, then one per checkpoint inside it, by child index.
+     */
+    public List<Cursor> anchors(long elementStart, long contentStart) {
+        List<Cursor> anchors = new ArrayList<>();
+        anchors.add(new Cursor(elementStart, Map.of()));
+        for (Checkpoint checkpoint : checkpoints) {
+            List<Level> levels = checkpoint.levels();
+            for (int i = 1; i < levels.size(); i++) {
+                if (levels.get(i).step().start() != elementStart) {
+                    continue;
+                }
+                Level element = levels.get(i);
+                if (i == levels.size() - 1) {
+                    // the checkpoint's tag is a child of the element
+                    if (checkpoint.offset() >= contentStart) {
+                        anchors.add(new Cursor(checkpoint.offset(), element.counters()));
+                    }
+                } else {
+                    // a child of the element is open: the cursor starts at that child
+                    Step child = levels.get(i + 1).step();
+                    Map<String, Integer> before = new HashMap<>(element.counters());
+                    before.computeIfPresent(child.name(), (name, count) -> count <= 1 ? null : count - 1);
+                    anchors.add(new Cursor(child.start(), before));
+                }
+                break;
+            }
+        }
+        anchors.sort(Comparator.comparingLong(Cursor::index));
+        // drop repeats (two checkpoints inside the same child)
+        List<Cursor> distinct = new ArrayList<>(anchors.size());
+        for (Cursor anchor : anchors) {
+            if (distinct.isEmpty() || distinct.getLast().index() != anchor.index()) {
+                distinct.add(anchor);
+            }
+        }
+        return Collections.unmodifiableList(distinct);
+    }
+
+    /**
+     * Loads the checkpoints of the structure's file from the cache or makes them (one pass over the file)
+     * and stores them there.
+     *
+     * @param cache the cache, or {@code null}
+     */
+    public static LargeXmlCheckpoints open(LargeXmlStructure structure, LargeFileIndexCache cache, long interval,
+                                           int pageSize, BooleanSupplier cancelled, LongConsumer progress)
+            throws IOException {
+        LargeFileIndexCache.Fingerprint fingerprint = cache == null || !cache.enabled() ? null
+                : LargeFileIndexCache.Fingerprint.of(structure.index().path());
+        if (fingerprint != null) {
+            byte[] stored = cache.load(fingerprint).map(sections -> sections.get(SECTION)).orElse(null);
+            if (stored != null) {
+                try {
+                    LargeXmlCheckpoints loaded = fromSection(stored);
+                    if (loaded.pageSize() == pageSize && loaded.interval() == interval) {
+                        return loaded;
+                    }
+                } catch (IOException | RuntimeException e) {
+                    // damaged: made again below
+                }
+            }
+        }
+        LargeXmlCheckpoints built = structure.buildCheckpoints(interval, pageSize, cancelled, progress);
+        if (fingerprint != null) {
+            cache.store(fingerprint, Map.of(SECTION, built.toSection()));
+        }
+        return built;
+    }
+
+    // ---- cache section --------------------------------------------------------------------------
+
+    /** @return the checkpoints as a cache section */
+    public byte[] toSection() throws IOException {
+        return LargeFileIndexCache.section(out -> {
+            out.writeInt(FORMAT);
+            out.writeLong(interval);
+            out.writeInt(pageSize);
+            out.writeInt(checkpoints.size());
+            for (Checkpoint checkpoint : checkpoints) {
+                out.writeLong(checkpoint.offset());
+                out.writeInt(checkpoint.levels().size());
+                for (Level level : checkpoint.levels()) {
+                    writeStep(out, level.step());
+                    writeCounters(out, level.counters());
+                    out.writeLong(level.children());
+                    writeCursor(out, level.page());
+                }
+            }
+            out.writeInt(totals.size());
+            for (Map.Entry<Long, Long> total : totals.entrySet()) {
+                out.writeLong(total.getKey());
+                out.writeLong(total.getValue());
+            }
+        });
+    }
+
+    /** Reads checkpoints from a cache section. */
+    public static LargeXmlCheckpoints fromSection(byte[] section) throws IOException {
+        try (DataInputStream in = LargeFileIndexCache.read(section)) {
+            if (in.readInt() != FORMAT) {
+                throw new IOException("Unknown checkpoint format");
+            }
+            long interval = in.readLong();
+            int pageSize = in.readInt();
+            int count = in.readInt();
+            List<Checkpoint> checkpoints = new ArrayList<>(count);
+            for (int i = 0; i < count; i++) {
+                long offset = in.readLong();
+                int levelCount = in.readInt();
+                List<Level> levels = new ArrayList<>(levelCount);
+                for (int k = 0; k < levelCount; k++) {
+                    levels.add(new Level(readStep(in), readCounters(in), in.readLong(), readCursor(in)));
+                }
+                checkpoints.add(new Checkpoint(offset, levels));
+            }
+            int totalCount = in.readInt();
+            Map<Long, Long> totals = new HashMap<>();
+            for (int i = 0; i < totalCount; i++) {
+                totals.put(in.readLong(), in.readLong());
+            }
+            return new LargeXmlCheckpoints(interval, pageSize, checkpoints, totals);
+        }
+    }
+
+    private static void writeStep(DataOutputStream out, Step step) throws IOException {
+        out.writeBoolean(step != null);
+        if (step != null) {
+            out.writeUTF(step.name());
+            out.writeInt(step.position());
+            out.writeLong(step.index());
+            out.writeLong(step.start());
+            writeCursor(out, step.page());
+        }
+    }
+
+    private static Step readStep(DataInputStream in) throws IOException {
+        if (!in.readBoolean()) {
+            return null;
+        }
+        return new Step(in.readUTF(), in.readInt(), in.readLong(), in.readLong(), readCursor(in));
+    }
+
+    private static void writeCursor(DataOutputStream out, Cursor cursor) throws IOException {
+        out.writeBoolean(cursor != null);
+        if (cursor != null) {
+            out.writeLong(cursor.offset());
+            writeCounters(out, cursor.positions());
+        }
+    }
+
+    private static Cursor readCursor(DataInputStream in) throws IOException {
+        if (!in.readBoolean()) {
+            return null;
+        }
+        return new Cursor(in.readLong(), readCounters(in));
+    }
+
+    private static void writeCounters(DataOutputStream out, Map<String, Integer> counters) throws IOException {
+        out.writeInt(counters.size());
+        for (Map.Entry<String, Integer> counter : counters.entrySet()) {
+            out.writeUTF(counter.getKey());
+            out.writeInt(counter.getValue());
+        }
+    }
+
+    private static Map<String, Integer> readCounters(DataInputStream in) throws IOException {
+        int size = in.readInt();
+        Map<String, Integer> counters = new LinkedHashMap<>();
+        for (int i = 0; i < size; i++) {
+            counters.put(in.readUTF(), in.readInt());
+        }
+        return counters;
+    }
+}

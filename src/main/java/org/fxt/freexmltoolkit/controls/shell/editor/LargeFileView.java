@@ -65,6 +65,7 @@ import org.fxt.freexmltoolkit.service.largefile.LargeFileIndex;
 import org.fxt.freexmltoolkit.service.largefile.LargeFileIndexCache;
 import org.fxt.freexmltoolkit.service.largefile.LargeFilePatcher;
 import org.fxt.freexmltoolkit.service.largefile.LargeFileValidation;
+import org.fxt.freexmltoolkit.service.largefile.LargeXmlCheckpoints;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.Cursor;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.Node;
@@ -171,6 +172,12 @@ public class LargeFileView extends VBox {
     private final LargeFileStatisticsPane statisticsPane;
     /** Set when the view closes: stops jobs. */
     private final AtomicBoolean closed = new AtomicBoolean();
+    /** Stops the running structure index pass (a new one replaces it). */
+    private AtomicBoolean structureIndexStop = new AtomicBoolean();
+    /** Files smaller than this get no structure index (reading from the start is fast enough). */
+    static long structureIndexMinSize = 2 * LargeXmlCheckpoints.DEFAULT_INTERVAL;
+    /** The distance between checkpoints (smaller in tests). */
+    static long structureIndexInterval = LargeXmlCheckpoints.DEFAULT_INTERVAL;
     /** The cancel flags of the running jobs. */
     private final Set<AtomicBoolean> running = ConcurrentHashMap.newKeySet();
     private volatile AtomicBoolean shownJob;
@@ -393,11 +400,68 @@ public class LargeFileView extends VBox {
         if (structureTab.isSelected()) {
             structurePane.ensureRoot(() -> { });
         }
+        if (structure != null && built.size() >= structureIndexMinSize) {
+            startStructureIndex(built, structure);
+        }
+    }
+
+    /**
+     * Makes (or loads from the cache) the checkpoints of the structure in the background, so the
+     * Structure tab finds elements far into the file without reading everything before them. Its
+     * progress is shown in the info line; it does not hold the progress bar of the other jobs.
+     */
+    private void startStructureIndex(LargeFileIndex forIndex, LargeXmlStructure forStructure) {
+        structureIndexStop.set(true);
+        AtomicBoolean stop = new AtomicBoolean();
+        structureIndexStop = stop;
+        String baseInfo = info.getText();
+        long started = System.nanoTime();
+        long total = forIndex.size();
+        int[] shownPercent = {-1};
+        LongConsumer progress = read -> {
+            int percent = (int) Math.min(100, read * 100 / Math.max(1, total));
+            if (percent != shownPercent[0]) {
+                shownPercent[0] = percent;
+                Platform.runLater(() -> {
+                    if (!stop.get() && structure == forStructure) {
+                        info.setText(baseInfo + " · " + I18n.t("LargeFileView.structure-index-progress", percent));
+                    }
+                });
+            }
+        };
+        org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
+            try {
+                LargeXmlCheckpoints checkpoints = LargeXmlCheckpoints.open(forStructure, indexCache(),
+                        structureIndexInterval, PAGE, () -> stop.get() || closed.get(), progress);
+                jobs.finished("structure_index", TelemetryEvent.Status.OK, started, total, null);
+                Platform.runLater(() -> {
+                    if (!stop.get() && structure == forStructure) {
+                        forStructure.setCheckpoints(checkpoints);
+                        structurePane.checkpointsReady();
+                        info.setText(baseInfo + " · " + I18n.t("LargeFileView.structure-index-ready"));
+                    }
+                });
+            } catch (CancellationException e) {
+                jobs.finished("structure_index", TelemetryEvent.Status.CANCELLED, started, total, null);
+            } catch (Throwable e) { // NOPMD - out of memory must not stay unnoticed either
+                if (e instanceof Error && !(e instanceof StackOverflowError)) {
+                    Telemetry.reportError(e, "large_viewer");
+                }
+                jobs.finished("structure_index", TelemetryEvent.Status.ERROR, started, total, e);
+                logger.debug("Structure index of {} failed", path, e);
+                Platform.runLater(() -> {
+                    if (structure == forStructure) {
+                        info.setText(baseInfo);
+                    }
+                });
+            }
+        });
     }
 
     /** Releases the index and forgets everything read from it (before the file is rewritten or reloaded). */
     private LargeFileIndex releaseIndex() {
         LargeFileIndex old = index; // NOPMD - the view owns the index and closes it on dispose
+        structureIndexStop.set(true);
         index = null;
         structure = null;
         flow.getSelectionModel().clearSelection();
@@ -968,8 +1032,12 @@ public class LargeFileView extends VBox {
             return;
         }
         background("count_children", I18n.t("LargeFileView.counting-children", spec.parent().name()),
-                (cancelled, progress) -> currentStructure.pageIndex(spec.parent(), PAGE, cancelled, progress), pages -> {
-                    Cursor cursor = pages.pageOf(Math.max(0, first - Math.max(1, Math.min(PAGE, spec.maxCount()))));
+                (cancelled, progress) -> {
+                    LargeXmlStructure.PageIndex pages = currentStructure.pageIndex(spec.parent(), PAGE, cancelled, progress);
+                    return java.util.Optional.ofNullable(currentStructure.seekPage(spec.parent(), pages,
+                            Math.max(0, first - Math.max(1, Math.min(PAGE, spec.maxCount()))), cancelled, progress));
+                }, found -> {
+                    Cursor cursor = found.orElse(null);
                     loadWindow(new WindowSpec(spec.parent(), spec.ancestors(), spec.subject(),
                             cursor == null || cursor.index() == 0 ? null : cursor, spec.maxCount()), false);
                 }, () -> { });
@@ -1234,6 +1302,7 @@ public class LargeFileView extends VBox {
                     current == null ? -1 : current.rowCount());
         }
         onCancel();
+        structureIndexStop.set(true);
         changeCheck.stop();
         closeQuietly(index);
     }
@@ -1348,6 +1417,10 @@ public class LargeFileView extends VBox {
     }
 
     // ---- test access --------------------------------------------------------------------------
+
+    LargeXmlStructure structureForTesting() {
+        return structure;
+    }
 
     LargeFileIndex indexForTesting() {
         return index;

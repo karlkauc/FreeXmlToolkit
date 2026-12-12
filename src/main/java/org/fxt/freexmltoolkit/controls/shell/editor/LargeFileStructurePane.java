@@ -36,6 +36,7 @@ import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
 import org.fxt.freexmltoolkit.controls.shell.FxmlViews;
 import org.fxt.freexmltoolkit.i18n.I18n;
 import org.fxt.freexmltoolkit.service.largefile.LargeRecordExport;
+import org.fxt.freexmltoolkit.service.largefile.LargeXmlCheckpoints;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.Cursor;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.Node;
@@ -189,6 +190,32 @@ final class LargeFileStructurePane extends VBox {
     // ---- loading ------------------------------------------------------------------------------
 
     /** Forgets everything read (after the file changed); the root is read again when needed. */
+    /** The structure index is ready: totals the checkpoints know are shown without counting. */
+    void checkpointsReady() {
+        LargeXmlStructure structure = host.structure();
+        if (structure == null || structure.checkpoints() == null) {
+            return;
+        }
+        loaded.forEach(this::takeKnownPageIndex);
+        if (recordsParent != null) {
+            fillRecords(recordsParent);
+        }
+    }
+
+    /** Takes the page index of {@code parent} from the structure index when that knows it. */
+    private void takeKnownPageIndex(Node parent, Loaded state) {
+        LargeXmlStructure structure = host.structure();
+        LargeXmlCheckpoints checkpoints = structure == null ? null : structure.checkpoints();
+        if (state.pageIndex != null || checkpoints == null || checkpoints.pageSize() != PAGE) {
+            return;
+        }
+        long total = checkpoints.total(parent.start());
+        if (total >= 0) {
+            state.pageIndex = new LargeXmlStructure.PageIndex(checkpoints.anchors(parent.start(), parent.contentStart()),
+                    total, PAGE, false);
+        }
+    }
+
     void reset() {
         loaded.clear();
         items.clear();
@@ -284,11 +311,16 @@ final class LargeFileStructurePane extends VBox {
             return;
         }
         withPageIndex(parent, state, index -> {
-            Cursor cursor = index.pageOf(state.firstIndex - 1);
             LargeXmlStructure structure = host.structure();
             state.loading = true;
             host.background("children", I18n.t("LargeFileView.reading-children", parent.name()),
-                    (cancelled, progress) -> structure.children(parent, cursor, PAGE, cancelled, progress), page -> {
+                    (cancelled, progress) -> {
+                        Cursor cursor = structure.seekPage(parent, index, state.firstIndex - 1, cancelled, progress);
+                        return Map.entry(cursor, structure.children(parent, cursor.index() == 0 ? null : cursor, PAGE,
+                                cancelled, progress));
+                    }, found -> {
+                        Cursor cursor = found.getKey();
+                        LargeXmlStructure.Page page = found.getValue();
                         state.loading = false;
                         state.nodes.addAll(0, page.children());
                         state.pages.addFirst(cursor);
@@ -322,6 +354,7 @@ final class LargeFileStructurePane extends VBox {
 
     /** Runs {@code then} with the page index of {@code parent} (counted once in the background). */
     private void withPageIndex(Node parent, Loaded state, Consumer<LargeXmlStructure.PageIndex> then) {
+        takeKnownPageIndex(parent, state);
         if (state.pageIndex != null) {
             then.accept(state.pageIndex);
             return;
@@ -409,6 +442,7 @@ final class LargeFileStructurePane extends VBox {
         if (state == null) {
             return;
         }
+        takeKnownPageIndex(parent, state);
         LinkedHashSet<String> keys = new LinkedHashSet<>();
         boolean anyText = false;
         for (Node child : state.nodes) {
@@ -488,7 +522,14 @@ final class LargeFileStructurePane extends VBox {
                         String.format(Locale.ROOT, "%,d", pages.total())));
                 return;
             }
-            loadPageAt(parent, cursor.index() == 0 ? null : cursor, select);
+            if (pages.exact()) {
+                loadPageAt(parent, cursor.index() == 0 ? null : cursor, select);
+                return;
+            }
+            LargeXmlStructure structure = host.structure();
+            host.background("children", I18n.t("LargeFileView.reading-children", parent.name()),
+                    (cancelled, progress) -> structure.seekPage(parent, pages, index, cancelled, progress),
+                    exact -> loadPageAt(parent, exact == null || exact.index() == 0 ? null : exact, select));
         });
     }
 

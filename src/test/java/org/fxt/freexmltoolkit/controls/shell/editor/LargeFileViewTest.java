@@ -146,6 +146,44 @@ class LargeFileViewTest {
     }
 
     @Test
+    void structureIndexFindsChildrenFarIntoTheFileWithoutCounting(@TempDir Path dir) throws Exception {
+        long minSize = LargeFileView.structureIndexMinSize;
+        long interval = LargeFileView.structureIndexInterval;
+        LargeFileView.structureIndexMinSize = 0;
+        LargeFileView.structureIndexInterval = 16 * 1024;
+        try {
+            Path file = orders(dir, 20_000);
+            LargeFileView view = open(file);
+            WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                    () -> view.structureForTesting() != null && view.structureForTesting().checkpoints() != null));
+            assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, view::infoForTesting).contains("structure index ready"));
+            assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, () -> view.structureForTesting().checkpoints().size()) > 10);
+
+            WaitForAsyncUtils.waitForAsyncFx(2000, view::selectStructureForTesting);
+            WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                    () -> view.recordsForTesting().size() == LargeFileView.PAGE));
+            assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, view::recordsLabelForTesting).contains("20,000"),
+                    "the total is known from the index: " + WaitForAsyncUtils.waitForAsyncFx(2000, view::recordsLabelForTesting));
+
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                view.structurePaneForTesting().setChildForTesting("19500");
+                view.structurePaneForTesting().onGoToChild();
+            });
+            WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                var selected = view.structurePaneForTesting().recordsTable().getSelectionModel().getSelectedItem();
+                return selected != null && selected.index() == 19_499;
+            }));
+            var selected = WaitForAsyncUtils.waitForAsyncFx(2000,
+                    () -> view.structurePaneForTesting().recordsTable().getSelectionModel().getSelectedItem());
+            assertEquals("/orders[1]/order[19500]", selected.xpath());
+            assertEquals("19500", selected.fields().get("@id"));
+        } finally {
+            LargeFileView.structureIndexMinSize = minSize;
+            LargeFileView.structureIndexInterval = interval;
+        }
+    }
+
+    @Test
     void validatesAgainstASchemaAndListsProblems(@TempDir Path dir) throws Exception {
         Path xsd = Files.writeString(dir.resolve("orders.xsd"), """
                 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">

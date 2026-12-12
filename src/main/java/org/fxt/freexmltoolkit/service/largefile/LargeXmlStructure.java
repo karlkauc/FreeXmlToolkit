@@ -100,13 +100,34 @@ public final class LargeXmlStructure {
      * @param pages the cursor of every page ({@code pages.get(p)} starts with child {@code p * pageSize})
      * @param total the number of children
      */
-    public record PageIndex(List<Cursor> pages, long total, int pageSize) {
-        /** @return the cursor of the page that contains child {@code index}, or {@code null} */
+    public record PageIndex(List<Cursor> pages, long total, int pageSize, boolean exact) {
+
+        /** An exact index: one cursor per page. */
+        public PageIndex(List<Cursor> pages, long total, int pageSize) {
+            this(pages, total, pageSize, true);
+        }
+
+        /**
+         * @return the cursor of the page that contains child {@code index}, or {@code null} when out of
+         *         range; for an index that is not {@link #exact()}, the nearest known cursor before that page
+         *         start - {@link LargeXmlStructure#seekPage} finds the page from it
+         */
         public Cursor pageOf(long index) {
             if (index < 0 || index >= total) {
                 return null;
             }
-            return pages.get((int) (index / pageSize));
+            if (exact) {
+                return pages.get((int) (index / pageSize));
+            }
+            long pageStart = index / pageSize * pageSize;
+            Cursor best = pages.getFirst();
+            for (Cursor anchor : pages) {
+                if (anchor.index() > pageStart) {
+                    break;
+                }
+                best = anchor;
+            }
+            return best;
         }
     }
 
@@ -126,11 +147,22 @@ public final class LargeXmlStructure {
     private final LargeFileIndex index;
     private final Charset charset;
     private final boolean utf8;
+    private volatile LargeXmlCheckpoints checkpoints;
 
     public LargeXmlStructure(LargeFileIndex index) {
         this.index = index;
         this.charset = index.charset();
         this.utf8 = StandardCharsets.UTF_8.equals(charset);
+    }
+
+    /** Uses checkpoints (made for this file) to find elements without reading from the start. */
+    public void setCheckpoints(LargeXmlCheckpoints checkpoints) {
+        this.checkpoints = checkpoints;
+    }
+
+    /** @return the checkpoints in use, or {@code null} */
+    public LargeXmlCheckpoints checkpoints() {
+        return checkpoints;
     }
 
     /** @return the file this structure reads */
@@ -233,6 +265,13 @@ public final class LargeXmlStructure {
     /** Counts the children of {@code parent} and remembers where every page of {@code pageSize} starts. */
     public PageIndex pageIndex(Node parent, int pageSize, BooleanSupplier cancelled, LongConsumer progress)
             throws IOException {
+        LargeXmlCheckpoints known = checkpoints;
+        if (known != null && known.pageSize() == pageSize) {
+            long total = known.total(parent.start());
+            if (total >= 0) {
+                return new PageIndex(known.anchors(parent.start(), parent.contentStart()), total, pageSize, false);
+            }
+        }
         List<Cursor> pages = new ArrayList<>();
         Map<String, Integer> counters = new HashMap<>();
         long[] count = {0};
@@ -245,6 +284,42 @@ public final class LargeXmlStructure {
             return true;
         }, cancelled, progress);
         return new PageIndex(List.copyOf(pages), count[0], pageSize);
+    }
+
+    /**
+     * The cursor of the page that contains child {@code index}: from {@link PageIndex#pageOf}, then, for an
+     * index that is not exact, by counting the children from there (without reading their fields).
+     *
+     * @return the cursor, or {@code null} when {@code index} is out of range
+     */
+    public Cursor seekPage(Node parent, PageIndex pages, long index, BooleanSupplier cancelled, LongConsumer progress)
+            throws IOException {
+        Cursor anchor = pages.pageOf(index);
+        if (anchor == null || pages.exact()) {
+            return anchor;
+        }
+        return seek(parent, anchor, index / pages.pageSize() * pages.pageSize(), cancelled, progress);
+    }
+
+    /** @return the cursor at child {@code target}, counting from {@code anchor} (at or before it); {@code null} if none */
+    Cursor seek(Node parent, Cursor anchor, long target, BooleanSupplier cancelled, LongConsumer progress)
+            throws IOException {
+        if (anchor.index() == target && target > 0) {
+            return anchor;      // index 0: the anchor is the parent's start, the first child is read below
+        }
+        Map<String, Integer> counters = new HashMap<>(anchor.positions());
+        Cursor[] found = new Cursor[1];
+        boolean fromStart = anchor.index() == 0;
+        scanChildren(parent, fromStart ? parent.start() : anchor.offset(), fromStart ? null : anchor.positions(),
+                Long.MAX_VALUE, MAX_VALUE, false, child -> {
+                    if (child.index() == target) {
+                        found[0] = new Cursor(child.start(), counters);
+                        return false;
+                    }
+                    counters.merge(child.name(), 1, Integer::sum);
+                    return true;
+                }, cancelled, progress);
+        return found[0];
     }
 
     /** Where a child listing stopped. */
@@ -387,7 +462,20 @@ public final class LargeXmlStructure {
         Deque<Frame> stack = new ArrayDeque<>();
         Frame document = new Frame(null, null);
         stack.push(document);
-        Scanner scanner = new Scanner(index.bomLength(), 0, progress, MAX_VALUE);
+        long from = index.bomLength();
+        LargeXmlCheckpoints known = checkpoints;
+        LargeXmlCheckpoints.Checkpoint checkpoint = known != null && known.pageSize() == pageSize
+                ? known.before(offset) : null;
+        if (checkpoint != null) {
+            stack.clear();
+            for (LargeXmlCheckpoints.Level level : checkpoint.levels()) {
+                stack.push(Frame.of(level));
+            }
+            document = stack.peekLast();
+            from = checkpoint.offset();
+        }
+        Frame documentFrame = document;
+        Scanner scanner = new Scanner(from, stack.size() - 1, progress, MAX_VALUE);
         List<Step> found = new ArrayList<>();
         scanner.run(new Listener() {
             @Override
@@ -416,7 +504,7 @@ public final class LargeXmlStructure {
                 if (stack.size() > 1) {
                     stack.pop();
                 }
-                return stack.size() > 1 || document.children == 0;
+                return stack.size() > 1 || documentFrame.children == 0;
             }
         }, cancelled);
         List<Frame> frames = new ArrayList<>(stack);
@@ -435,10 +523,23 @@ public final class LargeXmlStructure {
         final Map<String, Integer> counters = new HashMap<>();
         long children;
         Cursor page;
+        /** whether a checkpoint was taken while it was open (its total is then kept) */
+        boolean spanned;
 
         Frame(Step step, Cursor page) {
             this.step = step;
             this.page = page;
+        }
+
+        static Frame of(LargeXmlCheckpoints.Level level) {
+            Frame frame = new Frame(level.step(), level.page());
+            frame.counters.putAll(level.counters());
+            frame.children = level.children();
+            return frame;
+        }
+
+        LargeXmlCheckpoints.Level snapshot() {
+            return new LargeXmlCheckpoints.Level(step, counters, children, page);
         }
 
         Frame child(String name, long start, int pageSize) {
@@ -451,6 +552,57 @@ public final class LargeXmlStructure {
             children++;
             return new Frame(child, null);
         }
+    }
+
+    /**
+     * Reads the whole file once and takes a {@link LargeXmlCheckpoints checkpoint} before the first start
+     * tag after every {@code interval} bytes.
+     *
+     * @param pageSize the page size of the stored cursors (the one {@link #pathAt} and {@link #pageIndex} are
+     *                 asked with)
+     */
+    public LargeXmlCheckpoints buildCheckpoints(long interval, int pageSize, BooleanSupplier cancelled,
+                                                LongConsumer progress) throws IOException {
+        Deque<Frame> stack = new ArrayDeque<>();
+        stack.push(new Frame(null, null));
+        List<LargeXmlCheckpoints.Checkpoint> taken = new ArrayList<>();
+        Map<Long, Long> totals = new HashMap<>();
+        new Scanner(index.bomLength(), 0, progress, MAX_VALUE).run(new Listener() {
+            long next = interval;
+
+            @Override
+            public boolean start(String name, long tagStart, Tag tag, boolean selfClosing, long afterTag) {
+                if (tagStart >= next && stack.size() > 1) {
+                    List<LargeXmlCheckpoints.Level> levels = new ArrayList<>(stack.size());
+                    stack.descendingIterator().forEachRemaining(frame -> {
+                        levels.add(frame.snapshot());
+                        frame.spanned = true;
+                    });
+                    taken.add(new LargeXmlCheckpoints.Checkpoint(tagStart, levels));
+                    next = tagStart + interval;
+                }
+                Frame frame = stack.peek().child(name, tagStart, pageSize);
+                if (!selfClosing) {
+                    stack.push(frame);
+                } else if (stack.size() == 1) {
+                    totals.put(tagStart, 0L);           // an empty root
+                }
+                return true;
+            }
+
+            @Override
+            public boolean end(String name, long afterTag) {
+                if (stack.size() <= 1) {
+                    return false;
+                }
+                Frame closed = stack.pop();
+                if (closed.spanned || stack.size() == 1) {
+                    totals.put(closed.step.start(), closed.children);
+                }
+                return stack.size() > 1;
+            }
+        }, cancelled);
+        return new LargeXmlCheckpoints(interval, pageSize, taken, totals);
     }
 
     /**
@@ -493,8 +645,10 @@ public final class LargeXmlStructure {
             Node parent = current;
             Node[] match = new Node[1];
             Cursor[] page = new Cursor[1];
-            Map<String, Integer> counters = new HashMap<>();
-            scanChildren(parent, parent.start(), null, Long.MAX_VALUE, MAX_VALUE, false, child -> {
+            Cursor anchor = anchorFor(parent, name, wanted, pageSize);
+            Map<String, Integer> counters = new HashMap<>(anchor == null ? Map.of() : anchor.positions());
+            scanChildren(parent, anchor == null ? parent.start() : anchor.offset(),
+                    anchor == null ? null : anchor.positions(), Long.MAX_VALUE, MAX_VALUE, false, child -> {
                 if (child.index() % pageSize == 0) {
                     page[0] = new Cursor(child.start(), counters);
                 }
@@ -510,10 +664,37 @@ public final class LargeXmlStructure {
             if (match[0] == null) {
                 throw new IOException(parent.xpath() + " has no child " + name + "[" + wanted + "].");
             }
+            long pageStart = match[0].index() / pageSize * pageSize;
+            if (page[0] == null || page[0].index() != pageStart) {
+                PageIndex pages = pageIndex(parent, pageSize, cancelled, null);
+                page[0] = seekPage(parent, pages, match[0].index(), cancelled, null);
+            }
             steps.add(new Step(match[0].name(), match[0].position(), match[0].index(), match[0].start(), page[0]));
             current = match[0];
         }
         return steps;
+    }
+
+    /**
+     * The last cursor known from the checkpoints before the child {@code name[wanted]} (or child number
+     * {@code wanted} for {@code *}) of {@code parent}; {@code null} = from the first child.
+     */
+    private Cursor anchorFor(Node parent, String name, long wanted, int pageSize) {
+        LargeXmlCheckpoints known = checkpoints;
+        if (known == null || known.pageSize() != pageSize || known.total(parent.start()) < 0) {
+            return null;
+        }
+        Cursor best = null;
+        for (Cursor anchor : known.anchors(parent.start(), parent.contentStart())) {
+            long before = name.equals("*") ? anchor.index() : anchor.positions().getOrDefault(name, 0);
+            if (before >= wanted) {
+                break;
+            }
+            if (anchor.index() > 0) {
+                best = anchor;
+            }
+        }
+        return best;
     }
 
     /**

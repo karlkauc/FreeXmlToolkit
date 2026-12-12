@@ -113,6 +113,14 @@ records; a new sheet every 1,048,575 rows). The columns are the same as in the t
 cut. The export reads the file twice (first the columns, then the rows), so memory stays flat: two
 million records take about half a minute.
 
+**Structure index:** for an XML file of 128 MB or more, the viewer reads the file once more in the
+background after opening it and notes every 64 MB which elements are open there; the info line shows
+*structure index 37 %* and then *structure index ready*. From then on **Show in Structure**, **Go to**,
+**Child #** and **Previous page…** read at most 64 MB instead of everything before the element, and
+the table shows the number of children of a large element ("of *n*") without counting them. The
+index is kept in the cache like the row index, so it is made only once per file version; you can work
+in the viewer while it is made.
+
 The structure is read from the bytes of the file on demand, so the first 1,000 children of the root
 of a 1 GB file appear in well under a second. Reading assumes a well-formed document; DTD
 declarations are skipped; the predefined entities and character references (`&#233;`) are decoded,
