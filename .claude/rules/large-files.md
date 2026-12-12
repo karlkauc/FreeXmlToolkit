@@ -21,7 +21,9 @@ when size/mtime changed), `LargeXmlStatistics` (one pass, per name path; per-par
 no per-element maps), `LargeRecordExport` (CSV / SXSSF XLSX in `FxtExcelTheme`, two passes),
 `LargeFileValidation` (streaming XSD/well-formedness via `XercesXmlValidationService.validateStream`). `LargeFileIndexCache` (row index + checkpoints per file
 fingerprint in `~/.freeXmlToolkit/cache/largefile/`, LRU, setting `largefile.indexCache.maxMb`), `LargeXmlCheckpoints`
-(open-element stack every 64 MB → `pathAt`/`resolve`/totals without reading from the start; `patched` follows an
+(open-element stack every 64 MB → `pathAt`/`resolve`/totals without reading from the start; also the end of every
+element open at a checkpoint, so `scanChildren` skips such a child instead of reading it - a child is otherwise only
+reported at its end tag, which made expanding a root around one 20-GB wrapper read the whole file; `patched` follows an
 edit), `LargeFileJournal` + `LargeFilePatcher.applyInPlace` (same-length writes, old bytes journaled first, Restore
 offered on open; `LargeXmlWindow.inPlacePatchFor` pads only element-only parents; `LargeFileIndex.patched` rescans
 just the rows around a change), `LargeFileIndex.search(SearchOptions)` (units of 256 blocks on `largefile.threads`

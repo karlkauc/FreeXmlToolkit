@@ -339,8 +339,12 @@ public final class LargeXmlStructure {
         long[] next = {-1};
         long[] listed = {0};
         long before = new Cursor(from, counters).index();
-        Scanner scanner = new Scanner(first ? parent.start() : from, first ? 0 : 1, progress, valueLimit);
-        scanner.run(new Listener() {
+        LargeXmlCheckpoints known = checkpoints;
+        // where to go on after a child whose end the checkpoints know (it is not read)
+        long[] jumpTo = {-1};
+        boolean[] halted = {false};
+        Scanner[] scanners = {new Scanner(first ? parent.start() : from, first ? 0 : 1, progress, valueLimit)};
+        Listener listener = new Listener() {
             // the child being read and what is known about it
             String childName;
             long childStart;
@@ -352,7 +356,6 @@ public final class LargeXmlStructure {
             String leafName;
             boolean leafHasChildren;
             StringBuilder leafText;
-            boolean stopped;
 
             @Override
             public boolean wantsText(int depth) {
@@ -362,7 +365,7 @@ public final class LargeXmlStructure {
             @Override
             public boolean start(String name, long offset, Tag tag, boolean selfClosing, long afterTag) {
                 // the depth the element itself occupies (a self-closing tag does not change the scanner's depth)
-                int depth = selfClosing ? scanner.depth + 1 : scanner.depth;
+                int depth = selfClosing ? scanners[0].depth + 1 : scanners[0].depth;
                 if (depth == 2) {
                     if (listed[0] >= max) {
                         next[0] = offset;
@@ -377,7 +380,15 @@ public final class LargeXmlStructure {
                     leafTexts = new LinkedHashMap<>();
                     if (selfClosing) {
                         finishChild(afterTag);
-                        return !stopped;
+                        return !halted[0];
+                    }
+                    long knownEnd = known == null ? -1 : known.end(offset);
+                    if (knownEnd > afterTag) {
+                        // a large child: its end is known, so it is skipped instead of read
+                        childHasChildren = known.total(offset) != 0;
+                        finishChild(knownEnd);
+                        jumpTo[0] = knownEnd;
+                        return false;
                     }
                 } else if (depth == 3) {
                     childHasChildren = true;
@@ -395,7 +406,7 @@ public final class LargeXmlStructure {
 
             @Override
             public void text(String text) {
-                int depth = scanner.depth;
+                int depth = scanners[0].depth;
                 if (depth == 2 && childText != null && !childHasChildren && childText.length() < valueLimit) {
                     childText.append(text);
                 } else if (depth == 3 && leafText != null && !leafHasChildren && leafText.length() < valueLimit) {
@@ -405,12 +416,12 @@ public final class LargeXmlStructure {
 
             @Override
             public boolean end(String name, long afterTag) {
-                int depthBefore = scanner.depthBefore;
+                int depthBefore = scanners[0].depthBefore;
                 if (depthBefore == 3 && leafName != null) {
                     finishLeaf();
                 } else if (depthBefore == 2 && childName != null) {
                     finishChild(afterTag);
-                    return !stopped;
+                    return !halted[0];
                 } else if (depthBefore == 1) {
                     return false;               // the parent ends: all children listed
                 }
@@ -443,10 +454,17 @@ public final class LargeXmlStructure {
                 listed[0]++;
                 childName = null;
                 if (!sink.test(child)) {
-                    stopped = true;
+                    halted[0] = true;
                 }
             }
-        }, cancelled);
+        };
+        scanners[0].run(listener, cancelled);
+        while (jumpTo[0] >= 0 && !halted[0]) {
+            long at = jumpTo[0];
+            jumpTo[0] = -1;
+            scanners[0] = new Scanner(at, 1, progress, valueLimit);
+            scanners[0].run(listener, cancelled);
+        }
         return new ScanResult(next[0], Map.copyOf(counters));
     }
 
@@ -567,6 +585,7 @@ public final class LargeXmlStructure {
         stack.push(new Frame(null, null));
         List<LargeXmlCheckpoints.Checkpoint> taken = new ArrayList<>();
         Map<Long, Long> totals = new HashMap<>();
+        Map<Long, Long> ends = new HashMap<>();
         new Scanner(index.bomLength(), 0, progress, MAX_VALUE).run(new Listener() {
             long next = interval;
 
@@ -599,10 +618,13 @@ public final class LargeXmlStructure {
                 if (closed.spanned || stack.size() == 1) {
                     totals.put(closed.step.start(), closed.children);
                 }
+                if (closed.spanned) {
+                    ends.put(closed.step.start(), afterTag);
+                }
                 return stack.size() > 1;
             }
         }, cancelled);
-        return new LargeXmlCheckpoints(interval, pageSize, taken, totals);
+        return new LargeXmlCheckpoints(interval, pageSize, taken, totals, ends);
     }
 
     /**

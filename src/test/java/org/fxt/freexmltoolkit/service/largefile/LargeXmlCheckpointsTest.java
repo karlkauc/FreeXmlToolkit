@@ -56,6 +56,50 @@ class LargeXmlCheckpointsTest {
     }
 
     @Test
+    @DisplayName("listing children skips a large child whose end the checkpoints know; paths resolve without reading it")
+    void largeChildrenAreSkipped() throws Exception {
+        StringBuilder xml = new StringBuilder("<?xml version=\"1.0\"?>\n<shop>\n <head a=\"1\"/>\n <orders kind=\"all\">\n");
+        for (int i = 1; i <= 30_000; i++) {
+            xml.append("  <order id=\"").append(i).append("\"><amount>").append(i).append("</amount></order>\n");
+        }
+        xml.append(" </orders>\n <tail>t</tail>\n</shop>\n");
+        Path file = dir.resolve("shop.xml");
+        Files.writeString(file, xml, StandardCharsets.UTF_8);
+        try (LargeFileIndex index = LargeFileIndex.build(file, null, null)) {
+            LargeXmlStructure plain = new LargeXmlStructure(index);
+            LargeXmlStructure fast = new LargeXmlStructure(index);
+            LargeXmlCheckpoints checkpoints = fast.buildCheckpoints(64 * 1024, PAGE, null, null);
+            LargeXmlCheckpoints stored = LargeXmlCheckpoints.fromSection(checkpoints.toSection());
+            fast.setCheckpoints(stored);
+            Node root = plain.root();
+            long[] furthest = {0};
+            List<Node> expected = plain.children(root, root.start(), null, 10, null, null).children();
+            List<Node> listed = fast.children(root, root.start(), null, 10, null,
+                    at -> furthest[0] = Math.max(furthest[0], at)).children();
+            assertEquals(3, listed.size());
+            for (int i = 0; i < 3; i++) {
+                Node e = expected.get(i);
+                Node l = listed.get(i);
+                assertEquals(List.of(e.name(), e.start(), e.end(), e.position(), e.index(), e.xpath(), e.hasChildren()),
+                        List.of(l.name(), l.start(), l.end(), l.position(), l.index(), l.xpath(), l.hasChildren()));
+            }
+            assertEquals(expected.get(1).fields().get("@kind"), listed.get(1).fields().get("@kind"));
+            assertEquals("all", listed.get(1).fields().get("@kind"));
+            assertTrue(stored.end(listed.get(1).start()) > 0, "the end of <orders> is stored");
+            assertTrue(furthest[0] < 200_000, "the 1.4-MB <orders> was not read: " + furthest[0]);
+
+            // a page that ends at the skipped child goes on after it
+            var page = fast.children(root, root.start(), null, 2, null, null);
+            assertEquals(2, page.children().size());
+            assertEquals("tail", fast.children(root, page.next(), page.positions(), 5, null, null)
+                    .children().getFirst().name());
+
+            List<Step> steps = fast.resolve("/shop/orders/order[29000]/amount", PAGE, null, null);
+            assertEquals(plain.resolve("/shop/orders/order[29000]/amount", PAGE, null, null), steps);
+        }
+    }
+
+    @Test
     @DisplayName("pathAt from a checkpoint equals pathAt from the start, for offsets all over the file")
     void pathAtMatches() throws Exception {
         Path file = sample();

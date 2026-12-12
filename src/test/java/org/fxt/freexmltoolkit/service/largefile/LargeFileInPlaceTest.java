@@ -174,6 +174,9 @@ class LargeFileInPlaceTest {
             }
             Node root = plain.root();
             assertEquals(400, fast.pageIndex(root, page, null, null).total());
+            assertEquals(plain.buildCheckpoints(interval, page, null, null).end(root.start()), moved.end(root.start()),
+                    "the end of the element around the change moved with it");
+            assertTrue(moved.end(root.start()) > 0);
             for (String path : List.of("/data/rec[399]", "/data/rec[105]/v", "/data/*[250]")) {
                 assertEquals(plain.resolve(path, page, null, null), fast.resolve(path, page, null, null), path);
             }

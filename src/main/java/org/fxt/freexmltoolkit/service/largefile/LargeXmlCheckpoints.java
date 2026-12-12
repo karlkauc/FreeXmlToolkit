@@ -33,7 +33,7 @@ public final class LargeXmlCheckpoints {
     public static final long DEFAULT_INTERVAL = 64L * 1024 * 1024;
     /** The name of the section in a {@link LargeFileIndexCache} entry. */
     public static final String SECTION = "xml-checkpoints";
-    private static final int FORMAT = 1;
+    private static final int FORMAT = 2;
 
     /**
      * One open element (or the document, {@code step == null}) at a checkpoint.
@@ -66,12 +66,25 @@ public final class LargeXmlCheckpoints {
     private final int pageSize;
     private final List<Checkpoint> checkpoints;
     private final Map<Long, Long> totals;
+    /** start → offset after the end tag, for every element open at a checkpoint */
+    private final Map<Long, Long> ends;
 
-    LargeXmlCheckpoints(long interval, int pageSize, List<Checkpoint> checkpoints, Map<Long, Long> totals) {
+    LargeXmlCheckpoints(long interval, int pageSize, List<Checkpoint> checkpoints, Map<Long, Long> totals,
+                        Map<Long, Long> ends) {
         this.interval = interval;
         this.pageSize = pageSize;
         this.checkpoints = List.copyOf(checkpoints);
         this.totals = Map.copyOf(totals);
+        this.ends = Map.copyOf(ends);
+    }
+
+    /**
+     * @return the offset after the end tag of the element starting at {@code elementStart}, known for every
+     *         element open at a checkpoint (at least as large as the checkpoint interval); -1 if not known
+     */
+    public long end(long elementStart) {
+        Long end = ends.get(elementStart);
+        return end == null ? -1 : end;
     }
 
     /** @return the page size of the stored cursors */
@@ -209,7 +222,17 @@ public final class LargeXmlCheckpoints {
                 movedTotals.put(elementStart + delta, total);
             }
         });
-        return new LargeXmlCheckpoints(interval, pageSize, kept, movedTotals);
+        Map<Long, Long> movedEnds = new HashMap<>();
+        ends.forEach((elementStart, end) -> {
+            if (end <= start) {
+                movedEnds.put(elementStart, end);                   // before the change
+            } else if (elementStart >= oldEnd) {
+                movedEnds.put(elementStart + delta, end + delta);   // after it
+            } else if (elementStart < start && end >= oldEnd) {
+                movedEnds.put(elementStart, end + delta);           // around it
+            }
+        });
+        return new LargeXmlCheckpoints(interval, pageSize, kept, movedTotals, movedEnds);
     }
 
     /** @return the checkpoint with its offsets moved, or {@code null} when it refers into the range */
@@ -279,6 +302,11 @@ public final class LargeXmlCheckpoints {
                 out.writeLong(total.getKey());
                 out.writeLong(total.getValue());
             }
+            out.writeInt(ends.size());
+            for (Map.Entry<Long, Long> end : ends.entrySet()) {
+                out.writeLong(end.getKey());
+                out.writeLong(end.getValue());
+            }
         });
     }
 
@@ -306,7 +334,12 @@ public final class LargeXmlCheckpoints {
             for (int i = 0; i < totalCount; i++) {
                 totals.put(in.readLong(), in.readLong());
             }
-            return new LargeXmlCheckpoints(interval, pageSize, checkpoints, totals);
+            int endCount = in.readInt();
+            Map<Long, Long> ends = new HashMap<>();
+            for (int i = 0; i < endCount; i++) {
+                ends.put(in.readLong(), in.readLong());
+            }
+            return new LargeXmlCheckpoints(interval, pageSize, checkpoints, totals, ends);
         }
     }
 
