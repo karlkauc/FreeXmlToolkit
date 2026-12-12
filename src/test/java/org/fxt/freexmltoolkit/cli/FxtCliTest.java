@@ -1071,6 +1071,48 @@ class FxtCliTest {
     class Query {
 
         @Test
+        @DisplayName("--records: matching records of one element as a stream, --count, JSON, -o, errors")
+        void records() throws Exception {
+            StringBuilder xml = new StringBuilder("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\n"
+                    + "<shop xmlns=\"urn:s\">\n <head/>\n <orders>\n");
+            for (int i = 1; i <= 500; i++) {
+                xml.append("  <order id=\"").append(i).append("\" st=\"").append(i % 3 == 0 ? "open" : "done")
+                        .append("\"><amount>").append(i * 2).append("</amount><who>Müller</who></order>\n");
+            }
+            xml.append(" </orders>\n</shop>\n");
+            Path file = dir.resolve("r/orders.xml");
+            java.nio.file.Files.createDirectories(file.getParent());
+            java.nio.file.Files.writeString(file, xml, java.nio.charset.StandardCharsets.ISO_8859_1);
+
+            assertEquals(ExitCodes.OK, run("query", "--records", "/shop/orders", "-e", "xs:integer(amount) gt 994", file), err);
+            assertEquals("<order id=\"498\" st=\"open\"><amount>996</amount><who>Müller</who></order>\n"
+                    + "<order id=\"499\" st=\"done\"><amount>998</amount><who>Müller</who></order>\n"
+                    + "<order id=\"500\" st=\"done\"><amount>1000</amount><who>Müller</who></order>\n", out);
+            assertEquals(ExitCodes.OK, run("query", "--records", "/shop/orders", "--count", "--threads", "2",
+                    "-e", "@st = 'open'", file), err);
+            assertEquals("166\n", out);
+            assertEquals(ExitCodes.FAILED, run("query", "--records", "shop/orders[1]", "--count", "-e", "@st = 'x'", file));
+            assertEquals("0\n", out);
+            assertEquals(ExitCodes.OK, run("query", "--records", "/shop/orders", "-f", "json", "-e", "@id = '7'", file), err);
+            com.google.gson.JsonObject json = com.google.gson.JsonParser.parseString(out).getAsJsonObject();
+            assertEquals(1, json.get("matched").getAsInt());
+            assertEquals(500, json.get("tested").getAsInt());
+            assertEquals("/shop[1]/orders[1]", json.get("records").getAsString());
+
+            Path target = dir.resolve("r/out.xml");
+            assertEquals(ExitCodes.OK, run("query", "--records", "/shop/orders", "-o", target, "-e", "@id = '3'", file), err);
+            assertEquals("<order id=\"3\" st=\"open\"><amount>6</amount><who>Müller</who></order>\n",
+                    java.nio.file.Files.readString(target, java.nio.charset.StandardCharsets.ISO_8859_1), "the file's bytes");
+
+            assertEquals(ExitCodes.NOT_RUN, run("query", "--records", "/shop/missing", "-e", "true()", file));
+            assertTrue(err.contains("has no child missing"), err);
+            assertEquals(ExitCodes.NOT_RUN, run("query", "--records", "/shop/orders", "-e", "@id = ", file));
+            assertTrue(err.contains(file + ": error:"), err);
+            assertEquals(ExitCodes.USAGE, run("query", "--records", "/shop/orders", "-e", "true()", dir.resolve("r")));
+            assertEquals(ExitCodes.USAGE, run("query", "--count", "-e", "true()", file));
+        }
+
+        @Test
         @DisplayName("XPath on files and folders; exit 0 found, 1 empty, 3 broken; file names with several inputs")
         void xpath() throws Exception {
             Path a = write("q/a.xml", "<r><i>1</i><i>2</i><i>3</i></r>");

@@ -156,6 +156,35 @@ fxt-cli query --lang-version 2.0 -e 'string-join(//ISIN, ",")' fund.xml        #
 fxt-cli query --lang-version 1.0 -e 'count(//Position)' fund.xml               # the JDK's XPath 1.0 engine
 ```
 
+### Records of a large file
+
+`query` reads its inputs into memory. For an XML file of any size - such as the ones the
+[Large File Viewer](../guides/edit-xml/large-files.md) shows - `--records PATH` reads the file as a stream
+instead: the expression is a condition, tested with each child of the element at `PATH` as the context item
+(`PATH` is names from the root with optional positions, like `/shop/orders` or `/db/table[2]`), and the
+matching records are printed as they are in the file, one after another.
+
+| Option | Meaning |
+|---|---|
+| `--records PATH` | Test each child of the element at `PATH`; one XML file as input |
+| `--count` | Print only the number of matching records |
+| `--threads N` | Parts of the file read at once: 0 = automatic (up to 4), 1 for hard disks and network drives |
+| `-f json` | One object with `file`, `records` (the element's XPath), `matched`, `tested`, `skipped` |
+| `-o FILE` | Write the records to `FILE` in the file's own encoding |
+
+The prefixes declared above the records can be used, and unprefixed names mean the default namespace there.
+The first run on a file of 64 MB or more reads it to build the indexes the viewer uses and keeps them in its cache
+(`~/.freeXmlToolkit/cache/largefile`); further queries on the unchanged file only read the records, on several
+threads. A record larger than 16 MB, or one that is not well-formed on its own, is not tested (the count is
+reported on standard error). Exit code 0 when a record matches, 1 when none does, 3 when the path matches no
+element, the condition does not compile or the file cannot be read.
+
+```bash
+fxt-cli query --records /shop/orders -e "xs:decimal(amount) gt 1000" orders.xml > big-orders.txt
+fxt-cli query --records /shop/orders --count -e "@status = 'open' and item[@sku = 'S1']" orders.xml
+fxt-cli query --records /shop/orders -f json -e "customer = 'C42'" orders.xml
+```
+
 ## lei
 
 Looks LEIs up at GLEIF: legal name, country, registration and entity status, next renewal. See

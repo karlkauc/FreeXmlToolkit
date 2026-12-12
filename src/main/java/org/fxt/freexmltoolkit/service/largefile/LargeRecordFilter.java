@@ -203,6 +203,11 @@ public final class LargeRecordFilter {
         chain.add(parent);
         Map<String, String> declared = LargeXmlWindow.declarations(structure, chain);
         Processor processor = new Processor(false);
+        // a record that does not parse only counts as skipped: one silent reporter for every build, instead of
+        // a new StandardErrorReporter per record (the largest cost of a small record's parse)
+        net.sf.saxon.lib.ErrorReporter silent = error -> {
+        };
+        processor.getUnderlyingConfiguration().setErrorReporterFactory(config -> silent);
         XPathCompiler compiler = processor.newXPathCompiler();
         declared.forEach((attribute, quoted) -> {
             String uri = quoted.substring(1, quoted.length() - 1);
@@ -276,7 +281,8 @@ public final class LargeRecordFilter {
     /**
      * Runs a filter over all children of {@code parent}.
      *
-     * @param maxListed the most matches to keep in {@link Result#listed()}
+     * @param maxListed the most matches to keep in {@link Result#listed()}; {@link #STREAM} hands every match to
+     *                  {@code batches} and keeps none
      * @param batches   receives the listed matches as they are found (may be {@code null})
      * @param progress  receives the offset reached in the file (may be {@code null})
      */
@@ -425,7 +431,7 @@ public final class LargeRecordFilter {
                 counts[1]++;
                 if (filter.test(child)) {
                     counts[0]++;
-                    if (found.size() < maxListed) {
+                    if (maxListed == STREAM || found.size() < maxListed) {
                         found.add(child);
                         foundCursors.add(new LargeXmlStructure.Cursor(child.start(), counters));
                     }
@@ -460,6 +466,12 @@ public final class LargeRecordFilter {
                 flushed++;
                 matched += part.matched();
                 scanned += part.scanned();
+                if (maxListed == STREAM) {
+                    if (batches != null && !part.listed().isEmpty()) {
+                        batches.accept(part.listed());
+                    }
+                    continue;
+                }
                 int room = maxListed - listed.size();
                 if (room > 0 && !part.listed().isEmpty()) {
                     int take = Math.min(room, part.listed().size());
@@ -474,6 +486,9 @@ public final class LargeRecordFilter {
         }
     }
 
+    /** {@code maxListed} for a run that only streams its matches (to the batches, in file order). */
+    public static final int STREAM = -1;
+
     private static Result runSequential(LargeXmlStructure structure, Node parent, Predicate<Node> filter,
                                         int maxListed, Consumer<List<Node>> batches, BooleanSupplier cancelled,
                                         LongConsumer progress) throws IOException {
@@ -487,7 +502,9 @@ public final class LargeRecordFilter {
             counts[1]++;
             if (filter.test(child)) {
                 counts[0]++;
-                if (listed.size() < maxListed) {
+                if (maxListed == STREAM) {
+                    batch.add(child);
+                } else if (listed.size() < maxListed) {
                     listed.add(child);
                     cursors.add(new LargeXmlStructure.Cursor(child.start(), counters));
                     batch.add(child);
@@ -554,7 +571,7 @@ public final class LargeRecordFilter {
         return written[0];
     }
 
-    private static void copy(LargeFileIndex index, long from, long to, OutputStream out) throws IOException {
+    static void copy(LargeFileIndex index, long from, long to, OutputStream out) throws IOException {
         for (long at = from; at < to; ) {
             int n = (int) Math.min(1 << 20, to - at);
             out.write(index.read(at, n));

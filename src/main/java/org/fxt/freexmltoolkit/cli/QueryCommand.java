@@ -49,7 +49,11 @@ import picocli.CommandLine.Spec;
                 "  # JSONPath (chosen for .json, .yaml and .yml files); input from a pipe",
                 "  fxt-cli query -e '$.items[*].name' data.json",
                 "  fxt-cli query -e '$.jobs.*.runs-on' .github/workflows/ci.yml",
-                "  curl -s https://example.org/feed.xml | fxt-cli query -e '//title/string()' -"
+                "  curl -s https://example.org/feed.xml | fxt-cli query -e '//title/string()' -",
+                "",
+                "  # A file of any size, record by record: the orders above 1000 (or how many there are)",
+                "  fxt-cli query --records /shop/orders -e 'xs:decimal(amount) gt 1000' orders-130g.xml",
+                "  fxt-cli query --records /shop/orders --count -e '@status = \"open\"' orders-130g.xml"
         },
         description = {
                 "Evaluates an expression with Saxon (XPath and XQuery 3.1; map:, array: and math: are declared) "
@@ -57,6 +61,12 @@ import picocli.CommandLine.Spec;
                         + "queried with JSONPath on their data (several documents form an array).",
                 "--lang-version picks an older XPath (1.0 on the JDK's XPath 1.0 engine, 2.0, 3.0) or XQuery "
                         + "(1.0, 3.0: checked for newer constructs before running).",
+                "--records PATH reads one XML file of any size as a stream: the expression is a condition "
+                        + "tested with each child of the element at PATH (names from the root, optional "
+                        + "positions) as the context item, and the matching records are printed as they are in "
+                        + "the file, one after another (--count: only their number). The file's index is kept in "
+                        + "the Large File Viewer's cache (~/.freeXmlToolkit/cache/largefile) for files of 64 MB "
+                        + "or more, so a second query reads it once.",
                 "Exit code 0 when at least one result is not empty, 1 when all are empty, 3 when the expression "
                         + "or an input fails (the other inputs still run)."
         },
@@ -104,6 +114,19 @@ final class QueryCommand implements Callable<Integer> {
             description = "Prefix each result line with its file (default: when there is more than one input).")
     Boolean withFilename;
 
+    @Option(names = "--records", paramLabel = "PATH",
+            description = "Test each child of the element at PATH (such as /shop/orders) with the expression and "
+                    + "print the matching records; reads one XML file of any size as a stream.")
+    String records;
+
+    @Option(names = "--count", description = "With --records: print only the number of matching records.")
+    boolean count;
+
+    @Option(names = "--threads", paramLabel = "N", defaultValue = "0",
+            description = "With --records: parts of the file read at once (0 = automatic, up to 4; 1 for hard "
+                    + "disks and network drives).")
+    int threads;
+
     @Option(names = {"-f", "--format"}, paramLabel = "FORMAT", defaultValue = "text",
             description = "text or json (one object per input: file, result, error). Default: ${DEFAULT-VALUE}.")
     Format format;
@@ -132,6 +155,12 @@ final class QueryCommand implements Callable<Integer> {
         if (queryFile != null) {
             CliSupport.requireFile(commandLine, queryFile, "Query file");
             query = CliSupport.read(queryFile);
+        }
+        if (records != null) {
+            return queryRecords(commandLine, query);
+        }
+        if (count) {
+            throw new CommandLine.ParameterException(commandLine, "--count is for --records");
         }
         List<Input> sources = inputs(commandLine);
         Language lang = language != null ? language : languageFor(sources);
@@ -229,6 +258,112 @@ final class QueryCommand implements Callable<Integer> {
             return ExitCodes.NOT_RUN;
         }
         return found ? ExitCodes.OK : ExitCodes.FAILED;
+    }
+
+    /** {@code --records}: the matching children of one element of a file of any size, as a stream. */
+    private int queryRecords(CommandLine commandLine, String condition) throws IOException {
+        if (inputs.size() != 1 || inputs.getFirst().equals(STDIN) || !java.nio.file.Files.isRegularFile(inputs.getFirst())) {
+            throw new CommandLine.ParameterException(commandLine, "--records reads one XML file (not a folder or -)");
+        }
+        if (language != null && language != Language.xpath || langVersion != null || !variables.isEmpty()) {
+            throw new CommandLine.ParameterException(commandLine,
+                    "--records takes an XPath 3.1 condition (no --language, --lang-version or --var)");
+        }
+        if (threads < 0) {
+            throw new CommandLine.ParameterException(commandLine, "--threads must be 0 or more");
+        }
+        Path file = inputs.getFirst();
+        int parts = threads > 0 ? threads : Math.min(4, Runtime.getRuntime().availableProcessors());
+        var cache = org.fxt.freexmltoolkit.service.largefile.LargeFileIndexCache.inUserCache(
+                org.fxt.freexmltoolkit.service.largefile.LargeFileIndexCache.maxMb(
+                        System.getProperty("fxt." + org.fxt.freexmltoolkit.service.largefile.LargeFileIndexCache.MAX_MB_PROPERTY)));
+        boolean printRecords = !count && format == Format.text;
+        java.io.OutputStream[] opened = new java.io.OutputStream[1];
+        var progress = CliProgress.forTerminal(commandLine.getErr());
+        org.fxt.freexmltoolkit.service.largefile.LargeRecordQuery.Result result;
+        try {
+            result = org.fxt.freexmltoolkit.service.largefile.LargeRecordQuery.run(file, records, condition,
+                    !printRecords ? null : charset -> {
+                        opened[0] = output != null ? openOutput(commandLine) : new DecodingStream(commandLine.getOut(), charset);
+                        return opened[0];
+                    }, parts, cache, progress);
+        } catch (IllegalArgumentException | IOException | java.io.UncheckedIOException e) {
+            commandLine.getErr().println(file + ": error: " + e.getMessage());
+            if (format == Format.json) {
+                JsonArray json = new JsonArray();
+                json.add(entry(file.toString(), null, e.getMessage()));
+                print(commandLine, new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(json) + "\n");
+            }
+            return ExitCodes.NOT_RUN;
+        } finally {
+            CliProgress.end(progress);
+            if (opened[0] != null && output != null) {
+                opened[0].close();
+            }
+        }
+        if (result.skipped() > 0) {
+            commandLine.getErr().println(file + ": " + result.skipped() + " records could not be tested (too large or not "
+                    + "well-formed on their own)");
+        }
+        if (format == Format.json) {
+            JsonObject entry = new JsonObject();
+            entry.addProperty("file", file.toString());
+            entry.addProperty("records", result.parent());
+            entry.addProperty("matched", result.matched());
+            entry.addProperty("tested", result.scanned());
+            entry.addProperty("skipped", result.skipped());
+            print(commandLine, new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(entry) + "\n");
+        } else if (count) {
+            print(commandLine, result.matched() + "\n");
+        }
+        return result.matched() > 0 ? ExitCodes.OK : ExitCodes.FAILED;
+    }
+
+    private java.io.OutputStream openOutput(CommandLine commandLine) {
+        try {
+            return new java.io.BufferedOutputStream(java.nio.file.Files.newOutputStream(output), 1 << 16);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    /** Writes text to -o or standard output. */
+    private void print(CommandLine commandLine, String text) throws IOException {
+        if (output != null) {
+            CliSupport.write(output, text);
+        } else {
+            commandLine.getOut().print(text);
+            commandLine.getOut().flush();
+        }
+    }
+
+    /** Bytes in the file's charset to picocli's writer, decoded at each flush (always at a record's end). */
+    private static final class DecodingStream extends java.io.OutputStream {
+        private final java.io.PrintWriter out;
+        private final java.nio.charset.Charset charset;
+        private final java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+
+        DecodingStream(java.io.PrintWriter out, java.nio.charset.Charset charset) {
+            this.out = out;
+            this.charset = charset;
+        }
+
+        @Override
+        public void write(int b) {
+            buffer.write(b);
+        }
+
+        @Override
+        public void write(byte[] bytes, int offset, int length) {
+            buffer.write(bytes, offset, length);
+        }
+
+        @Override
+        public void flush() {
+            out.print(buffer.toString(charset));
+            out.flush();
+            buffer.reset();
+        }
     }
 
     private List<Input> inputs(CommandLine commandLine) {

@@ -44,7 +44,8 @@ when that fails), show the same `WindowSpec` again (its start cursor stays valid
 unchanged). Unapplied edits ask on window switch / reload / tab close (`confirmClose`, `setCloser`) and on exit
 (`EditorFileSync.confirmExit` → `confirmDiscard`); test hook `LargeFileView.pendingAnswer`. Opened by
 `EditorHost.openLargeFileViewer`, offered by `EditorFileSync` for files ≥ 50 MB / too large. `fxt-cli validate`
-streams XML files ≥ 64 MB. Docs: `docs/guides/edit-xml/large-files.md`.
+streams XML files ≥ 64 MB. `fxt-cli query --records PATH` = `LargeRecordQuery` (index + checkpoints from/into the
+user cache, XPath condition per child via `LargeRecordFilter` with `STREAM`, matches copied byte for byte). Docs: `docs/guides/edit-xml/large-files.md`.
 
 Telemetry: every `background(action, label, …)` job names a fixed action word (never the label - it holds file and
 element names); `LargeViewerJobs` sends `large_viewer_job` (paging jobs only when ≥ 2 s or failed) and one
