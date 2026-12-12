@@ -48,6 +48,8 @@ public final class LargeXmlWindow {
     private final String wrapperStartTag;
     private final String wrapperEndTag;
     private final String content;
+    /** whether spaces after the window's content are insignificant (padding for writing in place) */
+    private final boolean paddable;
 
     private LargeXmlWindow(LargeXmlStructure structure, Node parent, List<Node> ancestors, long rangeStart,
                            long rangeEnd, long firstIndex, int count) throws IOException {
@@ -74,6 +76,47 @@ public final class LargeXmlWindow {
             wrapperStartTag = withInheritedNamespaces(startTag, parent.name(), declarations(structure, ancestors));
             wrapperEndTag = "</" + parent.name() + ">";
         }
+        this.paddable = parent == null || !preservesSpace(parent, ancestors) && onlySpaceAround(structure);
+    }
+
+    /** @return whether {@code xml:space="preserve"} applies to the parent's content */
+    private static boolean preservesSpace(Node parent, List<Node> ancestors) {
+        if ("preserve".equals(parent.fields().get("@xml:space"))) {
+            return true;
+        }
+        for (Node ancestor : ancestors) {
+            if ("preserve".equals(ancestor.fields().get("@xml:space"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether the text right before and after the window (up to the neighbouring tags) is only white space:
+     * then the parent's content is elements with indentation between them, and more spaces after the
+     * window change nothing. Mixed content (text next to the elements) is not padded.
+     */
+    private boolean onlySpaceAround(LargeXmlStructure structure) throws IOException {
+        LargeFileIndex index = structure.index(); // NOPMD - owned by the structure's viewer
+        int look = 4096;
+        byte[] before = index.read(Math.max(0, rangeStart - look), (int) Math.min(look, rangeStart));
+        for (int i = before.length - 1; i >= 0 && before[i] != '>'; i--) {
+            if (!isSpace(before[i])) {
+                return false;
+            }
+        }
+        byte[] after = index.read(rangeEnd, look);
+        for (int i = 0; i < after.length && after[i] != '<'; i++) {
+            if (!isSpace(after[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isSpace(byte b) {
+        return b == ' ' || b == '\t' || b == '\n' || b == '\r';
     }
 
     /**
@@ -161,6 +204,64 @@ public final class LargeXmlWindow {
      *                     cannot be written in the file's encoding outside text and attribute values
      */
     public byte[] patch(String edited) throws IOException {
+        return encode(minimalText(edited), charset);
+    }
+
+    /**
+     * The replacement that changes as little as possible: when the edited window has the same elements at
+     * its top level, every element that is unchanged keeps its original bytes (and formatting), the space
+     * between them stays, and a changed element is written without the indentation the editor added.
+     * Otherwise the whole edited content.
+     */
+    String minimalText(String edited) throws IOException {
+        String full = replacementText(edited);
+        if (parent == null) {
+            return full;
+        }
+        List<Span> before = topLevelSpans(content);
+        List<Span> after = topLevelSpans(full);
+        if (before.isEmpty() || before.size() != after.size()) {
+            return full;
+        }
+        for (int i = 0; i < before.size(); i++) {
+            if (!before.get(i).name().equals(after.get(i).name())) {
+                return full;
+            }
+            if (i > 0 && !content.substring(before.get(i - 1).end(), before.get(i).start()).isBlank()
+                    || i > 0 && !full.substring(after.get(i - 1).end(), after.get(i).start()).isBlank()) {
+                return full;              // comments or text between the elements: keep the editor's version
+            }
+        }
+        if (!content.substring(0, before.getFirst().start()).isBlank()
+                || !content.substring(before.getLast().end()).isBlank()
+                || !full.substring(0, after.getFirst().start()).isBlank()
+                || !full.substring(after.getLast().end()).isBlank()) {
+            return full;
+        }
+        StringBuilder result = new StringBuilder(content.length());
+        for (int i = 0; i < before.size(); i++) {
+            if (i > 0) {
+                result.append(content, before.get(i - 1).end(), before.get(i).start());
+            }
+            String original = content.substring(before.get(i).start(), before.get(i).end());
+            String changed = full.substring(after.get(i).start(), after.get(i).end());
+            result.append(canonical(original).equals(canonical(changed)) ? original : compact(changed));
+        }
+        return result.toString();
+    }
+
+    /** For comparing: without the white space between tags. */
+    private static String canonical(String element) {
+        return element.replaceAll(">\\s+<", "><");
+    }
+
+    /** Without the line breaks and indentation the editor put between tags. */
+    private static String compact(String element) {
+        return element.replaceAll(">[ \\t]*\\r?\\n\\s*<", "><");
+    }
+
+    /** @return the text that replaces the window's range (see {@link #patch}) */
+    private String replacementText(String edited) throws IOException {
         Root root = Root.of(edited);
         String replacement;
         if (parent == null) {
@@ -175,7 +276,110 @@ public final class LargeXmlWindow {
             }
             replacement = root.selfClosing() ? "" : edited.substring(root.contentStart(), root.contentEnd()).strip();
         }
-        return encode(replacement, charset);
+        return replacement;
+    }
+
+    /**
+     * The patch for writing an edited document in place: its bytes are no more than the window's, and
+     * spaces after them fill the rest (see {@link LargeFilePatcher#applyInPlace}).
+     *
+     * @return the patch, or {@code null} when the edit is longer than the window or the space after the
+     *         window is significant (mixed content, {@code xml:space="preserve"})
+     */
+    public LargeFilePatcher.Patch inPlacePatchFor(String edited) throws IOException {
+        byte[] bytes = patch(edited);
+        long length = rangeEnd - rangeStart;
+        if (!paddable || bytes.length > length) {
+            return null;
+        }
+        byte[] padded = java.util.Arrays.copyOf(bytes, (int) length);
+        java.util.Arrays.fill(padded, bytes.length, padded.length, (byte) ' ');
+        return new LargeFilePatcher.Patch(rangeStart, rangeEnd, padded);
+    }
+
+    /**
+     * @return whether the edited document has the same child elements at the window's top level (by name
+     *         and order) - then the positions of all elements outside the window stay the same
+     */
+    public boolean keepsTopLevelNames(String edited) throws IOException {
+        return parent != null && topLevelNames(content).equals(topLevelNames(replacementText(edited)));
+    }
+
+    /** @return the names of the elements at the top level of a fragment, in order */
+    static List<String> topLevelNames(String fragment) {
+        return topLevelSpans(fragment).stream().map(Span::name).toList();
+    }
+
+    /** An element at the top level of a fragment: its name and character range. */
+    record Span(String name, int start, int end) {
+    }
+
+    /** @return the elements at the top level of a fragment, in order */
+    static List<Span> topLevelSpans(String fragment) {
+        List<Span> names = new java.util.ArrayList<>();
+        String openName = null;
+        int openStart = -1;
+        int depth = 0;
+        int at = 0;
+        while ((at = fragment.indexOf('<', at)) >= 0) {
+            if (fragment.startsWith("<!--", at)) {
+                at = endOf(fragment, at, "-->");
+            } else if (fragment.startsWith("<![CDATA[", at)) {
+                at = endOf(fragment, at, "]]>");
+            } else if (fragment.startsWith("<?", at)) {
+                at = endOf(fragment, at, "?>");
+            } else if (fragment.startsWith("</", at)) {
+                depth--;
+                at = endOf(fragment, at, ">");
+                if (depth == 0 && openName != null) {
+                    names.add(new Span(openName, openStart, Math.min(at, fragment.length())));
+                    openName = null;
+                }
+            } else {
+                int nameEnd = at + 1;
+                while (nameEnd < fragment.length() && " \t\r\n/>".indexOf(fragment.charAt(nameEnd)) < 0) {
+                    nameEnd++;
+                }
+                String name = fragment.substring(at + 1, nameEnd);
+                int tagStart = at;
+                char quote = 0;
+                int i = nameEnd;
+                for (; i < fragment.length(); i++) {
+                    char c = fragment.charAt(i);
+                    if (quote != 0) {
+                        if (c == quote) {
+                            quote = 0;
+                        }
+                    } else if (c == '"' || c == '\'') {
+                        quote = c;
+                    } else if (c == '>') {
+                        break;
+                    }
+                }
+                boolean selfClosing = i < fragment.length() && fragment.charAt(i - 1) == '/';
+                if (depth == 0) {
+                    if (selfClosing) {
+                        names.add(new Span(name, tagStart, Math.min(i + 1, fragment.length())));
+                    } else {
+                        openName = name;
+                        openStart = tagStart;
+                    }
+                }
+                if (i < fragment.length() && !selfClosing) {
+                    depth++;
+                }
+                at = i + 1;
+            }
+            if (at < 0 || at >= fragment.length()) {
+                break;
+            }
+        }
+        return names;
+    }
+
+    private static int endOf(String text, int from, String end) {
+        int found = text.indexOf(end, from);
+        return found < 0 ? text.length() : found + end.length();
     }
 
     /** The attributes of a start tag (name → value as written, quotes stripped), order-insensitive. */

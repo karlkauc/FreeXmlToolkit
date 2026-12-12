@@ -152,10 +152,22 @@ Change values, attributes and elements in the grid as in the editor; **Undo** / 
 has changes that are not written yet.
 
 - **Apply to File** (**Ctrl+S**) writes the window into the file. Only the window's bytes are
-  replaced; everything before and after it stays byte for byte as it was. The file is written to a
-  temporary file next to it, which then replaces the original, so the original is untouched if
-  writing fails or is cancelled. Afterwards the file is indexed again and the same window is shown.
-  A 1 GB file takes about 10–20 seconds on an SSD.
+  replaced; everything before and after it stays byte for byte as it was, and so does every element
+  in the window you did not change. Afterwards the same window is shown again. How it is written:
+  - **In place** (status: *written in place, without copying the file*), when the changed content is
+    not longer than before and the window's parent holds only elements (no text next to them, no
+    `xml:space="preserve"`): only the changed bytes are written into the file itself, the rest of the
+    window's length is filled with spaces between the elements. This takes a moment even for a file of
+    130 GB and needs no free space. The bytes being replaced are first saved in a journal; if the
+    program or computer stops in the middle, the next opening of the file says so and offers
+    **Restore** (the content from before the change) or **Keep as Is**.
+  - **As a copy** otherwise (the content got longer, or a backup is kept): the file is written to a
+    temporary file next to it, which then replaces the original, so the original is untouched if
+    writing fails or is cancelled. A 1 GB file takes about 10–20 seconds on an SSD.
+
+  Either way the index is not built again: only the rows around the change are read, the rest is
+  moved by the difference; the structure index follows too as long as the window keeps the same
+  elements (else it is made again in the background).
 - **Discard** drops the changes and reads the window again from the file.
 
 Moving to another window, reloading or closing the tab with changes that are not written asks
@@ -164,8 +176,9 @@ them.
 
 Notes on writing:
 
-- The window's content is written as the grid formats it (indentation, attribute quotes); the rest
-  of the file keeps its formatting.
+- An element you changed is written as the grid formats it (attribute quotes), on one line where it
+  was; unchanged elements and the rest of the file keep their formatting. If you added or removed
+  elements, the window's whole content is written as the grid formats it.
 - The attributes of the window's parent element (the grid's top row) cannot be changed from a window
   of its children; only the children are written.
 - Characters the file's encoding cannot represent (for example € in an ISO-8859-1 file) are written as
@@ -229,7 +242,8 @@ written). The viewer's own **Apply to File** is no change from outside.
   the editor if it fits the memory limit.
 - UTF-8, ASCII and single-byte encodings such as ISO-8859-1 are supported; UTF-16 and UTF-32 files
   are not.
-- Writing needs free space for a second copy of the file in its folder (a third one with the `.bak` backup).
+- Writing as a copy needs free space for a second copy of the file in its folder (a third one with the
+  `.bak` backup); writing in place needs none.
 
 ## Next steps
 

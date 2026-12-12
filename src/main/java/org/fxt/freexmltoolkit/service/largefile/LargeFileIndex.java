@@ -60,6 +60,8 @@ public final class LargeFileIndex implements AutoCloseable {
     private final long lines;
     private final long[] blockOffsets;
     private final long[] blockLines;
+    /** the index of the first row of every block (blocks are {@value #BLOCK} rows, shorter around a patch) */
+    private final long[] blockRows;
     private final BitSet blockContinuation;
     private boolean fromCache;
     private final FileChannel channel;
@@ -71,7 +73,8 @@ public final class LargeFileIndex implements AutoCloseable {
     };
 
     private LargeFileIndex(Path path, long size, Charset charset, int bomLength, long rows, long lines,
-                           long[] blockOffsets, long[] blockLines, BitSet blockContinuation) throws IOException {
+                           long[] blockOffsets, long[] blockLines, long[] blockRows, BitSet blockContinuation)
+            throws IOException {
         this.path = path;
         this.size = size;
         this.charset = charset;
@@ -80,6 +83,7 @@ public final class LargeFileIndex implements AutoCloseable {
         this.lines = lines;
         this.blockOffsets = blockOffsets;
         this.blockLines = blockLines;
+        this.blockRows = blockRows;
         this.blockContinuation = blockContinuation;
         this.channel = FileChannel.open(path, StandardOpenOption.READ);
     }
@@ -113,51 +117,18 @@ public final class LargeFileIndex implements AutoCloseable {
         }
 
         Entries entries = new Entries();
-        long rowCount;
-        long lineCount = 1;
-        long rowStart = bom;
+        entries.add(bom, 1, false, 0);
+        RowScan scan = new RowScan(entries, size, 0, 0, 1, Long.MAX_VALUE);
         long position = 0;
         try (FileChannel in = FileChannel.open(path, StandardOpenOption.READ)) {
             ByteBuffer buffer = ByteBuffer.allocate(READ_BUFFER);
-            long lineOfRow = 1;
-            entries.add(rowStart, 1, false);
-            rowCount = 1;
-            long bytesInRow = 0;
             int read;
             while ((read = in.read(buffer)) > 0) {
                 if (cancelled != null && cancelled.getAsBoolean()) {
                     throw new CancellationException("Indexing cancelled");
                 }
-                byte[] bytes = buffer.array();
-                for (int i = 0; i < read; i++) {
-                    long offset = position + i;
-                    if (offset < bom) {
-                        continue;
-                    }
-                    byte b = bytes[i];
-                    if (b == '\n') {
-                        lineCount++;
-                        // the next row starts after the newline
-                        if (offset + 1 < size) {
-                            if (rowCount % BLOCK == 0) {
-                                entries.add(offset + 1, lineCount, false);
-                            }
-                            rowCount++;
-                        }
-                        bytesInRow = 0;
-                        lineOfRow = lineCount;
-                    } else {
-                        bytesInRow++;
-                        // split long lines, never inside a UTF-8 character (continuation bytes 10xxxxxx)
-                        if (bytesInRow > MAX_ROW_BYTES && (b & 0xC0) != 0x80) {
-                            if (rowCount % BLOCK == 0) {
-                                entries.add(offset, lineOfRow, true);
-                            }
-                            rowCount++;
-                            bytesInRow = 1;
-                        }
-                    }
-                }
+                int from = (int) Math.max(0, Math.min(read, bom - position));
+                scan.accept(buffer.array(), from, read, position);
                 position += read;
                 buffer.clear();
                 if (progress != null) {
@@ -165,28 +136,93 @@ public final class LargeFileIndex implements AutoCloseable {
                 }
             }
         }
-        long lineTotal = size > bom && endsWithNewline(path, size) ? lineCount - 1 : lineCount;
-        return new LargeFileIndex(path, size, charset, bom, Math.max(1, rowCount), Math.max(1, lineTotal),
-                entries.offsets(), entries.lines(), entries.continuation());
+        long lineTotal = size > bom && endsWithNewline(path, size) ? scan.line - 1 : scan.line;
+        return new LargeFileIndex(path, size, charset, bom, Math.max(1, scan.row + 1), Math.max(1, lineTotal),
+                entries.offsets(), entries.lines(), entries.rows(), entries.continuation());
+    }
+
+    /**
+     * Splits bytes into display rows exactly like the whole-file index: a row ends at a newline or, in a
+     * long line, before the first character that would take it past {@value #MAX_ROW_BYTES} bytes. Adds an
+     * entry for every {@value #BLOCK}th row counted from {@code row0}.
+     */
+    private static final class RowScan {
+        private final Entries entries;
+        private final long size;
+        private final long row0;
+        /** no entry is added at or after this offset */
+        private final long entryLimit;
+        /** the index of the current row */
+        long row;
+        /** the line of the next byte */
+        long line;
+        private long lineOfRow;
+        private long bytesInRow;
+
+        RowScan(Entries entries, long size, long row0, long row, long line, long entryLimit) {
+            this.entries = entries;
+            this.size = size;
+            this.row0 = row0;
+            this.row = row;
+            this.line = line;
+            this.lineOfRow = line;
+            this.entryLimit = entryLimit;
+        }
+
+        void accept(byte[] bytes, int from, int to, long bufferOffset) {
+            for (int i = from; i < to; i++) {
+                long offset = bufferOffset + i;
+                byte b = bytes[i];
+                if (b == '\n') {
+                    line++;
+                    // the next row starts after the newline
+                    if (offset + 1 < size) {
+                        row++;
+                        if ((row - row0) % BLOCK == 0 && offset + 1 < entryLimit) {
+                            entries.add(offset + 1, line, false, row);
+                        }
+                    }
+                    bytesInRow = 0;
+                    lineOfRow = line;
+                } else {
+                    bytesInRow++;
+                    // split long lines, never inside a UTF-8 character (continuation bytes 10xxxxxx)
+                    if (bytesInRow > MAX_ROW_BYTES && (b & 0xC0) != 0x80) {
+                        row++;
+                        if ((row - row0) % BLOCK == 0 && offset < entryLimit) {
+                            entries.add(offset, lineOfRow, true, row);
+                        }
+                        bytesInRow = 1;
+                    }
+                }
+            }
+        }
     }
 
     /** Growable primitive arrays for the index entries (a 130-GB file has millions of them). */
     private static final class Entries {
         private long[] offsets = new long[1024];
         private long[] lines = new long[1024];
+        private long[] rows = new long[1024];
         private final BitSet continuation = new BitSet();
         private int size;
 
-        void add(long offset, long line, boolean continued) {
+        void add(long offset, long line, boolean continued, long row) {
             if (size == offsets.length) {
                 int grown = size + (size >> 1);
                 offsets = Arrays.copyOf(offsets, grown);
                 lines = Arrays.copyOf(lines, grown);
+                rows = Arrays.copyOf(rows, grown);
             }
             offsets[size] = offset;
             lines[size] = line;
+            rows[size] = row;
             continuation.set(size, continued);
             size++;
+        }
+
+        long[] rows() {
+            return Arrays.copyOf(rows, size);
         }
 
         long[] offsets() {
@@ -202,10 +238,91 @@ public final class LargeFileIndex implements AutoCloseable {
         }
     }
 
+    // ---- following a patch ---------------------------------------------------------------------
+
+    /** How far after a patch the index looks for a line start to join the old entries again. */
+    static long rejoinDistance = 64L * 1024 * 1024;
+
+    /**
+     * The index of the file after the bytes {@code [start, oldEnd)} were replaced by {@code newLength}
+     * bytes: only the rows around the change are read again; the entries after it are moved by the
+     * differences in bytes, rows and lines. This index stays usable (it is closed by its owner).
+     *
+     * @return the new index, or {@code null} when the change cannot be followed this way (no line start
+     *         within {@link #rejoinDistance} after it, as in a file on one line) - index the file again then
+     */
+    public LargeFileIndex patched(long start, long oldEnd, long newLength, BooleanSupplier cancelled)
+            throws IOException {
+        long delta = newLength - (oldEnd - start);
+        long newSize = Files.size(path);
+        if (newSize != size + delta || start < bomLength) {
+            return null;
+        }
+        int first = Arrays.binarySearch(blockOffsets, start);
+        first = first >= 0 ? first : Math.max(0, -first - 2);
+        // the first entry after the change that starts a line (rows split from a long line would move)
+        int rejoin = Arrays.binarySearch(blockOffsets, oldEnd);
+        rejoin = rejoin >= 0 ? rejoin : -rejoin - 1;
+        while (rejoin < blockOffsets.length && (blockContinuation.get(rejoin) || blockOffsets[rejoin] <= oldEnd)) {
+            if (blockOffsets[rejoin] - oldEnd > rejoinDistance) {
+                return null;
+            }
+            rejoin++;
+        }
+        if (rejoin >= blockOffsets.length && size - oldEnd > rejoinDistance) {
+            return null;
+        }
+        long regionStart = blockOffsets[first];
+        long regionEnd = rejoin < blockOffsets.length ? blockOffsets[rejoin] + delta : newSize;
+
+        Entries entries = new Entries();
+        for (int i = 0; i < first; i++) {
+            entries.add(blockOffsets[i], blockLines[i], blockContinuation.get(i), blockRows[i]);
+        }
+        entries.add(regionStart, blockLines[first], blockContinuation.get(first), blockRows[first]);
+        RowScan scan = new RowScan(entries, newSize, blockRows[first], blockRows[first], blockLines[first], regionEnd);
+        // a continuation entry starts inside a line: the line's row so far counts from the entry
+        try (FileChannel in = FileChannel.open(path, StandardOpenOption.READ)) {
+            ByteBuffer buffer = ByteBuffer.allocate(READ_BUFFER);
+            long at = regionStart;
+            while (at < regionEnd) {
+                if (cancelled != null && cancelled.getAsBoolean()) {
+                    throw new CancellationException("Indexing cancelled");
+                }
+                buffer.clear();
+                buffer.limit((int) Math.min(READ_BUFFER, regionEnd - at));
+                int read = in.read(buffer, at);
+                if (read <= 0) {
+                    return null;
+                }
+                scan.accept(buffer.array(), 0, read, at);
+                at += read;
+            }
+        }
+        long newRows;
+        long newLines;
+        if (rejoin < blockOffsets.length) {
+            long rowShift = scan.row - blockRows[rejoin];
+            long lineShift = scan.line - blockLines[rejoin];
+            for (int i = rejoin; i < blockOffsets.length; i++) {
+                entries.add(blockOffsets[i] + delta, blockLines[i] + lineShift, blockContinuation.get(i),
+                        blockRows[i] + rowShift);
+            }
+            newRows = rows + rowShift;
+            newLines = lines + lineShift;
+        } else {
+            newRows = Math.max(1, scan.row + 1);
+            newLines = Math.max(1, newSize > bomLength && endsWithNewline(path, newSize) ? scan.line - 1 : scan.line);
+        }
+        return new LargeFileIndex(path, newSize, charset, bomLength, newRows, newLines, entries.offsets(),
+                entries.lines(), entries.rows(), entries.continuation());
+    }
+
     // ---- cache ---------------------------------------------------------------------------------
 
     /** The name of the index's section in a {@link LargeFileIndexCache} entry. */
     static final String SECTION = "rows";
+    private static final int SECTION_FORMAT = 2;
 
     /**
      * Opens the index of a file: from the cache when it holds one for the file as it is now, else by
@@ -241,9 +358,30 @@ public final class LargeFileIndex implements AutoCloseable {
         return built;
     }
 
+    /**
+     * Stores this index (and checkpoints, if given) in the cache for the file as it is now - after a
+     * patch was followed, so the next opening needs no pass over the file either.
+     */
+    public void storeIn(LargeFileIndexCache cache, LargeXmlCheckpoints checkpoints) {
+        if (cache == null || !cache.enabled() || size < LargeFileIndexCache.MIN_CACHED_SIZE) {
+            return;
+        }
+        try {
+            Map<String, byte[]> sections = new java.util.HashMap<>();
+            sections.put(SECTION, toSection());
+            if (checkpoints != null) {
+                sections.put(LargeXmlCheckpoints.SECTION, checkpoints.toSection());
+            }
+            cache.store(LargeFileIndexCache.Fingerprint.of(path), sections);
+        } catch (IOException e) {
+            logger.debug("Could not store the index of {}", path, e);
+        }
+    }
+
     /** @return the index as a cache section */
     byte[] toSection() throws IOException {
         return LargeFileIndexCache.section(out -> {
+            out.writeInt(SECTION_FORMAT);
             out.writeUTF(charset.name());
             out.writeInt(bomLength);
             out.writeLong(size);
@@ -253,6 +391,7 @@ public final class LargeFileIndex implements AutoCloseable {
             for (int i = 0; i < blockOffsets.length; i++) {
                 out.writeLong(blockOffsets[i]);
                 out.writeLong(blockLines[i]);
+                out.writeLong(blockRows[i]);
             }
             byte[] bits = blockContinuation.toByteArray();
             out.writeInt(bits.length);
@@ -262,6 +401,9 @@ public final class LargeFileIndex implements AutoCloseable {
 
     private static LargeFileIndex fromSection(Path path, byte[] section) throws IOException {
         try (DataInputStream in = LargeFileIndexCache.read(section)) {
+            if (in.readInt() != SECTION_FORMAT) {
+                throw new IOException("Cached index of an older format");
+            }
             Charset charset = Charset.forName(in.readUTF());
             int bom = in.readInt();
             long size = in.readLong();
@@ -270,15 +412,20 @@ public final class LargeFileIndex implements AutoCloseable {
             int count = in.readInt();
             long[] offsets = new long[count];
             long[] lineNumbers = new long[count];
+            long[] firstRows = new long[count];
             for (int i = 0; i < count; i++) {
                 offsets[i] = in.readLong();
                 lineNumbers[i] = in.readLong();
+                firstRows[i] = in.readLong();
+                if (i > 0 && (firstRows[i] <= firstRows[i - 1] || offsets[i] <= offsets[i - 1])) {
+                    throw new IOException("Cached index is not in order");
+                }
             }
             BitSet continuation = BitSet.valueOf(in.readNBytes(in.readInt()));
-            if (size != Files.size(path) || count != (rows + BLOCK - 1) / BLOCK) {
+            if (size != Files.size(path) || count == 0 || firstRows[0] != 0 || firstRows[count - 1] >= rows) {
                 throw new IOException("Cached index does not match the file");
             }
-            return new LargeFileIndex(path, size, charset, bom, rows, lines, offsets, lineNumbers, continuation);
+            return new LargeFileIndex(path, size, charset, bom, rows, lines, offsets, lineNumbers, firstRows, continuation);
         }
     }
 
@@ -322,13 +469,13 @@ public final class LargeFileIndex implements AutoCloseable {
         long row = Math.max(0, from);
         long end = Math.min(rows, from + count);
         while (row < end) {
-            long block = row / BLOCK;
-            List<Row> blockRows = block(block);
-            int start = (int) (row - block * BLOCK);
-            for (int i = start; i < blockRows.size() && row < end; i++, row++) {
-                result.add(blockRows.get(i));
+            int block = blockOf(row);
+            List<Row> inBlock = block(block);
+            int start = (int) (row - blockRows[block]);
+            for (int i = start; i < inBlock.size() && row < end; i++, row++) {
+                result.add(inBlock.get(i));
             }
-            if (start >= blockRows.size()) {
+            if (start >= inBlock.size()) {
                 break;
             }
         }
@@ -355,6 +502,17 @@ public final class LargeFileIndex implements AutoCloseable {
         return loaded;
     }
 
+    /** @return the block that holds a row */
+    private int blockOf(long row) {
+        int found = Arrays.binarySearch(blockRows, row);
+        return found >= 0 ? found : Math.max(0, -found - 2);
+    }
+
+    /** @return the number of rows in a block */
+    private long rowsIn(int block) {
+        return (block + 1 < blockRows.length ? blockRows[block + 1] : rows) - blockRows[block];
+    }
+
     /** Reads the rows of one block from disk, splitting lines exactly like {@link #build}. */
     private List<Row> readBlock(long block) throws IOException {
         int b = (int) block;
@@ -375,8 +533,9 @@ public final class LargeFileIndex implements AutoCloseable {
             }
         }
         byte[] bytes = buffer.array();
-        List<Row> result = new ArrayList<>(BLOCK);
-        long rowIndex = block * BLOCK;
+        long expected = rowsIn(b);
+        List<Row> result = new ArrayList<>((int) Math.min(expected, BLOCK * 4L));
+        long rowIndex = blockRows[b];
         int rowStart = 0;
         int bytesInRow = 0;
         for (int i = 0; i < length; i++) {
@@ -397,7 +556,7 @@ public final class LargeFileIndex implements AutoCloseable {
                 }
             }
         }
-        if (rowStart < length || result.size() < BLOCK && rowIndex < rows) {
+        if (rowStart < length || result.size() < expected && rowIndex < rows) {
             result.add(new Row(rowIndex, line, continuation, start + rowStart, decode(bytes, rowStart, length)));
         }
         return result;
@@ -430,7 +589,7 @@ public final class LargeFileIndex implements AutoCloseable {
                 hi = mid - 1;
             }
         }
-        for (long b = block; b <= (rows - 1) / BLOCK; b++) {
+        for (int b = block; b < blockOffsets.length; b++) {
             for (Row row : block(b)) {
                 if (row.line() == target && !row.continuation()) {
                     return row.index();
@@ -458,7 +617,7 @@ public final class LargeFileIndex implements AutoCloseable {
             block = -block - 2;
         }
         block = Math.max(0, block);
-        long found = (long) block * BLOCK;
+        long found = blockRows[block];
         for (Row row : block(block)) {
             if (row.offset() > offset) {
                 break;

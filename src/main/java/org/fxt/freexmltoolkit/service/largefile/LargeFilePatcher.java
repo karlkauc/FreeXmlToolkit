@@ -148,6 +148,59 @@ public final class LargeFilePatcher {
         }
     }
 
+    /**
+     * Writes a replacement of the same length into the file itself, without copying the file: only the
+     * bytes that differ are written, after the bytes they replace were stored in the journal. A crash in
+     * between leaves a journal record that restores the earlier content ({@link LargeFileJournal}).
+     *
+     * @param patch a replacement whose length equals its range's
+     * @return the result (same size, no backup); whether anything was written is in {@link Result#size()}
+     * @throws IOException when the file changed since, or writing fails (the journal then still holds the
+     *                     old bytes, so the next opening offers to restore them)
+     */
+    public static Result applyInPlace(Path file, long expectedSize, long expectedModified, Patch patch,
+                                      LargeFileJournal journal) throws IOException {
+        long size = Files.size(file);
+        long modified = Files.getLastModifiedTime(file).toMillis();
+        if (size != expectedSize || modified != expectedModified) {
+            throw new IOException(file.getFileName() + " was changed on disk; reload it before applying changes.");
+        }
+        int length = patch.bytes().length;
+        if (patch.end() - patch.start() != length || patch.end() > size) {
+            throw new IllegalArgumentException("An in-place patch keeps its range's length.");
+        }
+        try (FileChannel channel = FileChannel.open(file, StandardOpenOption.READ, StandardOpenOption.WRITE)) {
+            ByteBuffer read = ByteBuffer.allocate(length);
+            while (read.hasRemaining()) {
+                if (channel.read(read, patch.start() + read.position()) < 0) {
+                    throw new IOException("Unexpected end of file.");
+                }
+            }
+            byte[] old = read.array();
+            byte[] replacement = patch.bytes();
+            int from = 0;
+            while (from < length && old[from] == replacement[from]) {
+                from++;
+            }
+            int to = length;
+            while (to > from && old[to - 1] == replacement[to - 1]) {
+                to--;
+            }
+            if (from == to) {
+                return new Result(size, null);
+            }
+            long offset = patch.start() + from;
+            journal.begin(file, offset, size, java.util.Arrays.copyOfRange(old, from, to));
+            ByteBuffer write = ByteBuffer.wrap(replacement, from, to - from);
+            while (write.hasRemaining()) {
+                channel.write(write, offset + (write.position() - from));
+            }
+            channel.force(true);
+        }
+        journal.finish(file);
+        return new Result(size, null);
+    }
+
     private static long copy(FileChannel in, FileChannel out, long from, long to, long written, LongConsumer progress,
                              BooleanSupplier cancelled) throws IOException {
         long at = from;

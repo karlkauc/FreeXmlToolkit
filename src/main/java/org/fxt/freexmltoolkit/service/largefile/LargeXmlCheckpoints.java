@@ -187,6 +187,74 @@ public final class LargeXmlCheckpoints {
         return built;
     }
 
+    /**
+     * The checkpoints after the bytes {@code [start, oldEnd)} were replaced with {@code delta} more bytes,
+     * for a change that keeps the elements at the top level of that range (same names, same order): offsets
+     * after the range move by {@code delta}; checkpoints that refer to a place inside the range are dropped
+     * (a neighbouring one is used instead).
+     */
+    public LargeXmlCheckpoints patched(long start, long oldEnd, long delta) {
+        List<Checkpoint> kept = new ArrayList<>(checkpoints.size());
+        for (Checkpoint checkpoint : checkpoints) {
+            Checkpoint moved = moved(checkpoint, start, oldEnd, delta);
+            if (moved != null) {
+                kept.add(moved);
+            }
+        }
+        Map<Long, Long> movedTotals = new HashMap<>();
+        totals.forEach((elementStart, total) -> {
+            if (elementStart < start) {
+                movedTotals.put(elementStart, total);
+            } else if (elementStart >= oldEnd) {
+                movedTotals.put(elementStart + delta, total);
+            }
+        });
+        return new LargeXmlCheckpoints(interval, pageSize, kept, movedTotals);
+    }
+
+    /** @return the checkpoint with its offsets moved, or {@code null} when it refers into the range */
+    private static Checkpoint moved(Checkpoint checkpoint, long start, long oldEnd, long delta) {
+        long offset = shift(checkpoint.offset(), start, oldEnd, delta);
+        if (offset < 0) {
+            return null;
+        }
+        List<Level> levels = new ArrayList<>(checkpoint.levels().size());
+        for (Level level : checkpoint.levels()) {
+            Step step = level.step();
+            Step movedStep = null;
+            if (step != null) {
+                long stepStart = shift(step.start(), start, oldEnd, delta);
+                Cursor stepPage = shift(step.page(), start, oldEnd, delta);
+                if (stepStart < 0 || step.page() != null && stepPage == null) {
+                    return null;
+                }
+                movedStep = new Step(step.name(), step.position(), step.index(), stepStart, stepPage);
+            }
+            Cursor page = shift(level.page(), start, oldEnd, delta);
+            if (level.page() != null && page == null) {
+                return null;
+            }
+            levels.add(new Level(movedStep, level.counters(), level.children(), page));
+        }
+        return new Checkpoint(offset, levels);
+    }
+
+    /** @return the offset after the change, or -1 when it lies inside the replaced range */
+    private static long shift(long offset, long start, long oldEnd, long delta) {
+        if (offset < start) {
+            return offset;
+        }
+        return offset >= oldEnd ? offset + delta : -1;
+    }
+
+    private static Cursor shift(Cursor cursor, long start, long oldEnd, long delta) {
+        if (cursor == null) {
+            return null;
+        }
+        long offset = shift(cursor.offset(), start, oldEnd, delta);
+        return offset < 0 ? null : new Cursor(offset, cursor.positions());
+    }
+
     // ---- cache section --------------------------------------------------------------------------
 
     /** @return the checkpoints as a cache section */

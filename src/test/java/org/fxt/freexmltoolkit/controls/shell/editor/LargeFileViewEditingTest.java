@@ -210,6 +210,45 @@ class LargeFileViewEditingTest {
     }
 
     @Test
+    void aShorterEditIsWrittenInPlaceAndTheIndexFollowsIt(@TempDir Path dir) throws Exception {
+        Path file = orders(dir, 3_000);
+        LargeFileView view = open(file);
+        LargeFileWindowPane window = fx(view::windowPaneForTesting);
+        fxRun(view::selectStructureForTesting);
+        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> fx(() -> view.recordsForTesting().size() == 1000));
+        Node fifth = fx(() -> view.recordsForTesting().get(4));
+        fxRun(() -> fx(view::structurePaneForTesting).showRecordInGraphic(fifth));
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS, () -> fx(() -> window.contextForTesting() != null));
+        XmlEditorContext context = fx(window::contextForTesting);
+        fxRun(() -> {
+            // shorter: every "open" becomes "x"
+            for (XmlElement order : context.getDocument().getRootElement().getChildElements()) {
+                context.executeCommand(new SetAttributeCommand(order, "st", "x"));
+            }
+            window.modelChangedForTesting();
+        });
+        long sizeBefore = Files.size(file);
+        fxRun(window::onApply);
+        waitIdle(view);
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS, () -> fx(() -> window.contextForTesting() != null
+                && !window.isDirty() && window.contextForTesting() != context));
+        assertTrue(fx(view::statusForTesting).contains("written in place"), fx(view::statusForTesting));
+        assertEquals(sizeBefore, Files.size(file), "same size: padded");
+        String after = Files.readString(file);
+        assertTrue(after.contains("<order id=\"5\" st=\"x\">"), "the edit is in the file");
+        assertTrue(after.contains("<order id=\"1005\" st=\"open\">"), "the next window is untouched");
+        // the followed index equals a new one
+        try (var built = org.fxt.freexmltoolkit.service.largefile.LargeFileIndex.build(file, null, null)) {
+            var followed = fx(view::indexForTesting);
+            assertEquals(built.rowCount(), followed.rowCount());
+            assertEquals(built.lineCount(), followed.lineCount());
+            for (long row = 0; row < built.rowCount(); row += 211) {
+                assertEquals(built.row(row), followed.row(row), "row " + row);
+            }
+        }
+    }
+
+    @Test
     void theRootFitsAndTheWindowIsTheWholeDocument(@TempDir Path dir) throws Exception {
         Path file = orders(dir, 10);
         LargeFileView view = open(file);

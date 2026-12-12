@@ -63,6 +63,7 @@ import org.fxt.freexmltoolkit.service.telemetry.Telemetry;
 import org.fxt.freexmltoolkit.service.telemetry.TelemetryEvent;
 import org.fxt.freexmltoolkit.service.largefile.LargeFileIndex;
 import org.fxt.freexmltoolkit.service.largefile.LargeFileIndexCache;
+import org.fxt.freexmltoolkit.service.largefile.LargeFileJournal;
 import org.fxt.freexmltoolkit.service.largefile.LargeFilePatcher;
 import org.fxt.freexmltoolkit.service.largefile.LargeFileValidation;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlCheckpoints;
@@ -175,6 +176,8 @@ public class LargeFileView extends VBox {
     private javafx.scene.control.skin.VirtualFlow<?> virtualFlow;
     private boolean rebasing;
     private boolean edgeCheckPending;
+    /** checkpoints moved along with an applied change, used by the next {@link #installIndex} */
+    private LargeXmlCheckpoints carriedCheckpoints;
     private final LargeFileStructurePane structurePane;
     private final LargeFileWindowPane windowPane;
     private final LargeFileStatisticsPane statisticsPane;
@@ -390,8 +393,17 @@ public class LargeFileView extends VBox {
     /** (Re)indexes the file; {@code after} runs on the FX thread once it is shown (may be {@code null}). */
     private void index(Runnable after) {
         long t0 = System.nanoTime();
+        LargeFileJournal.Pending interrupted = LargeFileJournal.inUserCache().pending(path).orElse(null);
+        boolean restore = interrupted != null && askRestore(interrupted);
         background("index", I18n.t("LargeFileView.indexing", path.getFileName()), path.toFile().length(),
                 (cancelled, progress) -> {
+                    if (interrupted != null) {
+                        if (restore) {
+                            interrupted.restore(path);
+                        } else {
+                            interrupted.discard();
+                        }
+                    }
                     DiskStamp before = DiskStamp.of(path);
                     return Map.entry(before, LargeFileIndex.open(path, indexCache(), progress, cancelled));
                 }, built -> {
@@ -429,7 +441,12 @@ public class LargeFileView extends VBox {
         if (structureTab.isSelected()) {
             structurePane.ensureRoot(() -> { });
         }
-        if (structure != null && built.size() >= structureIndexMinSize) {
+        LargeXmlCheckpoints carried = carriedCheckpoints;
+        carriedCheckpoints = null;
+        if (structure != null && carried != null) {
+            structure.setCheckpoints(carried);
+            structurePane.checkpointsReady();
+        } else if (structure != null && built.size() >= structureIndexMinSize) {
             startStructureIndex(built, structure);
         }
     }
@@ -1274,6 +1291,20 @@ public class LargeFileView extends VBox {
                     e.getMessage());
             return;
         }
+        boolean keepBackup = keepBackup();
+        LargeFilePatcher.Patch inPlace = null;
+        boolean keepsNames = false;
+        try {
+            inPlace = keepBackup ? null : window.inPlacePatchFor(edited);
+            keepsNames = window.keepsTopLevelNames(edited);
+        } catch (IOException e) {
+            logger.debug("No in-place write for {}", path, e);
+        }
+        LargeFilePatcher.Patch toWrite = inPlace != null ? inPlace : patch;
+        LargeXmlCheckpoints oldCheckpoints = structure == null ? null : structure.checkpoints();
+        LargeXmlCheckpoints movedCheckpoints = oldCheckpoints == null || !keepsNames ? null
+                : oldCheckpoints.patched(toWrite.start(), toWrite.end(),
+                        toWrite.bytes().length - (toWrite.end() - toWrite.start()));
         applying = true;
         windowPane.setBusy(true);
         changedBar.setVisible(false);
@@ -1281,23 +1312,48 @@ public class LargeFileView extends VBox {
         onCancel();
         LargeFileIndex old = releaseIndex(); // NOPMD - closed by the write job below
         long t0 = System.nanoTime();
-        boolean keepBackup = keepBackup();
+        boolean writeInPlace = inPlace != null;
         background("apply", I18n.t("LargeFileView.writing", path.getFileName()), window.fileSize(), (cancelled, progress) -> {
-            closeQuietly(old);
-            LargeFilePatcher.Result result = LargeFilePatcher.apply(path, window.fileSize(), window.fileModified(),
-                    List.of(patch), keepBackup, progress, cancelled);
-            DiskStamp written = DiskStamp.of(path);
-            return Map.entry(result, Map.entry(written, LargeFileIndex.open(path, indexCache(), progress, () -> closed.get())));
+            LargeFilePatcher.Result result;
+            try {
+                result = writeInPlace
+                        ? LargeFilePatcher.applyInPlace(path, window.fileSize(), window.fileModified(), toWrite,
+                                LargeFileJournal.inUserCache())
+                        : LargeFilePatcher.apply(path, window.fileSize(), window.fileModified(), List.of(toWrite),
+                                keepBackup, progress, cancelled);
+            } catch (IOException | RuntimeException e) {
+                closeQuietly(old);
+                throw e;
+            }
+            // follow the change in the index instead of reading the whole file again
+            LargeFileIndex next = null;
+            try {
+                next = old.patched(toWrite.start(), toWrite.end(), toWrite.bytes().length, () -> closed.get());
+            } catch (IOException e) {
+                logger.debug("Index of {} not followed; indexing again", path, e);
+            } finally {
+                closeQuietly(old);
+            }
+            LargeFileIndexCache cache = indexCache();
+            if (next == null) {
+                next = LargeFileIndex.open(path, cache, progress, () -> closed.get());
+            } else {
+                next.storeIn(cache, movedCheckpoints);
+            }
+            DiskStamp stamp = DiskStamp.of(path);
+            return Map.entry(result, Map.entry(stamp, next));
         }, done -> {
             applying = false;
             windowPane.setBusy(false);
+            carriedCheckpoints = movedCheckpoints;
             installIndex(done.getValue().getValue(), done.getValue().getKey());
             long ms = (System.nanoTime() - t0) / 1_000_000;
             String written = I18n.t("LargeFileView.written", path.getFileName(),
                     LargeFileGuard.formatSize(done.getKey().size()), String.format(Locale.ROOT, "%,d", ms));
             Path backup = done.getKey().backup();
-            status.setText(backup == null ? written
-                    : written + " " + I18n.t("LargeFileView.backup-kept", backup.getFileName()));
+            String how = writeInPlace ? written + " " + I18n.t("LargeFileView.written-in-place") : written;
+            status.setText(backup == null ? how
+                    : how + " " + I18n.t("LargeFileView.backup-kept", backup.getFileName()));
             WindowSpec spec = current.spec();
             loadWindow(spec, false);
             if (after != null) {
@@ -1309,6 +1365,24 @@ public class LargeFileView extends VBox {
             String reason = status.getText();
             index(() -> status.setText(reason));
         });
+    }
+
+    /** Test hook: answers the question after an interrupted write ({@code true} = restore). */
+    static java.util.function.Predicate<Path> restoreAnswer;
+
+    /** Asks whether to restore the part of the file an interrupted write was changing. */
+    private boolean askRestore(LargeFileJournal.Pending interrupted) {
+        if (restoreAnswer != null) {
+            return restoreAnswer.test(path);
+        }
+        ButtonType restore = new ButtonType(I18n.t("LargeFileView.restore"), ButtonBar.ButtonData.YES);
+        ButtonType keep = new ButtonType(I18n.t("LargeFileView.keep-as-is"), ButtonBar.ButtonData.NO);
+        Alert alert = DialogHelper.createStyledAlert(Alert.AlertType.WARNING, I18n.t("LargeFileView.interrupted-title"),
+                I18n.t("LargeFileView.interrupted-header", path.getFileName()),
+                I18n.t("LargeFileView.interrupted-content", LargeFileGuard.formatSize(interrupted.length()),
+                        String.format(Locale.ROOT, "%,d", interrupted.offset())));
+        alert.getButtonTypes().setAll(restore, keep);
+        return alert.showAndWait().orElse(keep) == restore;
     }
 
     /** @return the index cache with the size limit from Settings ({@code null} when off) */
