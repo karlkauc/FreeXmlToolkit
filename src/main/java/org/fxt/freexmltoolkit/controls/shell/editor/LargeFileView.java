@@ -62,6 +62,7 @@ import org.fxt.freexmltoolkit.i18n.I18n;
 import org.fxt.freexmltoolkit.service.telemetry.Telemetry;
 import org.fxt.freexmltoolkit.service.telemetry.TelemetryEvent;
 import org.fxt.freexmltoolkit.service.largefile.LargeFileIndex;
+import org.fxt.freexmltoolkit.service.largefile.LargeFileIndexCache;
 import org.fxt.freexmltoolkit.service.largefile.LargeFilePatcher;
 import org.fxt.freexmltoolkit.service.largefile.LargeFileValidation;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure;
@@ -359,7 +360,7 @@ public class LargeFileView extends VBox {
         background("index", I18n.t("LargeFileView.indexing", path.getFileName()), path.toFile().length(),
                 (cancelled, progress) -> {
                     DiskStamp before = DiskStamp.of(path);
-                    return Map.entry(before, LargeFileIndex.build(path, progress, cancelled));
+                    return Map.entry(before, LargeFileIndex.open(path, indexCache(), progress, cancelled));
                 }, built -> {
                     installIndex(built.getValue(), built.getKey());
                     logger.debug("Indexed {} in {} ms", path, (System.nanoTime() - t0) / 1_000_000);
@@ -382,7 +383,9 @@ public class LargeFileView extends VBox {
         rowNumbers.setSize((int) Math.min(Integer.MAX_VALUE - 8, built.rowCount()));
         info.setText(I18n.t("LargeFileView.info", path.getFileName(), LargeFileGuard.formatSize(built.size()),
                 String.format(Locale.ROOT, "%,d", built.lineCount()), built.charset().name()));
-        status.setText(I18n.t("LargeFileView.click-a-row-to-select"));
+        status.setText(built.fromCache()
+                ? I18n.t("LargeFileView.index-from-cache") + " " + I18n.t("LargeFileView.click-a-row-to-select")
+                : I18n.t("LargeFileView.click-a-row-to-select"));
         if (!changeCheckRunning) {
             changeCheckRunning = true;
             changeCheck.play();
@@ -1043,7 +1046,7 @@ public class LargeFileView extends VBox {
             LargeFilePatcher.Result result = LargeFilePatcher.apply(path, window.fileSize(), window.fileModified(),
                     List.of(patch), keepBackup, progress, cancelled);
             DiskStamp written = DiskStamp.of(path);
-            return Map.entry(result, Map.entry(written, LargeFileIndex.build(path, progress, () -> closed.get())));
+            return Map.entry(result, Map.entry(written, LargeFileIndex.open(path, indexCache(), progress, () -> closed.get())));
         }, done -> {
             applying = false;
             windowPane.setBusy(false);
@@ -1065,6 +1068,19 @@ public class LargeFileView extends VBox {
             String reason = status.getText();
             index(() -> status.setText(reason));
         });
+    }
+
+    /** @return the index cache with the size limit from Settings ({@code null} when off) */
+    static LargeFileIndexCache indexCache() {
+        String limit = null;
+        try {
+            var props = org.fxt.freexmltoolkit.di.ServiceRegistry.get(org.fxt.freexmltoolkit.service.PropertiesService.class);
+            limit = props == null ? null : props.get(LargeFileIndexCache.MAX_MB_PROPERTY);
+        } catch (RuntimeException e) {
+            // no settings (tests, CLI): the default limit
+        }
+        long maxMb = LargeFileIndexCache.maxMb(limit);
+        return maxMb <= 0 ? null : LargeFileIndexCache.inUserCache(maxMb);
     }
 
     /** @return whether Settings ask to keep the previous version as {@code .bak} when writing */

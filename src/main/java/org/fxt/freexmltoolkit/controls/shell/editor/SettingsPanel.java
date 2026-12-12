@@ -26,6 +26,7 @@ import org.fxt.freexmltoolkit.service.PropertiesService;
 import org.fxt.freexmltoolkit.service.TemplateFileService;
 import org.fxt.freexmltoolkit.service.TemplateRepository;
 import org.fxt.freexmltoolkit.service.UsageTrackingServiceImpl;
+import org.fxt.freexmltoolkit.service.largefile.LargeFileIndexCache;
 import org.fxt.freexmltoolkit.service.largefile.LargeFilePatcher;
 import org.fxt.freexmltoolkit.util.ProjectLinks;
 
@@ -161,6 +162,8 @@ public class SettingsPanel extends VBox {
     @FXML private javafx.scene.control.Slider maxMemory;
     @FXML private Label maxMemoryValue;
     @FXML private CheckBox largeFileBackup;
+    @FXML private Spinner<Integer> largeFileIndexCache;
+    @FXML private Label largeFileIndexCacheStatus;
     @FXML private Spinner<Integer> queryTimeout;
     @FXML private CheckBox queryDefaultNamespace;
     @FXML private CheckBox queryLivePreview;
@@ -734,6 +737,7 @@ public class SettingsPanel extends VBox {
         renderingMode.setValue("Auto");
         maxMemory.setValue(0);
         largeFileBackup.setSelected(false);
+        largeFileIndexCache.getValueFactory().setValue((int) (LargeFileIndexCache.DEFAULT_MAX_MB / 1024));
         queryTimeout.getValueFactory().setValue(QuerySettings.DEFAULT_TIMEOUT_SECONDS);
         queryDefaultNamespace.setSelected(true);
         queryLivePreview.setSelected(true);
@@ -770,6 +774,26 @@ public class SettingsPanel extends VBox {
         systemTrust.setSelected(true);
         updateCheck.setSelected(true);
         saveStatus.setText(I18n.t("SettingsPanel.defaults-restored-click-save-settings"));
+    }
+
+    /** Deletes what the Large File Viewer keeps about files it opened (in the background). */
+    @FXML
+    public void onClearLargeFileIndexCache() {
+        LargeFileIndexCache cache = LargeFileIndexCache.inUserCache(1);
+        org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
+            String text;
+            try {
+                long used = cache.usedBytes();
+                cache.clear();
+                text = I18n.t("SettingsPanel.large-file-index-cache-cleared",
+                        LargeFileGuard.formatSize(used));
+            } catch (java.io.IOException e) {
+                logger.warn("Could not clear the large-file index cache", e);
+                text = I18n.t("SettingsPanel.large-file-index-cache-not-cleared");
+            }
+            String shown = text;
+            javafx.application.Platform.runLater(() -> largeFileIndexCacheStatus.setText(shown));
+        });
     }
 
     @FXML
@@ -1551,6 +1575,7 @@ public class SettingsPanel extends VBox {
         keys.put(renderingMode, new String[] {"rendering.mode"});
         keys.put(maxMemory, new String[] {org.fxt.freexmltoolkit.app.MemoryLimit.PROPERTY});
         keys.put(largeFileBackup, new String[] {LargeFilePatcher.BACKUP_PROPERTY});
+        keys.put(largeFileIndexCache, new String[] {LargeFileIndexCache.MAX_MB_PROPERTY});
         keys.put(queryTimeout, new String[] {QuerySettings.TIMEOUT_KEY});
         keys.put(queryDefaultNamespace, new String[] {QuerySettings.DEFAULT_NAMESPACE_KEY});
         keys.put(queryLivePreview, new String[] {QuerySettings.LIVE_PREVIEW_KEY});
@@ -2062,6 +2087,8 @@ public class SettingsPanel extends VBox {
             maxMemory.setValue(memoryPosition(org.fxt.freexmltoolkit.app.MemoryLimit.configuredMb(
                     props.get(org.fxt.freexmltoolkit.app.MemoryLimit.PROPERTY)), (int) maxMemory.getMax()));
             largeFileBackup.setSelected(Boolean.parseBoolean(props.get(LargeFilePatcher.BACKUP_PROPERTY)));
+            largeFileIndexCache.getValueFactory().setValue((int) Math.min(500,
+                    LargeFileIndexCache.maxMb(props.get(LargeFileIndexCache.MAX_MB_PROPERTY)) / 1024));
             queryTimeout.getValueFactory().setValue(QuerySettings.timeoutSeconds());
             queryDefaultNamespace.setSelected(QuerySettings.useDocumentDefaultNamespace());
             queryLivePreview.setSelected(QuerySettings.livePreview());
@@ -2161,6 +2188,7 @@ public class SettingsPanel extends VBox {
             props.setRenderingMode(renderingModeValue(renderingMode.getValue()));
             props.set(org.fxt.freexmltoolkit.app.MemoryLimit.PROPERTY, String.valueOf(memoryMbAt(maxMemory.getValue())));
             props.set(LargeFilePatcher.BACKUP_PROPERTY, String.valueOf(largeFileBackup.isSelected()));
+            props.set(LargeFileIndexCache.MAX_MB_PROPERTY, String.valueOf(largeFileIndexCache.getValue() * 1024L));
             props.set(QuerySettings.TIMEOUT_KEY, String.valueOf(queryTimeout.getValue()));
             props.set(QuerySettings.DEFAULT_NAMESPACE_KEY, String.valueOf(queryDefaultNamespace.isSelected()));
             props.set(QuerySettings.LIVE_PREVIEW_KEY, String.valueOf(queryLivePreview.isSelected()));

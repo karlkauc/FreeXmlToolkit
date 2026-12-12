@@ -230,6 +230,25 @@
                                                           text="%SettingsPanel.largeFileBackup.text"/>
                                                 <Label text="%SettingsPanel.large-file-backup-hint.text"
                                                        wrapText="true" styleClass="fxt-placeholder-text"/>
+                                                <HBox spacing="6" alignment="CENTER_LEFT">
+                                                    <children>
+                                                        <Label text="%SettingsPanel.large-file-index-cache.text"/>
+                                                        <Spinner fx:id="largeFileIndexCache" id="settings-large-file-index-cache" editable="true" prefWidth="90">
+                                                            <valueFactory>
+                                                                <javafx.scene.control.SpinnerValueFactory.IntegerSpinnerValueFactory min="0" max="500" initialValue="2"/>
+                                                            </valueFactory>
+                                                        </Spinner>
+                                                        <Button id="settings-large-file-index-cache-clear" text="%SettingsPanel.large-file-index-cache-clear.text"
+                                                                onAction="#onClearLargeFileIndexCache">
+                                                            <graphic>
+                                                                <IconifyIcon iconLiteral="bi-trash" iconSize="16"/>
+                                                            </graphic>
+                                                        </Button>
+                                                    </children>
+                                                </HBox>
+                                                <Label fx:id="largeFileIndexCacheStatus" id="settings-large-file-index-cache-status"
+                                                       text="%SettingsPanel.large-file-index-cache-hint.text"
+                                                       wrapText="true" styleClass="fxt-placeholder-text"/>
                                             </children>
                                         </SettingsCard>
                                             </children>
