@@ -4797,7 +4797,7 @@ back to its cache; the application is never blocked.</p>
 <tr>
 <td>LEI lookup</td>
 <td><code>api.gleif.org</code> (only the LEIs)</td>
-<td>When you click <strong>Look up at GLEIF</strong> / <strong>Check Identifiers Online</strong>, run <code>fxt-cli lei</code> or <code>validate --gleif</code>; with the settings on also on every validation and on hover</td>
+<td>When you click <strong>Look up at GLEIF</strong> / <strong>Check Identifiers Online</strong>, run <code>fxt-cli lei</code>, <code>validate --gleif</code> or <code>findatex --online</code>, or click <strong>Check with Online Lookups</strong> in the FinDatEx panel; with the settings on also on every validation and on hover</td>
 <td><strong>Off</strong> (automatic lookups)</td>
 <td>Settings → GLEIF; <code>gleif.allowed=false</code> (policy)</td>
 <td>Error in the panel, a warning in the validation</td>
@@ -4805,7 +4805,7 @@ back to its cache; the application is never blocked.</p>
 <tr>
 <td>ISIN lookup</td>
 <td><code>registers.esma.europa.eu</code> (ESMA FIRDS), <code>api.openfigi.com</code> (OpenFIGI, for ISINs FIRDS does not know) - only the ISINs</td>
-<td>When you click <strong>Look up online</strong> / <strong>Check Identifiers Online</strong>, run <code>fxt-cli isin</code> or <code>validate --isin</code>; with the settings on also on every validation and on hover</td>
+<td>When you click <strong>Look up online</strong> / <strong>Check Identifiers Online</strong>, run <code>fxt-cli isin</code>, <code>validate --isin</code> or <code>findatex --online</code>, or click <strong>Check with Online Lookups</strong> in the FinDatEx panel; with the settings on also on every validation and on hover</td>
 <td><strong>Off</strong> (automatic lookups); OpenFIGI fallback on</td>
 <td>Settings → Instrument lookup; <code>isin.allowed=false</code>, <code>isin.openfigi.allowed=false</code> (policy)</td>
 <td>Error in the panel, a warning in the validation</td>

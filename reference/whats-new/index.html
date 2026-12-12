@@ -4616,6 +4616,33 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
 <li>
+<p><strong>FinDatEx: a complete check of EMT, EET, EPT and TPT files.</strong> The FinDatEx extension now checks a template file
+  for the regulation it is made for: tick the profiles under <strong>OPTIONS</strong> (TPT: Solvency II, NW 675, SST, IORP; EET:
+  the SFDR, MiFID and IDD profiles a file declares; EPT: PRIIPs KID, UCITS KIID) and mandatory fields are errors,
+  conditional fields follow the instrument's CIC code, and fields TPT V8 no longer maintains must be empty. About 80
+  cross-field rules join in - position weights that add up to 1, cash ratio, net assets against share price,
+  interest rate type and coupon, dates, the Article 8 / 9 and PAI fields of the EET. Every finding has its rule id
+  and its instrument in the PROBLEMS panel. Also new: the older versions EMT V4.2, EET V1.1.2 and EPT V2.0, real
+  ISO 4217 currency codes, NACE codes, LEIs of underlying issuers, fund issuers and custodians, and files whose
+  header stands below title rows or names its columns by field number. <a href="../../industry/findatex/">More</a></p>
+</li>
+<li>
+<p><strong>FinDatEx: quality score, reports and Excel files checked directly.</strong> After a check the FinDatEx panel shows a
+  quality score from 0 to 100 % (mandatory fields, format, code lists, cross-field rules, profiles). <strong>Export Excel
+  Report…</strong> writes every finding, the field coverage and the checked data with each finding marked on its cell;
+  <strong>Check Report (HTML)</strong> shows the same as a page. <strong>Check Excel Template File…</strong> opens a workbook - the template may
+  be on any sheet - and checks it at once, and a finding's line is the row in Excel. <strong>Check with Online Lookups</strong>
+  also asks GLEIF and ESMA FIRDS / OpenFIGI and compares the issuer's name and country and the instrument's
+  currency with the registers. <a href="../../industry/findatex/#score-and-reports">More</a></p>
+</li>
+<li>
+<p><strong>FinDatEx: whole folders and the command line.</strong> <strong>Check Folder…</strong> in the FinDatEx panel checks every CSV and
+  Excel file of a folder and writes one report: a line per file with its score, every finding, and the files that
+  are no template files. The same check runs as <code>fxt-cli findatex FILE|DIR…</code> with <code>--profile</code>, <code>--online</code>,
+  <code>--report</code> (Excel or HTML) and JSON output - exit code 1 when a file has errors.
+  <a href="../../automate/cli-validate/#findatex">More</a></p>
+</li>
+<li>
 <p><strong>The Large File Viewer no longer freezes on long data.</strong> Rows full of Base64 data or other long values without
   spaces kept the window busy for many seconds while the viewer coloured them (a 1.37 GB file: over 30 seconds).
   The colouring now takes milliseconds per screen. <a href="../../guides/edit-xml/large-files/">More</a></p>
