@@ -5810,6 +5810,11 @@
     -fx-background-color: -fxt-danger;
 }
 
+.fxt-large-file-bookmarked .fxt-large-file-line-number {
+    -fx-background-color: -fxt-tool-warning-bg;
+    -fx-text-fill: -fxt-warning-text;
+}
+
 .fxt-lf-rail-bookmark {
     -fx-background-color: -fxt-warning;
 }

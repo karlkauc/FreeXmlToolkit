@@ -166,6 +166,66 @@ class LargeFileViewTest {
     }
 
     @Test
+    void bookmarksByOffsetNextOnTheRailBackAndOpenedFromTheList(@TempDir Path dir) throws Exception {
+        Path file = orders(dir, 20_000);
+        org.fxt.freexmltoolkit.service.bookmarks.BookmarkService bookmarks =
+                org.fxt.freexmltoolkit.service.bookmarks.BookmarkService.getInstance();
+        String key = org.fxt.freexmltoolkit.service.bookmarks.BookmarkService.keyOf(file);
+        bookmarks.clear(key);
+        try {
+            LargeFileView view = open(file);
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                view.showRow(100);
+                view.toggleBookmark();
+                view.showRow(15_000);
+                view.toggleBookmark();
+                return null;
+            });
+            WaitForAsyncUtils.waitForFxEvents();
+            assertEquals(2, bookmarks.forKey(key).size());
+            assertEquals(15_001, bookmarks.forKey(key).getLast().line());
+            assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, view::statusForTesting).startsWith("Bookmark set on line 15,001"));
+            assertEquals(2, WaitForAsyncUtils.waitForAsyncFx(2000,
+                    () -> view.railForTesting().marks(LargeFileScrollRail.Mark.BOOKMARK).length));
+
+            // F2 goes round: from 15,000 to the first, then to the second
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                view.nextBookmark(true);
+                return null;
+            });
+            assertEquals(100, WaitForAsyncUtils.waitForAsyncFx(2000, view::currentRowForTesting));
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                view.nextBookmark(true);
+                return null;
+            });
+            assertEquals(15_000, WaitForAsyncUtils.waitForAsyncFx(2000, view::currentRowForTesting));
+
+            // Alt+← walks the jumps back, Alt+→ forward again
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                view.goBack(true);
+                return null;
+            });
+            assertEquals(100, WaitForAsyncUtils.waitForAsyncFx(2000, view::currentRowForTesting));
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                view.goBack(false);
+                return null;
+            });
+            assertEquals(15_000, WaitForAsyncUtils.waitForAsyncFx(2000, view::currentRowForTesting));
+
+            // opened from the Bookmarks panel / Ctrl+1…9: the viewer shows the line
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                view.showRow(5);
+                host.openBookmark(key, 101);
+                return null;
+            });
+            WaitForAsyncUtils.waitForFxEvents();
+            assertEquals(100, WaitForAsyncUtils.waitForAsyncFx(2000, view::currentRowForTesting));
+        } finally {
+            bookmarks.clear(key);
+        }
+    }
+
+    @Test
     void structureTreeRecordsShowInTextAndExtract(@TempDir Path dir) throws Exception {
         Path file = orders(dir, 2_500);
         LargeFileView view = open(file);

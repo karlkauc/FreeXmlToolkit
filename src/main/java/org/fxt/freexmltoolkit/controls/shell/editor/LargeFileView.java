@@ -3,6 +3,9 @@ package org.fxt.freexmltoolkit.controls.shell.editor;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+
+import org.fxt.freexmltoolkit.service.bookmarks.Bookmark;
+import org.fxt.freexmltoolkit.service.bookmarks.BookmarkService;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
@@ -274,6 +277,7 @@ public class LargeFileView extends VBox {
                 tab == structureTab ? "structure" : tab == graphicTab ? "graphic" : tab == statisticsTab ? "statistics"
                         : tab == problemsTab ? "problems" : "text"));
         addEventFilter(KeyEvent.KEY_PRESSED, this::onKey);
+        BookmarkService.getInstance().addListener(bookmarkListener);
         setUpProblems();
         setXmlTabsDisabled(true);
         setDisableControls(true);
@@ -430,6 +434,7 @@ public class LargeFileView extends VBox {
         rowNumbers.setWindow(0, (int) Math.min(rowWindow, built.rowCount()));
         rail.setMarks(LargeFileScrollRail.Mark.HIT, null);
         rail.setMarks(LargeFileScrollRail.Mark.PROBLEM, null);
+        refreshBookmarks();
         updateRail();
         info.setText(I18n.t("LargeFileView.info", path.getFileName(), LargeFileGuard.formatSize(built.size()),
                 String.format(Locale.ROOT, "%,d", built.lineCount()), built.charset().name()));
@@ -442,6 +447,11 @@ public class LargeFileView extends VBox {
         }
         if (structureTab.isSelected()) {
             structurePane.ensureRoot(() -> { });
+        }
+        if (pendingOffset >= 0) {
+            long offset = pendingOffset;
+            pendingOffset = -1;
+            Platform.runLater(() -> showOffset(offset));
         }
         LargeXmlCheckpoints carried = carriedCheckpoints;
         carriedCheckpoints = null;
@@ -630,7 +640,171 @@ public class LargeFileView extends VBox {
         } else if (e.getCode() == KeyCode.F3) {
             nextHit(e.isShiftDown() ? -1 : 1);
             e.consume();
+        } else if (e.getCode() == KeyCode.F2 && !e.isAltDown() && textTab.isSelected()) {
+            if (e.isShortcutDown()) {
+                toggleBookmark();
+            } else {
+                nextBookmark(!e.isShiftDown());
+            }
+            e.consume();
+        } else if (e.isShortcutDown() && e.isShiftDown() && !e.isAltDown() && textTab.isSelected()
+                && org.fxt.freexmltoolkit.controls.shell.UnifiedShellView.bookmarkDigit(e.getCode()) > 0) {
+            setBookmarkNumber(org.fxt.freexmltoolkit.controls.shell.UnifiedShellView.bookmarkDigit(e.getCode()));
+            e.consume();
+        } else if (e.isAltDown() && !e.isShortcutDown() && (e.getCode() == KeyCode.LEFT || e.getCode() == KeyCode.RIGHT)
+                && textTab.isSelected()) {
+            goBack(e.getCode() == KeyCode.LEFT);
+            e.consume();
         }
+    }
+
+    // ---- bookmarks and the way back -------------------------------------------------------------
+
+    /** the byte offsets of this file's bookmarks (Large File Viewer bookmarks only), sorted */
+    private volatile java.util.NavigableSet<Long> bookmarkOffsets = new java.util.TreeSet<>();
+    private final Consumer<String> bookmarkListener = key -> {
+        if (key == null || key.equals(bookmarkKey())) {
+            Platform.runLater(this::refreshBookmarks);
+        }
+    };
+    /** a bookmark to show once the file is indexed (opened from the Bookmarks panel) */
+    private long pendingOffset = -1;
+    private final Deque<Long> backRows = new ArrayDeque<>();
+    private final Deque<Long> forwardRows = new ArrayDeque<>();
+    private boolean walkingHistory;
+    private static final int MAX_HISTORY = 100;
+
+    /** @return the file's key in the {@link BookmarkService} */
+    String bookmarkKey() {
+        return BookmarkService.keyOf(path);
+    }
+
+    private void refreshBookmarks() {
+        java.util.TreeSet<Long> offsets = new java.util.TreeSet<>();
+        for (Bookmark b : BookmarkService.getInstance().forKey(bookmarkKey())) {
+            if (b.hasOffset()) {
+                offsets.add(b.offset());
+            }
+        }
+        bookmarkOffsets = offsets;
+        LargeFileIndex current = index; // NOPMD - the view owns the index and closes it on dispose
+        if (current != null && current.size() > 0) {
+            double size = current.size();
+            rail.setMarks(LargeFileScrollRail.Mark.BOOKMARK, offsets.stream().mapToDouble(o -> o / size).toArray());
+        }
+        flow.refresh();
+    }
+
+    /** @return the row of the selection, else the first visible row; -1 without an index */
+    private long currentRow() {
+        long[] range = selectedRange();
+        return range[0] >= 0 ? range[0] : index == null ? -1 : firstVisibleRow();
+    }
+
+    /** Ctrl+F2: sets or removes a bookmark on the selected row. */
+    void toggleBookmark() {
+        LargeFileIndex current = index; // NOPMD - the view owns the index and closes it on dispose
+        long row = currentRow();
+        if (current == null || row < 0) {
+            return;
+        }
+        try {
+            LargeFileIndex.Row r = current.row(row);
+            boolean set = BookmarkService.getInstance().toggleAtOffset(bookmarkKey(), r.offset(), r.line(), r.text());
+            status.setText(I18n.t(set ? "LargeFileView.bookmark-set" : "LargeFileView.bookmark-removed",
+                    String.format(Locale.ROOT, "%,d", r.line())));
+        } catch (IOException e) {
+            status.setText(I18n.t("LargeFileView.cannot-read-the-file", e.getMessage()));
+        }
+    }
+
+    /** Ctrl+Shift+1…9: gives the selected row's bookmark a number (sets one first). */
+    void setBookmarkNumber(int number) {
+        LargeFileIndex current = index; // NOPMD - the view owns the index and closes it on dispose
+        long row = currentRow();
+        if (current == null || row < 0) {
+            return;
+        }
+        try {
+            LargeFileIndex.Row r = current.row(row);
+            BookmarkService.getInstance().setNumberAtOffset(bookmarkKey(), r.offset(), r.line(), number, r.text());
+            status.setText(I18n.t("LargeFileView.bookmark-numbered", number, String.format(Locale.ROOT, "%,d", r.line())));
+        } catch (IOException e) {
+            status.setText(I18n.t("LargeFileView.cannot-read-the-file", e.getMessage()));
+        }
+    }
+
+    /** F2 / Shift+F2: the next / previous bookmark of this file (round). */
+    void nextBookmark(boolean forward) {
+        LargeFileIndex current = index; // NOPMD - the view owns the index and closes it on dispose
+        java.util.NavigableSet<Long> offsets = bookmarkOffsets;
+        long row = currentRow();
+        if (current == null || offsets.isEmpty()) {
+            status.setText(I18n.t("LargeFileView.no-bookmarks"));
+            return;
+        }
+        try {
+            long at = row < 0 ? -1 : current.offsetOfRow(row);
+            Long target = forward ? offsets.higher(at) : offsets.lower(at);
+            if (target == null) {
+                target = forward ? offsets.first() : offsets.last();
+            }
+            showOffset(target);
+        } catch (IOException e) {
+            status.setText(I18n.t("LargeFileView.cannot-read-the-file", e.getMessage()));
+        }
+    }
+
+    /** Shows the row that contains byte {@code offset}; before the file is indexed, once it is. */
+    public void showOffset(long offset) {
+        LargeFileIndex current = index; // NOPMD - the view owns the index and closes it on dispose
+        if (current == null) {
+            pendingOffset = offset;
+            return;
+        }
+        views.getSelectionModel().select(textTab);
+        try {
+            showRow(current.rowOfOffset(Math.min(offset, Math.max(0, current.size() - 1))));
+        } catch (IOException e) {
+            status.setText(I18n.t("LargeFileView.cannot-read-the-file", e.getMessage()));
+        }
+    }
+
+    /** Alt+← / Alt+→: back to the row before the last jump / forward again. */
+    void goBack(boolean back) {
+        Deque<Long> from = back ? backRows : forwardRows;
+        Deque<Long> to = back ? forwardRows : backRows;
+        if (from.isEmpty() || index == null) {
+            return;
+        }
+        long here = currentRow();
+        if (here >= 0) {
+            to.push(here);
+        }
+        walkingHistory = true;
+        try {
+            showRow(from.pop());
+        } finally {
+            walkingHistory = false;
+        }
+    }
+
+    /** Before a jump of more than a screen: the place to come back to. */
+    private void rememberBefore(long target) {
+        if (walkingHistory || index == null) {
+            return;
+        }
+        long here = currentRow();
+        if (here < 0 || Math.abs(here - target) <= 40) {
+            return;
+        }
+        if (backRows.isEmpty() || backRows.peek() != here) {
+            backRows.push(here);
+            while (backRows.size() > MAX_HISTORY) {
+                backRows.removeLast();
+            }
+        }
+        forwardRows.clear();
     }
 
     @FXML
@@ -654,6 +828,7 @@ public class LargeFileView extends VBox {
             return;
         }
         long wanted = Math.max(0, Math.min(row, index.rowCount() - 1));
+        rememberBefore(wanted);
         moveWindowTo(wanted);
         int target = (int) Math.max(0, Math.min(wanted - rowNumbers.base(), rowNumbers.size() - 1));
         flow.getSelectionModel().clearAndSelect(target);
@@ -868,9 +1043,12 @@ public class LargeFileView extends VBox {
         copy.setOnAction(e -> copySelection());
         MenuItem structureItem = new MenuItem(I18n.t("LargeFileView.show-in-structure"), new IconifyIcon("bi-diagram-3"));
         structureItem.setOnAction(e -> showSelectionInStructure());
-        ContextMenu menu = new ContextMenu(copy, structureItem);
+        MenuItem bookmarkItem = new MenuItem(I18n.t("LargeFileView.toggle-bookmark"), new IconifyIcon("bi-bookmark-plus"));
+        bookmarkItem.setOnAction(e -> toggleBookmark());
+        ContextMenu menu = new ContextMenu(copy, structureItem, bookmarkItem);
         menu.setOnShowing(e -> {
             boolean none = flow.getSelectionModel().getSelectedIndices().isEmpty();
+            bookmarkItem.setDisable(none);
             copy.setDisable(none);
             structureItem.setDisable(none || structure == null);
         });
@@ -1519,6 +1697,16 @@ public class LargeFileView extends VBox {
             } else {
                 next.storeIn(cache, movedCheckpoints);
             }
+            LargeFileIndex followed = next;
+            BookmarkService.getInstance().shiftOffsets(bookmarkKey(), toWrite.start(), toWrite.end(),
+                    toWrite.bytes().length, offset -> {
+                        try {
+                            LargeFileIndex.Row r = followed.row(followed.rowOfOffset(offset));
+                            return new long[] {r.offset(), r.line()};
+                        } catch (IOException e) {
+                            return null;
+                        }
+                    });
             DiskStamp stamp = DiskStamp.of(path);
             return Map.entry(result, Map.entry(stamp, next));
         }, done -> {
@@ -1736,6 +1924,7 @@ public class LargeFileView extends VBox {
         onCancel();
         structureIndexStop.set(true);
         changeCheck.stop();
+        BookmarkService.getInstance().removeListener(bookmarkListener);
         closeQuietly(index);
     }
 
@@ -1805,12 +1994,21 @@ public class LargeFileView extends VBox {
             text.getChildren().clear();
             LargeFileIndex current = index; // NOPMD - the view owns the index and closes it on dispose
             if (empty || row == null || current == null) {
+                getStyleClass().remove("fxt-large-file-bookmarked");
                 setGraphic(null);
                 return;
             }
             try {
                 LargeFileIndex.Row r = current.row(rowNumbers.base() + row);
                 number.setText(r.continuation() ? "↪" : String.format(Locale.ROOT, "%,d", r.line()));
+                boolean marked = !r.continuation() && bookmarkOffsets.contains(r.offset());
+                if (marked != getStyleClass().contains("fxt-large-file-bookmarked")) {
+                    if (marked) {
+                        getStyleClass().add("fxt-large-file-bookmarked");
+                    } else {
+                        getStyleClass().remove("fxt-large-file-bookmarked");
+                    }
+                }
                 text.getChildren().setAll(highlight(r.text()));
             } catch (IOException e) {
                 number.setText("");
@@ -1975,6 +2173,10 @@ public class LargeFileView extends VBox {
 
     LargeFileScrollRail railForTesting() {
         return rail;
+    }
+
+    long currentRowForTesting() {
+        return currentRow();
     }
 
     long windowBaseForTesting() {

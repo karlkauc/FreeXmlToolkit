@@ -49,6 +49,37 @@ class BookmarkServiceTest {
     }
 
     @Test
+    void largeFileBookmarksByOffsetNumbersShiftAndOldFiles() throws Exception {
+        long far = 5_000_000_000L;   // a line beyond int
+        assertTrue(service.toggleAtOffset(key, 9_000_000_000L, far, "<order id=\"9\"/>"));
+        assertTrue(service.toggleAtOffset(key, 100, 3, "<order id=\"1\"/>"));
+        Bookmark farMark = service.atOffset(key, 9_000_000_000L).orElseThrow();
+        assertEquals(Integer.MAX_VALUE, farMark.line(), "shown line clamped");
+        assertEquals(9_000_000_000L, farMark.offset());
+        assertTrue(farMark.hasOffset());
+        assertFalse(Bookmark.at(1, "x").hasOffset());
+        service.setNumberAtOffset(key, 100, 3, 4, "x");
+        assertEquals(100, service.byNumber(4).orElseThrow().bookmark().offset());
+
+        // bytes [50, 80) replaced by 50 bytes: +20 after, rows found by the caller's index
+        assertTrue(service.shiftOffsets(key, 50, 80, 50, offset -> new long[] {offset, offset / 10}));
+        assertEquals(120, service.byNumber(4).orElseThrow().bookmark().offset());
+        assertEquals(12, service.byNumber(4).orElseThrow().bookmark().line());
+        assertTrue(service.atOffset(key, 9_000_000_020L).isPresent());
+        assertFalse(service.toggleAtOffset(key, 120, 12, ""), "toggling removes it");
+
+        // stored and read again; a file written before the offsets were added still reads
+        service.flushIfDirty();
+        assertEquals(9_000_000_020L, new BookmarkService(store).atOffset(key, 9_000_000_020L).orElseThrow().offset());
+        Path old = dir.resolve("old.json");
+        Files.writeString(old, "{\"" + key.replace("\\", "\\\\") + "\": [{\"line\": 7, \"number\": 0, \"lineText\": \"x\","
+                + " \"created\": 1, \"orphaned\": false}]}");
+        Bookmark read = new BookmarkService(old).forKey(key).getFirst();
+        assertEquals(7, read.line());
+        assertFalse(read.hasOffset());
+    }
+
+    @Test
     void renameAndBlankNameClearsIt() {
         service.toggle(key, 3, "x");
         assertTrue(service.rename(key, 3, "  Header  "));

@@ -199,6 +199,104 @@ public final class BookmarkService {
         return set;
     }
 
+    // ----- Large File Viewer (bookmarks by byte offset) -----------------------------------------
+
+    /** @return the bookmark of the Large File Viewer on the line starting at {@code offset}, if any */
+    public synchronized Optional<Bookmark> atOffset(String key, long offset) {
+        return forKey(key).stream().filter(b -> b.hasOffset() && b.offset() == offset).findFirst();
+    }
+
+    /**
+     * Sets or removes the bookmark on the line that starts at byte {@code offset} (Large File Viewer).
+     *
+     * @param line the 1-based line, shown in lists
+     * @return {@code true} when a bookmark was set, {@code false} when it was removed
+     */
+    public boolean toggleAtOffset(String key, long offset, long line, String lineText) {
+        boolean set;
+        synchronized (this) {
+            List<Bookmark> list = byKey.computeIfAbsent(key, k -> new ArrayList<>());
+            set = !list.removeIf(b -> b.hasOffset() && b.offset() == offset)
+                    && list.add(Bookmark.atOffset(line, offset, lineText));
+            sort(list);
+            dropIfEmpty(key);
+        }
+        changed(key);
+        return set;
+    }
+
+    /**
+     * Gives the Large File Viewer's bookmark at {@code offset} quick-access {@code number} (1–9; 0 removes it),
+     * setting one first; another bookmark holding the number loses it.
+     */
+    public void setNumberAtOffset(String key, long offset, long line, int number, String lineText) {
+        synchronized (this) {
+            if (number >= 1 && number <= 9) {
+                for (var e : byKey.entrySet()) {
+                    e.getValue().replaceAll(b -> b.number() == number ? b.withNumber(0) : b);
+                }
+            }
+            List<Bookmark> list = byKey.computeIfAbsent(key, k -> new ArrayList<>());
+            boolean found = false;
+            for (int i = 0; i < list.size(); i++) {
+                if (list.get(i).hasOffset() && list.get(i).offset() == offset) {
+                    list.set(i, list.get(i).withNumber(number));
+                    found = true;
+                }
+            }
+            if (!found && number >= 1 && number <= 9) {
+                list.add(Bookmark.atOffset(line, offset, lineText).withNumber(number));
+                sort(list);
+            }
+            dropIfEmpty(key);
+        }
+        changed(null);
+    }
+
+    /**
+     * Moves the Large File Viewer's bookmarks of a document after bytes {@code [start, oldEnd)} were replaced
+     * by {@code newLength} bytes: those after the range move by the difference; those inside stay at their
+     * place (at most the end of the new bytes), moved to the start of the line there.
+     *
+     * @param rowAt for a byte offset in the changed file: {start of its line, 1-based line number}
+     * @return whether a bookmark changed
+     */
+    public boolean shiftOffsets(String key, long start, long oldEnd, long newLength,
+                                java.util.function.LongFunction<long[]> rowAt) {
+        long delta = newLength - (oldEnd - start);
+        boolean moved = false;
+        synchronized (this) {
+            List<Bookmark> list = byKey.get(key);
+            if (list == null) {
+                return false;
+            }
+            for (int i = 0; i < list.size(); i++) {
+                Bookmark b = list.get(i);
+                if (!b.hasOffset() || b.offset() < start || delta == 0 && b.offset() >= oldEnd) {
+                    continue;
+                }
+                long target = b.offset() >= oldEnd ? b.offset() + delta
+                        : Math.min(b.offset(), start + Math.max(0, newLength - 1));
+                long[] row = rowAt.apply(target);
+                if (row == null) {
+                    continue;
+                }
+                if (row[0] != b.offset() || row[1] != b.line()) {
+                    list.set(i, b.withOffset(row[0], row[1]));
+                    moved = true;
+                }
+            }
+            // two bookmarks on one line: keep the first
+            java.util.Set<Long> seen = new java.util.HashSet<>();
+            moved |= list.removeIf(b -> b.hasOffset() && !seen.add(b.offset()));
+            sort(list);
+        }
+        if (moved) {
+            changed(key);
+        }
+        return moved;
+    }
+
     /** Sets a bookmark on a line unless one is there; @return the line's bookmark. */
     public Bookmark ensure(String key, int line, String lineText) {
         Bookmark result;
@@ -482,7 +580,7 @@ public final class BookmarkService {
     }
 
     private static void sort(List<Bookmark> list) {
-        list.sort(Comparator.comparingInt(Bookmark::line));
+        list.sort(Comparator.comparingInt(Bookmark::line).thenComparingLong(Bookmark::filePosition));
     }
 
     private void dropIfEmpty(String key) {

@@ -379,6 +379,16 @@ final class EditorBookmarks {
 
     /** Shows a bookmark: selects its open tab (or opens its file) and reveals the line. */
     void openAt(String key, int line) {
+        // a bookmark set in the Large File Viewer: open the viewer at its byte offset
+        Optional<Bookmark> large = BookmarkService.getInstance().forKey(key).stream()
+                .filter(b -> b.hasOffset() && b.line() == line).findFirst();
+        if (large.isPresent() && !BookmarkService.isUntitled(key)) {
+            LargeFileView view = host.openLargeFileViewer(Path.of(key));
+            if (view != null) {
+                view.showOffset(large.get().offset());
+            }
+            return;
+        }
         for (Tab tab : host.tabPane.getTabs()) {
             if (tab instanceof EditorTab et && key.equals(keys.get(et))) {
                 host.tabPane.getSelectionModel().select(tab);

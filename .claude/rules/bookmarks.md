@@ -25,3 +25,7 @@ test hooks `EditorHost.setBookmarkPrompts`). `QueryEditorView` has an extra gutt
 Shell: Ctrl+F2 / Ctrl+Shift+F2 / F2 + Shift+F2 (only with the text editor focused) / Ctrl(+Shift)+1…9 in
 `UnifiedShellView.handleShortcut`, Edit → Bookmarks submenu, activity `bookmarks` → `BookmarksPanel` (FXML). Docs:
 `docs/guides/edit-xml/bookmarks.md`.
+Large File Viewer: `Bookmark.filePosition` (byte offset + 1, 0 = editor bookmark; missing in old JSON = 0; `line`
+clamped to int) via `toggleAtOffset` / `setNumberAtOffset` / `shiftOffsets` (after Apply); `EditorBookmarks.openAt`
+opens such a bookmark in the viewer (`LargeFileView.showOffset`, pending until indexed). Keys in `LargeFileView.onKey`
+(the shell's handlers only serve `EditorTab`s, so they pass through).

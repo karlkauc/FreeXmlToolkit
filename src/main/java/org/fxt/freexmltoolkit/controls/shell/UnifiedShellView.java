@@ -1045,7 +1045,7 @@ public class UnifiedShellView extends BorderPane {
     }
 
     /** @return 1–9 for the digit keys (main row or keypad), 0 otherwise. */
-    static int bookmarkDigit(javafx.scene.input.KeyCode code) {
+    public static int bookmarkDigit(javafx.scene.input.KeyCode code) {
         return switch (code) {
             case DIGIT1, NUMPAD1 -> 1;
             case DIGIT2, NUMPAD2 -> 2;

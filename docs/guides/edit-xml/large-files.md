@@ -62,6 +62,8 @@ last three are available for XML files.
 | Find | Type into **Find** (or press **Ctrl+F**) and press Enter; **Regex** and **Match case** refine the search |
 | Next / previous match | **F3** / **Shift+F3**, or click a match in the list below the text |
 | Show in Structure | Right-click a row or a match → **Show in Structure** |
+| Bookmark | **Ctrl+F2** (or right-click → **Toggle Bookmark**) sets or removes one on the selected line; **F2** / **Shift+F2** go to the next / previous; **Ctrl+Shift+1…9** gives it a number, **Ctrl+1…9** jumps to it from anywhere |
+| Back / forward | **Alt+←** returns to where you were before a jump (Go to line, a match, a bookmark, Show in Text); **Alt+→** goes forward again |
 
 The search runs in the background over the whole file, reading several parts of it at the same time,
 and lists up to 10,000 matches with their line numbers as they are found - the first one is shown
@@ -75,7 +77,7 @@ many parts are read at once (0 = automatic, up to 4; 1 for hard disks and networ
 element that contains the row (or the match), with the tree expanded down to it. The status bar
 shows the line and the byte offset of the selection.
 
-The scroll bar marks search hits (blue) and validation problems (red), so you see where in the file
+The scroll bar marks search hits (blue), validation problems (red) and bookmarks (yellow), so you see where in the file
 they are. A file of any number of lines can be scrolled to its end: the list holds ten million rows at
 a time and moves on as you scroll (130 GB can have billions of lines).
 

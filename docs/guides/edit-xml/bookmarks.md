@@ -84,6 +84,14 @@ Each bookmark remembers the text of its line. When a file is opened or reloaded 
 there. If the text cannot be found, the bookmark stays on its line and turns **amber** - check the line and set the
 bookmark again. A short note tells you how many bookmarks moved or lost their line.
 
+## Bookmarks in the Large File Viewer
+
+The [Large File Viewer](large-files.md) has the same keys: **Ctrl+F2**, **F2** / **Shift+F2**,
+**Ctrl+Shift+1…9** and **Ctrl+1…9**. Its bookmarks remember the position of their line in the file
+(not only the line number), so they work in files with billions of lines; they are listed in the
+Bookmarks panel with the others, and opening one there opens the file in the viewer at that line. When
+you write a part of the file with **Apply to File**, the bookmarks behind it move with the text.
+
 ## Where bookmarks are stored
 
 Bookmarks are saved in `~/.freeXmlToolkit/bookmarks.json` (file path → bookmarks) a moment after each change and
