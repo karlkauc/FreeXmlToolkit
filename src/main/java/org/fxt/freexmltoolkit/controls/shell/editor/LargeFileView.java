@@ -278,6 +278,12 @@ public class LargeFileView extends VBox {
                 }
             }
         });
+        // leaving the Text or Structure tab: its place goes onto the way back (Alt+←)
+        views.getSelectionModel().selectedItemProperty().addListener((obs, o, tab) -> {
+            if ((o == textTab || o == structureTab) && (tab == textTab || tab == structureTab) && index != null) {
+                remember(placeIn(o));
+            }
+        });
         views.getSelectionModel().selectedItemProperty().addListener((obs, o, tab) -> jobs.tabShown(
                 tab == structureTab ? "structure" : tab == graphicTab ? "graphic" : tab == statisticsTab ? "statistics"
                         : tab == problemsTab ? "problems" : "text"));
@@ -717,7 +723,7 @@ public class LargeFileView extends VBox {
             setBookmarkNumber(org.fxt.freexmltoolkit.controls.shell.UnifiedShellView.bookmarkDigit(e.getCode()));
             e.consume();
         } else if (e.isAltDown() && !e.isShortcutDown() && (e.getCode() == KeyCode.LEFT || e.getCode() == KeyCode.RIGHT)
-                && textTab.isSelected()) {
+                && (textTab.isSelected() || structureTab.isSelected())) {
             goBack(e.getCode() == KeyCode.LEFT);
             e.consume();
         }
@@ -734,8 +740,12 @@ public class LargeFileView extends VBox {
     };
     /** a bookmark to show once the file is indexed (opened from the Bookmarks panel) */
     private long pendingOffset = -1;
-    private final Deque<Long> backRows = new ArrayDeque<>();
-    private final Deque<Long> forwardRows = new ArrayDeque<>();
+    /** A place on the way back: a row of the Text tab or an element of the Structure tab (its start offset). */
+    record Place(boolean structure, long position) {
+    }
+
+    private final Deque<Place> backPlaces = new ArrayDeque<>();
+    private final Deque<Place> forwardPlaces = new ArrayDeque<>();
     private boolean walkingHistory;
     private static final int MAX_HISTORY = 100;
 
@@ -835,41 +845,89 @@ public class LargeFileView extends VBox {
         }
     }
 
-    /** Alt+← / Alt+→: back to the row before the last jump / forward again. */
+    /**
+     * Alt+← / Alt+→: back to the place before the last jump / forward again - a row of the Text tab or an
+     * element of the Structure tab, shown in its tab.
+     */
     void goBack(boolean back) {
-        Deque<Long> from = back ? backRows : forwardRows;
-        Deque<Long> to = back ? forwardRows : backRows;
+        Deque<Place> from = back ? backPlaces : forwardPlaces;
+        Deque<Place> to = back ? forwardPlaces : backPlaces;
         if (from.isEmpty() || index == null) {
             return;
         }
-        long here = currentRow();
-        if (here >= 0) {
+        Place target = from.pop();
+        if (target.structure() && structure == null) {
+            from.push(target);
+            return;
+        }
+        Place here = currentPlace();
+        if (here != null) {
             to.push(here);
         }
         walkingHistory = true;
         try {
-            showRow(from.pop());
+            if (target.structure()) {
+                views.getSelectionModel().select(structureTab);
+                structurePane.revealOffset(target.position() + 1);
+            } else {
+                views.getSelectionModel().select(textTab);
+                showRow(target.position());
+            }
         } finally {
             walkingHistory = false;
         }
     }
 
+    /**
+     * @return where the user is: the selected element in the Structure tab, else (also with nothing
+     *         selected there yet) the current row
+     */
+    private Place currentPlace() {
+        return placeIn(views.getSelectionModel().getSelectedItem());
+    }
+
+    /** @return the place in a tab: its selected element (Structure), else the current row */
+    private Place placeIn(javafx.scene.control.Tab tab) {
+        if (tab == structureTab) {
+            Node node = structurePane.currentNode();
+            if (node != null) {
+                return new Place(true, node.start());
+            }
+        }
+        long row = currentRow();
+        return row < 0 ? null : new Place(false, row);
+    }
+
     /** Before a jump of more than a screen: the place to come back to. */
     private void rememberBefore(long target) {
-        if (walkingHistory || index == null) {
+        if (walkingHistory || index == null || !textTab.isSelected()) {
             return;
         }
         long here = currentRow();
-        if (here < 0 || Math.abs(here - target) <= 40) {
+        if (here >= 0 && Math.abs(here - target) > 40) {
+            remember(new Place(false, here));
+        }
+    }
+
+    /** Puts a place on the way back (not while walking it) and forgets the way forward. */
+    void remember(Place here) {
+        if (walkingHistory || here == null) {
             return;
         }
-        if (backRows.isEmpty() || backRows.peek() != here) {
-            backRows.push(here);
-            while (backRows.size() > MAX_HISTORY) {
-                backRows.removeLast();
+        if (!here.equals(backPlaces.peek())) {
+            backPlaces.push(here);
+            while (backPlaces.size() > MAX_HISTORY) {
+                backPlaces.removeLast();
             }
         }
-        forwardRows.clear();
+        forwardPlaces.clear();
+    }
+
+    /** Before a jump to another place or tab: remembers the current place. */
+    void rememberHere() {
+        if (index != null) {
+            remember(currentPlace());
+        }
     }
 
     @FXML
@@ -1172,6 +1230,7 @@ public class LargeFileView extends VBox {
         if (structure == null) {
             return;
         }
+        rememberHere();
         views.getSelectionModel().select(structureTab);
         structurePane.revealOffset(offset);
     }
@@ -1440,8 +1499,15 @@ public class LargeFileView extends VBox {
         }
         try {
             long row = current.rowOfOffset(node.start());
-            views.getSelectionModel().select(textTab);
-            showRow(row);
+            rememberHere();
+            boolean walking = walkingHistory;
+            walkingHistory = true;
+            try {
+                views.getSelectionModel().select(textTab);
+                showRow(row);
+            } finally {
+                walkingHistory = walking;
+            }
         } catch (IOException e) {
             status.setText(I18n.t("LargeFileView.cannot-read-the-file", e.getMessage()));
         }
@@ -1503,6 +1569,11 @@ public class LargeFileView extends VBox {
         @Override
         public void showInText(Node node) {
             LargeFileView.this.showInText(node);
+        }
+
+        @Override
+        public void beforeJump() {
+            rememberHere();
         }
 
         @Override
@@ -2242,6 +2313,14 @@ public class LargeFileView extends VBox {
 
     String problemsLabelForTesting() {
         return problemsLabel.getText();
+    }
+
+    boolean textSelectedForTesting() {
+        return textTab.isSelected();
+    }
+
+    boolean structureSelectedForTesting() {
+        return structureTab.isSelected();
     }
 
     void selectStructureForTesting() {

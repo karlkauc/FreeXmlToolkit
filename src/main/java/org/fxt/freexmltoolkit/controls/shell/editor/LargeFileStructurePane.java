@@ -79,6 +79,10 @@ final class LargeFileStructurePane extends VBox {
         /** Limits the Text tab's search to an element. */
         default void findIn(Node node) {
         }
+
+        /** Before Go to XPath / child #: the current element goes onto the way back (Alt+←). */
+        default void beforeJump() {
+        }
     }
 
     /** Test hook: the export target instead of a file chooser. */
@@ -532,7 +536,10 @@ final class LargeFileStructurePane extends VBox {
             return;
         }
         host.background("go_to_xpath", I18n.t("LargeFileView.finding", path.strip()),
-                (cancelled, progress) -> structure.resolve(path, PAGE, cancelled, progress), steps -> reveal(steps, null));
+                (cancelled, progress) -> structure.resolve(path, PAGE, cancelled, progress), steps -> {
+                    host.beforeJump();
+                    reveal(steps, null);
+                });
     }
 
     @FXML
@@ -550,7 +557,10 @@ final class LargeFileStructurePane extends VBox {
             return;
         }
         long index = number - 1;
-        Runnable select = () -> selectChild(parent, index);
+        Runnable select = () -> {
+            host.beforeJump();
+            selectChild(parent, index);
+        };
         if (state.covers(index)) {
             select.run();
             return;
@@ -659,6 +669,13 @@ final class LargeFileStructurePane extends VBox {
     }
 
     // ---- menus and actions --------------------------------------------------------------------
+
+    /** @return the element the user is on: the selected record of the selected element, else the tree's selection */
+    Node currentNode() {
+        Node inTree = selectedTreeNode();
+        Node record = records.getSelectionModel().getSelectedItem();
+        return record != null && (inTree == null || inTree.equals(recordsParent)) ? record : inTree;
+    }
 
     private Node selectedTreeNode() {
         var item = tree.getSelectionModel().getSelectedItem();

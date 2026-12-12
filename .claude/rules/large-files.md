@@ -32,7 +32,8 @@ just the rows around a change), `LargeFileIndex.search(SearchOptions)` (units of
 threads, hits in file order in batches, count / byte range, `LargeSearchScope` = names / attribute values / text, each row classified on its own) and `nextHit`, `LargeRecordFilter` (conditions or XPath
 per record via Saxon, `run` lists + counts + cursors - on `largefile.threads` threads in parts between checkpoint anchors, merged in file order; `XPathFilter` keeps a builder/selector per thread, `extract` writes matches byte for byte; UI
 `LargeRecordFilterBar` in the Structure tab). Rows: the ListView shows a window of `rowWindow` rows from `base`,
-`LargeFileScrollRail` covers the whole file. UI
+`LargeFileScrollRail` covers the whole file. Alt+←/→ walks `Place`s (Text row or Structure element start; remembered before long row jumps, Show in
+Text/Structure, Go to XPath / child # via `Host.beforeJump`, and when leaving the Text or Structure tab). UI
 `controls/shell/editor/LargeFileView` (Text | Problems | Structure | Graphic | Statistics; `ListView` over
 `RowNumbers`, a list that stores nothing — a standalone `VirtualFlow` rendered no cells; jobs via
 `background(label, Job, done, failed)` with one shared progress bar; `DiskStamp` polled every 2 s while focused →

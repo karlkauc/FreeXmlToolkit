@@ -93,6 +93,51 @@ class LargeFileViewEditingTest {
     }
 
     @Test
+    void backAndForwardWalkRowsAndStructureElements(@TempDir Path dir) throws Exception {
+        LargeFileView view = open(orders(dir, 5_500));
+        LargeFileStructurePane pane = fx(view::structurePaneForTesting);
+        fxRun(() -> view.showRow(5_000));
+        fxRun(() -> {
+            view.selectStructureForTesting();
+            pane.setPathForTesting("/orders/order[4321]");
+            pane.onGoToPath();
+        });
+        waitForSelected(view, "/orders[1]/order[4321]");
+        fxRun(() -> {
+            pane.setPathForTesting("/orders/order[100]");
+            pane.onGoToPath();
+        });
+        waitForSelected(view, "/orders[1]/order[100]");
+        fxRun(() -> view.showInText((Node) view.treeForTesting().getSelectionModel().getSelectedItem().getValue()));
+        assertEquals(101, fx(view::currentRowForTesting), "order 100 is on line 102");
+
+        // Alt+←: the element the text was shown from, the ones before it (the root was selected when the tab
+        // opened), then the row the Text tab was left at
+        fxRun(() -> view.goBack(true));
+        waitForSelected(view, "/orders[1]/order[100]");
+        fxRun(() -> view.goBack(true));
+        waitForSelected(view, "/orders[1]/order[4321]");
+        fxRun(() -> view.goBack(true));
+        waitForSelected(view, "/orders[1]");
+        fxRun(() -> view.goBack(true));
+        assertTrue(fx(view::textSelectedForTesting));
+        assertEquals(5_000, fx(view::currentRowForTesting));
+        // Alt+→ forward again, element by element
+        fxRun(() -> view.goBack(false));
+        waitForSelected(view, "/orders[1]");
+        fxRun(() -> view.goBack(false));
+        waitForSelected(view, "/orders[1]/order[4321]");
+    }
+
+    private static void waitForSelected(LargeFileView view, String xpath) throws Exception {
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS, () -> fx(() -> {
+            var item = view.treeForTesting().getSelectionModel().getSelectedItem();
+            return view.structureSelectedForTesting() && item != null && item.getValue() instanceof Node node
+                    && node.xpath().equals(xpath);
+        }));
+    }
+
+    @Test
     void goToXPathShowsTheElementAndAPageOfItsSiblings(@TempDir Path dir) throws Exception {
         LargeFileView view = open(orders(dir, 5_500));
         LargeFileStructurePane pane = fx(view::structurePaneForTesting);
