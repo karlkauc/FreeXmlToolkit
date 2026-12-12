@@ -249,6 +249,18 @@
                                                 <Label fx:id="largeFileIndexCacheStatus" id="settings-large-file-index-cache-status"
                                                        text="%SettingsPanel.large-file-index-cache-hint.text"
                                                        wrapText="true" styleClass="fxt-placeholder-text"/>
+                                                <HBox spacing="6" alignment="CENTER_LEFT">
+                                                    <children>
+                                                        <Label text="%SettingsPanel.large-file-threads.text"/>
+                                                        <Spinner fx:id="largeFileThreads" id="settings-large-file-threads" editable="true" prefWidth="80">
+                                                            <valueFactory>
+                                                                <javafx.scene.control.SpinnerValueFactory.IntegerSpinnerValueFactory min="0" max="32" initialValue="0"/>
+                                                            </valueFactory>
+                                                        </Spinner>
+                                                    </children>
+                                                </HBox>
+                                                <Label text="%SettingsPanel.large-file-threads-hint.text"
+                                                       wrapText="true" styleClass="fxt-placeholder-text"/>
                                             </children>
                                         </SettingsCard>
                                             </children>

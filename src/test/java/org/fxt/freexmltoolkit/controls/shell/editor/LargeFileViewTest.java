@@ -17,6 +17,7 @@ import javafx.scene.text.Text;
 import javafx.stage.Stage;
 
 import org.fxt.freexmltoolkit.service.largefile.LargeFileIndex;
+import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,6 +42,7 @@ class LargeFileViewTest {
     @AfterEach
     void reset() {
         EditorFileSync.largeFileAnswer = null;
+        LargeFileView.maxHits = 10_000;
     }
 
     private static Path orders(Path dir, int count) throws Exception {
@@ -98,6 +100,69 @@ class LargeFileViewTest {
         assertEquals(19_991, WaitForAsyncUtils.waitForAsyncFx(2000, view::hitsForTesting).get(0).line());
         assertEquals(19_990, WaitForAsyncUtils.waitForAsyncFx(2000, view::selectionForTesting)[0],
                 "the first hit is shown");
+    }
+
+    @Test
+    void f3SearchesOnPastTheListCountAllAndFindInAnElement(@TempDir Path dir) throws Exception {
+        LargeFileView.maxHits = 3;
+        Path file = orders(dir, 20_000);
+        LargeFileView view = open(file);
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            view.setFindForTesting("<amount>\\d*00</amount>", true);
+            view.onFind();
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> !view.isBusyForTesting() && view.hitsForTesting().size() == 3));
+        // amounts i*3 ending in 00: i = 100, 200, 300 ... lines 101, 201, 301
+        assertEquals(List.of(101L, 201L, 301L),
+                WaitForAsyncUtils.waitForAsyncFx(2000, () -> view.hitsForTesting().stream().map(h -> h.line()).toList()));
+        assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, view::statusForTesting).contains("F3"),
+                WaitForAsyncUtils.waitForAsyncFx(2000, view::statusForTesting));
+        // F3 F3 F3 from the first hit: the third press goes past the list
+        for (int i = 0; i < 3; i++) {
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                view.nextHitForTesting(1);
+                return null;
+            });
+            WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS,
+                    () -> WaitForAsyncUtils.waitForAsyncFx(2000, () -> !view.isBusyForTesting()));
+        }
+        assertEquals(4, WaitForAsyncUtils.waitForAsyncFx(2000, view::hitsForTesting).size());
+        assertEquals(400, WaitForAsyncUtils.waitForAsyncFx(2000, view::selectionForTesting)[0], "line 401 shown");
+
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            view.countAllMatches();
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS,
+                () -> WaitForAsyncUtils.waitForAsyncFx(2000, () -> !view.isBusyForTesting()));
+        assertEquals("200 matches in total.", WaitForAsyncUtils.waitForAsyncFx(2000, view::statusForTesting));
+
+        // limited to one order element: only its line
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            view.selectStructureForTesting();
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS,
+                () -> WaitForAsyncUtils.waitForAsyncFx(2000, () -> view.recordsForTesting().size() > 600));
+        LargeXmlStructure.Node order600 = WaitForAsyncUtils.waitForAsyncFx(2000, () -> view.recordsForTesting().get(599));
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            view.findInElement(order600);
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> !view.isBusyForTesting() && view.hitsForTesting().size() == 1));
+        assertEquals(601, WaitForAsyncUtils.waitForAsyncFx(2000, view::hitsForTesting).get(0).line());
+        assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, view::statusForTesting).startsWith("In /orders[1]/order[600]: "),
+                WaitForAsyncUtils.waitForAsyncFx(2000, view::statusForTesting));
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            view.onClearScope();
+            view.onFind();
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> !view.isBusyForTesting() && view.hitsForTesting().size() == 3));
     }
 
     @Test

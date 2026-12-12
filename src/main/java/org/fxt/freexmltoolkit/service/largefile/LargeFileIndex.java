@@ -19,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.LongConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -515,6 +516,11 @@ public final class LargeFileIndex implements AutoCloseable {
 
     /** Reads the rows of one block from disk, splitting lines exactly like {@link #build}. */
     private List<Row> readBlock(long block) throws IOException {
+        return readBlock(block, null);
+    }
+
+    /** Reads a block with a channel of the caller's own (no lock), or the shared one when {@code null}. */
+    private List<Row> readBlock(long block, FileChannel own) throws IOException {
         int b = (int) block;
         long start = blockOffsets[b];
         long endOffset = b + 1 < blockOffsets.length ? blockOffsets[b + 1] : size;
@@ -522,14 +528,11 @@ public final class LargeFileIndex implements AutoCloseable {
         boolean continuation = blockContinuation.get(b);
         int length = (int) (endOffset - start);
         ByteBuffer buffer = ByteBuffer.allocate(length);
-        synchronized (channel) {
-            int at = 0;
-            while (at < length) {
-                int n = channel.read(buffer, start + at);
-                if (n < 0) {
-                    break;
-                }
-                at += n;
+        if (own != null) {
+            readFully(own, buffer, start, length);
+        } else {
+            synchronized (channel) {
+                readFully(channel, buffer, start, length);
             }
         }
         byte[] bytes = buffer.array();
@@ -560,6 +563,17 @@ public final class LargeFileIndex implements AutoCloseable {
             result.add(new Row(rowIndex, line, continuation, start + rowStart, decode(bytes, rowStart, length)));
         }
         return result;
+    }
+
+    private static void readFully(FileChannel from, ByteBuffer buffer, long start, int length) throws IOException {
+        int at = 0;
+        while (at < length) {
+            int n = from.read(buffer, start + at);
+            if (n < 0) {
+                break;
+            }
+            at += n;
+        }
     }
 
     private String decode(byte[] bytes, int from, int to) {
@@ -642,25 +656,232 @@ public final class LargeFileIndex implements AutoCloseable {
      */
     public List<Hit> search(Pattern pattern, int maxHits, LongConsumer progress, BooleanSupplier cancelled)
             throws IOException {
-        List<Hit> hits = new ArrayList<>();
-        for (long b = 0; b < blockOffsets.length && hits.size() < maxHits; b++) {
-            if (cancelled != null && cancelled.getAsBoolean()) {
-                throw new CancellationException("Search cancelled");
-            }
-            for (Row row : readBlock(b)) {
-                Matcher matcher = pattern.matcher(row.text());
-                while (matcher.find() && hits.size() < maxHits) {
-                    if (matcher.end() == matcher.start() && matcher.end() >= row.text().length()) {
+        return search(pattern, SearchOptions.firstHits(maxHits, 1), null, progress, cancelled).hits();
+    }
+
+    /**
+     * The outcome of {@link #search(Pattern, SearchOptions, Consumer, LongConsumer, BooleanSupplier)}.
+     *
+     * @param hits     the hits found (at most {@link SearchOptions#maxHits()}), in file order
+     * @param total    the number of matches in the searched range when {@link #complete()}, else the hits
+     * @param complete whether the whole range was searched
+     */
+    public record SearchResult(List<Hit> hits, long total, boolean complete) {
+    }
+
+    /**
+     * How to search.
+     *
+     * @param maxHits  the most hits to keep
+     * @param countAll whether to go on after {@code maxHits} and count every match
+     * @param from     the first byte of the range (0 = the file's start)
+     * @param to       the end of the range ({@link Long#MAX_VALUE} = the file's end); every row that overlaps
+     *                 the range is searched
+     * @param threads  how many parts of the file are read at the same time (1 = one after the other)
+     */
+    public record SearchOptions(int maxHits, boolean countAll, long from, long to, int threads) {
+        public static SearchOptions firstHits(int maxHits, int threads) {
+            return new SearchOptions(maxHits, false, 0, Long.MAX_VALUE, threads);
+        }
+    }
+
+    /** Blocks searched as one unit of work. */
+    private static final int SEARCH_UNIT = 256;
+
+    /**
+     * Searches the rows of a range with several threads; hits arrive in file order in batches while the
+     * search runs.
+     *
+     * @param batches receives the hits as they are found, in file order (from a search thread; may be
+     *                {@code null})
+     */
+    public SearchResult search(Pattern pattern, SearchOptions options, Consumer<List<Hit>> batches,
+                               LongConsumer progress, BooleanSupplier cancelled) throws IOException {
+        int firstBlock = Math.max(0, blockOfOffset(options.from()));
+        int lastBlock = options.to() >= size ? blockOffsets.length - 1 : blockOfOffset(options.to());
+        int units = (lastBlock - firstBlock) / SEARCH_UNIT + 1;
+        int threads = Math.max(1, Math.min(options.threads(), units));
+        java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean();
+        java.util.concurrent.atomic.AtomicBoolean limited = new java.util.concurrent.atomic.AtomicBoolean();
+        java.util.concurrent.atomic.AtomicLong searched = new java.util.concurrent.atomic.AtomicLong();
+        @SuppressWarnings("unchecked")
+        List<Hit>[] found = new List[units];
+        long[] counts = new long[units];
+        boolean[] done = new boolean[units];
+        java.util.concurrent.atomic.AtomicInteger nextUnit = new java.util.concurrent.atomic.AtomicInteger();
+        Object lock = new Object();
+        List<Hit> kept = new ArrayList<>();
+        long[] total = {0};
+        int[] flushed = {0};
+        IOException[] failure = new IOException[1];
+
+        Runnable worker = () -> {
+            try (FileChannel own = FileChannel.open(path, StandardOpenOption.READ)) {
+                int unit;
+                while (!stop.get() && (unit = nextUnit.getAndIncrement()) < units) {
+                    if (cancelled != null && cancelled.getAsBoolean()) {
+                        stop.set(true);
                         break;
                     }
-                    hits.add(hit(row, matcher.start(), matcher.end()));
+                    int from = firstBlock + unit * SEARCH_UNIT;
+                    int to = Math.min(lastBlock, from + SEARCH_UNIT - 1);
+                    List<Hit> hits = new ArrayList<>();
+                    long count = 0;
+                    for (int b = from; b <= to && !stop.get(); b++) {
+                        List<Row> blockRows = readBlock(b, own);
+                        long blockEnd = b + 1 < blockOffsets.length ? blockOffsets[b + 1] : size;
+                        for (int r = 0; r < blockRows.size(); r++) {
+                            Row row = blockRows.get(r);
+                            long rowEnd = r + 1 < blockRows.size() ? blockRows.get(r + 1).offset() : blockEnd;
+                            if (rowEnd <= options.from() || row.offset() >= options.to()) {
+                                continue;    // the row does not overlap the range
+                            }
+                            Matcher matcher = pattern.matcher(row.text());
+                            while (matcher.find()) {
+                                if (matcher.end() == matcher.start() && matcher.end() >= row.text().length()) {
+                                    break;
+                                }
+                                count++;
+                                if (hits.size() < options.maxHits()) {
+                                    hits.add(hit(row, matcher.start(), matcher.end()));
+                                }
+                            }
+                        }
+                    }
+                    long bytes = (to + 1 < blockOffsets.length ? blockOffsets[to + 1] : size) - blockOffsets[from];
+                    if (progress != null) {
+                        progress.accept(searched.addAndGet(bytes));
+                    }
+                    List<Hit> batch = new ArrayList<>();
+                    synchronized (lock) {
+                        found[unit] = hits;
+                        counts[unit] = count;
+                        done[unit] = true;
+                        // hand on every finished unit in order
+                        while (flushed[0] < units && done[flushed[0]]) {
+                            int u = flushed[0]++;
+                            total[0] += counts[u];
+                            for (Hit hit : found[u]) {
+                                if (kept.size() < options.maxHits()) {
+                                    kept.add(hit);
+                                    batch.add(hit);
+                                }
+                            }
+                            found[u] = null;
+                        }
+                        if (kept.size() >= options.maxHits() && !options.countAll()) {
+                            limited.set(true);
+                            stop.set(true);
+                        }
+                    }
+                    if (!batch.isEmpty() && batches != null) {
+                        batches.accept(batch);
+                    }
                 }
+            } catch (IOException e) {
+                synchronized (lock) {
+                    failure[0] = e;
+                }
+                stop.set(true);
             }
-            if (progress != null) {
-                progress.accept(b + 1 < blockOffsets.length ? blockOffsets[(int) b + 1] : size);
+        };
+        if (threads == 1) {
+            worker.run();
+        } else {
+            // futures read by the caller
+            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> {
+                Thread thread = new Thread(r, "fxt-large-search");
+                thread.setDaemon(true);
+                return thread;
+            });
+            try {
+                List<java.util.concurrent.Future<?>> futures = new ArrayList<>();
+                for (int i = 0; i < threads; i++) {
+                    futures.add(pool.submit(worker));
+                }
+                for (java.util.concurrent.Future<?> future : futures) {
+                    future.get();
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                stop.set(true);
+                throw new CancellationException("Search interrupted");
+            } catch (java.util.concurrent.ExecutionException e) {
+                throw new IOException(e.getCause());
+            } finally {
+                pool.shutdownNow();
             }
         }
-        return hits;
+        if (failure[0] != null) {
+            throw failure[0];
+        }
+        if (cancelled != null && cancelled.getAsBoolean()) {
+            throw new CancellationException("Search cancelled");
+        }
+        boolean complete;
+        synchronized (lock) {
+            complete = flushed[0] == units && !limited.get();
+        }
+        return new SearchResult(List.copyOf(kept), complete ? total[0] : kept.size(), complete);
+    }
+
+    /**
+     * The next match after (or, backwards, before) a row, however far away - the search goes on past the
+     * listed hits.
+     *
+     * @param fromRow  the row to start after (forward) or before (backward); -1 forward = from the start
+     * @param progress receives the bytes searched (may be {@code null})
+     * @return the hit, or {@code null} when there is none in that direction
+     */
+    public Hit nextHit(Pattern pattern, long fromRow, boolean forward, LongConsumer progress, BooleanSupplier cancelled)
+            throws IOException {
+        long startRow = forward ? fromRow + 1 : fromRow - 1;
+        if (startRow < 0 || startRow >= rows) {
+            return null;
+        }
+        long searched = 0;
+        try (FileChannel own = FileChannel.open(path, StandardOpenOption.READ)) {
+            for (int b = blockOf(startRow); b >= 0 && b < blockOffsets.length; b += forward ? 1 : -1) {
+                if (cancelled != null && cancelled.getAsBoolean()) {
+                    throw new CancellationException("Search cancelled");
+                }
+                List<Row> blockRows = readBlock(b, own);
+                if (!forward) {
+                    blockRows = new ArrayList<>(blockRows);
+                    java.util.Collections.reverse(blockRows);
+                }
+                for (Row row : blockRows) {
+                    if (forward ? row.index() < startRow : row.index() > startRow) {
+                        continue;
+                    }
+                    Matcher matcher = pattern.matcher(row.text());
+                    Hit last = null;
+                    while (matcher.find()) {
+                        if (matcher.end() == matcher.start() && matcher.end() >= row.text().length()) {
+                            break;
+                        }
+                        Hit hit = hit(row, matcher.start(), matcher.end());
+                        if (forward) {
+                            return hit;
+                        }
+                        last = hit;
+                    }
+                    if (last != null) {
+                        return last;
+                    }
+                }
+                searched += (b + 1 < blockOffsets.length ? blockOffsets[b + 1] : size) - blockOffsets[b];
+                if (progress != null) {
+                    progress.accept(searched);
+                }
+            }
+        }
+        return null;
+    }
+
+    private int blockOfOffset(long offset) {
+        int block = Arrays.binarySearch(blockOffsets, offset);
+        return block >= 0 ? block : Math.max(0, -block - 2);
     }
 
     /** A hit with the row text cut to a window around the match (rows can be 4 KB). */

@@ -14,6 +14,7 @@
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
@@ -40,6 +41,14 @@
                            onAction="#onGoToLine"/>
                 <TextField fx:id="findField" id="large-file-find" prefColumnCount="22" promptText="%LargeFileView.findField.promptText"
                            onAction="#onFind"/>
+                <Button fx:id="scopeButton" id="large-file-find-scope" visible="false" managed="false" onAction="#onClearScope">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-x-circle" iconSize="16"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%LargeFileView.scopeButton.tooltip"/>
+                    </tooltip>
+                </Button>
                 <CheckBox fx:id="regexCheck" id="large-file-regex" text="%LargeFileView.regexCheck.text"/>
                 <CheckBox fx:id="caseCheck" id="large-file-case" text="%LargeFileView.caseCheck.text"/>
                 <Button fx:id="findButton" text="%LargeFileView.findButton.text" id="large-file-find-button" onAction="#onFind">

@@ -74,6 +74,10 @@ final class LargeFileStructurePane extends VBox {
         void openDocument(String name, String text);
 
         javafx.stage.Window window();
+
+        /** Limits the Text tab's search to an element. */
+        default void findIn(Node node) {
+        }
     }
 
     /** Test hook: the export target instead of a file chooser. */
@@ -645,9 +649,16 @@ final class LargeFileStructurePane extends VBox {
                 Clipboard.getSystemClipboard().setContent(content);
             }
         });
-        ContextMenu menu = new ContextMenu(show, graphic, open, copy);
+        MenuItem find = menuItem(I18n.t("LargeFileView.find-in-element"), "bi-search", () -> {
+            Node node = target.get();
+            if (node != null) {
+                host.findIn(node);
+            }
+        });
+        ContextMenu menu = new ContextMenu(show, graphic, open, copy, find);
         menu.setOnShowing(e -> {
             boolean none = target.get() == null;
+            find.setDisable(none);
             show.setDisable(none);
             graphic.setDisable(none);
             open.setDisable(none);

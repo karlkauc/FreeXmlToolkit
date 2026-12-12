@@ -87,7 +87,8 @@ public class LargeFileView extends VBox {
 
     private static final Logger logger = LogManager.getLogger(LargeFileView.class);
     static final double ROW_HEIGHT = 18;
-    static final int MAX_HITS = 10_000;
+    /** The most hits a search lists (tests make it small). */
+    static int maxHits = 10_000;
     static final int MAX_COPY_ROWS = 100_000;
     /** Children per page in the tree and the records table. */
     static final int PAGE = LargeFileStructurePane.PAGE;
@@ -164,6 +165,7 @@ public class LargeFileView extends VBox {
     @FXML private javafx.scene.control.Tab structureTab;
     @FXML private javafx.scene.control.Tab graphicTab;
     @FXML private javafx.scene.control.Tab statisticsTab;
+    @FXML private Button scopeButton;
 
     private final Path path;
     private final ListView<Integer> flow = new ListView<>();
@@ -878,9 +880,13 @@ public class LargeFileView extends VBox {
     private ContextMenu hitMenu() {
         MenuItem structureItem = new MenuItem(I18n.t("LargeFileView.show-in-structure"), new IconifyIcon("bi-diagram-3"));
         structureItem.setOnAction(e -> showHitInStructure(results.getSelectionModel().getSelectedItem()));
-        ContextMenu menu = new ContextMenu(structureItem);
-        menu.setOnShowing(e -> structureItem.setDisable(results.getSelectionModel().getSelectedItem() == null
-                || structure == null));
+        MenuItem countItem = new MenuItem(I18n.t("LargeFileView.count-all-matches"), new IconifyIcon("bi-123"));
+        countItem.setOnAction(e -> countAllMatches());
+        ContextMenu menu = new ContextMenu(structureItem, countItem);
+        menu.setOnShowing(e -> {
+            structureItem.setDisable(results.getSelectionModel().getSelectedItem() == null || structure == null);
+            countItem.setDisable(lastPattern == null || lastComplete);
+        });
         return menu;
     }
 
@@ -929,59 +935,217 @@ public class LargeFileView extends VBox {
 
     // ---- find ---------------------------------------------------------------------------------
 
-    @FXML
-    public void onFind() {
-        LargeFileIndex searched = index; // NOPMD - the view owns the index and closes it on dispose
-        if (searched == null || findField.getText().isEmpty()) {
-            return;
+    /** Setting: how many parts of the file a search reads at the same time. */
+    public static final String THREADS_PROPERTY = "largefile.threads";
+
+    /** The pattern of the last search, for F3 past the listed hits and Count All. */
+    private Pattern lastPattern;
+    /** whether the last search went through its whole range */
+    private boolean lastComplete = true;
+    /** the element the search is limited to, or {@code null} for the whole file */
+    private Node searchScope;
+
+    /** @return the pattern in the find field, or {@code null} (the status says why) */
+    private Pattern findPattern() {
+        if (findField.getText().isEmpty()) {
+            return null;
         }
-        Pattern pattern;
         try {
             int flags = caseCheck.isSelected() ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
-            pattern = regexCheck.isSelected() ? Pattern.compile(findField.getText(), flags)
+            return regexCheck.isSelected() ? Pattern.compile(findField.getText(), flags)
                     : Pattern.compile(Pattern.quote(findField.getText()), flags);
         } catch (PatternSyntaxException e) {
             status.setText(I18n.t("LargeFileView.invalid-regular-expression", e.getDescription()));
-            return;
+            return null;
         }
-        findButton.setDisable(true);
-        background("search", I18n.t("LargeFileView.searching"),
-                (cancelled, progress) -> searched.search(pattern, MAX_HITS, progress, cancelled),
-                this::showHits, () -> findButton.setDisable(false));
     }
 
-    private void showHits(List<LargeFileIndex.Hit> hits) {
-        findButton.setDisable(false);
-        views.getSelectionModel().select(textTab);
-        results.getItems().setAll(hits);
+    private LargeFileIndex.SearchOptions searchOptions(int maxHits, boolean countAll) {
+        Node scope = searchScope;
+        return new LargeFileIndex.SearchOptions(maxHits, countAll, scope == null ? 0 : scope.start(),
+                scope == null ? Long.MAX_VALUE : scope.end(), searchThreads());
+    }
+
+    @FXML
+    public void onFind() {
         LargeFileIndex searched = index; // NOPMD - the view owns the index and closes it on dispose
-        if (searched != null) {
-            double rows = Math.max(1, searched.rowCount());
-            rail.setMarks(LargeFileScrollRail.Mark.HIT, hits.stream().mapToDouble(hit -> hit.row() / rows).toArray());
+        Pattern pattern = searched == null ? null : findPattern();
+        if (pattern == null) {
+            return;
         }
+        lastPattern = pattern;
+        lastComplete = true;
+        findButton.setDisable(true);
+        views.getSelectionModel().select(textTab);
+        results.getItems().clear();
+        showResultsPane();
+        LargeFileIndex.SearchOptions options = searchOptions(maxHits, false);
+        background("search", I18n.t("LargeFileView.searching"),
+                (cancelled, progress) -> searched.search(pattern, options,
+                        batch -> Platform.runLater(() -> appendHits(searched, batch)), progress, cancelled),
+                result -> finishSearch(searched, result), () -> findButton.setDisable(false));
+    }
+
+    private void showResultsPane() {
         if (!split.getItems().contains(results)) {
             results.setVisible(true);
             results.setManaged(true);
             split.getItems().add(results);
             split.setDividerPositions(0.72);
         }
-        status.setText(hits.isEmpty() ? I18n.t("LargeFileView.no-matches")
-                : hits.size() >= MAX_HITS ? I18n.t("LargeFileView.matches-capped", String.format(Locale.ROOT, "%,d", hits.size()), MAX_HITS)
-                : I18n.t("LargeFileView.matches", String.format(Locale.ROOT, "%,d", hits.size())));
-        if (!hits.isEmpty()) {
+    }
+
+    /** Hits found so far: listed at once, the first one shown. */
+    private void appendHits(LargeFileIndex searched, List<LargeFileIndex.Hit> batch) {
+        if (searched != index) {
+            return;
+        }
+        boolean first = results.getItems().isEmpty();
+        results.getItems().addAll(batch);
+        if (first && !batch.isEmpty()) {
+            results.getSelectionModel().select(0);
+        }
+        status.setText(I18n.t("LargeFileView.matches-so-far", String.format(Locale.ROOT, "%,d", results.getItems().size())));
+    }
+
+    private void finishSearch(LargeFileIndex searched, LargeFileIndex.SearchResult result) {
+        findButton.setDisable(false);
+        if (searched != index) {
+            return;
+        }
+        // batches posted before the job ended are already in the list; take the result's list as the truth
+        if (results.getItems().size() != result.hits().size()) {
+            results.getItems().setAll(result.hits());
+        }
+        lastComplete = result.complete();
+        markHits();
+        int shown = results.getItems().size();
+        String scope = searchScope == null ? "" : I18n.t("LargeFileView.search-scope-prefix", searchScope.xpath());
+        status.setText(scope + (shown == 0 ? I18n.t("LargeFileView.no-matches")
+                : !result.complete() ? I18n.t("LargeFileView.matches-capped-more", String.format(Locale.ROOT, "%,d", shown))
+                : I18n.t("LargeFileView.matches", String.format(Locale.ROOT, "%,d", shown))));
+        if (shown > 0 && results.getSelectionModel().isEmpty()) {
             results.getSelectionModel().select(0);
         }
     }
 
+    private void markHits() {
+        LargeFileIndex current = index; // NOPMD - the view owns the index and closes it on dispose
+        if (current != null) {
+            double rows = Math.max(1, current.rowCount());
+            rail.setMarks(LargeFileScrollRail.Mark.HIT,
+                    results.getItems().stream().mapToDouble(hit -> hit.row() / rows).toArray());
+        }
+    }
+
+    /**
+     * F3 / Shift+F3: the next / previous listed hit; past the end of a list that stopped at its limit - or
+     * with no list yet, from the selected row - the search goes on in the file.
+     */
     private void nextHit(int delta) {
         int size = results.getItems().size();
+        int current = results.getSelectionModel().getSelectedIndex();
         if (size == 0) {
+            long[] range = selectedRange();
+            searchOn(delta > 0, range[0] < 0 ? (delta > 0 ? -1 : Long.MAX_VALUE) : range[0]);
             return;
         }
-        int current = results.getSelectionModel().getSelectedIndex();
+        if (delta > 0 && current == size - 1 && !lastComplete) {
+            searchOn(true, results.getItems().get(size - 1).row());
+            return;
+        }
         int next = current < 0 ? 0 : Math.floorMod(current + delta, size);
         results.getSelectionModel().select(next);
         results.scrollTo(next);
+    }
+
+    /** Finds the next match after (or before) a row, however far away, and adds it to the list. */
+    private void searchOn(boolean forward, long fromRow) {
+        LargeFileIndex searched = index; // NOPMD - the view owns the index and closes it on dispose
+        Pattern pattern = lastPattern != null && !results.getItems().isEmpty() ? lastPattern : findPattern();
+        if (searched == null || pattern == null) {
+            return;
+        }
+        long start = Math.min(fromRow, searched.rowCount());
+        background("search", I18n.t("LargeFileView.searching"),
+                (cancelled, progress) -> java.util.Optional.ofNullable(searched.nextHit(pattern, start, forward, progress, cancelled)),
+                found -> {
+                    if (searched != index) {
+                        return;
+                    }
+                    if (found.isEmpty()) {
+                        status.setText(I18n.t(forward ? "LargeFileView.no-further-match" : "LargeFileView.no-earlier-match"));
+                        return;
+                    }
+                    showResultsPane();
+                    LargeFileIndex.Hit hit = found.get();
+                    if (forward || results.getItems().isEmpty()) {
+                        results.getItems().add(hit);
+                    } else {
+                        results.getItems().addFirst(hit);
+                    }
+                    results.getSelectionModel().select(hit);
+                    results.scrollTo(hit);
+                    markHits();
+                    status.setText(I18n.t("LargeFileView.match-at-line", String.format(Locale.ROOT, "%,d", hit.line())));
+                }, () -> { });
+    }
+
+    /** Counts every match of the last search (the list keeps its first hits). */
+    void countAllMatches() {
+        LargeFileIndex searched = index; // NOPMD - the view owns the index and closes it on dispose
+        Pattern pattern = lastPattern;
+        if (searched == null || pattern == null) {
+            return;
+        }
+        LargeFileIndex.SearchOptions options = searchOptions(0, true);
+        background("search", I18n.t("LargeFileView.counting-matches"),
+                (cancelled, progress) -> searched.search(pattern, options, null, progress, cancelled),
+                result -> status.setText(I18n.t("LargeFileView.matches-total",
+                        String.format(Locale.ROOT, "%,d", result.total()))), () -> { });
+    }
+
+    /** Limits the search to an element (Structure tab → Find in This Element). */
+    void findInElement(Node node) {
+        searchScope = node;
+        scopeButton.setText(I18n.t("LargeFileView.in-element", node.xpath()));
+        scopeButton.setVisible(true);
+        scopeButton.setManaged(true);
+        views.getSelectionModel().select(textTab);
+        findField.requestFocus();
+        if (!findField.getText().isEmpty()) {
+            onFind();
+        } else {
+            status.setText(I18n.t("LargeFileView.scope-set", node.xpath()));
+        }
+    }
+
+    @FXML
+    public void onClearScope() {
+        searchScope = null;
+        scopeButton.setVisible(false);
+        scopeButton.setManaged(false);
+    }
+
+    /** @return the threads a search uses: the setting, else (0 = automatic) up to 4 */
+    static int searchThreads() {
+        int configured = 0;
+        try {
+            var props = org.fxt.freexmltoolkit.di.ServiceRegistry.get(org.fxt.freexmltoolkit.service.PropertiesService.class);
+            configured = configuredThreads(props == null ? null : props.get(THREADS_PROPERTY));
+        } catch (RuntimeException e) {
+            // no settings (tests): automatic
+        }
+        return configured > 0 ? configured : Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors()));
+    }
+
+    /** @return the stored thread setting, 0 (automatic) when missing or invalid; at most 32 */
+    static int configuredThreads(String value) {
+        try {
+            return value == null || value.isBlank() ? 0 : Math.clamp(Integer.parseInt(value.strip()), 0, 32);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     // ---- structure ----------------------------------------------------------------------------
@@ -1019,6 +1183,11 @@ public class LargeFileView extends VBox {
         @Override
         public LargeXmlStructure structure() {
             return structure;
+        }
+
+        @Override
+        public void findIn(Node node) {
+            findInElement(node);
         }
 
         @Override
@@ -1702,6 +1871,10 @@ public class LargeFileView extends VBox {
 
     void copySelectionForTesting() {
         copySelection();
+    }
+
+    void nextHitForTesting(int delta) {
+        nextHit(delta);
     }
 
     String statusForTesting() {

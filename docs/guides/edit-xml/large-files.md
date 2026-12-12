@@ -63,8 +63,15 @@ last three are available for XML files.
 | Next / previous match | **F3** / **Shift+F3**, or click a match in the list below the text |
 | Show in Structure | Right-click a row or a match → **Show in Structure** |
 
-The search runs in the background over the whole file and lists up to 10,000 matches with their
-line numbers; clicking one shows its line. **Show in Structure** opens the Structure tab at the
+The search runs in the background over the whole file, reading several parts of it at the same time,
+and lists up to 10,000 matches with their line numbers as they are found - the first one is shown
+while the search goes on; clicking one shows its line. Past the last listed match, **F3** goes on
+searching the file for the next one, however far away; without a search, **F3** / **Shift+F3** find
+the next / previous match from the selected row. Right-click a match → **Count All Matches** counts
+every match in the file (the list keeps its first ones). In the Structure tab, right-click an element →
+**Find in This Element** limits the search to its bytes (the ✕ next to **Find** searches the whole
+file again). **Settings → Appearance → Memory → Large File Viewer: parts searched at once** sets how
+many parts are read at once (0 = automatic, up to 4; 1 for hard disks and network drives). **Show in Structure** opens the Structure tab at the
 element that contains the row (or the match), with the tree expanded down to it. The status bar
 shows the line and the byte offset of the selection.
 

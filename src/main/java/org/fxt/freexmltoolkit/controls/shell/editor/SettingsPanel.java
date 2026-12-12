@@ -164,6 +164,7 @@ public class SettingsPanel extends VBox {
     @FXML private CheckBox largeFileBackup;
     @FXML private Spinner<Integer> largeFileIndexCache;
     @FXML private Label largeFileIndexCacheStatus;
+    @FXML private Spinner<Integer> largeFileThreads;
     @FXML private Spinner<Integer> queryTimeout;
     @FXML private CheckBox queryDefaultNamespace;
     @FXML private CheckBox queryLivePreview;
@@ -738,6 +739,7 @@ public class SettingsPanel extends VBox {
         maxMemory.setValue(0);
         largeFileBackup.setSelected(false);
         largeFileIndexCache.getValueFactory().setValue((int) (LargeFileIndexCache.DEFAULT_MAX_MB / 1024));
+        largeFileThreads.getValueFactory().setValue(0);
         queryTimeout.getValueFactory().setValue(QuerySettings.DEFAULT_TIMEOUT_SECONDS);
         queryDefaultNamespace.setSelected(true);
         queryLivePreview.setSelected(true);
@@ -1576,6 +1578,7 @@ public class SettingsPanel extends VBox {
         keys.put(maxMemory, new String[] {org.fxt.freexmltoolkit.app.MemoryLimit.PROPERTY});
         keys.put(largeFileBackup, new String[] {LargeFilePatcher.BACKUP_PROPERTY});
         keys.put(largeFileIndexCache, new String[] {LargeFileIndexCache.MAX_MB_PROPERTY});
+        keys.put(largeFileThreads, new String[] {LargeFileView.THREADS_PROPERTY});
         keys.put(queryTimeout, new String[] {QuerySettings.TIMEOUT_KEY});
         keys.put(queryDefaultNamespace, new String[] {QuerySettings.DEFAULT_NAMESPACE_KEY});
         keys.put(queryLivePreview, new String[] {QuerySettings.LIVE_PREVIEW_KEY});
@@ -2089,6 +2092,7 @@ public class SettingsPanel extends VBox {
             largeFileBackup.setSelected(Boolean.parseBoolean(props.get(LargeFilePatcher.BACKUP_PROPERTY)));
             largeFileIndexCache.getValueFactory().setValue((int) Math.min(500,
                     LargeFileIndexCache.maxMb(props.get(LargeFileIndexCache.MAX_MB_PROPERTY)) / 1024));
+            largeFileThreads.getValueFactory().setValue(LargeFileView.configuredThreads(props.get(LargeFileView.THREADS_PROPERTY)));
             queryTimeout.getValueFactory().setValue(QuerySettings.timeoutSeconds());
             queryDefaultNamespace.setSelected(QuerySettings.useDocumentDefaultNamespace());
             queryLivePreview.setSelected(QuerySettings.livePreview());
@@ -2189,6 +2193,7 @@ public class SettingsPanel extends VBox {
             props.set(org.fxt.freexmltoolkit.app.MemoryLimit.PROPERTY, String.valueOf(memoryMbAt(maxMemory.getValue())));
             props.set(LargeFilePatcher.BACKUP_PROPERTY, String.valueOf(largeFileBackup.isSelected()));
             props.set(LargeFileIndexCache.MAX_MB_PROPERTY, String.valueOf(largeFileIndexCache.getValue() * 1024L));
+            props.set(LargeFileView.THREADS_PROPERTY, String.valueOf(largeFileThreads.getValue()));
             props.set(QuerySettings.TIMEOUT_KEY, String.valueOf(queryTimeout.getValue()));
             props.set(QuerySettings.DEFAULT_NAMESPACE_KEY, String.valueOf(queryDefaultNamespace.isSelected()));
             props.set(QuerySettings.LIVE_PREVIEW_KEY, String.valueOf(queryLivePreview.isSelected()));
