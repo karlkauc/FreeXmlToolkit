@@ -131,6 +131,8 @@ final class LargeFileStructurePane extends VBox {
     private final Map<Node, TreeItem<Object>> items = new IdentityHashMap<>();
     private Node recordsParent;
     private boolean rootRequested;
+    /** callers of {@link #ensureRoot} waiting for the root to be read */
+    private final List<Runnable> rootWaiting = new ArrayList<>();
 
     /** The loaded children of an element: a contiguous run of whole pages. */
     static final class Loaded {
@@ -155,10 +157,10 @@ final class LargeFileStructurePane extends VBox {
         Cursor cursorOf(long index) {
             int page = (int) ((index - firstIndex) / PAGE);
             Cursor start = pages.get(page);
-            Map<String, Integer> counters = new HashMap<>(start.positions());
+            Map<String, Long> counters = new HashMap<>(start.positions());
             int from = (int) (start.index() - firstIndex);
             for (int i = from; i < index - firstIndex; i++) {
-                counters.merge(nodes.get(i).name(), 1, Integer::sum);
+                counters.merge(nodes.get(i).name(), 1L, Long::sum);
             }
             return new Cursor(nodes.get((int) (index - firstIndex)).start(), counters);
         }
@@ -258,6 +260,7 @@ final class LargeFileStructurePane extends VBox {
         items.clear();
         recordsParent = null;
         rootRequested = false;
+        rootWaiting.clear();
         tree.setRoot(null);
         records.getItems().clear();
         records.getColumns().clear();
@@ -273,7 +276,12 @@ final class LargeFileStructurePane extends VBox {
             after.run();
             return;
         }
-        if (rootRequested || host.structure() == null) {
+        if (host.structure() == null) {
+            return;
+        }
+        // every caller waits for the same read (opening the tab, then Show in Structure, must not lose the second)
+        rootWaiting.add(after);
+        if (rootRequested) {
             return;
         }
         rootRequested = true;
@@ -284,7 +292,12 @@ final class LargeFileStructurePane extends VBox {
             tree.setRoot(item);
             item.setExpanded(true);
             tree.getSelectionModel().select(item);
-            after.run();
+            List<Runnable> waiting = List.copyOf(rootWaiting);
+            rootWaiting.clear();
+            waiting.forEach(Runnable::run);
+        }, () -> {
+            rootRequested = false;
+            rootWaiting.clear();
         });
     }
 

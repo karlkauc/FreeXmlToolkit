@@ -115,13 +115,19 @@ class LargeFileViewTelemetryTest {
             view.background("export", "Exporting", (cancelled, progress) -> {
                 throw new java.util.concurrent.CancellationException();
             }, r -> { }, () -> { });
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> !jobs("children").isEmpty() && !jobs("export").isEmpty());
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> !view.isBusyForTesting()));
+        // last, so its message is the one the status line keeps (the jobs run at the same time)
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
             view.background("statistics", "Scanning", (cancelled, progress) -> {
                 throw new OutOfMemoryError("Java heap space");
             }, r -> { }, () -> { });
             return null;
         });
-        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS,
-                () -> !jobs("children").isEmpty() && !jobs("export").isEmpty() && !jobs("statistics").isEmpty());
+        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> !jobs("statistics").isEmpty());
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
                 () -> !view.isBusyForTesting()));
         assertTrue(failed.get());
