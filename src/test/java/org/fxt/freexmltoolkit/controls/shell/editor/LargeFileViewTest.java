@@ -103,6 +103,27 @@ class LargeFileViewTest {
     }
 
     @Test
+    void searchOnlyInAttributeValues(@TempDir Path dir) throws Exception {
+        Path file = orders(dir, 30);
+        LargeFileView view = open(file);
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            view.setFindForTesting("1", false);
+            view.setWhereForTesting(org.fxt.freexmltoolkit.service.largefile.LargeSearchScope.ATTRIBUTE_VALUES);
+            view.onFind();
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(20, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> !view.isBusyForTesting() && !view.hitsForTesting().isEmpty()));
+        List<LargeFileIndex.Hit> hits = WaitForAsyncUtils.waitForAsyncFx(2000, view::hitsForTesting);
+        // ids 1, 10-19 (11 twice), 21: 13 matches; the "1"s in amounts (12, 15, 18, 21 ...) do not count
+        assertEquals(13, hits.size());
+        for (LargeFileIndex.Hit hit : hits) {
+            int open = hit.text().indexOf("id=\"") + 4;
+            assertTrue(hit.start() >= open && hit.end() <= hit.text().indexOf('"', open), hit.text());
+        }
+    }
+
+    @Test
     void f3SearchesOnPastTheListCountAllAndFindInAnElement(@TempDir Path dir) throws Exception {
         LargeFileView.maxHits = 3;
         Path file = orders(dir, 20_000);

@@ -736,9 +736,23 @@ public final class LargeFileIndex implements AutoCloseable {
      *                 the range is searched
      * @param threads  how many parts of the file are read at the same time (1 = one after the other)
      */
-    public record SearchOptions(int maxHits, boolean countAll, long from, long to, int threads) {
+    public record SearchOptions(int maxHits, boolean countAll, long from, long to, int threads,
+                                LargeSearchScope scope) {
+        public SearchOptions {
+            scope = scope == null ? LargeSearchScope.ANYWHERE : scope;
+        }
+
+        public SearchOptions(int maxHits, boolean countAll, long from, long to, int threads) {
+            this(maxHits, countAll, from, to, threads, LargeSearchScope.ANYWHERE);
+        }
+
         public static SearchOptions firstHits(int maxHits, int threads) {
             return new SearchOptions(maxHits, false, 0, Long.MAX_VALUE, threads);
+        }
+
+        /** @return these options for matches in {@code where} only */
+        public SearchOptions in(LargeSearchScope where) {
+            return new SearchOptions(maxHits, countAll, from, to, threads, where);
         }
     }
 
@@ -794,9 +808,18 @@ public final class LargeFileIndex implements AutoCloseable {
                                 continue;    // the row does not overlap the range
                             }
                             Matcher matcher = pattern.matcher(row.text());
+                            byte[] classes = null;
                             while (matcher.find()) {
                                 if (matcher.end() == matcher.start() && matcher.end() >= row.text().length()) {
                                     break;
+                                }
+                                if (options.scope() != LargeSearchScope.ANYWHERE) {
+                                    if (classes == null) {
+                                        classes = LargeSearchScope.classify(row.text());
+                                    }
+                                    if (!options.scope().accepts(classes, matcher.start(), matcher.end())) {
+                                        continue;
+                                    }
                                 }
                                 count++;
                                 if (hits.size() < options.maxHits()) {
@@ -892,6 +915,12 @@ public final class LargeFileIndex implements AutoCloseable {
      */
     public Hit nextHit(Pattern pattern, long fromRow, boolean forward, LongConsumer progress, BooleanSupplier cancelled)
             throws IOException {
+        return nextHit(pattern, LargeSearchScope.ANYWHERE, fromRow, forward, progress, cancelled);
+    }
+
+    /** {@link #nextHit(Pattern, long, boolean, LongConsumer, BooleanSupplier)} for matches in {@code scope} only. */
+    public Hit nextHit(Pattern pattern, LargeSearchScope scope, long fromRow, boolean forward, LongConsumer progress,
+                       BooleanSupplier cancelled) throws IOException {
         long startRow = forward ? fromRow + 1 : fromRow - 1;
         if (startRow < 0 || startRow >= rows) {
             return null;
@@ -913,9 +942,18 @@ public final class LargeFileIndex implements AutoCloseable {
                     }
                     Matcher matcher = pattern.matcher(row.text());
                     Hit last = null;
+                    byte[] classes = null;
                     while (matcher.find()) {
                         if (matcher.end() == matcher.start() && matcher.end() >= row.text().length()) {
                             break;
+                        }
+                        if (scope != null && scope != LargeSearchScope.ANYWHERE) {
+                            if (classes == null) {
+                                classes = LargeSearchScope.classify(row.text());
+                            }
+                            if (!scope.accepts(classes, matcher.start(), matcher.end())) {
+                                continue;
+                            }
                         }
                         Hit hit = hit(row, matcher.start(), matcher.end());
                         if (forward) {

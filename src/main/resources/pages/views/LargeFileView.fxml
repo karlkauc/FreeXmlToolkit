@@ -51,6 +51,14 @@
                 </Button>
                 <CheckBox fx:id="regexCheck" id="large-file-regex" text="%LargeFileView.regexCheck.text"/>
                 <CheckBox fx:id="caseCheck" id="large-file-case" text="%LargeFileView.caseCheck.text"/>
+                <MenuButton fx:id="whereBox" id="large-file-find-where" accessibleText="%LargeFileView.whereBox.accessibleText">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-bullseye" iconSize="16"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%LargeFileView.whereBox.tooltip"/>
+                    </tooltip>
+                </MenuButton>
                 <Button fx:id="findButton" text="%LargeFileView.findButton.text" id="large-file-find-button" onAction="#onFind">
                     <graphic>
                         <IconifyIcon iconLiteral="bi-search" iconSize="16"/>

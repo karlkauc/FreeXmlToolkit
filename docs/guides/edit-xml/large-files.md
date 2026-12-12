@@ -77,7 +77,11 @@ searching the file for the next one, however far away; without a search, **F3** 
 the next / previous match from the selected row. Right-click a match → **Count All Matches** counts
 every match in the file (the list keeps its first ones). In the Structure tab, right-click an element →
 **Find in This Element** limits the search to its bytes (the ✕ next to **Find** searches the whole
-file again). **Settings → Appearance → Memory → Large File Viewer: parts read at once (search, filter, statistics)** sets how
+file again). The target button next to the find field (◎) limits matches to a part of the XML:
+**Names** (element and attribute names), **Attribute values** or **Text** (element text, CDATA
+included) - searching `open` in attribute values finds `status="open"` but not `<open>`. Each line is
+judged on its own, which fits files with one tag per line; in a value or comment that spans lines the
+judgement can be wrong. **Settings → Appearance → Memory → Large File Viewer: parts read at once (search, filter, statistics)** sets how
 many parts are read at once (0 = automatic, up to 4; 1 for hard disks and network drives). **Show in Structure** opens the Structure tab at the
 element that contains the row (or the match), with the tree expanded down to it. The status bar
 shows the line and the byte offset of the selection.

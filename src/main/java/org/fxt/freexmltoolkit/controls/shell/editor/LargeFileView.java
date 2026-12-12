@@ -144,6 +144,10 @@ public class LargeFileView extends VBox {
     @FXML private TextField findField;
     @FXML private CheckBox regexCheck;
     @FXML private CheckBox caseCheck;
+    @FXML private javafx.scene.control.MenuButton whereBox;
+    /** where in the XML matches count (the choice of {@link #whereBox}) */
+    private org.fxt.freexmltoolkit.service.largefile.LargeSearchScope whereValue =
+            org.fxt.freexmltoolkit.service.largefile.LargeSearchScope.ANYWHERE;
     @FXML private Button findButton;
     @FXML private HBox progressBox;
     @FXML private Label progressLabel;
@@ -217,6 +221,7 @@ public class LargeFileView extends VBox {
     public LargeFileView(Path path) {
         this.path = path;
         FxmlViews.load(this, "/pages/views/LargeFileView.fxml");
+        installWhereBox();
         getChildren().remove(results);
         flow.setFixedCellSize(ROW_HEIGHT);
         flow.setItems(rowNumbers);
@@ -608,6 +613,7 @@ public class LargeFileView extends VBox {
     }
 
     private void setXmlTabsDisabled(boolean disabled) {
+        whereBox.setDisable(disabled);
         structureTab.setDisable(disabled);
         graphicTab.setDisable(disabled);
         statisticsTab.setDisable(disabled);
@@ -1197,10 +1203,43 @@ public class LargeFileView extends VBox {
         }
     }
 
+    /** @return where in the XML matches count (Anywhere for files that are not XML) */
+    private org.fxt.freexmltoolkit.service.largefile.LargeSearchScope where() {
+        return structure == null ? org.fxt.freexmltoolkit.service.largefile.LargeSearchScope.ANYWHERE : whereValue;
+    }
+
+    private void installWhereBox() {
+        javafx.scene.control.ToggleGroup group = new javafx.scene.control.ToggleGroup();
+        for (var where : org.fxt.freexmltoolkit.service.largefile.LargeSearchScope.values()) {
+            javafx.scene.control.RadioMenuItem item = new javafx.scene.control.RadioMenuItem(whereLabel(where));
+            item.setToggleGroup(group);
+            item.setSelected(where == whereValue);
+            item.setOnAction(e -> setWhere(where));
+            whereBox.getItems().add(item);
+        }
+        setWhere(whereValue);
+    }
+
+    private static String whereLabel(org.fxt.freexmltoolkit.service.largefile.LargeSearchScope where) {
+        return I18n.t("LargeFileView.where-" + where.name().toLowerCase(Locale.ROOT).replace('_', '-'));
+    }
+
+    /** Chooses where matches count; the button names the choice unless it is Anywhere. */
+    private void setWhere(org.fxt.freexmltoolkit.service.largefile.LargeSearchScope where) {
+        whereValue = where;
+        boolean anywhere = where == org.fxt.freexmltoolkit.service.largefile.LargeSearchScope.ANYWHERE;
+        whereBox.setText(anywhere ? null : whereLabel(where));
+        for (MenuItem item : whereBox.getItems()) {
+            if (item instanceof javafx.scene.control.RadioMenuItem radio) {
+                radio.setSelected(radio.getText().equals(whereLabel(where)));
+            }
+        }
+    }
+
     private LargeFileIndex.SearchOptions searchOptions(int maxHits, boolean countAll) {
         Node scope = searchScope;
         return new LargeFileIndex.SearchOptions(maxHits, countAll, scope == null ? 0 : scope.start(),
-                scope == null ? Long.MAX_VALUE : scope.end(), searchThreads());
+                scope == null ? Long.MAX_VALUE : scope.end(), searchThreads(), where());
     }
 
     @FXML
@@ -1311,7 +1350,7 @@ public class LargeFileView extends VBox {
         }
         long start = Math.min(fromRow, searched.rowCount());
         background("search", I18n.t("LargeFileView.searching"),
-                (cancelled, progress) -> java.util.Optional.ofNullable(searched.nextHit(pattern, start, forward, progress, cancelled)),
+                (cancelled, progress) -> java.util.Optional.ofNullable(searched.nextHit(pattern, where(), start, forward, progress, cancelled)),
                 found -> {
                     if (searched != index) {
                         return;
@@ -2258,6 +2297,10 @@ public class LargeFileView extends VBox {
         if (known != null && !DiskStamp.of(path).equals(known)) {
             showChanged(DiskStamp.of(path));
         }
+    }
+
+    void setWhereForTesting(org.fxt.freexmltoolkit.service.largefile.LargeSearchScope where) {
+        setWhere(where);
     }
 
     void setFindForTesting(String text, boolean regex) {
