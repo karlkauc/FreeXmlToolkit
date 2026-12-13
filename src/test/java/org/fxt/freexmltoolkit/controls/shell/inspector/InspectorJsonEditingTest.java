@@ -143,9 +143,10 @@ class InspectorJsonEditingTest {
         // the root object: its own problem, and the missing required property in red
         WaitForAsyncUtils.asyncFx(() -> host.goToLine(1, 1));
         // problem and chips can land in different refreshes: wait for both
+        // read on the FX thread: a refresh rebuilds these lists while the test looks
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS,
-                () -> inspector.getProblemTexts().equals(List.of("email is missing"))
-                        && inspector.getMissingChildChipTexts().equals(List.of("email *")));
+                () -> WaitForAsyncUtils.asyncFx(() -> inspector.getProblemTexts().equals(List.of("email is missing"))
+                        && inspector.getMissingChildChipTexts().equals(List.of("email *"))).get());
         assertTrue(inspector.getAncestorTexts().isEmpty(), "the root value has no ancestors");
     }
 
