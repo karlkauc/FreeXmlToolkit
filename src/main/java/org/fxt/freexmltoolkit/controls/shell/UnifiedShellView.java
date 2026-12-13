@@ -475,8 +475,7 @@ public class UnifiedShellView extends BorderPane {
         org.fxt.freexmltoolkit.service.telemetry.UsageEvents.command(key,
                 org.fxt.freexmltoolkit.service.telemetry.UsageEvents.VIA_WELCOME);
         if ("open-folder".equals(key)) {
-            selectionModel.select(Activity.EXPLORER);
-            revealSidePanel();
+            openFolderFromWelcome();
             return;
         }
         if (key != null && key.startsWith("fundsxml-")) {
@@ -492,6 +491,34 @@ public class UnifiedShellView extends BorderPane {
             return;
         }
         Activity.fromId(key).ifPresent(this::showActivity);
+    }
+
+    /**
+     * The Welcome page's "Open Folder" card: shows the Explorer and asks for the folder at once
+     * (telemetry: the card used to show only the Explorer, and many clicked it again and again
+     * without finding the panel's own "Open folder…"); cancelling leaves the workspace as it was.
+     */
+    private void openFolderFromWelcome() {
+        selectionModel.select(Activity.EXPLORER);
+        revealSidePanel();
+        java.nio.file.Path folder = welcomeFolderPicker.get();
+        if (folder != null && explorerPanel != null) {
+            explorerPanel.setWorkspaceFolder(folder);
+        }
+    }
+
+    /** Picks the folder of the "Open Folder" card; replaceable in tests (the real one shows a folder chooser). */
+    private java.util.function.Supplier<java.nio.file.Path> welcomeFolderPicker = () -> {
+        javafx.stage.DirectoryChooser chooser = new javafx.stage.DirectoryChooser();
+        chooser.setTitle(org.fxt.freexmltoolkit.i18n.I18n.t("ExplorerPanel.open-folder"));
+        java.io.File dir = org.fxt.freexmltoolkit.util.FileChooserHelper.showDialog(chooser,
+                getScene() != null ? getScene().getWindow() : null);
+        return dir != null ? dir.toPath() : null;
+    };
+
+    /** Test seam: replaces the folder chooser of the "Open Folder" card. */
+    void setWelcomeFolderPicker(java.util.function.Supplier<java.nio.file.Path> picker) {
+        this.welcomeFolderPicker = picker;
     }
 
     /**

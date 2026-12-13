@@ -13,6 +13,9 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **Open Folder on the start page asks for the folder.** The card used to switch only to the Explorer; now it
+  opens the folder chooser at once and shows the chosen folder in the Explorer.
+
 ## Released versions
 
 - [3.x](whats-new-3.md) - 3.0 to 3.10.0, the current release

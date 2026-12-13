@@ -91,6 +91,31 @@ class UnifiedShellStartTest {
     }
 
     @Test
+    void theOpenFolderCardAsksForTheFolderAndShowsItInTheExplorer(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) {
+        AtomicInteger asked = new AtomicInteger();
+        shell.setWelcomeFolderPicker(() -> {
+            asked.incrementAndGet();
+            return null; // cancelled
+        });
+        fire("#welcome-openfolder");
+        assertEquals(1, asked.get(), "the card asks for the folder at once");
+        assertEquals(Activity.EXPLORER, shell.getSelectionModel().getActive());
+
+        shell.setWelcomeFolderPicker(() -> tmp);
+        fire("#welcome-openfolder");
+        var explorer = WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            javafx.scene.Node node = shell.lookup("#explorer-open-folder");
+            while (node != null && !(node instanceof org.fxt.freexmltoolkit.controls.shell.editor.ExplorerPanel)) {
+                node = node.getParent();
+            }
+            return (org.fxt.freexmltoolkit.controls.shell.editor.ExplorerPanel) node;
+        });
+        assertNotNull(explorer);
+        assertEquals(tmp, WaitForAsyncUtils.waitForAsyncFx(2000, explorer::getWorkspaceFolder),
+                "the picked folder becomes the workspace");
+    }
+
+    @Test
     void theSignTaskOpensTheSignaturePageWithoutAskingForAFile() {
         AtomicInteger asked = new AtomicInteger();
         shell.setWelcomeFilePicker(() -> {

@@ -322,7 +322,8 @@ uncluttered and offers a ready-made example to try.
 
 When no document is open, the editor shows a welcome dashboard with:
 
-- **Quick cards** - **New File**, **Open File**, **Open Folder** and **From URL**. While you
+- **Quick cards** - **New File**, **Open File**, **Open Folder** (asks for a folder and shows it in the
+  Explorer) and **From URL**. While you
   have no recent files yet, a fifth card **Open an Example** is shown (see
   [Trying the bundled example](#trying-the-bundled-example) below).
 - **Stat cards** - At-a-glance counts of your **Recent files**, **Favorites**, **Templates**,
