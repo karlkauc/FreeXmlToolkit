@@ -4158,6 +4158,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
+  <a href="#3100-2026-12-13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.10.0 (2026-12-13)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#392-2026-12-10" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4676,6 +4687,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
+  <a href="#3100-2026-12-13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.10.0 (2026-12-13)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#392-2026-12-10" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4830,6 +4852,78 @@
 <h1 id="whats-new-3x">What's new: 3.x<a class="headerlink" href="#whats-new-3x" title="Permanent link">¶</a></h1>
 <p>Release highlights of the 3.x versions, the current release first. What the next release brings is on
 <a href="../whats-new/">What's new</a>.</p>
+<h2 id="3100-2026-12-13">3.10.0 (2026-12-13)<a class="headerlink" href="#3100-2026-12-13" title="Permanent link">¶</a></h2>
+<ul>
+<li>
+<p><strong>The Large File Viewer for files of 100 GB and more.</strong> The viewer keeps its index of a file in a cache, so a
+  file opened before is back at once, and shows the start of a new file while the rest is indexed. A structure index
+  finds elements far into the file without reading from the start, every row of files with billions of lines is
+  reachable, and a scroll rail covers the whole file. Edits that fit are written into the file itself, guarded by a
+  journal, instead of copying the whole file. <a href="../../guides/edit-xml/large-files/">More</a></p>
+</li>
+<li>
+<p><strong>Large File Viewer: search, filter and profile records.</strong> The search lists hits while it runs, on several threads;
+  F3 goes on past the list, <strong>Count All</strong> counts every hit, and the search can stay inside an element or look only in
+  names, attribute values or text. In the Structure tab, records can be filtered by conditions or an XPath
+  expression, and the matches exported or extracted as an XML file of their own. The statistics now profile the
+  values of every path and attribute (types, lengths, frequent values), filter by a frequent value, generate an XSD
+  from the file, and are kept in the cache. Bookmarks remember their place in the file, and Alt+← / Alt+→ go back
+  and forward through rows and Structure elements. <a href="../../guides/edit-xml/large-files/#structure-xml">More</a></p>
+</li>
+<li>
+<p><strong>Filter the records of any file on the command line.</strong> <code>fxt-cli query --records /shop/orders -e "total &gt; 100"
+  big.xml</code> tests every record of a file of any size with an XPath condition and writes the matches as they stand in
+  the file; <code>--count</code> only counts them, <code>--threads</code> uses several threads. <a href="../../automate/cli-validate/#records-of-a-large-file">More</a></p>
+</li>
+<li>
+<p><strong>FinDatEx: a complete check of EMT, EET, EPT and TPT files.</strong> The FinDatEx extension now checks a template file
+  for the regulation it is made for: tick the profiles under <strong>OPTIONS</strong> (TPT: Solvency II, NW 675, SST, IORP; EET:
+  the SFDR, MiFID and IDD profiles a file declares; EPT: PRIIPs KID, UCITS KIID) and mandatory fields are errors,
+  conditional fields follow the instrument's CIC code, and fields TPT V8 no longer maintains must be empty. About 80
+  cross-field rules join in - position weights that add up to 1, cash ratio, net assets against share price,
+  interest rate type and coupon, dates, the Article 8 / 9 and PAI fields of the EET. Every finding has its rule id
+  and its instrument in the PROBLEMS panel. Also new: the older versions EMT V4.2, EET V1.1.2 and EPT V2.0, real
+  ISO 4217 currency codes, NACE codes, LEIs of underlying issuers, fund issuers and custodians, and files whose
+  header stands below title rows or names its columns by field number. <a href="../../industry/findatex/">More</a></p>
+</li>
+<li>
+<p><strong>FinDatEx: quality score, reports and Excel files checked directly.</strong> After a check the FinDatEx panel shows a
+  quality score from 0 to 100 % (mandatory fields, format, code lists, cross-field rules, profiles). <strong>Export Excel
+  Report…</strong> writes every finding, the field coverage and the checked data with each finding marked on its cell;
+  <strong>Check Report (HTML)</strong> shows the same as a page. <strong>Check Excel Template File…</strong> opens a workbook - the template may
+  be on any sheet - and checks it at once, and a finding's line is the row in Excel. <strong>Check with Online Lookups</strong>
+  also asks GLEIF and ESMA FIRDS / OpenFIGI and compares the issuer's name and country and the instrument's
+  currency with the registers. <a href="../../industry/findatex/#score-and-reports">More</a></p>
+</li>
+<li>
+<p><strong>FinDatEx: whole folders and the command line.</strong> <strong>Check Folder…</strong> in the FinDatEx panel checks every CSV and
+  Excel file of a folder and writes one report: a line per file with its score, every finding, and the files that
+  are no template files. The same check runs as <code>fxt-cli findatex FILE|DIR…</code> with <code>--profile</code>, <code>--online</code>,
+  <code>--report</code> (Excel or HTML) and JSON output - exit code 1 when a file has errors.
+  <a href="../../automate/cli-validate/#findatex">More</a></p>
+</li>
+<li>
+<p><strong>The Large File Viewer no longer freezes on long data.</strong> Rows full of Base64 data or other long values without
+  spaces kept the window busy for many seconds while the viewer coloured them (a 1.37 GB file: over 30 seconds).
+  The colouring now takes milliseconds per screen. <a href="../../guides/edit-xml/large-files/">More</a></p>
+</li>
+<li>
+<p><strong>The Large File Viewer says when memory runs out.</strong> A search, statistics scan or other job of the viewer that ran
+  out of memory left its progress bar running forever. The job now ends and the status line says that memory was
+  not enough. <a href="../../guides/edit-xml/large-files/">More</a></p>
+</li>
+<li>
+<p><strong>Opening an export no longer ends in an error when no program handles its type.</strong> After an export, <strong>Open</strong> shows
+  the file selected in its folder instead and says why, rather than an error dialog. <a href="../settings/#after-an-export">More</a></p>
+</li>
+<li>
+<p><strong>PK-Meldewesen: the rule report as an audit-proof PDF.</strong> <strong>Rule Report (PDF/A)…</strong> in the PK-Meldewesen panel
+  saves the QMV rule report as PDF/A-3, the archival format: every font embedded, no scripts, page header and page
+  numbers, overview in portrait and the long tables in landscape. Optionally the PDF also carries the check data with
+  the SHA-256 fingerprint of the checked file, the report XML itself as an attachment, and a digital signature (PAdES)
+  with your certificate, with a time-stamp from a time-stamp server if you like. <a href="../../industry/pk-meldewesen/">More</a></p>
+</li>
+</ul>
 <h2 id="392-2026-12-10">3.9.2 (2026-12-10)<a class="headerlink" href="#392-2026-12-10" title="Permanent link">¶</a></h2>
 <ul>
 <li>
