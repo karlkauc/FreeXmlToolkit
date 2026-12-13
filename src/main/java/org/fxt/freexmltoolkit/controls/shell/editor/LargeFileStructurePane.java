@@ -35,6 +35,7 @@ import javafx.stage.FileChooser;
 import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
 import org.fxt.freexmltoolkit.controls.shell.FxmlViews;
 import org.fxt.freexmltoolkit.i18n.I18n;
+import org.fxt.freexmltoolkit.service.ErrorExplanations;
 import org.fxt.freexmltoolkit.service.largefile.LargeRecordExport;
 import org.fxt.freexmltoolkit.service.largefile.LargeRecordFilter;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlCheckpoints;
@@ -143,6 +144,8 @@ final class LargeFileStructurePane extends VBox {
         /** where the next page starts, or {@code null} when the last child is loaded */
         Cursor next;
         boolean loading;
+        /** raised when a page replaces the loaded run: a read started before it must not touch the run */
+        int generation;
         LargeXmlStructure.PageIndex pageIndex;
 
         boolean covers(long index) {
@@ -336,11 +339,15 @@ final class LargeFileStructurePane extends VBox {
             return;
         }
         state.loading = true;
+        int generation = state.generation;
         Cursor from = state.next;
         boolean firstPage = from.offset() == parent.start();
         host.background("children", I18n.t("LargeFileView.reading-children", parent.name()),
                 (cancelled, progress) -> structure.children(parent, firstPage ? null : from, PAGE, cancelled, progress),
                 page -> {
+                    if (generation != state.generation) {
+                        return; // a jump replaced the run meanwhile (Show in Structure while the first page was read)
+                    }
                     state.loading = false;
                     Cursor start = firstPage ? new Cursor(page.children().isEmpty() ? parent.start()
                             : page.children().getFirst().start(), Map.of()) : from;
@@ -351,7 +358,11 @@ final class LargeFileStructurePane extends VBox {
                     state.nodes.addAll(page.children());
                     state.next = page.nextCursor();
                     rebuildItems(parent);
-                }, () -> state.loading = false);
+                }, () -> {
+                    if (generation == state.generation) {
+                        state.loading = false;
+                    }
+                });
     }
 
     /** Prepends the page before the first loaded one. */
@@ -363,12 +374,16 @@ final class LargeFileStructurePane extends VBox {
         withPageIndex(parent, state, index -> {
             LargeXmlStructure structure = host.structure();
             state.loading = true;
+            int generation = state.generation;
             host.background("children", I18n.t("LargeFileView.reading-children", parent.name()),
                     (cancelled, progress) -> {
                         Cursor cursor = structure.seekPage(parent, index, state.firstIndex - 1, cancelled, progress);
                         return Map.entry(cursor, structure.children(parent, cursor.index() == 0 ? null : cursor, PAGE,
                                 cancelled, progress));
                     }, found -> {
+                        if (generation != state.generation) {
+                            return;
+                        }
                         Cursor cursor = found.getKey();
                         LargeXmlStructure.Page page = found.getValue();
                         state.loading = false;
@@ -376,7 +391,11 @@ final class LargeFileStructurePane extends VBox {
                         state.pages.addFirst(cursor);
                         state.firstIndex = cursor.index();
                         rebuildItems(parent);
-                    }, () -> state.loading = false);
+                    }, () -> {
+                        if (generation == state.generation) {
+                            state.loading = false;
+                        }
+                    });
         });
     }
 
@@ -388,8 +407,12 @@ final class LargeFileStructurePane extends VBox {
             return;
         }
         state.loading = true;
+        int generation = ++state.generation;
         host.background("children", I18n.t("LargeFileView.reading-children", parent.name()),
                 (cancelled, progress) -> structure.children(parent, cursor, PAGE, cancelled, progress), page -> {
+                    if (generation != state.generation) {
+                        return; // a later jump wins
+                    }
                     state.loading = false;
                     state.nodes.clear();
                     state.pages.clear();
@@ -399,7 +422,11 @@ final class LargeFileStructurePane extends VBox {
                     state.next = page.nextCursor();
                     rebuildItems(parent);
                     done.run();
-                }, () -> state.loading = false);
+                }, () -> {
+                    if (generation == state.generation) {
+                        state.loading = false;
+                    }
+                });
     }
 
     /** Runs {@code then} with the page index of {@code parent} (counted once in the background). */
@@ -928,7 +955,7 @@ final class LargeFileStructurePane extends VBox {
             host.status(I18n.t("LargeRecordFilterBar.invalid", e.getMessage()));
             return;
         } catch (java.io.IOException e) {
-            host.status(I18n.t("LargeFileView.cannot-read-the-file", e.getMessage()));
+            host.status(I18n.t("LargeFileView.cannot-read-the-file", ErrorExplanations.explain(e).what()));
             return;
         }
         int generation = ++filterGeneration;

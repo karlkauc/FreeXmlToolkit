@@ -62,6 +62,7 @@ import org.fxt.freexmltoolkit.controls.v2.xmleditor.editor.XmlEditorContext;
 import org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlDocument;
 import org.fxt.freexmltoolkit.controls.v2.xmleditor.serialization.XmlParser;
 import org.fxt.freexmltoolkit.i18n.I18n;
+import org.fxt.freexmltoolkit.service.ErrorExplanations;
 import org.fxt.freexmltoolkit.service.telemetry.Telemetry;
 import org.fxt.freexmltoolkit.service.telemetry.TelemetryEvent;
 import org.fxt.freexmltoolkit.service.largefile.LargeFileIndex;
@@ -789,7 +790,7 @@ public class LargeFileView extends VBox {
             status.setText(I18n.t(set ? "LargeFileView.bookmark-set" : "LargeFileView.bookmark-removed",
                     String.format(Locale.ROOT, "%,d", r.line())));
         } catch (IOException e) {
-            status.setText(I18n.t("LargeFileView.cannot-read-the-file", e.getMessage()));
+            status.setText(I18n.t("LargeFileView.cannot-read-the-file", ErrorExplanations.explain(e).what()));
         }
     }
 
@@ -805,7 +806,7 @@ public class LargeFileView extends VBox {
             BookmarkService.getInstance().setNumberAtOffset(bookmarkKey(), r.offset(), r.line(), number, r.text());
             status.setText(I18n.t("LargeFileView.bookmark-numbered", number, String.format(Locale.ROOT, "%,d", r.line())));
         } catch (IOException e) {
-            status.setText(I18n.t("LargeFileView.cannot-read-the-file", e.getMessage()));
+            status.setText(I18n.t("LargeFileView.cannot-read-the-file", ErrorExplanations.explain(e).what()));
         }
     }
 
@@ -826,7 +827,7 @@ public class LargeFileView extends VBox {
             }
             showOffset(target);
         } catch (IOException e) {
-            status.setText(I18n.t("LargeFileView.cannot-read-the-file", e.getMessage()));
+            status.setText(I18n.t("LargeFileView.cannot-read-the-file", ErrorExplanations.explain(e).what()));
         }
     }
 
@@ -841,7 +842,7 @@ public class LargeFileView extends VBox {
         try {
             showRow(current.rowOfOffset(Math.min(offset, Math.max(0, current.size() - 1))));
         } catch (IOException e) {
-            status.setText(I18n.t("LargeFileView.cannot-read-the-file", e.getMessage()));
+            status.setText(I18n.t("LargeFileView.cannot-read-the-file", ErrorExplanations.explain(e).what()));
         }
     }
 
@@ -941,7 +942,7 @@ public class LargeFileView extends VBox {
         } catch (NumberFormatException e) {
             status.setText(I18n.t("LargeFileView.enter-a-line-number-between", index.lineCount()));
         } catch (IOException e) {
-            status.setText(I18n.t("LargeFileView.cannot-read-the-file", e.getMessage()));
+            status.setText(I18n.t("LargeFileView.cannot-read-the-file", ErrorExplanations.explain(e).what()));
         }
     }
 
@@ -1157,7 +1158,7 @@ public class LargeFileView extends VBox {
             status.setText(I18n.t("LargeFileView.copied-rows", String.format(Locale.ROOT, "%,d", rows.size()),
                     count < selectionEnd - selectionStart + 1 ? I18n.t("LargeFileView.atMost", MAX_COPY_ROWS) : ""));
         } catch (IOException e) {
-            status.setText(I18n.t("LargeFileView.cannot-read-the-file", e.getMessage()));
+            status.setText(I18n.t("LargeFileView.cannot-read-the-file", ErrorExplanations.explain(e).what()));
         }
     }
 
@@ -1207,7 +1208,7 @@ public class LargeFileView extends VBox {
             }
             revealOffset(row.offset() + text.substring(0, at).getBytes(current.charset()).length);
         } catch (IOException e) {
-            status.setText(I18n.t("LargeFileView.cannot-read-the-file", e.getMessage()));
+            status.setText(I18n.t("LargeFileView.cannot-read-the-file", ErrorExplanations.explain(e).what()));
         }
     }
 
@@ -1222,7 +1223,7 @@ public class LargeFileView extends VBox {
             revealOffset(row.offset() + row.text().substring(0, Math.min(hit.start(), row.text().length()))
                     .getBytes(current.charset()).length);
         } catch (IOException e) {
-            status.setText(I18n.t("LargeFileView.cannot-read-the-file", e.getMessage()));
+            status.setText(I18n.t("LargeFileView.cannot-read-the-file", ErrorExplanations.explain(e).what()));
         }
     }
 
@@ -1509,7 +1510,7 @@ public class LargeFileView extends VBox {
                 walkingHistory = walking;
             }
         } catch (IOException e) {
-            status.setText(I18n.t("LargeFileView.cannot-read-the-file", e.getMessage()));
+            status.setText(I18n.t("LargeFileView.cannot-read-the-file", ErrorExplanations.explain(e).what()));
         }
     }
 
@@ -1846,7 +1847,7 @@ public class LargeFileView extends VBox {
         try {
             patch = window.patchFor(edited);
         } catch (IOException e) {
-            status.setText(I18n.t("LargeFileView.cannot-apply", e.getMessage()));
+            status.setText(I18n.t("LargeFileView.cannot-apply", ErrorExplanations.explain(e).what()));
             DialogHelper.showWarning(I18n.t("LargeFileView.apply-title"), I18n.t("LargeFileView.cannot-apply-header"),
                     e.getMessage());
             return;
@@ -2028,7 +2029,7 @@ public class LargeFileView extends VBox {
                         views.getSelectionModel().select(textTab);
                         showLine(row.getItem().line());
                     } catch (IOException ex) {
-                        status.setText(I18n.t("LargeFileView.cannot-read-the-file", ex.getMessage()));
+                        status.setText(I18n.t("LargeFileView.cannot-read-the-file", ErrorExplanations.explain(ex).what()));
                     }
                 }
             });
@@ -2222,7 +2223,7 @@ public class LargeFileView extends VBox {
                 text.getChildren().setAll(highlight(r.text()));
             } catch (IOException e) {
                 number.setText("");
-                text.getChildren().setAll(new Text(I18n.t("LargeFileView.cannot-read-row", e.getMessage())));
+                text.getChildren().setAll(new Text(I18n.t("LargeFileView.cannot-read-row", ErrorExplanations.explain(e).what())));
             }
             setGraphic(box);
         }
