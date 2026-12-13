@@ -18,9 +18,9 @@ import org.fxt.freexmltoolkit.controls.shell.FxmlViews;
 import org.fxt.freexmltoolkit.i18n.I18n;
 import org.fxt.freexmltoolkit.service.largefile.LargeValueProfile;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStatistics;
-import org.fxt.freexmltoolkit.service.largefile.LargeXsdInference;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStatistics.PathStats;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure;
+import org.fxt.freexmltoolkit.service.largefile.LargeXsdInference;
 
 /**
  * The Statistics tab of the {@link LargeFileView}: one streaming pass over the file lists every

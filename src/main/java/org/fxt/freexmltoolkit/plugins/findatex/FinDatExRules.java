@@ -11,12 +11,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
-
 import org.fxt.freexmltoolkit.i18n.I18n;
 import org.fxt.freexmltoolkit.plugins.findatex.FinDatExFinding.Kind;
 import org.fxt.freexmltoolkit.plugins.findatex.FinDatExFinding.Severity;
+
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 
 /**
  * The cross-field rules of the FinDatEx check from {@code plugins/findatex/rules.json}: when a field of an

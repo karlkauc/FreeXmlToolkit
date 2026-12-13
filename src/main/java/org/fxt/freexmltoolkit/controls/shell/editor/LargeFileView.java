@@ -3,9 +3,6 @@ package org.fxt.freexmltoolkit.controls.shell.editor;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
-
-import org.fxt.freexmltoolkit.service.bookmarks.Bookmark;
-import org.fxt.freexmltoolkit.service.bookmarks.BookmarkService;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
@@ -63,8 +60,8 @@ import org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlDocument;
 import org.fxt.freexmltoolkit.controls.v2.xmleditor.serialization.XmlParser;
 import org.fxt.freexmltoolkit.i18n.I18n;
 import org.fxt.freexmltoolkit.service.ErrorExplanations;
-import org.fxt.freexmltoolkit.service.telemetry.Telemetry;
-import org.fxt.freexmltoolkit.service.telemetry.TelemetryEvent;
+import org.fxt.freexmltoolkit.service.bookmarks.Bookmark;
+import org.fxt.freexmltoolkit.service.bookmarks.BookmarkService;
 import org.fxt.freexmltoolkit.service.largefile.LargeFileIndex;
 import org.fxt.freexmltoolkit.service.largefile.LargeFileIndexCache;
 import org.fxt.freexmltoolkit.service.largefile.LargeFileJournal;
@@ -75,6 +72,8 @@ import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.Cursor;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.Node;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlWindow;
+import org.fxt.freexmltoolkit.service.telemetry.Telemetry;
+import org.fxt.freexmltoolkit.service.telemetry.TelemetryEvent;
 import org.fxt.freexmltoolkit.util.DialogHelper;
 
 /**
@@ -487,7 +486,7 @@ public class LargeFileView extends VBox {
     }
 
     private void installIndex(LargeFileIndex built, DiskStamp diskStamp) {
-        LargeFileIndex shownPart = index != null && index.isPartial() && index != built ? index : null;
+        LargeFileIndex shownPart = index != null && index.isPartial() && index != built ? index : null; // NOPMD - closed below once the full index is installed
         index = built;
         structure = looksLikeXml(built) ? new LargeXmlStructure(built) : null;
         stamp = diskStamp;
@@ -1888,7 +1887,7 @@ public class LargeFileView extends VBox {
             }
             // follow the change in the index instead of reading the whole file again
             LargeFileIndex next = null;
-            try {
+            try { // NOPMD - old is closed on every path, next is handed on
                 next = old.patched(toWrite.start(), toWrite.end(), toWrite.bytes().length, () -> closed.get());
             } catch (IOException e) {
                 logger.debug("Index of {} not followed; indexing again", path, e);

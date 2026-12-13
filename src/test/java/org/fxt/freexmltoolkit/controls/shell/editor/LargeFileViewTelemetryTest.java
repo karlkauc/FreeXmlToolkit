@@ -12,6 +12,9 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import javafx.scene.Scene;
+import javafx.stage.Stage;
+
 import org.fxt.freexmltoolkit.service.telemetry.RecordingTelemetryService;
 import org.fxt.freexmltoolkit.service.telemetry.Telemetry;
 import org.fxt.freexmltoolkit.service.telemetry.TelemetryEvent;
@@ -23,9 +26,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.testfx.framework.junit5.ApplicationExtension;
 import org.testfx.framework.junit5.Start;
 import org.testfx.util.WaitForAsyncUtils;
-
-import javafx.scene.Scene;
-import javafx.stage.Stage;
 
 /** What the Large File Viewer reports to the usage statistics: its jobs as fixed words, never names or texts. */
 @ExtendWith(ApplicationExtension.class)

@@ -647,7 +647,7 @@ public final class LargeXmlStatistics {
 
         Result run(int threads) throws IOException {
             // futures read by the caller
-            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> {
+            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> { // NOPMD - shut down in finally
                 Thread thread = new Thread(r, "fxt-large-statistics");
                 thread.setDaemon(true);
                 return thread;
@@ -663,9 +663,11 @@ public final class LargeXmlStatistics {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 stop.set(true);
-                throw new java.util.concurrent.CancellationException("Statistics interrupted");
+                java.util.concurrent.CancellationException stopped = new java.util.concurrent.CancellationException("Statistics interrupted");
+                stopped.initCause(e);
+                throw stopped;
             } catch (java.util.concurrent.ExecutionException e) {
-                throw new IOException(e.getCause());
+                throw new IOException(e.getCause() == null ? e.getMessage() : e.getCause().getMessage(), e);
             } finally {
                 pool.shutdownNow();
             }

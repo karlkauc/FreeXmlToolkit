@@ -281,7 +281,7 @@ final class QueryCommand implements Callable<Integer> {
         java.io.OutputStream[] opened = new java.io.OutputStream[1];
         var progress = CliProgress.forTerminal(commandLine.getErr());
         org.fxt.freexmltoolkit.service.largefile.LargeRecordQuery.Result result;
-        try {
+        try { // NOPMD - the output is opened lazily inside and closed in finally
             result = org.fxt.freexmltoolkit.service.largefile.LargeRecordQuery.run(file, records, condition,
                     !printRecords ? null : charset -> {
                         opened[0] = output != null ? openOutput(commandLine) : new DecodingStream(commandLine.getOut(), charset);

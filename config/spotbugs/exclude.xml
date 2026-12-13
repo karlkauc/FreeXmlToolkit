@@ -339,6 +339,10 @@
             <Field name="percentagesConfirmer"/>
             <Field name="fixConfirmer"/>
             <Field name="onExported"/>
+            <Field name="editorConfirmAnswer"/>
+            <Field name="extractTarget"/>
+            <Field name="saveTarget"/>
+            <Field name="folderSource"/>
         </Or>
     </Match>
     <!-- Test hooks that tests in other packages set (videos, screenshots) -->
@@ -358,6 +362,23 @@
             <Bug pattern="NP_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD"/>
         </Or>
         <Class name="~org\.fxt\.freexmltoolkit\.(plugins\.findatex\..*|service\.fundsxml\.FundsXmlDataQuality.*|controls\.shell\.editor\.FundsXmlPlugin.*)"/>
+    </Match>
+
+    <!-- FinDatEx rule tables read by Gson (package-private fields of FinDatExRules' nested classes) -->
+    <Match>
+        <Or>
+            <Bug pattern="UWF_UNWRITTEN_FIELD"/>
+            <Bug pattern="NP_UNWRITTEN_FIELD"/>
+            <Bug pattern="UUF_UNUSED_FIELD"/>
+        </Or>
+        <Class name="~org\.fxt\.freexmltoolkit\.plugins\.findatex\.FinDatExRules\$.*"/>
+    </Match>
+
+    <!-- Large File Viewer scroll rail: lays the marks out again only when the size differs from the last layout -->
+    <Match>
+        <Bug pattern="FE_FLOATING_POINT_EQUALITY"/>
+        <Class name="org.fxt.freexmltoolkit.controls.shell.editor.LargeFileScrollRail"/>
+        <Method name="layoutChildren"/>
     </Match>
 
     <!-- Bundled regulatory rule tables read by Gson (ESMA action matrix, conditional fields) -->

@@ -1497,7 +1497,7 @@ public final class UsageEvents {
         Map<String, Integer> known = new java.util.TreeMap<>();
         if (jobs != null) {
             jobs.forEach((action, count) -> known.merge(LARGE_VIEWER_ACTIONS.contains(action) ? action : "other",
-                    count == null ? 0 : count, Integer::sum));
+                    count == null ? Integer.valueOf(0) : count, Integer::sum));
         }
         String jobList = String.join(",", known.entrySet().stream().map(e -> e.getKey() + ":" + e.getValue()).toList());
         String tabList = tabs == null ? "" : String.join(",",

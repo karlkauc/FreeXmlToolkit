@@ -59,7 +59,7 @@ public final class LargeRecordQuery {
         report.message("Indexing " + file.getFileName());
         try (LargeFileIndex index = LargeFileIndex.open(file, cache, done -> report.progress(done, size),
                 report::isCancelled)) {
-            OutputStream out = output == null ? null : output.apply(index.charset());
+            OutputStream out = output == null ? null : output.apply(index.charset()); // NOPMD - the caller owns the output stream
             LargeXmlStructure structure = new LargeXmlStructure(index);
             report.message("Reading the structure of " + file.getFileName());
             structure.setCheckpoints(LargeXmlCheckpoints.open(structure, cache, LargeXmlCheckpoints.DEFAULT_INTERVAL,

@@ -402,7 +402,7 @@ public final class LargeFileIndex implements AutoCloseable {
         byte[] stored = cache.load(fingerprint).map(sections -> sections.get(SECTION)).orElse(null);
         if (stored != null) {
             try {
-                LargeFileIndex loaded = fromSection(path, stored);
+                LargeFileIndex loaded = fromSection(path, stored); // NOPMD - returned to the caller, who owns it
                 if (progress != null) {
                     progress.accept(loaded.size());
                 }
@@ -869,7 +869,7 @@ public final class LargeFileIndex implements AutoCloseable {
             worker.run();
         } else {
             // futures read by the caller
-            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> {
+            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> { // NOPMD - shut down in finally
                 Thread thread = new Thread(r, "fxt-large-search");
                 thread.setDaemon(true);
                 return thread;
@@ -885,9 +885,11 @@ public final class LargeFileIndex implements AutoCloseable {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 stop.set(true);
-                throw new CancellationException("Search interrupted");
+                CancellationException stopped = new CancellationException("Search interrupted");
+                stopped.initCause(e);
+                throw stopped;
             } catch (java.util.concurrent.ExecutionException e) {
-                throw new IOException(e.getCause());
+                throw new IOException(e.getCause() == null ? e.getMessage() : e.getCause().getMessage(), e);
             } finally {
                 pool.shutdownNow();
             }

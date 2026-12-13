@@ -21,6 +21,8 @@ import java.util.regex.PatternSyntaxException;
 
 import javax.xml.transform.stream.StreamSource;
 
+import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.Node;
+
 import net.sf.saxon.s9api.DocumentBuilder;
 import net.sf.saxon.s9api.Processor;
 import net.sf.saxon.s9api.SaxonApiException;
@@ -30,8 +32,6 @@ import net.sf.saxon.s9api.XPathSelector;
 import net.sf.saxon.s9api.XdmItem;
 import net.sf.saxon.s9api.XdmNode;
 import net.sf.saxon.s9api.XdmNodeKind;
-
-import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.Node;
 
 /**
  * Filters the children ("records") of one element of a large XML file in one streaming pass: by conditions on
@@ -357,7 +357,7 @@ public final class LargeRecordFilter {
 
         Result run(int threads) throws IOException {
             // futures read by the caller
-            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> {
+            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> { // NOPMD - shut down in finally
                 Thread thread = new Thread(r, "fxt-large-filter");
                 thread.setDaemon(true);
                 return thread;
@@ -373,9 +373,11 @@ public final class LargeRecordFilter {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 stop.set(true);
-                throw new java.util.concurrent.CancellationException("Filter interrupted");
+                java.util.concurrent.CancellationException stopped = new java.util.concurrent.CancellationException("Filter interrupted");
+                stopped.initCause(e);
+                throw stopped;
             } catch (java.util.concurrent.ExecutionException e) {
-                throw new IOException(e.getCause());
+                throw new IOException(e.getCause() == null ? e.getMessage() : e.getCause().getMessage(), e);
             } finally {
                 pool.shutdownNow();
             }
@@ -535,7 +537,7 @@ public final class LargeRecordFilter {
      */
     public static long extract(LargeXmlStructure structure, Node parent, List<Node> ancestors, Predicate<Node> filter,
                                Path target, BooleanSupplier cancelled, LongConsumer progress) throws IOException {
-        LargeFileIndex index = structure.index();
+        LargeFileIndex index = structure.index(); // NOPMD - the structure owns the index
         Charset charset = index.charset();
         List<Node> chain = new ArrayList<>(ancestors);
         chain.add(parent);
