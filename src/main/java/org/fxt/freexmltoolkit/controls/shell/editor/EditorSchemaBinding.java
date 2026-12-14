@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 
 import javafx.application.Platform;
 import javafx.scene.control.Tab;
@@ -359,7 +360,19 @@ final class EditorSchemaBinding {
         if (tab.schemaFile != null || !tab.view.supportsSchema()) {
             return;
         }
-        String content = tab.text();
+        // Detection reads only the prolog and the root start tag, which deferred grid edits leave alone:
+        // with edits pending, read the editor's text as it is (an immutable snapshot, turned into a string on
+        // the worker) instead of writing a large model back into it on the FX thread first (telemetry 3.10.0:
+        // 2.9 s for 1 million lines when the Validation panel followed a tab switch). A reference the grid
+        // changed is reconciled again before validation (schemaForValidation).
+        Supplier<String> content;
+        if (tab.isXmlTextBehindModel()) {
+            var snapshot = tab.view.getCodeArea().getContent().snapshot();
+            content = snapshot::getText;
+        } else {
+            String text = tab.text();
+            content = () -> text;
+        }
         Path path = schemaPath(tab);
         long generation = tab.schemaBindingGen.incrementAndGet(); // supersede queued reconciles
         org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
@@ -403,7 +416,7 @@ final class EditorSchemaBinding {
                     // the other detection won while we waited
                     detection = new SchemaDetection(null, SchemaStatus.READY, SchemaSource.NONE, null);
                 } else {
-                    detection = detectSchemaFor(tab, content, path);
+                    detection = detectSchemaFor(tab, content.get(), path);
                 }
             } finally {
                 tab.schemaDetecting.set(false);

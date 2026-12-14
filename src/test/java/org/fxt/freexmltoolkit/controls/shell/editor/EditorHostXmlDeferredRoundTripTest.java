@@ -116,6 +116,32 @@ class EditorHostXmlDeferredRoundTripTest {
     }
 
     @Test
+    void schemaRedetectionLeavesTheEditsDeferred(@TempDir Path tmp) throws Exception {
+        EditorTab.deferredXmlRoundTripChars = 1;
+        Path xml = tmp.resolve("doc.xml");
+        Files.writeString(xml, "<root a=\"1\"/>\n");
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.openFile(xml));
+        WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS,
+                () -> host.getActiveText().map(t -> t.contains("root")).orElse(false));
+        showGrid();
+        editRoot("b", "2");
+        EditorTab tab = WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> (EditorTab) host.lookupAll(".tab-pane").stream()
+                        .map(n -> ((javafx.scene.control.TabPane) n).getSelectionModel().getSelectedItem())
+                        .filter(EditorTab.class::isInstance).findFirst().orElseThrow());
+        assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, tab::isXmlTextBehindModel));
+
+        // the Validation panel re-detects the schema on every tab switch: that reads the root start tag
+        // only and must not write a large model back on the FX thread (telemetry 3.10.0: 2.9 s, 1 M lines)
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            host.redetectSchemaForActiveDocument();
+            return null;
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+        assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, tab::isXmlTextBehindModel), "still deferred");
+    }
+
+    @Test
     void savingFromTheGridWritesTheDeferredEditsFirst(@TempDir Path tmp) throws Exception {
         EditorTab.deferredXmlRoundTripChars = 1;
         Path xml = tmp.resolve("doc.xml");
