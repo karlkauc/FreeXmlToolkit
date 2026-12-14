@@ -128,7 +128,7 @@ public class LargeFileView extends VBox {
     }
 
     /** A window that is shown: its spec, the window, the children it holds, where the next one starts. */
-    private record ShownWindow(WindowSpec spec, LargeXmlWindow window, List<Node> children, Cursor next) {
+    record ShownWindow(WindowSpec spec, LargeXmlWindow window, List<Node> children, Cursor next) {
     }
 
     /** What to do with edits that are not written yet. */
@@ -1711,7 +1711,7 @@ public class LargeFileView extends VBox {
     }
 
     /** Reads the children of a spec that fit into a window. */
-    private static ShownWindow readWindow(LargeXmlStructure structure, WindowSpec spec, BooleanSupplier cancelled,
+    static ShownWindow readWindow(LargeXmlStructure structure, WindowSpec spec, BooleanSupplier cancelled,
                                           LongConsumer progress) throws IOException {
         if (spec.parent() == null) {
             // read the root again: after Apply to File its end moved with the edit, so the spec's
@@ -1724,6 +1724,15 @@ public class LargeFileView extends VBox {
             throw new IOException(I18n.t("LargeFileView.has-no-child-elements", spec.parent().xpath()));
         }
         if (fit.getLast().end() - fit.getFirst().start() > LargeXmlWindow.MAX_WINDOW_BYTES) {
+            Node large = fit.getFirst();
+            if (large.hasChildren()) {
+                // too large to show as a whole: a page of its own children instead (telemetry: a
+                // 1.8 GB file refused "window" three times, its records were each larger than a window)
+                List<Node> ancestors = new ArrayList<>(spec.ancestors());
+                ancestors.add(spec.parent());
+                return readWindow(structure, new WindowSpec(large, List.copyOf(ancestors), large, null, PAGE),
+                        cancelled, progress);
+            }
             throw new IOException(I18n.t("LargeFileView.child-too-large", fit.getFirst().xpath(),
                     LargeFileGuard.formatSize(LargeXmlWindow.MAX_WINDOW_BYTES)));
         }

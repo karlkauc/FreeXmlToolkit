@@ -181,6 +181,8 @@ inline editing. A window is at most 20 MB:
 - for a larger element, such as a root with millions of records, the window holds a page of up to
   1,000 of its children. Choosing **Show in Graphic** on a row of the table starts the window at
   that row. **◀** / **▶** move to the previous / next children.
+- when a page would start with a child that is itself larger than 20 MB, the window opens that child
+  instead and shows a page of its children.
 
 Opening the tab without choosing an element shows the whole document when it fits, else the first
 1,000 children of the root.
