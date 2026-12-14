@@ -3121,7 +3121,7 @@ public class UnifiedShellView extends BorderPane {
         if (doc.getFileType() == org.fxt.freexmltoolkit.controls.shell.editor.EditorFileType.XSD) {
             // The document IS a schema: "No XSD" would be misleading, show its XSD version instead.
             statusSchema.setCursor(javafx.scene.Cursor.DEFAULT);
-            statusSchema.setText(xsdDocumentStatusText(editorHost.getActiveText().orElse("")));
+            statusSchema.setText(xsdDocumentStatusText(editorHost.getActiveTextHead(8192).orElse(""))); // head only: per tab switch
             IconifyIcon icon = new IconifyIcon("bi-diagram-3");
             icon.setIconSize(12);
             statusSchema.setGraphic(icon);

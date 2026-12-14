@@ -19,7 +19,8 @@ Below: what the next release brings. The released versions are on [What's new in
   fail with an error when more than one cell of the column was empty; empty cells now sort together at the end.
 - **No pause when switching tabs after grid edits in a large document.** With the Validation panel open, switching
   to a large XML document with unsaved grid edits wrote those edits into the text first (about 3 s for a million
-  lines); the schema check now reads the document as it is.
+  lines); the schema check now reads the document as it is, and validation writes the edits into the text in the
+  background before it runs.
 - **Open Folder on the start page asks for the folder.** The card used to switch only to the Explorer; now it
   opens the folder chooser at once and shows the chosen folder in the Explorer.
 

@@ -449,6 +449,14 @@ public class ValidationPanel extends VBox {
         if (live && input != null && input.equals(lastRun.get(runTarget.tab())) && showKeptResult(runTarget)) {
             return; // nothing changed since the last run (caret move, tab switch): its result stands
         }
+        // Deferred grid edits of a large XML document: write them into the text off the FX thread first and
+        // validate then (reading the text would write them back here - seconds for millions of lines; the
+        // Transform panel waits the same way). The write-back moves the text revision, so the run goes ahead.
+        var textCurrent = editorHost.whenDocumentTextCurrent(editorHost.getActiveDocument().orElse(null));
+        if (!textCurrent.isDone()) {
+            textCurrent.thenRun(() -> revalidate(live));
+            return;
+        }
         String content = editorHost.getActiveText().orElse("");
         if (content.isBlank()) {
             // Nothing to validate (e.g. a document still loading) — avoid parsing empty text.

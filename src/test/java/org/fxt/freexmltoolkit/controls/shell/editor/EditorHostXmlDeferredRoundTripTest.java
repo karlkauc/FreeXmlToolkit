@@ -142,6 +142,34 @@ class EditorHostXmlDeferredRoundTripTest {
     }
 
     @Test
+    void validationWaitsForTheWriteBackOffTheFxThread(@TempDir Path tmp) throws Exception {
+        EditorTab.deferredXmlRoundTripChars = 1;
+        Path xml = tmp.resolve("doc.xml");
+        Files.writeString(xml, "<root a=\"1\"/>\n");
+        ValidationPanel panel = WaitForAsyncUtils.waitForAsyncFx(2000, () -> new ValidationPanel(host));
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.openFile(xml));
+        WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS,
+                () -> host.getActiveText().map(t -> t.contains("root")).orElse(false));
+        showGrid();
+        editRoot("b", "2");
+        EditorTab tab = WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> (EditorTab) host.lookupAll(".tab-pane").stream()
+                        .map(n -> ((javafx.scene.control.TabPane) n).getSelectionModel().getSelectedItem())
+                        .filter(EditorTab.class::isInstance).findFirst().orElseThrow());
+
+        // validating does not serialize the model on the FX thread: right after the call the edit still waits
+        boolean behindAfterCall = WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            panel.revalidate();
+            return tab.isXmlTextBehindModel();
+        });
+        assertTrue(behindAfterCall, "written back off the FX thread, not inside revalidate()");
+        // ... and the text follows once the worker is done
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS,
+                () -> WaitForAsyncUtils.waitForAsyncFx(2000, () -> !tab.isXmlTextBehindModel()));
+        assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.getActiveViewText().orElse("")).contains("b=\"2\""));
+    }
+
+    @Test
     void savingFromTheGridWritesTheDeferredEditsFirst(@TempDir Path tmp) throws Exception {
         EditorTab.deferredXmlRoundTripChars = 1;
         Path xml = tmp.resolve("doc.xml");
