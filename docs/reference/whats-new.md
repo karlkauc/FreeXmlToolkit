@@ -15,6 +15,8 @@ Below: what the next release brings. The released versions are on [What's new in
 
 - **Large File Viewer: records larger than 20 MB open in the Graphic tab.** A page whose first record was larger than
   a window was refused; the window now opens that record and shows a page of its children.
+- **Sorting a grid column with several empty cells works again.** Sorting a table column in the Graphic view could
+  fail with an error when more than one cell of the column was empty; empty cells now sort together at the end.
 - **Open Folder on the start page asks for the folder.** The card used to switch only to the Explorer; now it
   opens the folder chooser at once and shows the chosen folder in the Explorer.
 

@@ -86,6 +86,9 @@ public final class GridColumnSort {
     }
 
     private static int compareKeys(Key<?> k1, Key<?> k2) {
+        if (k1.empty() && k2.empty()) {
+            return 0; // two empties are equal: 1 both ways broke TimSort (telemetry bea5d4a5)
+        }
         if (k1.empty()) {
             return 1;
         }
@@ -103,11 +106,16 @@ public final class GridColumnSort {
 
     /** Compares two cell texts in ascending order for the given data type. */
     public static int compareValues(String v1, String v2, ColumnDataType dataType) {
-        // Handle nulls/empties - always sort to end
-        if (v1 == null || v1.trim().isEmpty()) {
+        // Handle nulls/empties - always sort to end; two empties are equal (the comparator contract)
+        boolean empty1 = v1 == null || v1.trim().isEmpty();
+        boolean empty2 = v2 == null || v2.trim().isEmpty();
+        if (empty1 && empty2) {
+            return 0;
+        }
+        if (empty1) {
             return 1;
         }
-        if (v2 == null || v2.trim().isEmpty()) {
+        if (empty2) {
             return -1;
         }
         return switch (dataType) {
