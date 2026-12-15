@@ -4967,7 +4967,9 @@ line, message per row).</p>
 <p>Change the names, IBANs and amounts and save it under a name of your choice.</p>
 <p><strong>CHECK AN IDENTIFIER</strong> — pick <strong>IBAN</strong>, <strong>BIC</strong> or <strong>LEI</strong>, paste a value and see at once whether
 it is valid (<code>✓ Valid IBAN</code>) or why not (<code>✗ IBAN AT61 1904 3002 3457 3202 has wrong check digits.</code>).
-Spaces in an IBAN are allowed.</p>
+Spaces in an IBAN are allowed. A valid LEI can also be looked up at GLEIF (<strong>Look up at GLEIF</strong>), and
+<strong>Check Identifiers Online</strong> among the actions checks every LEI of the document against GLEIF - see
+<a href="../identifier-lookup/">Online Identifier Lookup</a>.</p>
 <h2 id="checks">Checks<a class="headerlink" href="#checks" title="Permanent link">¶</a></h2>
 <p>The checks run from the side panel and with <strong>every validation</strong> of an ISO 20022 message: the
 <a href="../../guides/validate/">Validation panel</a>, <strong>F8</strong> in the editor and <code>fxt-cli validate</code>. Their problems

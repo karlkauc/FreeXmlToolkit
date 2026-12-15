@@ -5359,6 +5359,9 @@ section lists how large a file each limit allows. To look at, search or copy fro
 size without raising the limit, open it in the <a href="../../guides/edit-xml/large-files/">Large File Viewer</a>.</p>
 <p>When memory runs out anyway, FreeXmlToolkit says so in a notice at the bottom right with a <strong>Memory settings</strong>
 link; it keeps a few megabytes in reserve for exactly this moment, so the notice and the error report still work.</p>
+<p>If the Tree or Graphic view says the document <em>goes beyond a limit of the XML reader</em>, memory is not the cause:
+an element has very many attributes or the elements are nested very deeply. The Text view and the Large File
+Viewer still show the file.</p>
 <h2 id="network">Network<a class="headerlink" href="#network" title="Permanent link">¶</a></h2>
 <h3 id="downloads-fail-behind-a-corporate-proxy-eg-http-407">Downloads fail behind a corporate proxy (e.g. HTTP 407)<a class="headerlink" href="#downloads-fail-behind-a-corporate-proxy-eg-http-407" title="Permanent link">¶</a></h3>
 <p>Configure the proxy under <strong>Settings → Network &amp; Security → HTTP PROXY</strong>: <em>System proxy</em>

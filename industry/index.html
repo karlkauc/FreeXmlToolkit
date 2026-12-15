@@ -4588,7 +4588,7 @@ page that explains its functions in detail:</p>
 and restart. When you open a document that a switched-off extension recognises (a SEPA payment, an e-invoice, a
 FinDatEx template, an XBRL instance, an ESMA or a KAG report), a bar above the editor offers it once:
 <strong>Switch On</strong> stores the setting, the extension is there after the next start. Administrators can keep an extension off for everyone with <code>plugin.&lt;id&gt;.enabled=false</code>
-(<code>iso20022</code>, <code>ebinterface</code>, <code>findatex</code>, <code>xbrl</code>, <code>kag-meldewesen</code>, <code>esma-reporting</code>), see <a href="../administer/policies/">Administration</a>.</p>
+(<code>iso20022</code>, <code>ebinterface</code>, <code>findatex</code>, <code>xbrl</code>, <code>kag-meldewesen</code>, <code>esma-reporting</code>, <code>pk-meldewesen</code>), see <a href="../administer/policies/">Administration</a>.</p>
 <h2 id="what-every-industry-extension-adds">What every industry extension adds<a class="headerlink" href="#what-every-industry-extension-adds" title="Permanent link">¶</a></h2>
 <ul>
 <li>an <strong>activity</strong> in the Activity Bar with a side panel:<ul>
@@ -4600,14 +4600,14 @@ FinDatEx template, an XBRL instance, an ESMA or a KAG report), a bar above the e
   in the text. The side panel shows how many errors and warnings the last check found; <strong>Show in Problems</strong>
   opens the list. FinDatEx and XBRL run their own check (XBRL needs the saved file) and put their problems
   into the PROBLEMS panel the same way;</li>
-<li><strong>Check Report (HTML)</strong> (ESMA Reporting, KAG-Meldewesen) — the findings grouped by rule with the field
+<li><strong>Check Report (HTML)</strong> (ESMA Reporting, KAG-Meldewesen, FinDatEx) — the findings grouped by rule with the field
   they belong to, as a page in the preview;</li>
 <li><strong>TOOLS</strong> — the extension's own actions (sample documents, new template files, Excel import, Arelle command);</li>
 <li><strong>OPTIONS</strong> (KAG-Meldewesen, FinDatEx) — the extension's settings; for FinDatEx the profiles a file is checked against;</li>
 <li><strong>CHECK AN IDENTIFIER</strong> — checks a pasted IBAN (ISO 13616: country length and check digits),
-  BIC (ISO 9362), LEI (ISO 17442), ISIN (ISO 6166) or Austrian VAT id (UID), depending on the extension; an LEI
-  and an ISIN can be looked up online, and <strong>Check Identifiers Online</strong> checks every LEI (GLEIF) and ISIN (ESMA FIRDS,
-  OpenFIGI) of the document (<a href="identifier-lookup/">Online Identifier Lookup</a>);</li>
+  BIC (ISO 9362), LEI (ISO 17442), ISIN (ISO 6166), MIC (ISO 10383) or Austrian VAT id (UID), depending on the
+  extension; an LEI, an ISIN and a MIC can be looked up online, and <strong>Check Identifiers Online</strong> checks every LEI
+  (GLEIF), ISIN (ESMA FIRDS, OpenFIGI) and MIC (ISO 10383 list) of the document (<a href="identifier-lookup/">Online Identifier Lookup</a>);</li>
 </ul>
 </li>
 <li>a <strong>progress block</strong> under the actions while a check, report or tool runs: a bar (with a count where the work can
@@ -4615,8 +4615,8 @@ FinDatEx template, an XBRL instance, an ESMA or a KAG report), a bar above the e
   so far and <strong>Cancel</strong> where the work can stop (between records, requests or steps; Arelle is ended at once). A
   second click on a running action is refused; with several actions at once the newest is shown with "(+1 more)";</li>
 <li><strong>checks</strong> that run with every validation (Validation panel, <strong>F8</strong>, <code>fxt-cli validate</code>) and appear
-  with the extension's name as source — ISO 20022 and ebInterface; FinDatEx and XBRL files are checked
-  from their side panel;</li>
+  with the extension's name as source — ISO 20022, ebInterface, ESMA Reporting, KAG-Meldewesen and
+  PK-Meldewesen; FinDatEx and XBRL files are checked from their side panel;</li>
 <li>where the standard has official XML Schemas, <strong>Schema Library entries</strong> (source <em>Extension</em>), so
   documents get their schema bound automatically. Remote schemas are downloaded once and cached;</li>
 <li>for the reports with field catalogues (ESMA Reporting, KAG-Meldewesen): the <strong>field number, name and rule</strong>
@@ -4661,6 +4661,27 @@ FinDatEx template, an XBRL instance, an ESMA or a KAG report), a bar above the e
 <td>no, side panel</td>
 <td>—</td>
 <td>—</td>
+</tr>
+<tr>
+<td>ESMA Reporting</td>
+<td>EMIR auth.030, SFTR auth.052, MiFIR auth.016 (ESMA)</td>
+<td>yes</td>
+<td>EMIR, SFTR and MiFIR examples</td>
+<td>LEI, ISIN, MIC</td>
+</tr>
+<tr>
+<td>KAG-Meldewesen</td>
+<td>AIFMD v1.2, MMF auth.093, 4. DeRiMV (FMA)</td>
+<td>yes</td>
+<td>AIF, AIFM, money market fund and DeRiMV examples, DeRiMV Excel import</td>
+<td>LEI, ISIN, MIC, BIC</td>
+</tr>
+<tr>
+<td>PK-Meldewesen</td>
+<td>FMA taxonomy (PK-QMV, PK-FJMV, ECB)</td>
+<td>yes</td>
+<td>quarterly, annual and ECB report templates (File → New)</td>
+<td>LEI, ISIN</td>
 </tr>
 </tbody>
 </table>

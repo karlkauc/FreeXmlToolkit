@@ -4864,7 +4864,7 @@ forward slashes (<code>C:/Schemas</code>). Characters outside Latin-1 have to be
 <tr>
 <td><code>export.confirm</code></td>
 <td><code>true</code> / <code>false</code></td>
-<td>After an export: the dialog with Open / Show in Folder (<code>true</code>, default) or only a note with an Open link (Settings → Files → After an Export)</td>
+<td>After an export: the dialog with Open / Show in Folder (<code>true</code>, default) or only a note with an Open link (Settings → Files &amp; Cache → After an Export)</td>
 </tr>
 <tr>
 <td><code>query.timeoutSeconds</code></td>
@@ -4897,9 +4897,34 @@ forward slashes (<code>C:/Schemas</code>). Characters outside Latin-1 have to be
 <td>Check XSLT stylesheets while typing and list their errors in PROBLEMS (default <code>true</code>)</td>
 </tr>
 <tr>
+<td><code>xquery.liveCheck</code>, <code>xproc.liveCheck</code>, <code>schematron.liveCheck</code>, <code>jsonSchema.liveCheck</code>, <code>yaml.liveCheck</code>, <code>csv.liveCheck</code>, <code>html.liveCheck</code>, <code>markdown.liveCheck</code>, <code>text.liveCheck</code>, <code>log.liveCheck</code></td>
+<td><code>true</code> / <code>false</code></td>
+<td>The same check while typing for XQuery, XProc, Schematron, JSON Schema, YAML, CSV, HTML, Markdown, text and log files</td>
+</tr>
+<tr>
 <td><code>largefile.backup</code></td>
 <td><code>true</code> / <code>false</code></td>
 <td>Keep the previous version as <code>&lt;name&gt;.bak</code> when the Large File Viewer writes into a file (Settings → Appearance → Memory)</td>
+</tr>
+<tr>
+<td><code>largefile.indexCache.maxMb</code></td>
+<td>megabytes, <code>0</code> = off</td>
+<td>Size of the Large File Viewer's index cache (default 2 GB)</td>
+</tr>
+<tr>
+<td><code>largefile.threads</code></td>
+<td><code>0</code> = automatic (up to 4), <code>1</code>…</td>
+<td>Parts of a file the Large File Viewer reads at once for search, filter and statistics; <code>1</code> suits files on network drives</td>
+</tr>
+<tr>
+<td><code>rendering.mode</code></td>
+<td><code>AUTO</code> / <code>HARDWARE</code> / <code>SOFTWARE</code></td>
+<td>Graphics pipeline (Settings → Appearance → Rendering; applies at the next start)</td>
+</tr>
+<tr>
+<td><code>developer.executionStatistics.enabled</code></td>
+<td><code>true</code> / <code>false</code></td>
+<td>Record execution statistics of XSLT, XQuery and validation runs (Settings → Extensions → Developer)</td>
 </tr>
 <tr>
 <td><code>ui.language</code></td>
@@ -5009,12 +5034,22 @@ forward slashes (<code>C:/Schemas</code>). Characters outside Latin-1 have to be
 <tr>
 <td><code>gleif.onValidation</code>, <code>gleif.hover</code></td>
 <td><code>true</code> / <code>false</code></td>
-<td>Check LEIs at GLEIF with every validation / when hovering (Settings → GLEIF; default off)</td>
+<td>Check LEIs at GLEIF with every validation / when hovering (Settings → Network &amp; Security → GLEIF; default off)</td>
 </tr>
 <tr>
 <td><code>gleif.cacheHours</code></td>
 <td><code>1</code>–<code>720</code></td>
 <td>How long GLEIF's answers are used (default 24)</td>
+</tr>
+<tr>
+<td><code>mic.onValidation</code></td>
+<td><code>true</code> / <code>false</code></td>
+<td>Check MICs against the ISO 10383 list with every validation (Settings → Network &amp; Security → MIC list; default off)</td>
+</tr>
+<tr>
+<td><code>mic.maxAgeDays</code></td>
+<td>days</td>
+<td>Renew the MIC list after this many days (default 7)</td>
 </tr>
 <tr>
 <td><code>isin.allowed</code></td>
@@ -5124,7 +5159,7 @@ forward slashes (<code>C:/Schemas</code>). Characters outside Latin-1 have to be
 <tr>
 <td><code>memory.max.mb</code></td>
 <td>megabytes, <code>0</code> = automatic</td>
-<td>Maximum memory (Settings → Memory)</td>
+<td>Maximum memory (Settings → Appearance → Memory)</td>
 </tr>
 <tr>
 <td><code>templates.directory</code></td>

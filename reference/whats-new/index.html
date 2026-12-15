@@ -4625,6 +4625,12 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
   background before it runs.</li>
 <li><strong>Open Folder on the start page asks for the folder.</strong> The card used to switch only to the Explorer; now it
   opens the folder chooser at once and shows the chosen folder in the Explorer.</li>
+<li><strong>Stylesheets in other encodings transform again.</strong> An XSLT stylesheet or input file saved in ISO-8859-1 or
+  windows-1252 (for example with umlauts) failed with an encoding error when it was not open in the editor; the
+  Transform panel, the debugger, scenarios, the XSLT preview and the stylesheet generator now read such files like
+  the editor does (byte-order mark, XML declaration, single-byte fallback).</li>
+<li><strong>Smoother scrolling in the XSD Graphic view.</strong> The diagram no longer reads the icons' drawing paths again on every
+  repaint, which made large schemas pause for seconds.</li>
 </ul>
 <h2 id="released-versions">Released versions<a class="headerlink" href="#released-versions" title="Permanent link">¶</a></h2>
 <ul>
