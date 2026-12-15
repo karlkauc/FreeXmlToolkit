@@ -23,6 +23,12 @@ Below: what the next release brings. The released versions are on [What's new in
   background before it runs.
 - **Open Folder on the start page asks for the folder.** The card used to switch only to the Explorer; now it
   opens the folder chooser at once and shows the chosen folder in the Explorer.
+- **Stylesheets in other encodings transform again.** An XSLT stylesheet or input file saved in ISO-8859-1 or
+  windows-1252 (for example with umlauts) failed with an encoding error when it was not open in the editor; the
+  Transform panel, the debugger, scenarios, the XSLT preview and the stylesheet generator now read such files like
+  the editor does (byte-order mark, XML declaration, single-byte fallback).
+- **Smoother scrolling in the XSD Graphic view.** The diagram no longer reads the icons' drawing paths again on every
+  repaint, which made large schemas pause for seconds.
 
 ## Released versions
 

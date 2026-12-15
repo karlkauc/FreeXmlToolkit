@@ -19,9 +19,9 @@ FreeXmlToolkit is built using modern Java technologies and libraries to provide 
 
 ### XML Processing
 - **Saxon HE:** 12.10 - XSLT 3.0, XPath 3.1 and XQuery processing engine
-- **XML Calabash:** 3.1.0 - XProc 3.0 pipeline engine (Run Pipeline for `.xpl`/`.xproc` files)
-- **ph-schematron:** 10.3.4 - Schematron validation with the SchXslt2 compiler (ISO Schematron 2016/2020/2025 to XSLT 3.0)
-- **Jakarta XML Bind API:** 4.0.5 - XML binding and marshalling
+- **XML Calabash:** 3.1.2 - XProc 3.0 pipeline engine (Run Pipeline for `.xpl`/`.xproc` files)
+- **ph-schematron:** 10.3.6 - Schematron validation with the SchXslt2 compiler (ISO Schematron 2016/2020/2025 to XSLT 3.0)
+- **Jakarta XML Bind API:** 4.0.6 - XML binding and marshalling
 - **Apache Xerces:** 2.12.2 (exist-db fork) - XSD 1.1 validation with assertions support
 
 ### JSON Processing
@@ -41,8 +41,8 @@ FreeXmlToolkit is built using modern Java technologies and libraries to provide 
 - **Java Cryptography Architecture (JCA):** Native Java crypto support
 
 ### AI
-- **MCP Java SDK:** 2.2.0 - Model Context Protocol server for `fxt-cli mcp` (stdio)
-- **Anthropic Java SDK:** 3.11.0 (`anthropic-java-core`) - Anthropic provider of the optional AI assistant, on the application's own HTTP connection service (OpenAI-compatible providers use plain HTTP)
+- **MCP Java SDK:** 2.2.1 - Model Context Protocol server for `fxt-cli mcp` (stdio)
+- **Anthropic Java SDK:** 3.21.0 (`anthropic-java-core`) - Anthropic provider of the optional AI assistant, on the application's own HTTP connection service (OpenAI-compatible providers use plain HTTP)
 
 ### Office Integration
 - **Apache POI:** 6.0.0 - Excel export for validation results
@@ -55,7 +55,7 @@ FreeXmlToolkit is built using modern Java technologies and libraries to provide 
 ### Testing Framework
 - **JUnit Jupiter:** 6.1.3 - Unit and integration testing
 - **TestFX:** 4.0.18 - JavaFX application testing framework
-- **Mockito:** 5.24.0 - Mocking framework for unit tests
+- **Mockito:** 5.25.0 - Mocking framework for unit tests
 
 ### Logging
 - **Log4j2:** 2.26.1 - Comprehensive logging framework
@@ -162,16 +162,16 @@ repositories {
 dependencies {
     // XML Processing
     implementation("net.sf.saxon:Saxon-HE:12.10")
-    implementation("com.xmlcalabash:xmlcalabash:3.1.0")
-    implementation("jakarta.xml.bind:jakarta.xml.bind-api:4.0.5")
+    implementation("com.xmlcalabash:xmlcalabash:3.1.2")
+    implementation("jakarta.xml.bind:jakarta.xml.bind-api:4.0.6")
     implementation("org.exist-db.thirdparty.xerces:xercesImpl:2.12.2")
 
     // PDF Generation
     implementation("org.apache.xmlgraphics:fop:2.12")
 
     // AI (MCP server, Anthropic provider)
-    implementation("io.modelcontextprotocol.sdk:mcp-core:2.2.0")
-    implementation("com.anthropic:anthropic-java-core:3.11.0")
+    implementation("io.modelcontextprotocol.sdk:mcp-core:2.2.1")
+    implementation("com.anthropic:anthropic-java-core:3.21.0")
 
     // UI Components
     implementation("org.fxmisc.richtext:richtextfx:0.11.7")

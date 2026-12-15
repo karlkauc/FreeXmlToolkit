@@ -59,14 +59,19 @@ Any key of the user's settings file works. These are the ones most often managed
 | `standards.xsd`, `standards.xml` | `auto` / `1.0` / `1.1` | Default XSD and XML version in expert mode |
 | `standards.schematronBinding` | `default` / `xslt` / `xslt2` / `xslt3` | Default query binding of a Schematron without `@queryBinding` in expert mode |
 | `fundsxml.enabled` | `true` / `false` | FundsXML extension |
-| `export.confirm` | `true` / `false` | After an export: the dialog with Open / Show in Folder (`true`, default) or only a note with an Open link (Settings → Files → After an Export) |
+| `export.confirm` | `true` / `false` | After an export: the dialog with Open / Show in Folder (`true`, default) or only a note with an Open link (Settings → Files & Cache → After an Export) |
 | `query.timeoutSeconds` | number (`0` = none) | Time limit of a Query Console / query file run in seconds (default `60`; Settings → Schemas & Validation → Queries) |
 | `query.useDocumentDefaultNamespace` | `true` / `false` | Unprefixed names in a query match the document's default namespace (default `true`) |
 | `query.livePreview` | `true` / `false` | Count the hits of a query while typing (default `true`) |
 | `transform.output.indent` | `true` / `false` | Indent transform and query results where the stylesheet / query does not say (default `true`; Transform panel → Output method) |
 | `transform.output.omitDeclaration` | `true` / `false` | Leave out the XML declaration where the stylesheet / query does not say (default `false`) |
 | `xslt.liveCheck` | `true` / `false` | Check XSLT stylesheets while typing and list their errors in PROBLEMS (default `true`) |
+| `xquery.liveCheck`, `xproc.liveCheck`, `schematron.liveCheck`, `jsonSchema.liveCheck`, `yaml.liveCheck`, `csv.liveCheck`, `html.liveCheck`, `markdown.liveCheck`, `text.liveCheck`, `log.liveCheck` | `true` / `false` | The same check while typing for XQuery, XProc, Schematron, JSON Schema, YAML, CSV, HTML, Markdown, text and log files |
 | `largefile.backup` | `true` / `false` | Keep the previous version as `<name>.bak` when the Large File Viewer writes into a file (Settings → Appearance → Memory) |
+| `largefile.indexCache.maxMb` | megabytes, `0` = off | Size of the Large File Viewer's index cache (default 2 GB) |
+| `largefile.threads` | `0` = automatic (up to 4), `1`… | Parts of a file the Large File Viewer reads at once for search, filter and statistics; `1` suits files on network drives |
+| `rendering.mode` | `AUTO` / `HARDWARE` / `SOFTWARE` | Graphics pipeline (Settings → Appearance → Rendering; applies at the next start) |
+| `developer.executionStatistics.enabled` | `true` / `false` | Record execution statistics of XSLT, XQuery and validation runs (Settings → Extensions → Developer) |
 | `ui.language` | `system` / `en` / `de` | Language of the interface (Settings → Appearance → Language) |
 | `ui.theme` | `light` / `dark` / `system` | Theme (Settings → Appearance → Theme) |
 | `ui.accent` | `blue` / `indigo` / `violet` / `green` / `teal` / `orange` / `red` / `graphite` or `#rrggbb` | Accent colour (Settings → Appearance → Accent colour), e.g. the company colour |
@@ -88,8 +93,10 @@ Any key of the user's settings file works. These are the ones most often managed
 | `xslt.processors` | JSON list | The external XSLT processors (as written by *Settings → XSLT Processors*); in `defaults.properties` a starting list, in `policy.properties` a fixed one |
 | `xslt.processor.default` | `builtin` or an id | The default XSLT processor (scenarios, PDF/FOP panel, command line) |
 | `gleif.allowed` | `false` | No [LEI lookups at GLEIF](../industry/identifier-lookup.md): no LEI lookup buttons, hover or validation stage; `fxt-cli lei` and `validate --gleif` refuse |
-| `gleif.onValidation`, `gleif.hover` | `true` / `false` | Check LEIs at GLEIF with every validation / when hovering (Settings → GLEIF; default off) |
+| `gleif.onValidation`, `gleif.hover` | `true` / `false` | Check LEIs at GLEIF with every validation / when hovering (Settings → Network & Security → GLEIF; default off) |
 | `gleif.cacheHours` | `1`–`720` | How long GLEIF's answers are used (default 24) |
+| `mic.onValidation` | `true` / `false` | Check MICs against the ISO 10383 list with every validation (Settings → Network & Security → MIC list; default off) |
+| `mic.maxAgeDays` | days | Renew the MIC list after this many days (default 7) |
 | `isin.allowed` | `false` | No [ISIN lookups](../industry/identifier-lookup.md) at ESMA FIRDS or OpenFIGI: no ISIN lookup buttons, hover or validation stage; `fxt-cli isin` and `validate --isin` refuse |
 | `mic.allowed` | `false` | No [ISO 10383 MIC list](../industry/identifier-lookup.md#mics-market-identifier-codes): the list is not downloaded, no MIC lookup button, validation stage or check; `fxt-cli mic` and `validate --mic` refuse |
 | `isin.openfigi.allowed` | `false` | ISINs are looked up at ESMA FIRDS only, never at OpenFIGI (Bloomberg) |
@@ -111,7 +118,7 @@ Any key of the user's settings file works. These are the ones most often managed
 | `schemastore.enabled` | `true` / `false` | Find JSON Schemas for JSON and YAML files by their file name in the [SchemaStore](../guides/design-schemas/schema-library.md#4-schemastore) catalog (default `false`; downloads the catalog and the schemas it names). Locked to `false`, `fxt-cli validate --schemastore` is refused too |
 | `schemastore.catalogUrl` | URL | Address of the SchemaStore catalog, e.g. a mirror inside the company network (default `https://www.schemastore.org/api/json/catalog.json`); locked, it is also the address of `fxt-cli validate --schemastore` |
 | `xml.parser.type` | `XERCES` / `SAXON` | XSD validator (XSD 1.1 schemas always use Xerces) |
-| `memory.max.mb` | megabytes, `0` = automatic | Maximum memory (Settings → Memory) |
+| `memory.max.mb` | megabytes, `0` = automatic | Maximum memory (Settings → Appearance → Memory) |
 | `templates.directory` | folder | Shared template folder |
 | `useSystemTempFolder`, `customTempFolder` | `true` / `false`, folder | Folder for temporary files |
 | `log.cleanup.enabled`, `log.cleanup.maxAgeDays`, `log.cleanup.maxSizeMb` | | Log file cleanup |

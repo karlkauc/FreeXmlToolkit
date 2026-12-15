@@ -59,11 +59,11 @@ The extension is **off by default**: switch it on in **Settings → Extensions �
   opens the side panel.
 - **KAG-Meldewesen activity:** what the active document is and how many errors and warnings its last
   check found, **Check Active Document** (like **F8**: the problems go to the PROBLEMS panel below the editor
-  with a click to the line), **Check Report (HTML)**, the TOOLS below, OPTIONS and an identifier checker (LEI,
-  ISIN, BIC).
-- **Tools:** examples with fictitious data (**New AIF File**, **New AIFM File**, **New Money Market Fund
-  Report**, **New Derivative Risk Report**), **Import DeRiMV from CSV/Excel…**, **Export DeRiMV to Excel/CSV…**,
-  **Add / Remove Grid Formulas**, **Open Schema of the Report** and **Schema Documentation (HTML)**.
+  with a click to the line), **Check Report (HTML)**, the TOOLS below, OPTIONS, an identifier checker (LEI,
+  ISIN, MIC, BIC) and **Check Identifiers Online**.
+- **Tools:** examples with fictitious data (**New AIF File (Example)**, **New AIFM File (Example)**, **New Money
+  Market Fund Report (Example)**, **New Derivative Risk Report (Example)**), **Import DeRiMV from CSV/Excel…**,
+  **Export DeRiMV to Excel/CSV…**, **Add Grid Formulas (DeRiMV, AIF)**, **Remove Grid Formulas**, **Open Schema of the Report** and **Schema Documentation (HTML)**.
 - **Templates, queries, favorites:** opening the panel adds the four reports as templates (**File → New**,
   category *KAG-Meldewesen*), analysis queries for the Query Console (tag `kag-meldewesen`: DeRiMV funds by use
   of the limit or per method, AIF records, main instruments, geographical sums, MMF fund reports) and the
@@ -107,7 +107,8 @@ The content rules of the same table:
 
 Of the table's 254 rule items, 211 run in the application; the other 43 need data only ESMA has:
 GLEIF, ESMA's register of authorised MMFs and earlier reports of the same MMF. Whether the reported LEIs are
-registered and still valid, and whether the ISINs exist and are still traded, can be checked online from the panel
+registered and still valid, whether the ISINs exist and are still traded and whether the MICs are in the
+ISO 10383 list, can be checked online from the panel
 (**Check Identifiers Online**, see [Online Identifier Lookup](identifier-lookup.md)); for MMF reports this also
 compares every reported CFI code and issuer LEI with ESMA FIRDS - the check ESMA's rule 93 ff. makes against its
 reference database. **New Money

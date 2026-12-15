@@ -55,7 +55,9 @@ The extension is **off by default**: switch it on in **Settings → Extensions �
 - **Status bar badge:** `EMIR · 3 reports`, `SFTR · 1 report`, `MiFIR · 2 transactions`; the side panel lists the reports per action type.
 - **ESMA Reporting activity:** the document's summary with the counts of its last check, **Check Active
   Document** (like **F8**: the problems go to the PROBLEMS panel with a click to the line), **Check Report
-  (HTML)** (the findings grouped by rule with their EMIR/SFTR/MiFIR field), an LEI/ISIN checker and examples
+  (HTML)** (the findings grouped by rule with their EMIR/SFTR/MiFIR field), an LEI/ISIN/MIC checker,
+  **Check Identifiers Online** (whether the reported LEIs are registered at GLEIF, the ISINs exist in ESMA FIRDS
+  and the MICs are in the ISO 10383 list - see [Online Identifier Lookup](identifier-lookup.md)) and examples
   with fictitious data.
 - **Field labels in the text:** rest the mouse on a tag name and a popup shows the field number, name and rule.
 

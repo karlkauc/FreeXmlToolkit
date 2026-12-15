@@ -1,6 +1,6 @@
 # fxt-cli: validate and query
 
-The commands that check and read documents: `validate`, `query`, and the online identifier lookups `lei` and `isin`. Installation, exit codes and logging are on the [overview page](command-line.md).
+The commands that check and read documents: `validate`, `query`, the identifier lookups `lei`, `isin` and `mic`, and `findatex` for FinDatEx template files. Installation, exit codes and logging are on the [overview page](command-line.md).
 
 ## validate
 

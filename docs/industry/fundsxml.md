@@ -735,8 +735,9 @@ Select an entry and choose what to do:
 
 Every change is one step that **Edit → Undo** takes back, and the rest of the document keeps its formatting.
 Files over 25 MB cannot be embedded (link them instead); above 5 MB you are asked first, because the base64
-text makes the document about a third larger than the file and the editor slower. For a signed document you
-are warned that the change breaks the signature.
+text makes the document about a third larger than the file and the editor slower. The name and file name written
+into the document are cut to the schema's 256 characters, and characters XML does not allow are left out. For a
+signed document you are warned that the change breaks the signature.
 
 The list stays open beside the editor. When you switch to another tab, its actions do nothing until you switch
 back; when the document was edited meanwhile, the list is read again and you choose the entry again.
@@ -817,16 +818,16 @@ looks up where a value goes instead of guessing:
 | Tool | Question it answers |
 |---|---|
 | `fundsxml_overview` | Which schema version, which top-level blocks, which regulatory templates in which versions? |
-| `fundsxml_find_element` | Where does a value go? Words in English or German against element names and documentation. |
-| `fundsxml_describe` | What is allowed at this path? Type, cardinality, codes with their meaning, documentation, `@since`/`@deprecated`, children. A guessed path whose names all occur in one element's path describes that element; for a name no element has, it lists elements named like it. |
-| `fundsxml_map_field` | Which element carries TPT datapoint 12 or EMT field 00096 - and which datapoints an element carries. For TPT, EMT and EET it also names the core elements (asset master data, positions, fund and share class data) a datapoint can be generated from, and which datapoints a core element feeds. |
+| `fundsxml_find_element` | Where does a value go? Words in English or German against element names, documentation and the pack's synonyms (ä, ö, ü, ß also match ae, oe, ue, ss). For an element used in many places it lists the other places too. |
+| `fundsxml_describe` | What is allowed at this path? Type, cardinality, codes with their meaning, documentation, `@since`/`@deprecated`, children (with the codes of children that have a code list). A guessed path whose names all occur in one element's path describes that element; for a name no element has, it lists elements named like it. |
+| `fundsxml_map_field` | Which element carries TPT datapoint 12 or EMT field 00096 - and which datapoints an element carries. For TPT, EMT and EET it also names the core elements (asset master data, positions, fund and share class data) a datapoint can be generated from, and which datapoints a core element feeds. A datapoint with a code list comes with its allowed values. |
 | `fundsxml_modelling_guide` | How does FundsXML model references, currencies, umbrellas, look-through, core data vs templates, deprecations? |
 | `fundsxml_changes` | What did a schema version add, what has been added since 4.2.9, what is deprecated and what replaces it? |
 | `fundsxml_coverage` | How complete is this document? Without arguments: every kind of record (funds, share classes, prices, positions, assets, transactions ...) with its instances, fields used and required gaps. With `path` (e.g. `Asset/AssetDetails/Bond`): the fill rate of each field. With `template`: the EMT, EET, TPT or EPT datapoints filled, empty or missing. Reads the document you name (inside the allowed folders) or its text. |
 | `fundsxml_skeleton` | A minimal document with the required elements and the way to the paths you name, validated against the installed schema of that version. |
 
 The data comes from the knowledge packs of [fundsxml/knowledge](https://github.com/fundsxml/knowledge), one per
-schema version from 4.2.0 on, downloaded with the FundsXML content into `~/.freeXmlToolkit/fundsxml/knowledge/`
+schema version from 4.2.0 on (4.2.12 from its pre-release pack), downloaded with the FundsXML content into `~/.freeXmlToolkit/fundsxml/knowledge/`
 and refreshed weekly while the update check is on. The tools themselves never go online; without a pack they
 say how to get one. `fundsxml_skeleton` fills each value with a placeholder of the right type (`TODO` for text,
 the first code of a code list, `ID_1` for references) and lists them, so the agent knows what to replace; it then

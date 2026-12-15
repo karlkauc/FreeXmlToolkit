@@ -12,6 +12,7 @@ on disk.
 *The shell header and the editor toolbar with the New, Open, Save ▾, and Format ▾ buttons*
 
 - **Open Files**: Click "Open" or use `Ctrl+O` to browse for XML files
+- **Open from URL**: **File → Open from URL…** opens a document from a web address (`http` or `https`) in a new, unsaved tab. A `file:` address or the path of a file opens that local file; other kinds of address are refused with a message
 - **Save Files**: Click "Save" or use `Ctrl+S` to save changes to the current file
 - **Save As**: Use `Ctrl+Shift+S` (or the **Save ▾** arrow menu) to save the current file with a new name
 - **Save All**: Pick **Save All** from the **Save ▾** arrow menu to save every open document tab at once (untitled tabs prompt you for a file name)

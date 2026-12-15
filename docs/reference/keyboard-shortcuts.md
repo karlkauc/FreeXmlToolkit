@@ -108,6 +108,22 @@ These work on the selected row of the [Grid View](../guides/edit-xml/grid.md) of
 | Ctrl+Alt+C | Copy the selected node as XML / JSON |
 | Ctrl+Shift+C | Copy the cell content |
 
+## Large File Viewer
+
+These work in the [Large File Viewer](../guides/edit-xml/large-files.md).
+
+| Shortcut | Action |
+|----------|--------|
+| Ctrl+G | Go to a line (Text tab) |
+| Ctrl+F | Search the file (Text tab) |
+| F3 / Shift+F3 | Next / previous hit |
+| Ctrl+L | Go to an element by its path in the Structure tab (XML) |
+| Ctrl+C | Copy the selected rows (Text tab) |
+| Ctrl+F2 | Toggle the bookmark on the selected row (Text tab) |
+| F2 / Shift+F2 | Next / previous bookmark (Text tab) |
+| Ctrl+Shift+1 … Ctrl+Shift+9 | Set / remove quick bookmark 1 … 9 on the selected row (Text tab) |
+| Alt+← / Alt+→ | Back / forward through the places you jumped from and to (Text and Structure tabs) |
+
 ## Search in Every View
 
 Pressing **Ctrl+F** opens an inline search bar with up/down chevron arrows for Find Previous / Find Next (Enter / Shift+Enter work too). The search works in the **Text**, **Tree** and **Graphic** views. In the structured views it searches the nodes themselves — for XSD schemas that is element/attribute/type names, documentation and appinfo, type references, fixed/default values, enumeration and facet values, and comments; for XML instances in the Graphic grid it is element names, attribute names, and values (also inside embedded table cells); for JSON documents (Tree and Graphic) it is keys and values. A match hidden inside a collapsed branch is revealed automatically (ancestors expand), selected, and scrolled into view; matches wrap around when you reach the end. Switching the view mode or tab while the bar is open re-targets the search to the active view. **Replace** is available in the Text view only — in Tree/Graphic views the replace toggle is disabled. In an HTML document's **Preview**, Ctrl+F searches the underlying markup text, not the rendered page. See [XML Editor Features](../guides/edit-xml/find-replace.md) for details.

@@ -140,6 +140,7 @@ file is checked against.
 | **Check Folder…** | Checks every CSV, text and Excel file of a folder and writes one report for all of them (see [Folders and the command line](#folders-and-the-command-line)) |
 | **New EMT V4.3 File** | A new file with the header row of all EMT fields and one row with the version and the current date and time (UTC) filled in |
 | **New EET V1.1.3 File**, **New EPT V21 File**, **New TPT V7.0 File**, **New TPT V8.0 File** | The same for the other templates |
+| **Check Identifiers Online** | The generic check of every LEI and ISIN anywhere in the document, as in the other extensions ([Online identifier lookup](identifier-lookup.md)); its findings go to the PROBLEMS panel only. **Check with Online Lookups** instead checks the template's identifier fields against each other (name, country, currency) and adds the findings to the FinDatEx check and its reports |
 
 A recognised template file also shows a **FinDatEx TPT** (EMT, EET, EPT) mark in the status bar; a click
 opens the side panel.

@@ -169,7 +169,7 @@ The sections appear from top to bottom in this order:
     | Row | What it does |
     |-----|--------------|
     | **Open file…** | Opens a file with a file chooser. |
-    | **Open from URL…** | Opens a file from a web address (same as **File → Open from URL…**). |
+    | **Open from URL…** | Opens a file from a web address (`http`, `https`); a `file:` address or a plain path opens the local file (same as **File → Open from URL…**). |
     | **Compare files…** | With **two files selected** in the workspace tree: compares them side by side. With **one file selected**: asks for a second file and compares the two. With **no selection**: compares the active document with a file you pick (same as **Tools → Compare with File…**). Disabled while there is neither a selection nor an open document. |
     | **Spreadsheet Converter…** | Converts between XML and Excel / CSV (same as **Tools → Spreadsheet Converter…**, Ctrl+E). |
     | **Generate XSD from XML files…** | Infers one schema from the **XML files selected** in the workspace tree and opens it as a new tab; with no XML file selected, asks you to pick the files (same as **Tools → Generate XSD from XML Files…**). |

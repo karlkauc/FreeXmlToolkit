@@ -164,7 +164,7 @@ background after opening it and notes every 64 MB which elements are open there;
 **Child #** and **Previous page…** read at most 64 MB instead of everything before the element, and
 the table shows the number of children of a large element ("of *n*") without counting them. The
 index is kept in the cache like the row index, so it is made only once per file version; you can work
-in the viewer while it is made.
+in the viewer while it is made. Indexes cached by a version before 3.10.0 are made once more.
 
 The structure is read from the bytes of the file on demand, so the first 1,000 children of the root
 of a 1 GB file appear in well under a second. Reading assumes a well-formed document; DTD
@@ -310,6 +310,9 @@ written). The viewer's own **Apply to File** is no change from outside.
   are not.
 - Writing as a copy needs free space for a second copy of the file in its folder (a third one with the
   `.bak` backup); writing in place needs none.
+- A document that goes beyond a limit of the XML reader - an element with very many attributes or very deep
+  nesting - cannot be shown in the editor's Tree and Graphic views; they say so and name the limit. The Text view
+  and the Large File Viewer show such a file.
 
 ## Next steps
 

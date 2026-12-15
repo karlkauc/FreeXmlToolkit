@@ -37,6 +37,10 @@ at once. A plugin that could not be loaded is listed with the reason
 | **Element describer** | Text about an element (field number, rule) in the Inspector's DOCUMENTATION, as grid tooltip and as hover on the tag name in the text editor |
 | **Stylesheet** | Added to the window, for the plugin's own panels |
 | **Schema** | A Schema Library entry (source *Plugin*) while the plugin is on; never saved to the user's library |
+| **Status bar badge** | A small mark in the status bar while the active document is one the plugin recognises (e.g. `EMIR · 3 reports`) |
+| **Spreadsheet opener** | A button of its own in the "Open Binary File" question of an Excel workbook (FinDatEx: **Check with FinDatEx**) |
+| **Problem action** | Entries at the end of the right-click menu of the **PROBLEMS** panel, for a problem row or a group row (PK-Meldewesen: mark a rule as not checked by the regulator) |
+| **AI tool** | A read-only tool for AI agents, served by `fxt-cli mcp` next to the built-in tools (FundsXML: the schema knowledge tools) |
 
 Application services — settings, favorites, XPath snippets, templates, the Schema Library — are
 available to a plugin through `PluginContext.service(…)`.

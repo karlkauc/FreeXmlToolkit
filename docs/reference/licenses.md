@@ -38,8 +38,8 @@ and `bom.xml`.
 | Library | Version | License |
 |---------|---------|---------|
 | **Saxon-HE** (net.sf.saxon:Saxon-HE) | 12.10 | [Mozilla Public License 2.0](https://www.mozilla.org/en-US/MPL/2.0/) |
-| **XML Calabash** (com.xmlcalabash:xmlcalabash) | 3.1.0 | [MIT License](https://opensource.org/licenses/MIT) |
-| **Jakarta XML Bind API** (jakarta.xml.bind:jakarta.xml.bind-api) | 4.0.5 | [Eclipse Distribution License 1.0](https://www.eclipse.org/org/documents/edl-v10.php) |
+| **XML Calabash** (com.xmlcalabash:xmlcalabash) | 3.1.2 | [MIT License](https://opensource.org/licenses/MIT) |
+| **Jakarta XML Bind API** (jakarta.xml.bind:jakarta.xml.bind-api) | 4.0.6 | [Eclipse Distribution License 1.0](https://www.eclipse.org/org/documents/edl-v10.php) |
 | **Gson** (com.google.code.gson:gson) | 2.15.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 
 ## JSON Processing
@@ -57,9 +57,9 @@ and `bom.xml`.
 
 | Library | Version | License |
 |---------|---------|---------|
-| **ph-schematron** (com.helger.schematron:ph-schematron-pure / -xslt / -schxslt2 / -api) | 10.3.4 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| **ph-schematron** (com.helger.schematron:ph-schematron-pure / -xslt / -schxslt2 / -api) | 10.3.6 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **SchXslt2** (name.dmaus.schxslt:schxslt2, ISO Schematron to XSLT 3.0) | 1.11 | [MIT License](https://opensource.org/licenses/MIT) |
-| **JAXB Runtime** (org.glassfish.jaxb:jaxb-runtime, SVRL marshalling) | 4.0.9 | [Eclipse Distribution License 1.0](https://www.eclipse.org/org/documents/edl-v10.php) |
+| **JAXB Runtime** (org.glassfish.jaxb:jaxb-runtime, SVRL marshalling) | 4.0.10 | [Eclipse Distribution License 1.0](https://www.eclipse.org/org/documents/edl-v10.php) |
 | **ph-commons** (com.helger.commons:ph-commons / ph-xml / ph-io) | 12.x | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 
 ## XML Validation (XSD 1.1 Support)
@@ -186,16 +186,16 @@ are not bundled but downloaded from their publishers when first used.
 |---------|---------|---------|
 | **Apache Commons Lang3** (org.apache.commons:commons-lang3) | 3.22.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Apache Commons IO** (commons-io:commons-io) | 2.22.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
-| **Apache HttpClient 5** (org.apache.httpcomponents.client5:httpclient5) | 5.6.5 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
-| **Apache HttpCore 5 H2** (org.apache.httpcomponents.core5:httpcore5-h2) | 5.5 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| **Apache HttpClient 5** (org.apache.httpcomponents.client5:httpclient5) | 5.6.6 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| **Apache HttpCore 5 H2** (org.apache.httpcomponents.core5:httpcore5-h2) | 5.5.1 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **java-diff-utils** (io.github.java-diff-utils:java-diff-utils) | 4.18 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Apache Commons Text** (org.apache.commons:commons-text) | 1.15.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Apache Commons Validator** (commons-validator:commons-validator) | 1.11.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **picocli** (info.picocli:picocli), for `fxt-cli` | 4.7.7 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
-| **MCP Java SDK** (io.modelcontextprotocol.sdk:mcp-core, mcp-json-jackson3), for `fxt-cli mcp` | 2.2.0 | [MIT License](https://github.com/modelcontextprotocol/java-sdk/blob/main/LICENSE) |
+| **MCP Java SDK** (io.modelcontextprotocol.sdk:mcp-core, mcp-json-jackson3), for `fxt-cli mcp` | 2.2.1 | [MIT License](https://github.com/modelcontextprotocol/java-sdk/blob/main/LICENSE) |
 | **Reactor Core** (io.projectreactor:reactor-core), via the MCP Java SDK | 3.9.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Reactive Streams** (org.reactivestreams:reactive-streams), via Reactor Core | 1.0.4 | [MIT No Attribution](https://github.com/reactive-streams/reactive-streams-jvm/blob/main/LICENSE) |
-| **Anthropic Java SDK** (com.anthropic:anthropic-java-core), for the AI assistant's Anthropic provider | 3.11.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| **Anthropic Java SDK** (com.anthropic:anthropic-java-core), for the AI assistant's Anthropic provider | 3.21.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Kotlin standard library and reflection** (org.jetbrains.kotlin:kotlin-stdlib, kotlin-reflect), via the Anthropic SDK | 1.9.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Jackson 2** (com.fasterxml.jackson: core, databind, annotations, datatype-jdk8, datatype-jsr310, module-kotlin), via the Anthropic SDK | 2.19+ | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **OpenTelemetry API** (io.opentelemetry:opentelemetry-api), via the Anthropic SDK (switched off) | 1.62.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
@@ -236,8 +236,8 @@ are not bundled but downloaded from their publishers when first used.
 | Library | Version | License |
 |---------|---------|---------|
 | **JUnit Jupiter** (org.junit.jupiter:junit-jupiter, via org.junit:junit-bom) | 6.1.3 | [Eclipse Public License 2.0](https://www.eclipse.org/legal/epl-2.0/) |
-| **Mockito** (org.mockito:mockito-core) | 5.24.0 | [MIT License](https://opensource.org/licenses/MIT) |
-| **Mockito JUnit Jupiter** (org.mockito:mockito-junit-jupiter) | 5.24.0 | [MIT License](https://opensource.org/licenses/MIT) |
+| **Mockito** (org.mockito:mockito-core) | 5.25.0 | [MIT License](https://opensource.org/licenses/MIT) |
+| **Mockito JUnit Jupiter** (org.mockito:mockito-junit-jupiter) | 5.25.0 | [MIT License](https://opensource.org/licenses/MIT) |
 | **Hamcrest** (org.hamcrest:hamcrest) | 3.0 | [BSD 3-Clause License](https://opensource.org/licenses/BSD-3-Clause) |
 | **TestFX Core** (org.testfx:testfx-core) | 4.0.18 | [EUPL-1.1](https://joinup.ec.europa.eu/software/page/eupl) |
 | **TestFX JUnit5** (org.testfx:testfx-junit5) | 4.0.18 | [EUPL-1.1](https://joinup.ec.europa.eu/software/page/eupl) |

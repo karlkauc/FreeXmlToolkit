@@ -47,6 +47,10 @@ size without raising the limit, open it in the [Large File Viewer](../guides/edi
 When memory runs out anyway, FreeXmlToolkit says so in a notice at the bottom right with a **Memory settings**
 link; it keeps a few megabytes in reserve for exactly this moment, so the notice and the error report still work.
 
+If the Tree or Graphic view says the document *goes beyond a limit of the XML reader*, memory is not the cause:
+an element has very many attributes or the elements are nested very deeply. The Text view and the Large File
+Viewer still show the file.
+
 ## Network
 
 ### Downloads fail behind a corporate proxy (e.g. HTTP 407)
