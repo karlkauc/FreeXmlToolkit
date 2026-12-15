@@ -111,7 +111,7 @@ dependencies {
         exclude(group = "org.jline")
     }
     // XML Calabash's resolver (same version): XProcSecurity restricts its network access
-    implementation("org.xmlresolver:xmlresolver:6.1.1")
+    implementation("org.xmlresolver:xmlresolver:6.2.1")
     // RELAX NG validation (Jing) and DTD / RELAX NG to XSD conversion for IntelliSense (Trang), BSD-3-Clause.
     // Jing's old Saxon 9.6 (used only by its Schematron bridge) is excluded: Saxon 12 is on the path.
     implementation("org.relaxng:jing:20241231") {
@@ -131,7 +131,7 @@ dependencies {
     // Java CUP runtime required for XPath 2.0 processor
     runtimeOnly("edu.princeton.cup:java-cup:10k")
 
-    implementation("jakarta.xml.bind:jakarta.xml.bind-api:4.0.5")
+    implementation("jakarta.xml.bind:jakarta.xml.bind-api:4.0.6")
     implementation("com.google.code.gson:gson:2.15.0")
     // YAML 1.2 reader for the XML/JSON/YAML conversion (DataFormatConverter); already pulled in by jackson-dataformat-yaml
     implementation("org.snakeyaml:snakeyaml-engine:3.2")
@@ -209,8 +209,8 @@ dependencies {
         implementation("com.fasterxml.woodstox:woodstox-core:7.3.0") { because("jackson-bom 2.23 no longer lifts it; xmlsec alone pulls 7.1.0") }
     }
 
-    implementation("org.apache.httpcomponents.core5:httpcore5-h2:5.5")
-    implementation("org.apache.httpcomponents.client5:httpclient5:5.6.5")
+    implementation("org.apache.httpcomponents.core5:httpcore5-h2:5.5.1")
+    implementation("org.apache.httpcomponents.client5:httpclient5:5.6.6")
 
     implementation("com.github.mifmif:generex:1.0.2")
     implementation("com.github.curious-odd-man:rgxgen:3.1")
@@ -221,13 +221,13 @@ dependencies {
     // MCP server (fxt-cli mcp, org.fxt.freexmltoolkit.service.ai.mcp only - AiLayeringGuardTest); decision D4 in
     // docs/superpowers/reports/2026-11-10-mcp-implementation-decision.md. Adds reactor-core + reactive-streams;
     // slf4j, Jackson 3 and json-schema-validator resolve to the versions already pinned here.
-    implementation("io.modelcontextprotocol.sdk:mcp-core:2.2.0")
-    implementation("io.modelcontextprotocol.sdk:mcp-json-jackson3:2.2.0")
+    implementation("io.modelcontextprotocol.sdk:mcp-core:2.2.1")
+    implementation("io.modelcontextprotocol.sdk:mcp-json-jackson3:2.2.1")
 
     // Anthropic provider of the AI assistant (decision D13): the official SDK, used only in
     // org.fxt.freexmltoolkit.service.ai.provider.anthropic (AiLayeringGuardTest), on a transport over
     // ConnectionService (no OkHttp: anthropic-java-core, not anthropic-java).
-    implementation("com.anthropic:anthropic-java-core:3.17.0")
+    implementation("com.anthropic:anthropic-java-core:3.21.0")
 
     // Note: Guice 7.0.0 doesn't support Java 25 (class file version 69)
     // Using manual DI pattern instead - see org.fxt.freexmltoolkit.di package
@@ -246,7 +246,7 @@ dependencies {
 
     implementation(platform("com.helger.schematron:ph-schematron-parent-pom:10.3.6"))
     implementation("com.helger.schematron:ph-schematron-api:10.3.6")
-    runtimeOnly("org.glassfish.jaxb:jaxb-runtime:4.0.9") // JAXB impl for ph-schematron's SVRL marshalling
+    runtimeOnly("org.glassfish.jaxb:jaxb-runtime:4.0.10") // JAXB impl for ph-schematron's SVRL marshalling
     implementation("com.helger.schematron:ph-schematron-xslt:10.3.6")
     implementation("com.helger.schematron:ph-schematron-pure:10.3.6")
     implementation("com.helger.schematron:ph-schematron-schxslt2:10.3.6")
