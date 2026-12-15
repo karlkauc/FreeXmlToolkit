@@ -213,4 +213,17 @@ class SvgPathParserTest {
     void viewboxSizeIs16() {
         assertEquals(16.0, BootstrapIconPaths.VIEWBOX_SIZE);
     }
+
+    @Test
+    @DisplayName("Repeated renders reuse the parsed commands of a path")
+    void parsedCachedReusesTheParsedCommands() {
+        String path = "M1 2 L3 4 H5 V6 Z";
+        List<SvgPathParser.PathCommand> first = SvgPathParser.parsedCached(path);
+        List<SvgPathParser.PathCommand> second = SvgPathParser.parsedCached(new String(path));
+
+        assertSame(first, second);
+        assertEquals(SvgPathParser.parse(path).size(), first.size());
+        assertThrows(UnsupportedOperationException.class, () -> first.add(first.get(0)));
+        assertTrue(SvgPathParser.parsedCached(null).isEmpty());
+    }
 }

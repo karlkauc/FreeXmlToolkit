@@ -20,6 +20,8 @@ package org.fxt.freexmltoolkit.controls.v2.view;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -64,6 +66,15 @@ public class SvgPathParser {
     private static final Pattern NUMBER_PATTERN = Pattern.compile(
             "-?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?"
     );
+
+    /** Most distinct paths kept parsed; the icons drawn by the diagrams are a small fixed set. */
+    static final int PARSED_CACHE_LIMIT = 512;
+
+    /**
+     * Parsed commands per path string. Every diagram repaint draws the same few icons on every visible
+     * card; parsing their path data again each time stalled the Graphic view of large schemas.
+     */
+    private static final Map<String, List<PathCommand>> PARSED = new ConcurrentHashMap<>();
 
     /**
      * Private constructor to prevent instantiation of this utility class.
@@ -543,9 +554,31 @@ public class SvgPathParser {
      */
     public static void renderPath(DiagramGraphics gc, String pathData,
                                   double x, double y, double size, Color color, boolean fill, double viewBoxSize) {
-        List<PathCommand> commands = parse(pathData);
+        List<PathCommand> commands = parsedCached(pathData);
         double scale = size / viewBoxSize;
         render(gc, commands, x, y, scale, color, fill);
+    }
+
+    /**
+     * Returns the parsed commands of a path, parsing each distinct path string once.
+     * The cached lists are unmodifiable and shared, so they must not be changed by callers.
+     *
+     * @param pathData the SVG path data string
+     * @return the parsed commands
+     */
+    static List<PathCommand> parsedCached(String pathData) {
+        if (pathData == null) {
+            return List.of();
+        }
+        List<PathCommand> cached = PARSED.get(pathData);
+        if (cached != null) {
+            return cached;
+        }
+        List<PathCommand> parsed = List.copyOf(parse(pathData));
+        if (PARSED.size() < PARSED_CACHE_LIMIT) {
+            PARSED.putIfAbsent(pathData, parsed);
+        }
+        return parsed;
     }
 
     /**
