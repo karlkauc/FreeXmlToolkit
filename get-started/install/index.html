@@ -3,7 +3,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Install FreeXmlToolkit on Windows, macOS or Linux: installer, MSI, portable ZIP, .dmg, .deb, .rpm, Scoop and Homebrew. No registration, no administrator rights.">
+        <meta name="description" content="Install FreeXmlToolkit on Windows, macOS or Linux: installer, MSI, portable ZIP, .dmg, .deb, .rpm, winget, Scoop and Homebrew. No registration, no administrator rights.">
       
       
         <meta name="author" content="Karl Kauc">
@@ -62,7 +62,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FreeXmlToolkit">
 <meta property="og:title" content="Install - FreeXmlToolkit Docs">
-<meta property="og:description" content="Install FreeXmlToolkit on Windows, macOS or Linux: installer, MSI, portable ZIP, .dmg, .deb, .rpm, Scoop and Homebrew. No registration, no administrator rights.">
+<meta property="og:description" content="Install FreeXmlToolkit on Windows, macOS or Linux: installer, MSI, portable ZIP, .dmg, .deb, .rpm, winget, Scoop and Homebrew. No registration, no administrator rights.">
 <meta property="og:url" content="https://www.freexmltoolkit.org/docs/get-started/install/">
 <meta property="og:image" content="https://www.freexmltoolkit.org/docs/img/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -681,6 +681,17 @@
   
     <nav class="md-nav" aria-label="Install with a Package Manager">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#windows-winget" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Windows – winget
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#windows-scoop" class="md-nav__link">
@@ -4723,6 +4734,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#windows-winget" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Windows – winget
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#windows-scoop" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4887,26 +4909,35 @@
 </div>
 <h2 id="install-with-a-package-manager">Install with a Package Manager<a class="headerlink" href="#install-with-a-package-manager" title="Permanent link">¶</a></h2>
 <p>If you already use a package manager, it can install FreeXmlToolkit for you and keep it up to date. The packages are published with every release and contain the same builds as the download buttons on the home page.</p>
+<h3 id="windows-winget">Windows – winget<a class="headerlink" href="#windows-winget" title="Permanent link">¶</a></h3>
+<p><a href="https://learn.microsoft.com/windows/package-manager/winget/">winget</a> (the Windows Package Manager, part of current
+Windows 10 and 11) installs the MSI package of the current release:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">winget</span> <span class="n">install</span> <span class="p">-</span><span class="n">-id</span> <span class="n">KarlKauc</span><span class="p">.</span><span class="n">FreeXmlToolkit</span> <span class="p">-</span><span class="o">-exact</span>
+</code></pre></div>
+<p>Update and remove it with:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">winget</span> <span class="n">upgrade</span> <span class="p">-</span><span class="n">-id</span> <span class="n">KarlKauc</span><span class="p">.</span><span class="n">FreeXmlToolkit</span> <span class="p">-</span><span class="o">-exact</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">winget</span> <span class="n">uninstall</span> <span class="p">-</span><span class="n">-id</span> <span class="n">KarlKauc</span><span class="p">.</span><span class="n">FreeXmlToolkit</span> <span class="p">-</span><span class="o">-exact</span>
+</code></pre></div>
 <h3 id="windows-scoop">Windows – Scoop<a class="headerlink" href="#windows-scoop" title="Permanent link">¶</a></h3>
 <p><a href="https://scoop.sh">Scoop</a> installs the portable build into your user profile – no installer, no admin rights. Add the FreeXmlToolkit bucket once, then install:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">scoop</span> <span class="n">bucket</span> <span class="n">add</span> <span class="n">karlkauc</span> <span class="n">https</span><span class="p">://</span><span class="n">github</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">karlkauc</span><span class="p">/</span><span class="n">scoop-bucket</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">scoop</span> <span class="n">install</span> <span class="n">karlkauc</span><span class="p">/</span><span class="n">freexmltoolkit</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">scoop</span> <span class="n">bucket</span> <span class="n">add</span> <span class="n">karlkauc</span> <span class="n">https</span><span class="p">://</span><span class="n">github</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">karlkauc</span><span class="p">/</span><span class="n">scoop-bucket</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">scoop</span> <span class="n">install</span> <span class="n">karlkauc</span><span class="p">/</span><span class="n">freexmltoolkit</span>
 </code></pre></div>
 <p>Scoop adds <strong>FreeXmlToolkit</strong> to the Start menu. Update and remove it with:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">scoop</span> <span class="n">update</span> <span class="n">freexmltoolkit</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">scoop</span> <span class="n">uninstall</span> <span class="n">freexmltoolkit</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">scoop</span> <span class="n">update</span> <span class="n">freexmltoolkit</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">scoop</span> <span class="n">uninstall</span> <span class="n">freexmltoolkit</span>
 </code></pre></div>
 <h3 id="macos-homebrew">macOS – Homebrew<a class="headerlink" href="#macos-homebrew" title="Permanent link">¶</a></h3>
 <p><a href="https://brew.sh">Homebrew</a> installs the signed and notarized app into <em>Applications</em> and picks the Apple Silicon or Intel build automatically (macOS 11 Big Sur or newer):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>brew<span class="w"> </span>install<span class="w"> </span>--cask<span class="w"> </span>karlkauc/tap/freexmltoolkit
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>brew<span class="w"> </span>install<span class="w"> </span>--cask<span class="w"> </span>karlkauc/tap/freexmltoolkit
 </code></pre></div>
 <p>Update and remove it with:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>brew<span class="w"> </span>upgrade<span class="w"> </span>--cask<span class="w"> </span>freexmltoolkit
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>brew<span class="w"> </span>uninstall<span class="w"> </span>--cask<span class="w"> </span>freexmltoolkit
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>brew<span class="w"> </span>upgrade<span class="w"> </span>--cask<span class="w"> </span>freexmltoolkit
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>brew<span class="w"> </span>uninstall<span class="w"> </span>--cask<span class="w"> </span>freexmltoolkit
 </code></pre></div>
 <p><code>brew uninstall --zap --cask freexmltoolkit</code> also removes your settings (<code>~/.freeXmlToolkit</code>).</p>
 <h3 id="updates">Updates<a class="headerlink" href="#updates" title="Permanent link">¶</a></h3>
-<p>A copy installed by Scoop or Homebrew is updated by the package manager: when a new version is out, the update notice in FreeXmlToolkit shows the command to run instead of downloading the new version itself.</p>
+<p>A copy installed by winget, Scoop or Homebrew is updated by the package manager: when a new version is out, the update notice in FreeXmlToolkit shows the command to run instead of downloading the new version itself.</p>
 <p>On Linux, use the <code>.deb</code> / <code>.rpm</code> packages or the portable ZIP.</p>
 
 
