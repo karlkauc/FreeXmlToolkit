@@ -2,8 +2,6 @@ package org.fxt.freexmltoolkit.controls.shell.editor.ai;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.ButtonType;
@@ -125,7 +123,7 @@ public class GenerateStylesheetDialog extends Dialog<AiActions.StylesheetRequest
         String sample = null;
         if (target != null) {
             try {
-                sample = Files.readString(target.toPath(), StandardCharsets.UTF_8);
+                sample = org.fxt.freexmltoolkit.controls.shell.editor.TextEncoding.read(target.toPath()).text();
             } catch (IOException e) {
                 DialogHelper.showError(I18n.t("GenerateStylesheetDialog.title"), e.getMessage(), "");
                 return null;

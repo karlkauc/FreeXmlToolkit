@@ -133,8 +133,8 @@ public final class ScenarioRunner {
             if (language == Language.XSLT && input == null) {
                 return new Result(null, null, null, I18n.t("ScenarioRunner.needs-input"));
             }
-            String codeText = Files.readString(code, StandardCharsets.UTF_8);
-            String xml = input == null ? null : Files.readString(input, StandardCharsets.UTF_8);
+            String codeText = TextEncoding.read(code).text();
+            String xml = input == null ? null : TextEncoding.read(input).text();
             Map<String, Object> parameters = new LinkedHashMap<>(scenario.parameters == null ? Map.of() : scenario.parameters);
             OutputFormat format = format(scenario.outputFormat);
             String text;
@@ -229,8 +229,8 @@ public final class ScenarioRunner {
             }
             Map<String, Object> parameters = new LinkedHashMap<>(scenario.parameters == null ? Map.of() : scenario.parameters);
             XsltTransformationResult fo = TransformRunner.xsltTransformResult(
-                    Files.readString(input, StandardCharsets.UTF_8), input.toUri().toString(),
-                    Files.readString(code, StandardCharsets.UTF_8), code.toUri().toString(), parameters, OutputFormat.XML,
+                    TextEncoding.read(input).text(), input.toUri().toString(),
+                    TextEncoding.read(code).text(), code.toUri().toString(), parameters, OutputFormat.XML,
                     org.fxt.freexmltoolkit.service.standards.StandardVersion.parseStrict(
                             org.fxt.freexmltoolkit.service.standards.XsltVersion.class, scenario.languageVersion),
                     xsltProcessorOf(scenario));

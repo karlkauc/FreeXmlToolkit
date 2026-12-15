@@ -132,7 +132,7 @@ final class EditorDebugSupport {
         // Read the stylesheet up front: if it cannot be read, surface a clear error and abort
         // rather than silently running Saxon on an empty stylesheet.
         try {
-            java.nio.file.Files.readString(xsltFile.toPath(), java.nio.charset.StandardCharsets.UTF_8);
+            TextEncoding.read(xsltFile.toPath()).text();
         } catch (Exception e) {
             // debug_run (stage start) carries the failure; the dialog explains it
             UsageEvents.debugStartFailed("xslt", org.fxt.freexmltoolkit.service.telemetry.QueryFailure.of(e));
@@ -281,7 +281,7 @@ final class EditorDebugSupport {
             }
         }
         try {
-            return java.nio.file.Files.readString(xsltFile.toPath(), java.nio.charset.StandardCharsets.UTF_8);
+            return TextEncoding.read(xsltFile.toPath()).text();
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
@@ -672,7 +672,7 @@ final class EditorDebugSupport {
         String xml;
         if (last.inputFile() != null) {
             try {
-                xml = java.nio.file.Files.readString(last.inputFile(), java.nio.charset.StandardCharsets.UTF_8);
+                xml = TextEncoding.read(last.inputFile()).text();
             } catch (IOException e) {
                 return I18n.t("EditorDebugSupport.could-not-read-the-input-file", last.inputFile(), e.getMessage());
             }
@@ -696,7 +696,7 @@ final class EditorDebugSupport {
     public String debugWithConfig(File xsltFile, org.fxt.freexmltoolkit.debugger.DebugLaunchConfig config) {
         String xslt;
         try {
-            xslt = java.nio.file.Files.readString(xsltFile.toPath(), java.nio.charset.StandardCharsets.UTF_8);
+            xslt = TextEncoding.read(xsltFile.toPath()).text();
         } catch (IOException e) {
             UsageEvents.debugStartFailed("xslt", org.fxt.freexmltoolkit.service.telemetry.QueryFailure.of(e));
             return I18n.t("EditorDebugSupport.could-not-read-the-stylesheet", e.getMessage());
@@ -706,7 +706,7 @@ final class EditorDebugSupport {
         if (!config.inputPath().isEmpty()) {
             input = Path.of(config.inputPath());
             try {
-                xml = java.nio.file.Files.readString(input, java.nio.charset.StandardCharsets.UTF_8);
+                xml = TextEncoding.read(input).text();
             } catch (IOException e) {
                 UsageEvents.debugStartFailed("xslt", org.fxt.freexmltoolkit.service.telemetry.QueryFailure.of(e));
                 return I18n.t("EditorDebugSupport.could-not-read-the-input-file", input, e.getMessage());
@@ -953,7 +953,7 @@ final class EditorDebugSupport {
         }
         if (text == null) {
             try {
-                text = java.nio.file.Files.readString(Path.of(path), java.nio.charset.StandardCharsets.UTF_8);
+                text = TextEncoding.read(Path.of(path)).text();
             } catch (IOException | RuntimeException e) {
                 return java.util.List.of();
             }
@@ -971,7 +971,7 @@ final class EditorDebugSupport {
         modules.forEach(m -> files.add(Path.of(m)));
         for (Path file : files) {
             try {
-                sb.append(java.nio.file.Files.readString(file, java.nio.charset.StandardCharsets.UTF_8)).append('\n');
+                sb.append(TextEncoding.read(file).text()).append('\n');
             } catch (IOException | RuntimeException ignored) {
                 // a module that cannot be read contributes no suggestions
             }

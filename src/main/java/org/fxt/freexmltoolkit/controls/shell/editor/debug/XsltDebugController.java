@@ -230,7 +230,7 @@ public final class XsltDebugController {
             }
             if (text == null && !path.isEmpty()) {
                 try {
-                    text = java.nio.file.Files.readString(java.nio.file.Path.of(path));
+                    text = org.fxt.freexmltoolkit.controls.shell.editor.TextEncoding.read(java.nio.file.Path.of(path)).text();
                 } catch (java.io.IOException | RuntimeException e) {
                     text = null;
                 }

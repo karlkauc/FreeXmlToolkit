@@ -2449,10 +2449,10 @@ public class EditorHost extends BorderPane {
                     org.fxt.freexmltoolkit.service.XsltTransformationEngine.OutputFormat.XML;
             org.fxt.freexmltoolkit.service.XsltTransformationResult fullResult = null;
             try {
-                String xml = Files.readString(xmlFile.toPath(), StandardCharsets.UTF_8);
+                String xml = TextEncoding.read(xmlFile.toPath()).text();
                 previewSource = TransformPanel.resultSource(xmlFile.toPath(), null, xml);
                 inputChars = xml.length();
-                String xsltContent = Files.readString(xsltFile.toPath(), StandardCharsets.UTF_8);
+                String xsltContent = TextEncoding.read(xsltFile.toPath()).text();
                 format = TransformRunner.detectXsltOutputFormat(xsltContent);
                 fullResult = TransformRunner.xsltTransformResult(xml, xmlFile.toURI().toString(),
                         xsltContent, xsltFile.toURI().toString(), java.util.Map.of(), format,
@@ -2503,7 +2503,7 @@ public class EditorHost extends BorderPane {
         String xsltContent;
         org.fxt.freexmltoolkit.service.XsltTransformationEngine.OutputFormat format;
         try {
-            xsltContent = Files.readString(xsltFile.toPath(), StandardCharsets.UTF_8);
+            xsltContent = TextEncoding.read(xsltFile.toPath()).text();
             format = TransformRunner.detectXsltOutputFormat(xsltContent);
         } catch (IOException e) {
             org.fxt.freexmltoolkit.service.telemetry.Telemetry.reportError(e, "editor.batch_stylesheet");

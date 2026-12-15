@@ -81,6 +81,33 @@ class TransformPanelTest {
         assertTrue(panel.getTransformStats().matches("\\d+ ms · \\d+ chars"), panel.getTransformStats());
     }
 
+    /**
+     * A stylesheet saved in ISO-8859-1 (declared) that is not open in the editor: the panel reads it
+     * in its own encoding. Read strictly as UTF-8 the "ä" byte failed with MalformedInputException
+     * (telemetry 15.12.2026, 3.10.0).
+     */
+    @Test
+    void transformsWithLatin1StylesheetFromDisk(@TempDir Path tmp) throws Exception {
+        openGreeting(tmp);
+        Path xslt = tmp.resolve("latin1.xsl");
+        String latin1 = """
+                <?xml version="1.0" encoding="ISO-8859-1"?>
+                <xsl:stylesheet version="2.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+                  <xsl:output method="xml"/>
+                  <xsl:template match="/greeting"><out>Grüße <xsl:value-of select="."/></out></xsl:template>
+                </xsl:stylesheet>
+                """;
+        Files.write(xslt, latin1.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            panel.setXsltFile(xslt.toFile());
+            panel.transform();
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(4, TimeUnit.SECONDS, () -> panel.getOutputText().contains("<out>Grüße Hello</out>"));
+        assertTrue(panel.getOutputText().contains("<out>Grüße Hello</out>"), panel.getOutputText());
+    }
+
     @Test
     void passesParametersAndHonorsTextOutputFormat(@TempDir Path tmp) throws Exception {
         openGreeting(tmp);

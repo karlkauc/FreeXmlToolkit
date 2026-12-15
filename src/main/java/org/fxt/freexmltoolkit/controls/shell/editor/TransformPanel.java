@@ -1,7 +1,6 @@
 package org.fxt.freexmltoolkit.controls.shell.editor;
 
 import java.io.File;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -888,7 +887,7 @@ public class TransformPanel extends VBox {
             if (inputOverride != null) {
                 file = inputOverride;
                 name = inputOverride.getName();
-                source = java.nio.file.Files.readString(inputOverride.toPath());
+                source = TextEncoding.read(inputOverride.toPath()).text();
             } else {
                 OpenDocument input = inputDocument().orElse(null);
                 if (input == null) {
@@ -898,7 +897,7 @@ public class TransformPanel extends VBox {
                 }
                 name = input.getDisplayName();
                 file = input.getPath() == null ? null : input.getPath().toFile();
-                source = editorHost.getDocumentText(input).orElse(file != null ? java.nio.file.Files.readString(file.toPath()) : "");
+                source = editorHost.getDocumentText(input).orElse(file != null ? TextEncoding.read(file.toPath()).text() : "");
             }
         } catch (java.io.IOException e) {
             org.fxt.freexmltoolkit.util.DialogHelper.showError(I18n.t("GenerateStylesheetDialog.title"), e.getMessage(), "");
@@ -931,7 +930,7 @@ public class TransformPanel extends VBox {
         }
         if (xsltFile != null && xsltFile.isFile()) {
             try {
-                return java.nio.file.Files.readString(xsltFile.toPath());
+                return TextEncoding.read(xsltFile.toPath()).text();
             } catch (java.io.IOException | java.io.UncheckedIOException e) {
                 return null;
             }
@@ -976,7 +975,7 @@ public class TransformPanel extends VBox {
             String plan;
             String failure = null;
             try {
-                String xslt = editorText != null ? editorText : Files.readString(file.toPath(), StandardCharsets.UTF_8);
+                String xslt = editorText != null ? editorText : TextEncoding.read(file.toPath()).text();
                 plan = org.fxt.freexmltoolkit.service.XsltTransformationEngine.getInstance().explainXslt(xslt, systemId);
             } catch (Exception e) {
                 plan = null;
@@ -1167,7 +1166,7 @@ public class TransformPanel extends VBox {
         String xml;
         if (inputOverride != null) {
             try {
-                xml = Files.readString(inputOverride.toPath(), StandardCharsets.UTF_8);
+                xml = TextEncoding.read(inputOverride.toPath()).text();
             } catch (Exception e) {
                 out.showFailure(I18n.t("TransformPanel.could-not-read-input-file", e.getMessage()));
                 return;
@@ -1184,7 +1183,7 @@ public class TransformPanel extends VBox {
         OutputFormat format;
         try {
             String text = stylesheetEditorText();
-            format = resolveXsltFormat(text != null ? text : Files.readString(xsltFile.toPath(), StandardCharsets.UTF_8));
+            format = resolveXsltFormat(text != null ? text : TextEncoding.read(xsltFile.toPath()).text());
         } catch (Exception e) {
             format = chosenFormat(OutputFormat.XML);
         }
@@ -1211,7 +1210,7 @@ public class TransformPanel extends VBox {
             String xsltContent = stylesheetEditorText();
             try {
                 if (xsltContent == null) {
-                    xsltContent = Files.readString(xsltFile.toPath(), StandardCharsets.UTF_8);
+                    xsltContent = TextEncoding.read(xsltFile.toPath()).text();
                 }
             } catch (Exception e) {
                 out.showFailure(I18n.t("TransformPanel.could-not-read-stylesheet", e.getMessage()));
@@ -1304,7 +1303,7 @@ public class TransformPanel extends VBox {
         FxtGui.executorService.submit(() -> {
             String xslt;
             try {
-                xslt = editorText != null ? editorText : Files.readString(file.toPath(), StandardCharsets.UTF_8);
+                xslt = editorText != null ? editorText : TextEncoding.read(file.toPath()).text();
             } catch (Exception e) {
                 return;
             }
@@ -2042,7 +2041,7 @@ public class TransformPanel extends VBox {
             String xmlInput;
             if (inputFile != null) {
                 try {
-                    xmlInput = Files.readString(inputFile.toPath(), StandardCharsets.UTF_8);
+                    xmlInput = TextEncoding.read(inputFile.toPath()).text();
                 } catch (Exception e) {
                     Platform.runLater(() -> {
                         if (!abandoned.get() && run == latestRun.get()) {
@@ -2067,7 +2066,7 @@ public class TransformPanel extends VBox {
             String profiledXslt = null;
             try {
                 String xsltContent = xsltEditorText != null ? xsltEditorText
-                        : Files.readString(xslt.toPath(), StandardCharsets.UTF_8);
+                        : TextEncoding.read(xslt.toPath()).text();
                 // Auto: detect the format from the stylesheet's xsl:output declaration.
                 format = chosen != null ? chosen : TransformRunner.detectXsltOutputFormat(xsltContent);
                 org.fxt.freexmltoolkit.service.XsltTransformationResult incompatible = processor != null ? null
