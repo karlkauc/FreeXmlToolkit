@@ -18,7 +18,7 @@ nav: ai
 <p class="text"><code>fxt-cli mcp</code> bietet Claude Code und jedem anderen Client des Model Context Protocol Validierung, XPath, XQuery, XSLT, XSpec, Schematron, Schema-Abfragen und Vergleich. Der Agent prüft seine eigene Arbeit, statt zu raten.</p>
 <ul class="ticks"><li>Läuft auf Ihrem Rechner über Standardeingabe und -ausgabe, ohne Netzwerk-Port</li><li>Nur lesend und auf die Ordner beschränkt, die Sie angeben</li><li>Ruft kein Sprachmodell auf und sendet nichts irgendwohin</li></ul>
 <a class="more" href="{{root}}docs/automate/mcp-server/">MCP-Server</a></div>
-<div class="row-media"><pre class="term" aria-label="Beispiel für die Einrichtung des MCP-Servers"><span class="c"># bei Claude Code anmelden</span>
+<div class="row-media"><pre class="term" aria-label="Beispiel für die Einrichtung des MCP-Servers"><span class="c"># in Claude Code registrieren</span>
 <span class="p">$ </span>claude mcp add fxt -- fxt-cli mcp --root .
 
 <span class="c"># die Werkzeuge auflisten</span>
@@ -26,7 +26,7 @@ nav: ai
 </div></section>
 <section class="section"><div class="wrap row flip">
 <div class="row-copy wide"><div class="eyebrow">Kommandozeile</div><h2>Dieselben Engines in Ihrem Build</h2>
-<p class="text"><code>fxt-cli</code> wird mit der Anwendung installiert. Es validiert, transformiert, fragt ab, führt XSpec-Tests und Szenarien aus, vergleicht, signiert und verschlüsselt – und berichtet als Text, JSON, JUnit oder SARIF.</p>
+<p class="text"><code>fxt-cli</code> wird mit der Anwendung installiert. Es validiert, transformiert, fragt ab, führt XSpec-Tests und Szenarien aus, vergleicht, signiert und verschlüsselt – und gibt Berichte als Text, JSON, JUnit oder SARIF aus.</p>
 <a class="more" href="{{root}}docs/automate/ci-recipes/">CI-Rezepte für GitHub Actions und GitLab CI</a></div>
 <div class="row-media"><pre class="term" aria-label="Beispiele für die Kommandozeile"><span class="p">$ </span>fxt-cli validate data/ --xsd schema.xsd -f junit -r report.xml
 <span class="p">$ </span>fxt-cli transform in.xml -s style.xsl -o out.html

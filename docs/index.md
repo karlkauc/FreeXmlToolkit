@@ -20,6 +20,7 @@ signatures, a command line and plugins for financial and regulatory formats.
       <ul class="fxt-download-card__alts">
         <li><a data-fxt-asset="win-msi" href="https://github.com/karlkauc/FreeXmlToolkit/releases/latest">MSI package</a> – for silent / Group Policy deployment<span class="fxt-asset-size"></span></li>
         <li><a data-fxt-asset="win-zip" href="https://github.com/karlkauc/FreeXmlToolkit/releases/latest">Portable ZIP</a> – no installation, extract and run<span class="fxt-asset-size"></span></li>
+        <li><a href="get-started/install/#install-with-a-package-manager">winget</a> – <code>winget install KarlKauc.FreeXmlToolkit</code></li>
         <li><a href="get-started/install/#install-with-a-package-manager">Scoop</a> – <code>scoop install karlkauc/freexmltoolkit</code></li>
       </ul>
     </div>

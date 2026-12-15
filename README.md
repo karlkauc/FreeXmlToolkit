@@ -197,6 +197,12 @@ The packages bundle their own Java runtime - nothing else to install.
 
 ### Install with a Package Manager
 
+**Windows – [winget](https://learn.microsoft.com/windows/package-manager/winget/)**
+
+```powershell
+winget install --id KarlKauc.FreeXmlToolkit --exact
+```
+
 **Windows – [Scoop](https://scoop.sh/)**
 
 ```powershell
@@ -210,11 +216,11 @@ scoop install freexmltoolkit
 brew install --cask karlkauc/tap/freexmltoolkit
 ```
 
-Package-manager installations are updated by the package manager (`scoop update freexmltoolkit`,
+Package-manager installations are updated by the package manager (`winget upgrade KarlKauc.FreeXmlToolkit`, `scoop update freexmltoolkit`,
 `brew upgrade --cask freexmltoolkit`). The app still tells you when a new version is out and shows
 the matching command, but it does not replace its own files.
 
-**Coming soon:** `winget` (Windows) and [Flathub](https://flathub.org/) (Linux) – the submissions are in preparation.
+**Coming soon:** [Flathub](https://flathub.org/) (Linux) – the submission is in preparation.
 
 ### Build from Source
 

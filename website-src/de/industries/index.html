@@ -6,7 +6,7 @@ nav: industries
 <section class="page-head"><div class="wrap">
 <div class="eyebrow">Branchen</div><h1 class="page-title">Spricht Ihren Standard</h1>
 <p class="lead">Optionale Erweiterungen prüfen Dokumente gegen die Regeln von Standards der Finanzbranche und der öffentlichen Verwaltung, nicht nur gegen deren Schema. Schalten Sie die benötigten unter Einstellungen → Erweiterungen ein.</p>
-<nav class="jump" aria-label="Standards"><a href="#fundsxml">FundsXML</a><a href="#iso20022">ISO 20022</a><a href="#findatex">FinDatEx</a><a href="#xbrl">XBRL</a><a href="#ebinterface">ebInterface</a><a href="#fma">FMA-Meldewesen</a><a href="#esma">ESMA</a><a href="#identifiers">LEI und ISIN</a></nav>
+<nav class="jump" aria-label="Standards"><a href="#fundsxml">FundsXML</a><a href="#iso20022">ISO 20022</a><a href="#findatex">FinDatEx</a><a href="#xbrl">XBRL</a><a href="#ebinterface">ebInterface</a><a href="#fma">FMA-Meldewesen</a><a href="#esma">ESMA</a><a href="#identifiers">LEI, ISIN und MIC</a></nav>
 </div></section>
 <section class="section"><div class="wrap rows">
 <div class="row" id="fundsxml">
@@ -19,11 +19,11 @@ nav: industries
 </div>
 <div class="row" id="findatex">
 <div class="row-media"><div class="shot"><img src="{{root}}assets/img/findatex.webp" alt="FinDatEx-Template, als Tabelle geöffnet, mit Feldprüfungen" width="1680" height="1000" loading="lazy" decoding="async"></div></div>
-<div class="row-copy"><div class="eyebrow">Austausch von Fondsdaten</div><h2>FinDatEx-Templates</h2><p class="text">EMT-, EET-, EPT- und TPT-Dateien in den Versionen 7 und 8, als CSV oder Excel.</p><ul class="ticks big"><li>Pflichtfelder je Template, Version und CIC-Kategorie</li><li>Codelisten, Formate und Prüfziffern von ISIN / LEI</li><li>Neue Template-Dateien und Excel-Import</li></ul><a class="more" href="{{root}}docs/industry/findatex/">Zur Dokumentation (englisch)</a></div>
+<div class="row-copy"><div class="eyebrow">Austausch von Fondsdaten</div><h2>FinDatEx-Templates</h2><p class="text">EMT-, EET-, EPT- und TPT-Dateien in den Versionen 7 und 8, als CSV oder Excel.</p><ul class="ticks big"><li>Pflichtfelder je Template, Version und CIC-Kategorie</li><li>Codelisten, Formate und Prüfziffern von ISIN / LEI</li><li>Neue Template-Dateien und Excel-Import</li><li>Profile je Regelwerk und feldübergreifende Regeln</li><li>Qualitätswert je Datei, Berichte als Excel und HTML, ganze Ordner und <code>fxt-cli findatex</code></li></ul><a class="more" href="{{root}}docs/industry/findatex/">Zur Dokumentation (englisch)</a></div>
 </div>
 <div class="row flip" id="xbrl">
 <div class="row-media"><div class="shot"><img src="{{root}}assets/img/xbrl.webp" alt="XBRL-Instanz, mit Arelle validiert" width="1680" height="1000" loading="lazy" decoding="async"></div></div>
-<div class="row-copy"><div class="eyebrow">Finanzberichterstattung</div><h2>XBRL</h2><p class="text">XBRL-Instanzen und Inline-XBRL-Berichte, validiert mit Ihrer eigenen Arelle-Installation.</p><ul class="ticks big"><li>Befunde in der Problemliste mit ihrer Zeile</li><li>Arelle-Kommandozeile wird zur Wiederverwendung angezeigt</li></ul><a class="more" href="{{root}}docs/industry/xbrl/">Zur Dokumentation (englisch)</a></div>
+<div class="row-copy"><div class="eyebrow">Finanzberichterstattung</div><h2>XBRL</h2><p class="text">XBRL-Instanzen und Inline-XBRL-Berichte, validiert mit Ihrer eigenen Arelle-Installation.</p><ul class="ticks big"><li>Befunde im Bereich „Probleme“ mit ihrer Zeile</li><li>Arelle-Kommandozeile wird zur Wiederverwendung angezeigt</li></ul><a class="more" href="{{root}}docs/industry/xbrl/">Zur Dokumentation (englisch)</a></div>
 </div>
 <div class="row" id="ebinterface">
 <div class="row-media"><div class="shot"><img src="{{root}}assets/img/ebinterface.webp" alt="ebInterface-E-Rechnung mit Rechenprüfungen" width="1680" height="1000" loading="lazy" decoding="async"></div></div>
@@ -39,9 +39,9 @@ nav: industries
 </div>
 </div></section>
 <section class="section section-alt" id="identifiers"><div class="wrap cards two">
-<div class="card big"><div class="eyebrow">Kennungen</div><h2>LEI und ISIN, auf Wunsch online geprüft</h2>
-<p>Jeder LEI eines Dokuments lässt sich bei GLEIF nachschlagen, jede ISIN bei ESMA FIRDS und OpenFIGI: abgelaufene oder stillgelegte LEIs, ISINs ohne Handelsplatz, CFI-Codes und Emittenten, die nicht zusammenpassen. Werte verlassen Ihren Computer nur, wenn Sie klicken oder die Prüfung einschalten.</p>
-<a class="more" href="{{root}}docs/industry/identifier-lookup/">Online-Prüfung von Kennungen</a></div>
+<div class="card big"><div class="eyebrow">Kennungen</div><h2>LEI, ISIN und MIC, auf Wunsch online geprüft</h2>
+<p>Jeder LEI eines Dokuments lässt sich bei GLEIF nachschlagen, jede ISIN bei ESMA FIRDS und OpenFIGI, jeder MIC in der ISO-10383-Liste: abgelaufene oder stillgelegte LEIs, ISINs ohne Handelsplatz, ungültige MICs, CFI-Codes und Emittenten, die nicht zusammenpassen. Werte verlassen Ihren Computer nur, wenn Sie klicken oder die Prüfung einschalten.</p>
+<a class="more" href="{{root}}docs/industry/identifier-lookup/">Kennungen online prüfen</a></div>
 <div class="card big"><div class="eyebrow">Ihr eigener Standard</div><h2>Eine Erweiterung schreiben</h2>
 <p>Erweiterungen sind Java-Plugins: eine Aktivität mit Seitenbereich, Menüeinträge, Validatoren, die bei jeder Prüfung mitlaufen, Schemas für die Schema-Bibliothek und Beschreibungen für den Eigenschaften-Bereich. Eine dokumentierte API und ein Beispielprojekt erleichtern den Einstieg.</p>
 <a class="more" href="{{root}}docs/industry/manage-extensions/">Erweiterungen installieren und verwalten</a></div>

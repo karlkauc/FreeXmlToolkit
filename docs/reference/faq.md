@@ -169,7 +169,7 @@ disable both centrally - see [Privacy & Telemetry](../administer/privacy-telemet
 
 **Help → Check for Updates…** (on macOS in the application menu) looks for a newer version;
 the update check at startup can be switched off under **Settings → Network & Security →
-UPDATES**. Installations from Scoop or Homebrew are updated with the package manager - see
+UPDATES**. Installations from winget, Scoop or Homebrew are updated with the package manager - see
 [Installation](../get-started/install.md#updates). What happens on each platform when an
 update is installed: [Updates and network access](../administer/updates-and-network.md#updates).
 

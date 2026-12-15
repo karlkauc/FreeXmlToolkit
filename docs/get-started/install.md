@@ -1,5 +1,5 @@
 ---
-description: "Install FreeXmlToolkit on Windows, macOS or Linux: installer, MSI, portable ZIP, .dmg, .deb, .rpm, Scoop and Homebrew. No registration, no administrator rights."
+description: "Install FreeXmlToolkit on Windows, macOS or Linux: installer, MSI, portable ZIP, .dmg, .deb, .rpm, winget, Scoop and Homebrew. No registration, no administrator rights."
 ---
 
 # Installation
@@ -58,6 +58,22 @@ The macOS packages are signed with an Apple Developer ID and notarized by Apple,
 
 If you already use a package manager, it can install FreeXmlToolkit for you and keep it up to date. The packages are published with every release and contain the same builds as the download buttons on the home page.
 
+### Windows – winget
+
+[winget](https://learn.microsoft.com/windows/package-manager/winget/) (the Windows Package Manager, part of current
+Windows 10 and 11) installs the MSI package of the current release:
+
+```powershell
+winget install --id KarlKauc.FreeXmlToolkit --exact
+```
+
+Update and remove it with:
+
+```powershell
+winget upgrade --id KarlKauc.FreeXmlToolkit --exact
+winget uninstall --id KarlKauc.FreeXmlToolkit --exact
+```
+
 ### Windows – Scoop
 
 [Scoop](https://scoop.sh) installs the portable build into your user profile – no installer, no admin rights. Add the FreeXmlToolkit bucket once, then install:
@@ -93,6 +109,6 @@ brew uninstall --cask freexmltoolkit
 
 ### Updates
 
-A copy installed by Scoop or Homebrew is updated by the package manager: when a new version is out, the update notice in FreeXmlToolkit shows the command to run instead of downloading the new version itself.
+A copy installed by winget, Scoop or Homebrew is updated by the package manager: when a new version is out, the update notice in FreeXmlToolkit shows the command to run instead of downloading the new version itself.
 
 On Linux, use the `.deb` / `.rpm` packages or the portable ZIP.

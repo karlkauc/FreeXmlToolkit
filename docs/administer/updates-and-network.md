@@ -63,7 +63,7 @@ home folder help with a bug report: `fxt-update-debug.log` (all platforms) and
 
 ### Where the application does not update itself
 
-- **Installed by a package manager** - a copy installed with Scoop or Homebrew belongs to the
+- **Installed by a package manager** - a copy installed with winget, Scoop or Homebrew belongs to the
   package manager. The **Update Available** dialog then has no **Download & Install**; it shows
   the command to run instead (`scoop update freexmltoolkit`,
   `brew upgrade --cask freexmltoolkit`) with a **Copy** button. See

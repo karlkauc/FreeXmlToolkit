@@ -6,7 +6,7 @@ nav: industries
 <section class="page-head"><div class="wrap">
 <div class="eyebrow">Industries</div><h1 class="page-title">Speaks your standard</h1>
 <p class="lead">Optional extensions check documents against the rules of financial and public-sector standards, not just against their schema. Switch on the ones you need under Settings → Extensions.</p>
-<nav class="jump" aria-label="Standards"><a href="#fundsxml">FundsXML</a><a href="#iso20022">ISO 20022</a><a href="#findatex">FinDatEx</a><a href="#xbrl">XBRL</a><a href="#ebinterface">ebInterface</a><a href="#fma">FMA reporting</a><a href="#esma">ESMA</a><a href="#identifiers">LEI and ISIN</a></nav>
+<nav class="jump" aria-label="Standards"><a href="#fundsxml">FundsXML</a><a href="#iso20022">ISO 20022</a><a href="#findatex">FinDatEx</a><a href="#xbrl">XBRL</a><a href="#ebinterface">ebInterface</a><a href="#fma">FMA reporting</a><a href="#esma">ESMA</a><a href="#identifiers">LEI, ISIN and MIC</a></nav>
 </div></section>
 <section class="section"><div class="wrap rows">
 <div class="row" id="fundsxml">
@@ -19,7 +19,7 @@ nav: industries
 </div>
 <div class="row" id="findatex">
 <div class="row-media"><div class="shot"><img src="{{root}}assets/img/findatex.webp" alt="FinDatEx template opened as a table with field checks" width="1680" height="1000" loading="lazy" decoding="async"></div></div>
-<div class="row-copy"><div class="eyebrow">Fund data exchange</div><h2>FinDatEx templates</h2><p class="text">EMT, EET, EPT and TPT files in versions 7 and 8, as CSV or Excel.</p><ul class="ticks big"><li>Mandatory fields per template, version and CIC category</li><li>Code lists, formats and ISIN / LEI check digits</li><li>New template files and Excel import</li></ul><a class="more" href="{{root}}docs/industry/findatex/">Read the documentation</a></div>
+<div class="row-copy"><div class="eyebrow">Fund data exchange</div><h2>FinDatEx templates</h2><p class="text">EMT, EET, EPT and TPT files in versions 7 and 8, as CSV or Excel.</p><ul class="ticks big"><li>Mandatory fields per template, version and CIC category</li><li>Code lists, formats and ISIN / LEI check digits</li><li>New template files and Excel import</li><li>Profiles per regulation and cross-field rules</li><li>A quality score per file, reports as Excel and HTML, whole folders and <code>fxt-cli findatex</code></li></ul><a class="more" href="{{root}}docs/industry/findatex/">Read the documentation</a></div>
 </div>
 <div class="row flip" id="xbrl">
 <div class="row-media"><div class="shot"><img src="{{root}}assets/img/xbrl.webp" alt="XBRL instance validated with Arelle" width="1680" height="1000" loading="lazy" decoding="async"></div></div>
@@ -39,8 +39,8 @@ nav: industries
 </div>
 </div></section>
 <section class="section section-alt" id="identifiers"><div class="wrap cards two">
-<div class="card big"><div class="eyebrow">Identifiers</div><h2>LEI and ISIN, checked online on request</h2>
-<p>Every LEI of a document can be looked up at GLEIF, every ISIN at ESMA FIRDS and OpenFIGI: lapsed or retired LEIs, ISINs without a trading venue, CFI codes and issuers that do not match. Values leave your computer only when you click or switch it on.</p>
+<div class="card big"><div class="eyebrow">Identifiers</div><h2>LEI, ISIN and MIC, checked online on request</h2>
+<p>Every LEI of a document can be looked up at GLEIF, every ISIN at ESMA FIRDS and OpenFIGI, every MIC in the ISO 10383 list: lapsed or retired LEIs, ISINs without a trading venue, expired MICs, CFI codes and issuers that do not match. Values leave your computer only when you click or switch it on.</p>
 <a class="more" href="{{root}}docs/industry/identifier-lookup/">Online identifier lookup</a></div>
 <div class="card big"><div class="eyebrow">Your own standard</div><h2>Write an extension</h2>
 <p>Extensions are Java plugins: an activity with a side panel, menu items, validators that run with every check, schemas for the Schema Library and descriptions for the Inspector. A documented API and a sample project get you started.</p>
