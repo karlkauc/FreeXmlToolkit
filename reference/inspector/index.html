@@ -4037,6 +4037,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="CSV Files">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#csv-grid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The grid
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4981,6 +4998,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="CSV Files">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#csv-grid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The grid
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5769,6 +5803,27 @@ then POSITION.</p>
   their column (<code>7,99</code> among <code>12.50</code>, <code>31.01.2024</code> among ISO dates, a date that does not exist, an
   ISIN / LEI / IBAN with a wrong check digit; at most 20 per column), spaces at the ends of a
   field. <code>csv.liveCheck=false</code> switches the check off.</li>
+</ul>
+<h3 id="csv-grid">The grid<a class="headerlink" href="#csv-grid" title="Permanent link">¶</a></h3>
+<p>A CSV document - a <code>.csv</code> / <code>.tsv</code> file, or an Excel sheet opened as CSV - opens in the <strong>Graphic</strong> view: the
+file as a table. <code>csv.openAsGrid=false</code> opens CSV files in the Text view instead; the switch above the editor
+changes the view at any time, and the place is kept (the selected cell becomes the caret and back).</p>
+<ul>
+<li><strong>Header</strong> - the header row names the columns and stays in place while the rows scroll. Title rows above
+  the real header (as in many template exports) are passed over; right-click a row → <strong>Use Row as Header</strong>,
+  <strong>No Header Row</strong> or <strong>Find Header Row Automatically</strong> when the choice is wrong. A heading longer than the
+  column shows in full as tooltip.</li>
+<li><strong>#</strong> - the row's line in the text; for an Excel sheet opened as CSV that is its row in the workbook.</li>
+<li><strong>Marked cells</strong> - the findings in the PROBLEMS panel (the CSV check while typing, a FinDatEx check, …) colour
+  their cell: red for an error, orange for a warning, blue for a hint; the tooltip lists them. A finding that
+  belongs to a row but no cell (a missing column) marks the row number. ↑ / ↓ in the grid's header jump to the
+  previous / next marked cell, <strong>Marked rows</strong> shows only rows with one, and a click on a problem in the
+  PROBLEMS panel selects its cell.</li>
+<li><strong>Editing</strong> - type into a cell, or F2 / Enter / double-click; Enter or Tab writes the value, Escape drops it.
+  Delete clears the selected cells, Ctrl+C copies them tab-separated, Ctrl+V pastes tab-separated values from
+  the selected cell on (a spreadsheet's copy). Every change goes into the text - in quotes where needed,
+  unchanged fields keep their writing - as one undo step.</li>
+<li><strong>Find value</strong> - the field in the grid's header finds the next cell containing the text.</li>
 </ul>
 <h2 id="markdown-files">Markdown Files<a class="headerlink" href="#markdown-files" title="Permanent link">¶</a></h2>
 <p>For a <code>.md</code> or <code>.markdown</code> file the pane shows the Markdown element at the caret - in the Text view,

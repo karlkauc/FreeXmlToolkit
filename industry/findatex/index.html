@@ -5061,6 +5061,13 @@ sheet). It opens as a new, semicolon-separated text document with the same name 
 <li>values containing <code>;</code>, quotes or line breaks are quoted.</li>
 </ul>
 <p>Save the result if you want to keep it as CSV; the Excel file itself is not changed.</p>
+<p>Template files - CSV files and opened workbooks alike - open in the <strong>grid</strong>, the Graphic view of CSV documents
+(see <a href="../../reference/inspector/#csv-grid">The grid</a>): one row per instrument, the header row with the field
+codes fixed at the top, the row number being the row in Excel. After a check every cell with a finding is
+coloured by its worst finding (red error, orange warning, blue hint) with the findings as tooltip, as on the
+Source sheet of the <a href="#score-and-reports">Excel report</a>; a finding about a field the file has no column for
+marks the row number. <strong>Marked rows</strong> shows only the instruments with findings, ↑ / ↓ go from one marked cell to
+the next. Correct a value right in the cell and check again; the <strong>Text</strong> view shows the file as text.</p>
 <h3 id="layouts">Layouts<a class="headerlink" href="#layouts" title="Permanent link">¶</a></h3>
 <p>Both layouts used in practice are recognised automatically:</p>
 <p><strong>One instrument per row</strong> under a header row of field codes:</p>
@@ -5733,7 +5740,7 @@ the same rule ids, profiles and tolerances, and the same findings on its sample 
    <strong>Check Active Document</strong>.</li>
 <li>Read the findings in the PROBLEMS panel. Typical ones: dates in <code>DD.MM.YYYY</code>, percentages as <code>5</code> instead of
    <code>0.05</code>, decimal commas, typos in code lists, missing issuer LEIs, weights that do not add up to 1.</li>
-<li>Correct the values in the text editor (or open the CSV in a spreadsheet) and check again.</li>
+<li>Correct the values in the grid - the cells with findings are marked - or in the Text view, and check again.</li>
 <li><strong>Export Excel Report…</strong> to send the findings back to whoever delivered the file: the Source sheet shows
    them on the data itself.</li>
 <li>To start a new file, use <strong>New … File</strong> — the header row is complete and in the official order.</li>
