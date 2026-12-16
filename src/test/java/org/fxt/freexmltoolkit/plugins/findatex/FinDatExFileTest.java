@@ -65,6 +65,34 @@ class FinDatExFileTest {
     }
 
     @Test
+    @DisplayName("cells know their character column, also after quoted values over several lines")
+    void cellColumns() {
+        String text = "1000_TPT_Version;14_Identification_code_of_the_instrument;12_CIC_code_of_the_instrument;26_Valuation_weight\n"
+                + "V8.0;\"LU02\n74208692\";DE31;0.5\n";
+        FinDatExFile file = FinDatExFile.parse(text).orElseThrow();
+        FinDatExFile.Record record = file.records().getFirst();
+        assertEquals(1, file.cell(record, "1000_TPT_Version").column());
+        assertEquals(6, file.cell(record, "14_Identification_code_of_the_instrument").column(), "the opening quote");
+        FinDatExFile.Cell cic = file.cell(record, "12_CIC_code_of_the_instrument");
+        assertEquals(3, cic.line());
+        assertEquals(11, cic.column(), "counted in the line the value starts on");
+    }
+
+    @Test
+    @DisplayName("a finding on a cell names the cell's column, so the CSV grid marks it")
+    void findingColumns() {
+        String text = "1000_TPT_Version;14_Identification_code_of_the_instrument;12_CIC_code_of_the_instrument;26_Valuation_weight\n"
+                + "V8.0;LU0274208692;XX99;0.5\n";
+        FinDatExFile file = FinDatExFile.parse(text).orElseThrow();
+        List<org.fxt.freexmltoolkit.plugin.DocumentValidator.Problem> problems =
+                FinDatExValidator.problems(FinDatExCheck.run(file, List.of()));
+        var cic = problems.stream().filter(p -> p.message().contains("12_CIC_code_of_the_instrument \"XX99\""))
+                .findFirst().orElseThrow();
+        assertEquals(2, cic.line());
+        assertEquals(19, cic.column());
+    }
+
+    @Test
     @DisplayName("a template is named from the start of a text without parsing it")
     void templateOf() {
         assertEquals(Optional.of("TPT"), FinDatExFile.templateOf("1000_TPT_Version;12_CIC_code_of_the_instrument\nV7.0;DE31"));

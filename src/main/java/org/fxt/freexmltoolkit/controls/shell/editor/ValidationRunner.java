@@ -443,6 +443,9 @@ public final class ValidationRunner {
         if (p == null) {
             return problem.withCategory(ProblemCategory.of(problem));
         }
+        if (p.column() > 0) {
+            problem = problem.withColumn(p.column());
+        }
         if (p.subjectKey() != null && !p.subjectKey().isBlank()) {
             ProblemSubject subject;
             if (p.subjectKind() == null || "ASSET".equalsIgnoreCase(p.subjectKind())) {

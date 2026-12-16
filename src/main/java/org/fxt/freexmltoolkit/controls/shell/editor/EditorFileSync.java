@@ -488,7 +488,9 @@ final class EditorFileSync {
             }
             host.bookmarks.textLoaded(tab, content);
             // still in the pulse that set the text: the editor must not lay out a line that long once
-            host.openLongLineInTree(tab, longestLine);
+            if (!host.openLongLineInTree(tab, longestLine)) {
+                host.openCsvInGrid(tab);
+            }
             host.documentLoadedHandler.accept(tab.document, content);
             Runnable after = tab.afterLoad;
             tab.afterLoad = null;

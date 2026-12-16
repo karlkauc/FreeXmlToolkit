@@ -117,6 +117,22 @@ public class OpenDocument {
         return displayName.get();
     }
 
+    /**
+     * @return whether this is a CSV document: a {@code .csv} / {@code .tsv} file, or an untitled document named so
+     *         (an Excel sheet opened as CSV, a new template file)
+     */
+    public boolean isCsv() {
+        if (getFileType() != EditorFileType.OTHER) {
+            return false;
+        }
+        if (path != null) {
+            return org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.isCsv(path);
+        }
+        String name = displayName.get();
+        String lower = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
+        return lower.endsWith(".csv") || lower.endsWith(".tsv");
+    }
+
     public StringProperty displayNameProperty() {
         return displayName;
     }

@@ -643,6 +643,28 @@ then POSITION.
   ISIN / LEI / IBAN with a wrong check digit; at most 20 per column), spaces at the ends of a
   field. `csv.liveCheck=false` switches the check off.
 
+### The grid {#csv-grid}
+
+A CSV document - a `.csv` / `.tsv` file, or an Excel sheet opened as CSV - opens in the **Graphic** view: the
+file as a table. `csv.openAsGrid=false` opens CSV files in the Text view instead; the switch above the editor
+changes the view at any time, and the place is kept (the selected cell becomes the caret and back).
+
+- **Header** - the header row names the columns and stays in place while the rows scroll. Title rows above
+  the real header (as in many template exports) are passed over; right-click a row → **Use Row as Header**,
+  **No Header Row** or **Find Header Row Automatically** when the choice is wrong. A heading longer than the
+  column shows in full as tooltip.
+- **#** - the row's line in the text; for an Excel sheet opened as CSV that is its row in the workbook.
+- **Marked cells** - the findings in the PROBLEMS panel (the CSV check while typing, a FinDatEx check, …) colour
+  their cell: red for an error, orange for a warning, blue for a hint; the tooltip lists them. A finding that
+  belongs to a row but no cell (a missing column) marks the row number. ↑ / ↓ in the grid's header jump to the
+  previous / next marked cell, **Marked rows** shows only rows with one, and a click on a problem in the
+  PROBLEMS panel selects its cell.
+- **Editing** - type into a cell, or F2 / Enter / double-click; Enter or Tab writes the value, Escape drops it.
+  Delete clears the selected cells, Ctrl+C copies them tab-separated, Ctrl+V pastes tab-separated values from
+  the selected cell on (a spreadsheet's copy). Every change goes into the text - in quotes where needed,
+  unchanged fields keep their writing - as one undo step.
+- **Find value** - the field in the grid's header finds the next cell containing the text.
+
 ## Markdown Files {#markdown-files}
 
 For a `.md` or `.markdown` file the pane shows the Markdown element at the caret - in the Text view,

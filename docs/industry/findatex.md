@@ -67,6 +67,14 @@ sheet). It opens as a new, semicolon-separated text document with the same name 
 
 Save the result if you want to keep it as CSV; the Excel file itself is not changed.
 
+Template files - CSV files and opened workbooks alike - open in the **grid**, the Graphic view of CSV documents
+(see [The grid](../reference/inspector.md#csv-grid)): one row per instrument, the header row with the field
+codes fixed at the top, the row number being the row in Excel. After a check every cell with a finding is
+coloured by its worst finding (red error, orange warning, blue hint) with the findings as tooltip, as on the
+Source sheet of the [Excel report](#score-and-reports); a finding about a field the file has no column for
+marks the row number. **Marked rows** shows only the instruments with findings, ↑ / ↓ go from one marked cell to
+the next. Correct a value right in the cell and check again; the **Text** view shows the file as text.
+
 ### Layouts
 
 Both layouts used in practice are recognised automatically:
@@ -391,7 +399,7 @@ the same rule ids, profiles and tolerances, and the same findings on its sample 
    **Check Active Document**.
 3. Read the findings in the PROBLEMS panel. Typical ones: dates in `DD.MM.YYYY`, percentages as `5` instead of
    `0.05`, decimal commas, typos in code lists, missing issuer LEIs, weights that do not add up to 1.
-4. Correct the values in the text editor (or open the CSV in a spreadsheet) and check again.
+4. Correct the values in the grid - the cells with findings are marked - or in the Text view, and check again.
 5. **Export Excel Report…** to send the findings back to whoever delivered the file: the Source sheet shows
    them on the data itself.
 6. To start a new file, use **New … File** — the header row is complete and in the official order.

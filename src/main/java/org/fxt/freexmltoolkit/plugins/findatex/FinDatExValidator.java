@@ -80,12 +80,26 @@ public final class FinDatExValidator implements DocumentValidator {
         if (finding.record() == 0) {
             return problem;
         }
+        problem = problem.withColumn(columnOf(file, finding));
         String instrument = finding.instrument();
         if (!instrument.isEmpty() && FinancialIdentifiers.checkIsin(instrument) == null) {
             return problem.withSubject("ISIN", instrument, null);
         }
         String row = I18n.t(file.transposed() ? "FinDatEx.where.instrument" : "FinDatEx.where.row", finding.record());
         return problem.withSubject("RECORD", instrument.isEmpty() ? row : instrument, instrument.isEmpty() ? null : row);
+    }
+
+    /**
+     * @return the character column of the finding's cell in its line, so that the CSV grid marks that cell; 0 when
+     *         the field has no column or the finding is on another line than the cell (the row is marked then)
+     */
+    static int columnOf(FinDatExFile file, FinDatExFinding finding) {
+        if (finding.field() == null || finding.record() < 1 || finding.record() > file.records().size()
+                || !file.hasColumn(finding.field())) {
+            return 0;
+        }
+        FinDatExFile.Cell cell = file.cell(file.records().get(finding.record() - 1), finding.field().code);
+        return cell.line() == finding.line() ? cell.column() : 0;
     }
 
     /** @return {@code Row 3 (DE0001102580): 12_CIC… "XX31": expected …} */

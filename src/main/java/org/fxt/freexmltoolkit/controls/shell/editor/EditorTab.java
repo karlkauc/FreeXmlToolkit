@@ -56,6 +56,12 @@ final class EditorTab extends Tab {
     org.fxt.freexmltoolkit.controls.shell.schema.XmlInstanceTreeView xmlInstanceTreeView;
     XmlGridView xmlGridView;
     JsonGridView jsonGridView;
+    /** The Graphic view of a CSV document: the table over the text ({@link CsvGridView}). */
+    CsvGridView csvGridView;
+    /** Text revision the CSV grid shows, -1 = none yet. */
+    private long csvGridRevision = -1;
+    /** From this size on, the CSV grid reads the text off the FX thread. */
+    static final int CSV_GRID_BACKGROUND_CHARS = 2_000_000;
     /** The read-only HTML Preview (a WebView, or a text fallback without javafx.scene.web). */
     private javafx.scene.Node htmlPreviewNode;
     /** The bar above the preview of a large HTML document ("open in the browser"), or {@code null}. */
@@ -283,7 +289,7 @@ final class EditorTab extends Tab {
                 case OTHER, XQUERY, XPATH, HTML -> false;
                 default -> true;
             };
-            case GRAPHIC -> switch (document.getFileType()) {
+            case GRAPHIC -> document.isCsv() || switch (document.getFileType()) {
                 case XSD, XML, XSLT, SCHEMATRON, JSON, YAML -> true;
                 default -> false;
             };
@@ -405,6 +411,13 @@ final class EditorTab extends Tab {
             showOnly(htmlPreviewNode);
             return;
         }
+        // CSV: the table over the text; edits go into the text, so the editor's undo covers them
+        if (document.isCsv()) {
+            ensureCsvGrid();
+            refreshCsvGrid();
+            showOnly(csvGridView);
+            return;
+        }
         // JSON and YAML: Tree and Graphic share ONE JsonEditorContext (model + undo history),
         // exactly like the XML instance views below.
         if (usesJsonModel()) {
@@ -511,6 +524,10 @@ final class EditorTab extends Tab {
         if (!viewMode.isStructured()) {
             return null;
         }
+        if (document.isCsv()) {
+            int offset = csvGridView == null ? -1 : csvGridView.focusedOffset();
+            return offset < 0 ? null : ViewAnchor.caret(-1, offset);
+        }
         if (type == EditorFileType.XSD) {
             return ViewAnchor.node(xsdModelIndexPath(currentSelection), null);
         }
@@ -549,10 +566,20 @@ final class EditorTab extends Tab {
         if (viewMode == ViewMode.TEXT) {
             if (anchor.path() != null) {
                 revealPathInText(anchor.path());
+            } else if (anchor.line() < 0 && anchor.offset() >= 0 && document.isCsv()) {
+                var area = view.getCodeArea();
+                area.moveTo(Math.min(anchor.offset(), area.getLength()));
+                area.requestFollowCaret();
             }
             return;
         }
         if (!viewMode.isStructured()) {
+            return;
+        }
+        if (document.isCsv()) {
+            if (csvGridView != null && anchor.offset() >= 0) {
+                csvGridView.revealOffset(anchor.offset());
+            }
             return;
         }
         ViewMode mode = viewMode;
@@ -1018,8 +1045,8 @@ final class EditorTab extends Tab {
 
     /** Whether switching to {@code target} has to parse a large document's model first. */
     private boolean needsBackgroundParse(ViewMode target) {
-        if (target == ViewMode.TEXT || target == ViewMode.PREVIEW) {
-            return false;
+        if (target == ViewMode.TEXT || target == ViewMode.PREVIEW || document.isCsv()) {
+            return false; // the CSV grid reads the text itself (refreshCsvGrid)
         }
         if (view.getCodeArea().getLength() < BACKGROUND_PARSE_THRESHOLD) {
             // A small schema that pulls in other files reads them while parsing; on a slow file
@@ -3342,6 +3369,58 @@ final class EditorTab extends Tab {
         }
     }
 
+    private void ensureCsvGrid() {
+        if (csvGridView == null) {
+            csvGridView = new CsvGridView();
+            csvGridView.setTextEditor(edit -> {
+                var area = view.getCodeArea();
+                if (edit.end() <= area.getLength()) {
+                    area.replaceText(edit.start(), edit.end(), edit.text());
+                }
+            });
+            // the caret follows the grid's cell: the Inspector shows the cell, the Text view continues there
+            csvGridView.setOnCellFocused(offset -> {
+                var area = view.getCodeArea();
+                area.moveTo(Math.max(0, Math.min(offset, area.getLength())));
+            });
+            contentStack.getChildren().add(csvGridView);
+        }
+    }
+
+    /** Shows the current text in the CSV grid (read off the FX thread when large); no-op while it is current. */
+    void refreshCsvGrid() {
+        if (csvGridView == null || csvGridRevision == textRevision) {
+            return;
+        }
+        long revision = textRevision;
+        String text = viewText();
+        java.nio.file.Path path = document.getPath();
+        if (text.length() < CSV_GRID_BACKGROUND_CHARS) {
+            csvGridRevision = revision;
+            csvGridView.setIndex(org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.index(text, path));
+            return;
+        }
+        beginLoading();
+        org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
+            var index = org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.index(text, path);
+            Platform.runLater(() -> {
+                endLoading();
+                if (!isAbandoned(this) && textRevision == revision && csvGridView != null) {
+                    csvGridRevision = revision;
+                    csvGridView.setIndex(index);
+                }
+            });
+        });
+    }
+
+    /** Reads the text into the CSV grid again (the delimiter or header setting changed). */
+    void reindexCsvGrid() {
+        csvGridRevision = -1;
+        if (viewMode == ViewMode.GRAPHIC && csvGridView != null) {
+            refreshCsvGrid();
+        }
+    }
+
     private void ensureJsonGrid() {
         if (jsonGridView == null) {
             jsonGridView = new JsonGridView();
@@ -3748,6 +3827,12 @@ final class EditorTab extends Tab {
     private void refreshStructuredFromText() {
         structuredRefreshQueued = false;
         if (!viewMode.isStructured() || pendingViewMode != null || isAbandoned(this)) {
+            return;
+        }
+        if (document.isCsv()) {
+            if (viewMode == ViewMode.GRAPHIC) {
+                refreshCsvGrid();
+            }
             return;
         }
         boolean json = usesJsonModel();

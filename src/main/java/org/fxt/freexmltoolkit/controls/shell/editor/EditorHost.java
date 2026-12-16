@@ -573,6 +573,9 @@ public class EditorHost extends BorderPane {
             long t0 = System.nanoTime();
             et.setViewMode(mode);
             activeViewMode.set(et.viewMode);
+            if (et.csvGridView != null && et.viewMode == ViewMode.GRAPHIC) {
+                et.csvGridView.setProblems(activeProblems); // a grid built just now has not seen them
+            }
             refreshSelectedNode();
             if (et.viewMode != before && et.viewMode != null) {
                 String modeName = et.viewMode.name().toLowerCase(java.util.Locale.ROOT);
@@ -596,6 +599,34 @@ public class EditorHost extends BorderPane {
      */
     boolean openLongLineInTree(EditorTab tab, int longestLine) {
         return openLongLineInTree(tab, longestLine, false);
+    }
+
+    /** Setting: CSV documents open in the grid (Graphic view), default on. */
+    static final String CSV_OPEN_AS_GRID = "csv.openAsGrid";
+
+    /** @return whether CSV documents open in the grid */
+    static boolean csvOpensAsGrid() {
+        try {
+            return !"false".equalsIgnoreCase(org.fxt.freexmltoolkit.di.ServiceRegistry.get(
+                    org.fxt.freexmltoolkit.service.PropertiesService.class).get(CSV_OPEN_AS_GRID));
+        } catch (RuntimeException e) {
+            return true;
+        }
+    }
+
+    /**
+     * Shows a just loaded CSV document in the grid (setting {@value #CSV_OPEN_AS_GRID}); call on the FX thread once
+     * its text is in place.
+     */
+    void openCsvInGrid(EditorTab tab) {
+        if (!tab.document.isCsv() || tab.viewMode != ViewMode.TEXT || !csvOpensAsGrid() || tab.closed.get()) {
+            return;
+        }
+        if (tabPane.getSelectionModel().getSelectedItem() == tab) {
+            setActiveViewMode(ViewMode.GRAPHIC);
+        } else {
+            tab.setViewMode(ViewMode.GRAPHIC);
+        }
     }
 
     /** Key of the long-line guard in a code area's properties (installed once). */
@@ -866,6 +897,9 @@ public class EditorHost extends BorderPane {
             active.view.setProblems(problems);
             if (active.jsonGridView != null) {
                 active.jsonGridView.setProblems(problems, active.text());
+            }
+            if (active.csvGridView != null) {
+                active.csvGridView.setProblems(problems);
             }
         }
     }
@@ -2331,6 +2365,7 @@ public class EditorHost extends BorderPane {
         tab.attachDirtyTracking();
         guardLongLines(tab);
         tab.document.setDirty(true);
+        openCsvInGrid(tab);
         // a generated document never runs the detection on open that a file gets
         detectGeneratedSchema(tab, displayName, source);
     }
@@ -3243,6 +3278,7 @@ public class EditorHost extends BorderPane {
     public void recheckActiveCsv() {
         if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
             CsvLiveCheck.recheck(et);
+            et.reindexCsvGrid();
         }
     }
 
@@ -3966,6 +4002,12 @@ public class EditorHost extends BorderPane {
         if (!(tab instanceof EditorTab et) || et.viewMode == ViewMode.TEXT || !et.viewMode.isStructured()
                 || line < 1) {
             goToLine(line, column);
+            return;
+        }
+        if (et.csvGridView != null && et.document.isCsv()) {
+            if (!et.csvGridView.revealPlace(line, column)) {
+                goToLine(line, column);
+            }
             return;
         }
         et.revealLine(line, message);

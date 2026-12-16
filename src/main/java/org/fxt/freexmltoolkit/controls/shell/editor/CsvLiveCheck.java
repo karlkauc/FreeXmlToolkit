@@ -61,7 +61,7 @@ final class CsvLiveCheck {
 
     /** Checks the tab while typing when it holds a CSV file. */
     static void install(EditorHost host, EditorTab tab) {
-        if (tab.document.getFileType() == EditorFileType.OTHER && CsvDocumentSettings.isCsv(tab.document.getPath())) {
+        if (tab.document.isCsv()) {
             CHECKS.put(tab, new CsvLiveCheck(host, tab));
         }
     }

@@ -31,20 +31,34 @@ public interface DocumentValidator {
      *                     {@code null}
      * @param subjectKey   its identifier, or {@code null}
      * @param subjectLabel its readable name, or {@code null}
+     * @param column       1-based character column in the line, 0 when unknown (the CSV grid marks the cell there,
+     *                     the jump from the PROBLEMS panel goes there)
      */
     record Problem(String severity, int line, String message, String rule, String category, String subjectKind,
-                   String subjectKey, String subjectLabel) {
+                   String subjectKey, String subjectLabel, int column) {
 
         /** A problem without rule, category or subject. */
         public Problem(String severity, int line, String message) {
-            this(severity, line, message, null, null, null, null, null);
+            this(severity, line, message, null, null, null, null, null, 0);
+        }
+
+        /** A problem without a column (the form before the column existed; kept for plugins built against it). */
+        public Problem(String severity, int line, String message, String rule, String category, String subjectKind,
+                       String subjectKey, String subjectLabel) {
+            this(severity, line, message, rule, category, subjectKind, subjectKey, subjectLabel, 0);
+        }
+
+        /** @return a copy at this 1-based character column of its line */
+        public Problem withColumn(int characterColumn) {
+            return new Problem(severity, line, message, rule, category, subjectKind, subjectKey, subjectLabel,
+                    Math.max(0, characterColumn));
         }
 
         /**
          * @return a copy with the rule that failed (a code shown and grouped by in the PROBLEMS panel)
          */
         public Problem withRule(String ruleCode) {
-            return new Problem(severity, line, message, ruleCode, category, subjectKind, subjectKey, subjectLabel);
+            return new Problem(severity, line, message, ruleCode, category, subjectKind, subjectKey, subjectLabel, column);
         }
 
         /**
@@ -52,7 +66,7 @@ public interface DocumentValidator {
          *                    are derived like problems without one
          */
         public Problem withCategory(String categoryKey) {
-            return new Problem(severity, line, message, rule, categoryKey, subjectKind, subjectKey, subjectLabel);
+            return new Problem(severity, line, message, rule, categoryKey, subjectKind, subjectKey, subjectLabel, column);
         }
 
         /**
@@ -62,7 +76,7 @@ public interface DocumentValidator {
          * @param label a readable name, or {@code null}
          */
         public Problem withSubject(String kind, String key, String label) {
-            return new Problem(severity, line, message, rule, category, kind, key, label);
+            return new Problem(severity, line, message, rule, category, kind, key, label, column);
         }
     }
 }

@@ -6,8 +6,8 @@ package org.fxt.freexmltoolkit.controls.shell.editor;
  * <ul>
  *   <li><b>Tree</b> — XSD schema tree / JSON tree / XML-instance DOM tree.</li>
  *   <li><b>Graphic</b> — the Canvas-based XSD schema diagram for schemas, and
- *       the editable instance grid for XML-family instances
- *       (one switch position, one mental model: "the structured visual view").</li>
+ *       the editable instance grid for XML-family instances, the table of CSV documents
+ *       ({@link CsvGridView}) (one switch position, one mental model: "the structured visual view").</li>
  *   <li><b>Preview</b> — the read-only rendered WebView for HTML documents
  *       (e.g. XSLT transform results); editing happens in Text mode.</li>
  * </ul>

@@ -61,7 +61,7 @@ final class TextLiveCheck {
     /** Checks the tab while typing when it holds plain text (not CSV, not Markdown). */
     static void install(EditorHost host, EditorTab tab) {
         if (tab.document.getFileType() == EditorFileType.OTHER && !tab.markdown()
-                && !org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.isCsv(tab.document.getPath())
+                && !tab.document.isCsv()
                 && !org.fxt.freexmltoolkit.service.text.LogFile.isLog(tab.document.getPath())) {
             new TextLiveCheck(host, tab);
         }

@@ -3042,7 +3042,7 @@ public class InspectorPanel extends VBox {
     /** Whether the active document is plain text (not CSV, not Markdown). */
     private boolean textDocument() {
         return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.OTHER
-                && !org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.isCsv(d.getPath())
+                && !d.isCsv()
                 && !org.fxt.freexmltoolkit.service.markdown.MarkdownIndex.isMarkdown(d.getPath())).orElse(false);
     }
 
@@ -3701,8 +3701,7 @@ public class InspectorPanel extends VBox {
     // ----- CSV documents -------------------------------------------------------------------------
 
     private boolean csvDocument() {
-        return editorHost.getActiveDocument().map(d -> d.getFileType() == EditorFileType.OTHER
-                && org.fxt.freexmltoolkit.service.csv.CsvDocumentSettings.isCsv(d.getPath())).orElse(false);
+        return editorHost.getActiveDocument().map(d -> d.isCsv()).orElse(false);
     }
 
     /** The log last read and the text it was read from (the text is the same object while it is unchanged). */

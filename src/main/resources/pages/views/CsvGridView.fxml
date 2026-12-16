@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import org.fxt.freexmltoolkit.controls.icons.IconifyIcon?>
+
+<!--
+  The Graphic view of a CSV document: a spreadsheet-like table whose column header is the file's header row
+  (it stays in place while the rows scroll), a row-number column, and the cells with validation findings
+  coloured by their worst severity. Header bar: title · subtitle (rows, columns, delimiter) · search ·
+  previous / next marked cell · "Marked rows only". Loaded by CsvGridView (fx:root, root and controller);
+  columns, cells, markers and editing are built in code.
+-->
+<fx:root type="javafx.scene.layout.VBox" styleClass="fxt-csv-grid"
+         xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+    <children>
+        <HBox spacing="8" alignment="CENTER_LEFT" styleClass="fxt-grid-header">
+            <children>
+                <Label text="%CsvGridView.title" styleClass="fxt-grid-title" minWidth="-Infinity">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-table" iconSize="15"/>
+                    </graphic>
+                </Label>
+                <Label fx:id="subtitle" id="csv-grid-subtitle" styleClass="fxt-grid-subtitle"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="searchField" id="csv-grid-search" promptText="%CsvGridView.search.prompt"
+                           prefColumnCount="14" onAction="#onFindNext" accessibleText="%CsvGridView.search.prompt"/>
+                <Button fx:id="previousMarkButton" id="csv-grid-previous-mark" onAction="#onPreviousMark"
+                        styleClass="toolbar-button">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-chevron-up" iconSize="14"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%CsvGridView.previous-mark"/>
+                    </tooltip>
+                </Button>
+                <Button fx:id="nextMarkButton" id="csv-grid-next-mark" onAction="#onNextMark"
+                        styleClass="toolbar-button">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-chevron-down" iconSize="14"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%CsvGridView.next-mark"/>
+                    </tooltip>
+                </Button>
+                <ToggleButton fx:id="markedOnlyToggle" id="csv-grid-marked-only" text="%CsvGridView.marked-only"
+                              onAction="#onMarkedOnly" styleClass="toolbar-button">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-funnel" iconSize="14"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%CsvGridView.marked-only.tooltip"/>
+                    </tooltip>
+                </ToggleButton>
+            </children>
+        </HBox>
+        <TableView fx:id="table" id="csv-grid-table" styleClass="fxt-csv-grid-table" VBox.vgrow="ALWAYS"/>
+    </children>
+</fx:root>

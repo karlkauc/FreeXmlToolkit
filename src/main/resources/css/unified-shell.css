@@ -1437,6 +1437,100 @@
     -fx-text-fill: -fxt-text-secondary;
 }
 
+/* ----- CSV grid (Graphic view of CSV documents, CsvGridView) ---------- */
+.fxt-csv-grid {
+    -fx-background-color: -fxt-bg-canvas;
+}
+
+.fxt-csv-grid-table {
+    -fx-background-color: -fxt-bg-surface;
+    -fx-border-width: 0;
+}
+
+.fxt-csv-grid-table .column-header-background,
+.fxt-csv-grid-table .column-header,
+.fxt-csv-grid-table .filler {
+    -fx-background-color: -fxt-bg-surface-2;
+    -fx-border-color: transparent -fxt-border -fxt-border transparent;
+    -fx-border-width: 0 1 1 0;
+}
+
+.fxt-csv-grid-table .table-row-cell {
+    -fx-background-color: -fxt-bg-surface;
+}
+
+.fxt-csv-grid-table .table-row-cell:odd {
+    -fx-background-color: -fxt-bg-canvas;
+}
+
+.fxt-csv-grid-table .fxt-csv-cell {
+    -fx-text-fill: -fxt-text-primary;
+}
+
+.fxt-csv-grid-table .column-header .label {
+    -fx-font-family: "Inter", sans-serif;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fxt-text-primary;
+}
+
+.fxt-csv-grid-table .fxt-csv-cell,
+.fxt-csv-grid-table .fxt-csv-row-number {
+    -fx-border-color: transparent -fxt-border -fxt-border transparent;
+    -fx-border-width: 0 1 1 0;
+    -fx-padding: 0 6 0 6;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.fxt-csv-grid-table .fxt-csv-row-number {
+    -fx-background-color: -fxt-bg-surface-2;
+    -fx-text-fill: -fxt-text-muted;
+    -fx-alignment: CENTER_RIGHT;
+}
+
+.fxt-csv-grid-table .fxt-csv-cell.fxt-csv-mark-error,
+.fxt-csv-grid-table .fxt-csv-row-number.fxt-csv-mark-error,
+.fxt-csv-heading.fxt-csv-mark-error {
+    -fx-background-color: -fxt-tool-danger-bg;
+    -fx-border-color: -fxt-danger;
+    -fx-border-width: 1;
+    -fx-text-fill: -fxt-text-primary;
+}
+
+.fxt-csv-grid-table .fxt-csv-cell.fxt-csv-mark-warning,
+.fxt-csv-grid-table .fxt-csv-row-number.fxt-csv-mark-warning,
+.fxt-csv-heading.fxt-csv-mark-warning {
+    -fx-background-color: -fxt-tool-warning-bg;
+    -fx-border-color: -fxt-warning;
+    -fx-border-width: 1;
+    -fx-text-fill: -fxt-text-primary;
+}
+
+.fxt-csv-grid-table .fxt-csv-cell.fxt-csv-mark-info,
+.fxt-csv-grid-table .fxt-csv-row-number.fxt-csv-mark-info,
+.fxt-csv-heading.fxt-csv-mark-info {
+    -fx-background-color: -fxt-tool-info-bg;
+    -fx-border-color: -fxt-info;
+    -fx-border-width: 1;
+    -fx-text-fill: -fxt-text-primary;
+}
+
+.fxt-csv-grid-table .fxt-csv-cell:selected,
+.fxt-csv-grid-table .fxt-csv-row-number:selected {
+    -fx-background-color: -fxt-primary-strong;
+    -fx-text-fill: -fxt-on-primary;
+}
+
+.fxt-csv-grid-table .fxt-csv-cell:selected.fxt-csv-mark-error,
+.fxt-csv-grid-table .fxt-csv-cell:selected.fxt-csv-mark-warning,
+.fxt-csv-grid-table .fxt-csv-cell:selected.fxt-csv-mark-info {
+    -fx-border-width: 2;
+}
+
+.fxt-csv-cell-editor {
+    -fx-padding: 0 4 0 4;
+    -fx-background-radius: 0;
+}
+
 /* ----- Graphic view (scene-graph diagram) ----------------------------- */
 .fxt-graphic-view {
     -fx-background-color: -fxt-bg-canvas;

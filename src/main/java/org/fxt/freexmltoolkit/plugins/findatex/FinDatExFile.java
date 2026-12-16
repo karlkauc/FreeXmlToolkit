@@ -20,9 +20,18 @@ public final class FinDatExFile {
     static final int HEADER_SEARCH_ROWS = 50;
 
     /**
-     * A value with the line it is on.
+     * A value with its place in the text.
+     *
+     * @param line   1-based line where it starts
+     * @param column 1-based character column where it starts in that line (an opening quote included), 0 when
+     *               unknown (a cell of a workbook, a missing cell)
      */
-    public record Cell(String value, int line) {
+    public record Cell(String value, int line, int column) {
+
+        /** A value without a known column. */
+        public Cell(String value, int line) {
+            this(value, line, 0);
+        }
     }
 
     /** An instrument (one row, or one column of a transposed file). */
@@ -258,6 +267,8 @@ public final class FinDatExFile {
         boolean quoted = false;
         int line = 1;
         int valueLine = 1;
+        int lineStart = 0; // offset where the current line starts
+        int valueColumn = 1; // column where the current value starts
         boolean fresh = true; // nothing read for the current value yet
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
@@ -272,6 +283,7 @@ public final class FinDatExFile {
                 } else {
                     if (c == '\n') {
                         line++;
+                        lineStart = i + 1;
                     }
                     value.append(c);
                 }
@@ -279,15 +291,16 @@ public final class FinDatExFile {
                 quoted = true;
                 fresh = false;
             } else if (c == separator) {
-                row.add(new Cell(value.toString(), valueLine));
+                row.add(new Cell(value.toString(), valueLine, valueColumn));
                 value.setLength(0);
                 fresh = true;
                 valueLine = line;
+                valueColumn = i + 1 - lineStart + 1;
             } else if (c == '\n' || c == '\r') {
                 if (c == '\r' && i + 1 < text.length() && text.charAt(i + 1) == '\n') {
                     i++;
                 }
-                row.add(new Cell(value.toString(), valueLine));
+                row.add(new Cell(value.toString(), valueLine, valueColumn));
                 if (!(row.size() == 1 && row.getFirst().value().isEmpty())) {
                     rows.add(row);
                 }
@@ -296,6 +309,8 @@ public final class FinDatExFile {
                 fresh = true;
                 line++;
                 valueLine = line;
+                lineStart = i + 1;
+                valueColumn = 1;
             } else {
                 if (fresh) {
                     valueLine = line;
@@ -305,7 +320,7 @@ public final class FinDatExFile {
             }
         }
         if (!value.isEmpty() || !row.isEmpty()) {
-            row.add(new Cell(value.toString(), valueLine));
+            row.add(new Cell(value.toString(), valueLine, valueColumn));
             rows.add(row);
         }
         return rows;
