@@ -393,14 +393,14 @@ public class XsdPropertiesPanel extends BorderPane {
         // Cardinality - minOccurs spinner
         minOccursSpinner.valueProperty().addListener((obs, oldValue, newValue) -> {
             if (!updating && currentNode != null && newValue != null) {
-                handleCardinalityChange();
+                handleCardinalityChange(true);
             }
         });
 
         // Cardinality - maxOccurs spinner
         maxOccursSpinner.valueProperty().addListener((obs, oldValue, newValue) -> {
             if (!updating && currentNode != null && newValue != null && !unboundedCheckBox.isSelected()) {
-                handleCardinalityChange();
+                handleCardinalityChange(false);
             }
         });
 
@@ -409,7 +409,7 @@ public class XsdPropertiesPanel extends BorderPane {
             if (!updating && currentNode != null) {
                 // Disable/enable maxOccurs spinner
                 maxOccursSpinner.setDisable(newValue);
-                handleCardinalityChange();
+                handleCardinalityChange(true);
             }
         });
 
@@ -1128,17 +1128,50 @@ public class XsdPropertiesPanel extends BorderPane {
     }
 
     /**
-     * Handles changes to cardinality (minOccurs/maxOccurs/unbounded).
+     * Makes a minOccurs / maxOccurs pair valid: when a bounded maxOccurs ends up below minOccurs, the value
+     * the user did not just change follows the other one (raising minOccurs raises maxOccurs, lowering
+     * maxOccurs lowers minOccurs).
+     *
+     * @param minOccurs  the minOccurs value (&gt;= 0)
+     * @param maxOccurs  the maxOccurs value, or {@link ChangeCardinalityCommand#UNBOUNDED}
+     * @param minChanged true when the user changed minOccurs (or the unbounded box), false for maxOccurs
+     * @return {minOccurs, maxOccurs} with maxOccurs &gt;= minOccurs or unbounded
      */
-    private void handleCardinalityChange() {
+    static int[] consistentCardinality(int minOccurs, int maxOccurs, boolean minChanged) {
+        if (maxOccurs == ChangeCardinalityCommand.UNBOUNDED || maxOccurs >= minOccurs) {
+            return new int[] {minOccurs, maxOccurs};
+        }
+        return minChanged ? new int[] {minOccurs, minOccurs} : new int[] {maxOccurs, maxOccurs};
+    }
+
+    /**
+     * Handles changes to cardinality (minOccurs/maxOccurs/unbounded).
+     *
+     * @param minChanged true when minOccurs or the unbounded box changed, false when maxOccurs changed
+     */
+    private void handleCardinalityChange(boolean minChanged) {
         if (currentNode == null || currentNode.getModelObject() == null) {
             return;
         }
 
-        int newMinOccurs = minOccursSpinner.getValue();
-        int newMaxOccurs = unboundedCheckBox.isSelected()
-                ? ChangeCardinalityCommand.UNBOUNDED
-                : maxOccursSpinner.getValue();
+        int[] cardinality = consistentCardinality(minOccursSpinner.getValue(),
+                unboundedCheckBox.isSelected() ? ChangeCardinalityCommand.UNBOUNDED : maxOccursSpinner.getValue(),
+                minChanged);
+        int newMinOccurs = cardinality[0];
+        int newMaxOccurs = cardinality[1];
+        if (newMinOccurs != minOccursSpinner.getValue()
+                || (newMaxOccurs != ChangeCardinalityCommand.UNBOUNDED && newMaxOccurs != maxOccursSpinner.getValue())) {
+            // show the adjusted pair without firing the listeners again
+            updating = true;
+            try {
+                minOccursSpinner.getValueFactory().setValue(newMinOccurs);
+                if (newMaxOccurs != ChangeCardinalityCommand.UNBOUNDED) {
+                    maxOccursSpinner.getValueFactory().setValue(newMaxOccurs);
+                }
+            } finally {
+                updating = false;
+            }
+        }
 
         // Only create command if values actually changed
         if (newMinOccurs != currentNode.getMinOccurs() || newMaxOccurs != currentNode.getMaxOccurs()) {

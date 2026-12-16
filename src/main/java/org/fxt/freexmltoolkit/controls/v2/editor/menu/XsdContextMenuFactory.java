@@ -821,8 +821,9 @@ public class XsdContextMenuFactory {
                     } else {
                         logger.warn("Invalid cardinality format: {}", cardinality);
                     }
-                } catch (NumberFormatException e) {
-                    logger.warn("Failed to parse cardinality: {}", cardinality, e);
+                } catch (IllegalArgumentException e) {
+                    // not a number, a negative minOccurs or maxOccurs below minOccurs: the user's input
+                    logger.warn("Invalid cardinality: {}", cardinality, e);
                 }
             }
         });
