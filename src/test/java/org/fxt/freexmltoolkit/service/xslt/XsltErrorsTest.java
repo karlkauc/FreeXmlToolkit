@@ -124,6 +124,24 @@ class XsltErrorsTest {
     }
 
     @Test
+    void anErrorInALatin1ModuleShowsItsSourceLine(@TempDir Path dir) throws Exception {
+        Path module = dir.resolve("lib.xsl");
+        Files.writeString(module, "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\n"
+                + "<xsl:stylesheet xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\" version=\"3.0\">\n"
+                + "<!-- Gebühren -->\n"
+                + "<xsl:template name=\"t\"><xsl:value-of select=\"nope()\"/></xsl:template>\n</xsl:stylesheet>\n",
+                java.nio.charset.StandardCharsets.ISO_8859_1);
+        String main = "<xsl:stylesheet xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\" version=\"3.0\">\n"
+                + "<xsl:include href=\"lib.xsl\"/>\n<xsl:template match=\"/\"/>\n</xsl:stylesheet>\n";
+        XsltDiagnostic d = engine.checkStylesheet(main, dir.resolve("main.xsl").toUri().toString(), null).getFirst();
+
+        assertEquals("lib.xsl", d.module());
+        assertEquals(4, d.line());
+        assertNotNull(d.sourceLine(), "the module is read in its declared encoding, not as strict UTF-8");
+        assertTrue(d.sourceLine().contains("nope()"), d.sourceLine());
+    }
+
+    @Test
     void anOpenModulesTextIsChecked(@TempDir Path dir) throws Exception {
         Path module = dir.resolve("lib.xsl");
         Files.writeString(module, "<xsl:stylesheet xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\" version=\"3.0\"/>");

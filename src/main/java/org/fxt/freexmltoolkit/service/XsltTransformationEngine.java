@@ -1328,8 +1328,9 @@ public class XsltTransformationEngine {
             }
             return read.computeIfAbsent(uri, u -> {
                 try {
-                    return u.startsWith("file:")
-                            ? java.nio.file.Files.readString(java.nio.file.Path.of(java.net.URI.create(u))) : null;
+                    // in the module's own encoding (BOM, XML declaration, single-byte fallback), like the editor
+                    return u.startsWith("file:") ? org.fxt.freexmltoolkit.controls.shell.editor.TextEncoding.read(
+                            java.nio.file.Path.of(java.net.URI.create(u))).text() : null;
                 } catch (java.io.IOException | RuntimeException e) {
                     return null;
                 }
@@ -1938,77 +1939,6 @@ public class XsltTransformationEngine {
         }
 
         result.setTotalExecutionTime(System.currentTimeMillis() - startTime);
-        return result;
-    }
-
-    /**
-     * Execute XQuery against each file individually and collect per-file results.
-     * Useful when you want separate output for each file.
-     *
-     * @param xmlFiles          List of XML files to process
-     * @param xqueryContent     The XQuery script (uses context item, not collection())
-     * @param externalVariables External variables to pass to XQuery
-     * @param outputFormat      Desired output format
-     * @return BatchTransformationResult with per-file results
-     */
-    public BatchTransformationResult transformXQueryPerFile(
-            List<java.io.File> xmlFiles,
-            String xqueryContent,
-            Map<String, Object> externalVariables,
-            OutputFormat outputFormat) {
-
-        long startTime = System.currentTimeMillis();
-        BatchTransformationResult result = new BatchTransformationResult();
-        result.setTotalFiles(xmlFiles.size());
-        result.setOutputFormat(outputFormat);
-
-        if (xmlFiles == null || xmlFiles.isEmpty()) {
-            result.setSuccess(false);
-            result.setErrorMessage("No XML files provided for batch processing");
-            return result;
-        }
-
-        StringBuilder combinedOutput = new StringBuilder();
-        combinedOutput.append("<batch-results>\n");
-
-        for (java.io.File file : xmlFiles) {
-            long fileStartTime = System.currentTimeMillis();
-
-            try {
-                String xmlContent = java.nio.file.Files.readString(file.toPath());
-                XsltTransformationResult fileResult = transformXQuery(
-                        xmlContent, xqueryContent, externalVariables, outputFormat);
-
-                long fileTime = System.currentTimeMillis() - fileStartTime;
-
-                if (fileResult.isSuccess()) {
-                    result.addFileResult(file, fileResult.getOutputContent(), fileTime);
-                    combinedOutput.append("  <file name=\"").append(file.getName()).append("\">\n");
-                    combinedOutput.append("    ").append(fileResult.getOutputContent().replace("\n", "\n    ")).append("\n");
-                    combinedOutput.append("  </file>\n");
-                } else {
-                    result.addFileError(file, fileResult.getErrorMessage());
-                    combinedOutput.append("  <file name=\"").append(file.getName()).append("\" error=\"true\">\n");
-                    combinedOutput.append("    <error>").append(escapeXml(fileResult.getErrorMessage())).append("</error>\n");
-                    combinedOutput.append("  </file>\n");
-                }
-
-            } catch (java.io.IOException e) {
-                result.addFileError(file, "Failed to read file: " + e.getMessage());
-                combinedOutput.append("  <file name=\"").append(file.getName()).append("\" error=\"true\">\n");
-                combinedOutput.append("    <error>Failed to read: ").append(escapeXml(e.getMessage())).append("</error>\n");
-                combinedOutput.append("  </file>\n");
-            }
-        }
-
-        combinedOutput.append("</batch-results>");
-        result.setCombinedOutput(combinedOutput.toString());
-        result.setSuccess(result.getErrorCount() == 0);
-        result.setTotalExecutionTime(System.currentTimeMillis() - startTime);
-
-        logger.info("Per-file XQuery transformation completed: {} success, {} errors",
-                result.getSuccessCount(), result.getErrorCount());
-
         return result;
     }
 
