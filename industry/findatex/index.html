@@ -5372,7 +5372,7 @@ and the field:</p>
 </tr>
 <tr>
 <td>country</td>
-<td>ISO 3166 alpha-2 code</td>
+<td>ISO 3166 alpha-2 code, or <code>XA</code> (supranational issuers), <code>EU</code> (EU institutions), <code>XL</code> / <code>XT</code> / <code>XV</code>, <code>XK</code> (Kosovo)</td>
 <td><code>expected an ISO 3166 country code like DE</code></td>
 </tr>
 <tr>
@@ -5387,7 +5387,7 @@ and the field:</p>
 </tr>
 <tr>
 <td>CIC code (TPT)</td>
-<td>country of listing or <code>XL</code> (not listed) / <code>XT</code> (not tradable), category <code>0</code>–<code>9</code> / <code>A</code>–<code>F</code>, subcategory</td>
+<td>country of listing or <code>XL</code> (not listed) / <code>XT</code> (not tradable) and the other codes of a country field, category <code>0</code>–<code>9</code> / <code>A</code>–<code>F</code>, subcategory</td>
 <td><code>expected a CIC code like DE31 (…)</code></td>
 </tr>
 <tr>
@@ -5583,7 +5583,7 @@ in the template's identifier fields — only those with a valid check digit, eac
 <tr>
 <td><code>LEI-LIVE-COUNTRY/&lt;field&gt;</code></td>
 <td>warning</td>
-<td>the issuer country differs from the country of GLEIF's legal address</td>
+<td>the issuer country differs from the country of GLEIF's legal address (not for <code>XA</code>, <code>EU</code> and the other X codes)</td>
 </tr>
 <tr>
 <td><code>ISIN-LIVE/&lt;field&gt;</code></td>
