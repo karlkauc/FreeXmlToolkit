@@ -114,7 +114,7 @@ class LargeXmlStructureTest {
         assertThrows(IOException.class, () -> structure("just text").root());
         LargeXmlStructure structure = structure("<a><b>x</b></a>");
         Node root = structure.root();
-        assertThrows(IOException.class, () -> structure.text(root, 3));
+        assertThrows(LargeXmlStructure.RequestException.class, () -> structure.text(root, 3), "too large: the request, no fault");
         assertThrows(java.util.concurrent.CancellationException.class, () -> {
             StringBuilder big = new StringBuilder("<r>");
             big.append("<x/>".repeat(400_000));
@@ -201,10 +201,12 @@ class LargeXmlStructureTest {
         assertEquals(1, steps.get(2).index());
         assertEquals("b", structure.resolve("*/*[2]", 1000, null, null).get(1).name());
         assertEquals("a", structure.resolve("p:r/a", 1000, null, null).get(1).name());
-        IOException missing = assertThrows(IOException.class, () -> structure.resolve("/p:r/a[3]", 1000, null, null));
+        IOException missing = assertThrows(LargeXmlStructure.RequestException.class,
+                () -> structure.resolve("/p:r/a[3]", 1000, null, null));
+        assertTrue(missing instanceof org.fxt.freexmltoolkit.service.telemetry.UserInputFailure, "counted as invalid input");
         assertTrue(missing.getMessage().contains("a[3]"), missing.getMessage());
-        assertThrows(IOException.class, () -> structure.resolve("/other", 1000, null, null));
-        assertThrows(IOException.class, () -> structure.resolve("", 1000, null, null));
+        assertThrows(LargeXmlStructure.RequestException.class, () -> structure.resolve("/other", 1000, null, null));
+        assertThrows(LargeXmlStructure.RequestException.class, () -> structure.resolve("", 1000, null, null));
     }
 
     @Test

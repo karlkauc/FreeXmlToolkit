@@ -368,7 +368,9 @@ public class LargeFileView extends VBox {
                 if (e instanceof Error && !(e instanceof StackOverflowError)) {
                     Telemetry.reportError(e, "large_viewer"); // frees the memory reserve first
                 }
-                jobs.finished(action, TelemetryEvent.Status.ERROR, started, total, e);
+                // a path that names nothing, an element too large to open: the request, not a fault
+                jobs.finished(action, e instanceof org.fxt.freexmltoolkit.service.telemetry.UserInputFailure
+                        ? TelemetryEvent.Status.INVALID_INPUT : TelemetryEvent.Status.ERROR, started, total, e);
                 logger.debug("{} failed: {}", label, e.getMessage(), e);
                 String reason = e instanceof OutOfMemoryError ? I18n.t("LargeFileView.out-of-memory")
                         : e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();

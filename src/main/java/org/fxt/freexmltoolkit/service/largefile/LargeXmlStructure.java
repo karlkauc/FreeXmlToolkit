@@ -30,6 +30,19 @@ import java.util.regex.Pattern;
  */
 public final class LargeXmlStructure {
 
+    /**
+     * A request the file cannot meet: a path that is no path or names nothing, an element too large to open. Its
+     * message is for the user; it is no fault of the application ({@code invalid_input} in the usage statistics).
+     */
+    public static final class RequestException extends IOException
+            implements org.fxt.freexmltoolkit.service.telemetry.UserInputFailure {
+        private static final long serialVersionUID = 1L;
+
+        public RequestException(String message) {
+            super(message);
+        }
+    }
+
     /** Values (attributes, leaf texts) longer than this are cut. */
     static final int MAX_VALUE = 200;
     /** At most this many fields per element. */
@@ -642,7 +655,7 @@ public final class LargeXmlStructure {
             text = text.substring(1);
         }
         if (text.isEmpty()) {
-            throw new IOException("Enter a path such as /orders/order[42].");
+            throw new RequestException("Enter a path such as /orders/order[42].");
         }
         String[] parts = text.split("/");
         List<Step> steps = new ArrayList<>();
@@ -650,16 +663,16 @@ public final class LargeXmlStructure {
         for (int i = 0; i < parts.length; i++) {
             Matcher matcher = STEP.matcher(parts[i].strip());
             if (!matcher.matches()) {
-                throw new IOException("Step " + (i + 1) + " (\"" + parts[i] + "\") is not a name with an optional [position].");
+                throw new RequestException("Step " + (i + 1) + " (\"" + parts[i] + "\") is not a name with an optional [position].");
             }
             String name = matcher.group(1);
             long wanted = matcher.group(2) == null ? 1 : Long.parseLong(matcher.group(2));
             if (wanted < 1) {
-                throw new IOException("Positions start at 1: \"" + parts[i] + "\".");
+                throw new RequestException("Positions start at 1: \"" + parts[i] + "\".");
             }
             if (i == 0) {
                 if (!(name.equals("*") || name.equals(current.name())) || wanted != 1) {
-                    throw new IOException("The root element is " + current.name() + ", not " + parts[i] + ".");
+                    throw new RequestException("The root element is " + current.name() + ", not " + parts[i] + ".");
                 }
                 steps.add(new Step(current.name(), 1, 0, current.start(), null));
                 continue;
@@ -684,7 +697,7 @@ public final class LargeXmlStructure {
                 return true;
             }, cancelled, progress);
             if (match[0] == null) {
-                throw new IOException(parent.xpath() + " has no child " + name + "[" + wanted + "].");
+                throw new RequestException(parent.xpath() + " has no child " + name + "[" + wanted + "].");
             }
             long pageStart = match[0].index() / pageSize * pageSize;
             if (page[0] == null || page[0].index() != pageStart) {
@@ -784,7 +797,7 @@ public final class LargeXmlStructure {
     public String text(long start, long end, int maxBytes) throws IOException {
         long length = end - start;
         if (length > maxBytes) {
-            throw new IOException("The element has " + length + " bytes; at most " + maxBytes + " can be opened.");
+            throw new RequestException("The element has " + length + " bytes; at most " + maxBytes + " can be opened.");
         }
         return new String(index.read(start, (int) length), charset);
     }
