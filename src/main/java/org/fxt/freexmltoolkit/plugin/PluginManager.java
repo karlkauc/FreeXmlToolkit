@@ -63,6 +63,8 @@ public final class PluginManager {
     private final List<String> stylesheets = new CopyOnWriteArrayList<>();
     /** The switched-off plugins by id (not registered; asked only whether they recognise a document). */
     private final java.util.Map<String, FxtPlugin> disabled = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The registered plugins by id (asked whether a document is theirs, {@link #hasValidatorFor}). */
+    private final java.util.Map<String, FxtPlugin> active = new java.util.concurrent.ConcurrentHashMap<>();
     private final List<PluginSchema> schemas = new CopyOnWriteArrayList<>();
     private volatile boolean loaded;
 
@@ -204,6 +206,7 @@ public final class PluginManager {
             schemas.addAll(collector.schemas);
             applySchemas();
         }
+        active.put(id, plugin);
         plugins.add(new PluginInfo(id, name, version, description, origin, jar, State.ACTIVE, null));
     }
 
@@ -418,11 +421,22 @@ public final class PluginManager {
 
     /** Runs the validators that accept the document; a failing validator becomes one error. */
     /**
-     * @return whether an active plugin's validator takes a document: it then checks the values with its own
-     *         knowledge of the format (a FinDatEx template's fields), so generic guesses about them are left out
+     * @return whether an active plugin checks a document: its validator takes it, or the plugin recognises it
+     *         ({@link FxtPlugin#recognises}; FinDatEx checks from its panel, without a {@link DocumentValidator}).
+     *         The plugin then checks the values with its own knowledge of the format (a FinDatEx template's
+     *         fields), so generic guesses about them are left out.
      */
     public boolean hasValidatorFor(String content, String documentName) {
         ensureLoaded();
+        for (FxtPlugin plugin : active.values()) {
+            try {
+                if (plugin.recognises(content)) {
+                    return true;
+                }
+            } catch (RuntimeException | LinkageError e) {
+                // a failing plugin recognises nothing
+            }
+        }
         for (DocumentValidator validator : validators) {
             try {
                 if (validator.accepts(content, documentName)) {
@@ -474,6 +488,7 @@ public final class PluginManager {
     public synchronized void resetForTesting() {
         plugins.clear();
         disabled.clear();
+        active.clear();
         activities.clear();
         menuItems.clear();
         validators.clear();
