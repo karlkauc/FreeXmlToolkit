@@ -237,10 +237,10 @@ Every filled value is checked against the type of its field:
 | whole number | an integer within the field's range | `expected a number from 1 to 7` |
 | closed code list | one of the listed values: `Y` / `N`, `Y` / `N` / `Neutral`, TPT lists such as `Fixed` / `Floating` / `Variable` / `Inflation_linked` … (upper/lower case is not told apart) | `expected one of Y, N` |
 | currency | an ISO 4217 code that exists | `EUX is no ISO 4217 currency code` |
-| country | ISO 3166 alpha-2 code | `expected an ISO 3166 country code like DE` |
+| country | ISO 3166 alpha-2 code, or `XA` (supranational issuers), `EU` (EU institutions), `XL` / `XT` / `XV`, `XK` (Kosovo) | `expected an ISO 3166 country code like DE` |
 | NACE code | a letter A to U, then up to four digits without dots | `expected a NACE code: …` |
 | LEI | form and check digits | `not a valid LEI` |
-| CIC code (TPT) | country of listing or `XL` (not listed) / `XT` (not tradable), category `0`–`9` / `A`–`F`, subcategory | `expected a CIC code like DE31 (…)` |
+| CIC code (TPT) | country of listing or `XL` (not listed) / `XT` (not tradable) and the other codes of a country field, category `0`–`9` / `A`–`F`, subcategory | `expected a CIC code like DE31 (…)` |
 | identifier | when its identification type field is `1`: a valid ISIN — in TPT the issuer, issuer group, underlying issuer, fund issuer and custodian codes (`47`, `50`, `81`, `84`, `115`, `119`, `140`) must then be a valid LEI | `not a valid ISIN (identification type 1)` |
 | text | not longer than the field's maximum length | `longer than 255 characters` |
 
@@ -311,7 +311,7 @@ in the template's identifier fields — only those with a valid check digit, eac
 | `LEI-LIVE/<field>` | error | GLEIF does not know the LEI |
 | `LEI-LIVE-STATUS/<field>` | error / warning / info | the LEI is retired, annulled or merged (error), lapsed or its entity inactive (warning), pending (info) |
 | `LEI-LIVE-NAME/<field>` | warning | the name next to the LEI differs from GLEIF's legal name (case, accents, punctuation and the legal form — AG, Ltd., S.A. — do not count) |
-| `LEI-LIVE-COUNTRY/<field>` | warning | the issuer country differs from the country of GLEIF's legal address |
+| `LEI-LIVE-COUNTRY/<field>` | warning | the issuer country differs from the country of GLEIF's legal address (not for `XA`, `EU` and the other X codes) |
 | `ISIN-LIVE/<field>` | warning / info | neither ESMA FIRDS nor OpenFIGI knows the ISIN (warning); it is not or no longer traded on an EU venue (info) |
 | `ISIN-LIVE-CCY/<field>` | warning | the instrument's currency differs from the register's |
 

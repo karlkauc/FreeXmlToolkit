@@ -34,7 +34,12 @@ final class FinDatExFieldChecks {
     /** NACE: a section letter A..U, then up to four digits (no dots). */
     private static final Pattern NACE = Pattern.compile("[A-U]\\d{0,4}");
     private static final Pattern LIST_SEPARATOR = Pattern.compile("\\s*[;/]\\s*");
-    private static final Set<String> COUNTRIES = Set.of(Locale.getISOCountries());
+    /**
+     * ISO 3166 alpha-2 and the codes the templates name beside it, as the reference validator accepts them: XA
+     * supranational issuers and EU European Union institutions (TPT 52 closed list), XL / XT / XV (off-shore,
+     * supranational, other) and XK Kosovo.
+     */
+    private static final Set<String> COUNTRIES = countries();
     /** ISO 4217 plus the codes the templates name beside it (offshore renminbi, Channel Islands pounds …). */
     private static final Set<String> CURRENCIES;
     private static final List<DateTimeFormatter> DATE_TIMES = List.of(
@@ -60,6 +65,12 @@ final class FinDatExFieldChecks {
     static String cicClass(String cic) {
         String value = cic == null ? "" : cic.strip().toUpperCase(Locale.ROOT);
         return CIC.matcher(value).matches() ? value.substring(2) : "";
+    }
+
+    private static Set<String> countries() {
+        Set<String> codes = new java.util.HashSet<>(Set.of(Locale.getISOCountries()));
+        codes.addAll(List.of("XA", "EU", "XL", "XT", "XV", "XK"));
+        return Set.copyOf(codes);
     }
 
     /** @return the ISO date a value holds, or {@code null} */
@@ -162,14 +173,13 @@ final class FinDatExFieldChecks {
                 Kind.IDENTIFIER, I18n.t("FinDatEx.identifier.isin-type1"));
     }
 
-    /** A CIC code: two letters (ISO country, XL or XT), the category 0-9/A-F and the subcategory. */
+    /** A CIC code: two letters (ISO country, XL, XT …), the category 0-9/A-F and the subcategory. */
     private static Failure cic(String rule, String value) {
         if (!CIC.matcher(value).matches()) {
             return format(rule, "FinDatEx.format.cic");
         }
         String country = value.substring(0, 2);
-        return COUNTRIES.contains(country) || country.equals("XL") || country.equals("XT") || country.equals("EU")
-                ? null : format(rule, "FinDatEx.format.cic-country", country);
+        return COUNTRIES.contains(country) ? null : format(rule, "FinDatEx.format.cic-country", country);
     }
 
     private static Failure integer(String rule, FinDatExTemplates.Field field, String value) {

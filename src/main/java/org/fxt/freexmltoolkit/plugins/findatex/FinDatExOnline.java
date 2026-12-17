@@ -241,7 +241,9 @@ public final class FinDatExOnline {
                     I18n.t("FinDatEx.online.name", hit.code(), record.legalName())));
         }
         String country = ref.country() == null ? "" : file.value(hit.record(), ref.country()).strip();
-        if (!country.isEmpty() && record.country() != null && !record.country().isBlank()
+        // XA (supranational issuers), EU (EU institutions) and the other X codes name no legal address
+        boolean special = java.util.Set.of("XA", "EU", "XL", "XT", "XV").contains(country.toUpperCase(java.util.Locale.ROOT));
+        if (!country.isEmpty() && !special && record.country() != null && !record.country().isBlank()
                 && !record.country().equalsIgnoreCase(country)) {
             out.add(finding(file, hit, Severity.WARNING, "LEI-LIVE-COUNTRY/", ref.country(), country,
                     I18n.t("FinDatEx.online.country", hit.code(), record.country())));

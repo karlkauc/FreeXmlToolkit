@@ -386,6 +386,11 @@ class FinDatExReportingTest {
         assertEquals("GLEIF gives the country CH for LEI 506700GE1G29325QX363", country.message());
         assertTrue(OnlineFakes.REQUESTS.stream().noneMatch(r -> r.contains("XS1234567890")), "only ISINs are asked");
 
+        known.put(code("52"), "XA"); // supranational: no country to compare with GLEIF's legal address
+        FinDatExFile supranational = FinDatExFile.parse(csv(List.of(known, unknown, other))).orElseThrow();
+        assertTrue(FinDatExOnline.check(supranational, Gleif.cache(), Isin.cache(), Progress.NONE).findings().stream()
+                .noneMatch(f -> f.rule().equals("LEI-LIVE-COUNTRY/47") && f.record() == 1));
+
         FinDatExCheck.Result result = FinDatExCheck.withOnline(FinDatExCheck.run(file, List.of("SOLVENCY_II")), outcome.findings());
         FinDatExFinding placed = result.findings().stream().filter(f -> f.rule().equals("LEI-LIVE/47")).findFirst().orElseThrow();
         assertEquals("IE00B4L5Y983", placed.instrument());

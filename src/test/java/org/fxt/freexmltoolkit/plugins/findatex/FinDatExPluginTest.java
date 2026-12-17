@@ -85,6 +85,11 @@ class FinDatExPluginTest {
         assertTrue(problems.stream().anyMatch(m -> m.contains("12_CIC_code_of_the_instrument \"D31\": expected a CIC code")), problems.toString());
         assertTrue(problems.stream().anyMatch(m -> m.contains("52_Issuer_country \"Germany\": expected an ISO 3166")), problems.toString());
         assertTrue(problems.getFirst().startsWith("Row 1 (US0378331005): "), "rows are named after the instrument code");
+        for (String special : List.of("XA", "EU")) { // supranational issuers, EU institutions (TPT 52 closed list)
+            Map<String, String> issuerCountry = tpt("V7.0", "DE31");
+            issuerCountry.put("52_Issuer_country", special);
+            assertEquals(List.of(), messages(csv(issuerCountry)), special);
+        }
         bad.put("12_CIC_code_of_the_instrument", "QQ31");
         assertTrue(messages(csv(bad)).stream().anyMatch(m -> m.contains("QQ is no ISO 3166 country code")));
 
