@@ -5006,9 +5006,15 @@ carries, for every field, its code, definition, codification and — per <a href
 M(andatory) / C(onditional) / O(ptional) / I(ndicative) / N(o longer maintained), for TPT also the CIC
 categories and sub-categories the field applies to. The definitions are part of the application and are
 updated with it.</p>
-<p><strong>Versions:</strong> a file is checked against the version its version field names — <code>V7.0</code>, <code>V7</code> and
-<code>V7.0 (official) dated 25 November 2024</code> all mean TPT V7.0. A file naming a version the extension does
-not know is checked against the newest one, and the version is reported as a warning.</p>
+<p><strong>Versions:</strong> a file is checked against the version its version field names — <code>V7.0</code>, <code>V7</code>, <code>7.0</code>,
+<code>TPT V7.0</code> and <code>V7.0 (official) dated 25 November 2024</code> all mean TPT V7.0. A file naming another
+version is checked against the newest known version not above it (TPT V6 → V7.0, which still has the
+type columns 116, 120 and 141 that V8 dropped), else against the oldest; a value without a version
+number is checked against the newest. The version is then reported as a warning.</p>
+<p><strong>Identifier types:</strong> an identification code is checked as an LEI (or ISIN) only when its type field says
+1. With type 2 (another external code such as a VAT number) or 9 (internal / none) any text up to the
+field's length is accepted. In TPT V8 the fields 115, 119 and 140 hold LEIs outright, because V8 no longer
+maintains their type columns.</p>
 <p><strong>TPT V7 and V8:</strong> TPT V7 is required for the production of December 2026, V8 becomes mandatory
 for the end-March 2027 production, and both may be used in the transition.</p>
 <h2 id="switching-it-on">Switching it on<a class="headerlink" href="#switching-it-on" title="Permanent link">¶</a></h2>
