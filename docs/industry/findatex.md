@@ -25,9 +25,16 @@ M(andatory) / C(onditional) / O(ptional) / I(ndicative) / N(o longer maintained)
 categories and sub-categories the field applies to. The definitions are part of the application and are
 updated with it.
 
-**Versions:** a file is checked against the version its version field names — `V7.0`, `V7` and
-`V7.0 (official) dated 25 November 2024` all mean TPT V7.0. A file naming a version the extension does
-not know is checked against the newest one, and the version is reported as a warning.
+**Versions:** a file is checked against the version its version field names — `V7.0`, `V7`, `7.0`,
+`TPT V7.0` and `V7.0 (official) dated 25 November 2024` all mean TPT V7.0. A file naming another
+version is checked against the newest known version not above it (TPT V6 → V7.0, which still has the
+type columns 116, 120 and 141 that V8 dropped), else against the oldest; a value without a version
+number is checked against the newest. The version is then reported as a warning.
+
+**Identifier types:** an identification code is checked as an LEI (or ISIN) only when its type field says
+1. With type 2 (another external code such as a VAT number) or 9 (internal / none) any text up to the
+field's length is accepted. In TPT V8 the fields 115, 119 and 140 hold LEIs outright, because V8 no longer
+maintains their type columns.
 
 **TPT V7 and V8:** TPT V7 is required for the production of December 2026, V8 becomes mandatory
 for the end-March 2027 production, and both may be used in the transition.

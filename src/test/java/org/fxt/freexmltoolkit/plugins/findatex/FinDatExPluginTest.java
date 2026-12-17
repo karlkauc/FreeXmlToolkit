@@ -57,11 +57,24 @@ class FinDatExPluginTest {
                 "the version as the specification spells it");
         assertEquals(List.of(), messages(csv(official)));
 
-        Map<String, String> old = tpt("V8.0", "DE31");
+        for (String spelling : List.of("7.0", "TPT V7.0", "v7", "V7.0_20241125")) {
+            Map<String, String> other = tpt("V7.0", "DE31");
+            other.put("1000_TPT_Version", spelling);
+            assertEquals("V7.0", FinDatExFile.parse(csv(other)).orElseThrow().template().version, spelling);
+        }
+        Map<String, String> unnamed = tpt("V8.0", "DE31");
+        unnamed.put("1000_TPT_Version", "current");
+        assertEquals("V8.0", FinDatExFile.parse(csv(unnamed)).orElseThrow().template().version, "no version: the newest");
+
+        // V6 still has the type columns 116 / 120 / 141 that V8 dropped: it is checked as V7, the closest older version
+        Map<String, String> old = tpt("V7.0", "DE31");
         old.put("1000_TPT_Version", "V6.0");
-        assertEquals("V8.0", FinDatExFile.parse(csv(old)).orElseThrow().template().version, "unknown versions: the newest");
+        old.put("115_Fund_issuer_code", "KVG-0001");
+        old.put("116_Fund_issuer_code_type", "9");
+        assertEquals("V7.0", FinDatExFile.parse(csv(old)).orElseThrow().template().version, "V6: checked as V7");
         Problem version = validator.validate(csv(old), null).getFirst();
-        assertTrue(version.message().contains("the checks follow V8.0"), version.message());
+        assertTrue(version.message().contains("the checks follow V7.0"), version.message());
+        assertEquals(List.of(version), validator.validate(csv(old), null), "an internal fund issuer code (type 9) is no LEI");
         assertEquals("warning", version.severity());
         assertEquals("XF-15/TPT_VERSION", version.rule());
 
@@ -80,6 +93,18 @@ class FinDatExPluginTest {
         lei.put("48_Type_of_identification_code_for_issuer", "1");
         assertTrue(messages(csv(lei)).stream().anyMatch(m -> m.contains("not a valid LEI (identification type 1)")),
                 messages(csv(lei)).toString());
+
+        // Type 2 (other external) or 9 (internal): the code is no LEI and is not held against one
+        for (String release : List.of("V7.0", "V8.0")) {
+            Map<String, String> internal = tpt(release, "DE31");
+            internal.put("47_Issuer_identification_code", "INT-0001");
+            internal.put("48_Type_of_identification_code_for_issuer", "9");
+            assertEquals(List.of(), messages(csv(internal)), release);
+        }
+        Map<String, String> vat = tpt("V8.0", "DE31");
+        vat.put("47_Issuer_identification_code", "DE123456789");
+        vat.put("48_Type_of_identification_code_for_issuer", "2");
+        assertEquals(List.of(), messages(csv(vat)));
 
         // The issuer is mandatory for equity (category 3), not for property (category 9)
         Map<String, String> issuer = tpt("V8.0", "DE31");

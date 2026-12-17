@@ -87,6 +87,15 @@ public final class CsvLint {
         return findings;
     }
 
+    /**
+     * @return the findings without those about values that do not fit the kind guessed for their column: for a
+     *         file whose format a plugin knows (a FinDatEx template, where an identifier column holds an LEI or,
+     *         by the type column beside it, an internal code), the plugin checks the values
+     */
+    public static List<Finding> withoutValueChecks(List<Finding> findings) {
+        return findings.stream().filter(f -> !"value".equals(f.code()) && !"more".equals(f.code())).toList();
+    }
+
     /** @return the spreadsheet reference of a cell ({@code C3}: column C, the third row of the file) */
     public static String cell(int column, int rowIndex) {
         return CsvIndex.columnLetter(column) + (rowIndex + 1);

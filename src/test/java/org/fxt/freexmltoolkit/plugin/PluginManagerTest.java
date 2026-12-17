@@ -2,6 +2,7 @@ package org.fxt.freexmltoolkit.plugin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -180,6 +181,15 @@ class PluginManagerTest {
         });
         var problems = manager.validate("<x/>", null);
         assertTrue(problems.stream().anyMatch(p -> p.source().equals("Throws") && p.message().contains("boom")), problems.toString());
+    }
+
+    @Test
+    @DisplayName("a validator that takes a document is reported, so generic value checks can step back")
+    void hasValidatorFor() {
+        assertFalse(manager.hasValidatorFor("<root/>", "a.xml"));
+        manager.registerForTesting(new TestPlugin("test.ok", false));
+        assertTrue(manager.hasValidatorFor("<root/>", "a.xml"));
+        assertFalse(manager.hasValidatorFor("<other/>", "a.xml"));
     }
 
     @Test

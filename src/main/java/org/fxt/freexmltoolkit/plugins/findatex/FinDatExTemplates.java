@@ -196,8 +196,14 @@ public final class FinDatExTemplates {
         /** @return whether a file's version value names this template's version ({@code V7.0}, {@code V7}) */
         public boolean matchesVersion(String value) {
             String wanted = normalize(value);
-            return field(versionField()).map(f -> f.values == null ? List.of(version) : f.values).orElse(List.of(version))
-                    .stream().anyMatch(v -> normalize(v).equals(wanted));
+            List<String> values = field(versionField()).map(f -> f.values == null ? List.of(version) : f.values)
+                    .orElse(List.of(version));
+            if (values.stream().anyMatch(v -> normalize(v).equals(wanted))) {
+                return true;
+            }
+            // "7.0", "TPT V7.0", "V7.0_20241125": the version number in the value
+            String number = versionNumber(value);
+            return number != null && values.stream().anyMatch(v -> number.equals(versionNumber(v)));
         }
 
         /** @return {@code "TPT V8.0"} */
@@ -226,6 +232,26 @@ public final class FinDatExTemplates {
      * {@code " v7.0 "}, {@code "V7"} and {@code "V7.0 (official) dated 25 November 2024"} (how the TPT
      * specification spells it) are the same version.
      */
+    private static final java.util.regex.Pattern V_NUMBER = java.util.regex.Pattern.compile("V\\s*(\\d{1,9}(?:\\.\\d{1,9})*)");
+    private static final java.util.regex.Pattern BARE_NUMBER = java.util.regex.Pattern.compile("\\d{1,9}(?:\\.\\d{1,9})*");
+
+    /**
+     * @return the version number a value names ({@code "TPT V7.0"}, {@code "v7"}, {@code "7.0"} → {@code "7"}), trailing
+     *         {@code .0} dropped, or {@code null}: the first number after a V, else a value that is only a number
+     */
+    static String versionNumber(String value) {
+        String text = value == null ? "" : value.strip().toUpperCase(java.util.Locale.ROOT);
+        java.util.regex.Matcher m = V_NUMBER.matcher(text);
+        String number = m.find() ? m.group(1) : BARE_NUMBER.matcher(text).matches() ? text : null;
+        if (number == null) {
+            return null;
+        }
+        while (number.endsWith(".0")) {
+            number = number.substring(0, number.length() - 2);
+        }
+        return number;
+    }
+
     static String normalize(String version) {
         String text = version == null ? "" : version.strip().toUpperCase(java.util.Locale.ROOT);
         int end = 0;
@@ -271,11 +297,42 @@ public final class FinDatExTemplates {
     }
 
     /**
-     * @return of templates sharing a version field, the one whose version a file names; the newest when
-     *         the value names none of them (the check then reports the version)
+     * @return of templates sharing a version field (oldest first), the one whose version a file names; for another
+     *         version number the newest not above it, else the oldest (a TPT V6 file is closer to V7 than to V8,
+     *         which made LEIs mandatory in 115/119/140 and dropped their type columns); the newest when the value
+     *         names no version (the check then reports the version)
      */
     public static Template forVersion(List<Template> candidates, String value) {
-        return candidates.stream().filter(t -> t.matchesVersion(value)).findFirst().orElse(candidates.getLast());
+        Template named = candidates.stream().filter(t -> t.matchesVersion(value)).findFirst().orElse(null);
+        if (named != null) {
+            return named;
+        }
+        String number = versionNumber(value);
+        if (number == null) {
+            return candidates.getLast();
+        }
+        Template below = null;
+        for (Template candidate : candidates) {
+            String own = versionNumber(candidate.version);
+            if (own != null && compareVersions(own, number) <= 0) {
+                below = candidate;
+            }
+        }
+        return below != null ? below : candidates.getFirst();
+    }
+
+    /** Compares dotted version numbers part by part ({@code 6} &lt; {@code 7} &lt; {@code 7.1} &lt; {@code 8}). */
+    static int compareVersions(String a, String b) {
+        String[] x = a.split("\\.");
+        String[] y = b.split("\\.");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            long p = i < x.length ? Long.parseLong(x[i]) : 0;
+            long q = i < y.length ? Long.parseLong(y[i]) : 0;
+            if (p != q) {
+                return Long.compare(p, q);
+            }
+        }
+        return 0;
     }
 
     /** @return the template names in catalogue order: EMT, EET, EPT, TPT */

@@ -641,7 +641,9 @@ then POSITION.
   field, rows with another number of fields, empty or repeated column names, values that do not fit
   their column (`7,99` among `12.50`, `31.01.2024` among ISO dates, a date that does not exist, an
   ISIN / LEI / IBAN with a wrong check digit; at most 20 per column), spaces at the ends of a
-  field. `csv.liveCheck=false` switches the check off.
+  field. When an extension checks the file (a FinDatEx template), it checks the values against the
+  template's fields instead, so an internal issuer code in an LEI column is not reported when its
+  type column says 9. `csv.liveCheck=false` switches the check off.
 
 ### The grid {#csv-grid}
 

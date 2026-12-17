@@ -417,6 +417,24 @@ public final class PluginManager {
     }
 
     /** Runs the validators that accept the document; a failing validator becomes one error. */
+    /**
+     * @return whether an active plugin's validator takes a document: it then checks the values with its own
+     *         knowledge of the format (a FinDatEx template's fields), so generic guesses about them are left out
+     */
+    public boolean hasValidatorFor(String content, String documentName) {
+        ensureLoaded();
+        for (DocumentValidator validator : validators) {
+            try {
+                if (validator.accepts(content, documentName)) {
+                    return true;
+                }
+            } catch (RuntimeException | LinkageError e) {
+                // a failing validator takes nothing
+            }
+        }
+        return false;
+    }
+
     public List<ValidatorProblem> validate(String content, String documentName) {
         ensureLoaded();
         List<ValidatorProblem> problems = new ArrayList<>();

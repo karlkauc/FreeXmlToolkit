@@ -61,6 +61,19 @@ public class CsvIndexTest {
     }
 
     @Test
+    void valueChecksCanBeLeftToAPlugin() {
+        // an issuer code column of LEIs where one row has an internal code (its type column says so)
+        CsvIndex csv = CsvIndex.of("lei;type\n5493001KJTIIGC8Y1R12;1\n529900T8BM49AURSDO55;1\n"
+                + "969500TJ5KRTCJQSU990;1\nINT-0001;9\n;9\n");
+        List<String> all = CsvLint.check(csv).stream().map(f -> f.code() + "@" + f.cell()).toList();
+        assertTrue(all.contains("value@A5"), "the generic check guesses an LEI column: " + all);
+        List<String> left = CsvLint.withoutValueChecks(CsvLint.check(csv)).stream().map(CsvLint.Finding::code).toList();
+        assertFalse(left.contains("value"), left.toString());
+        assertTrue(CsvLint.withoutValueChecks(CsvLint.check(CsvIndex.of(CSV))).stream().anyMatch(f -> f.code().equals("width")),
+                "structural findings stay");
+    }
+
+    @Test
     void theChosenDelimiterAndHeaderWin() {
         java.nio.file.Path file = java.nio.file.Path.of("chosen.csv");
         assertEquals(';', CsvDocumentSettings.index("a;b,c\n1;2,3\n", file).delimiter());

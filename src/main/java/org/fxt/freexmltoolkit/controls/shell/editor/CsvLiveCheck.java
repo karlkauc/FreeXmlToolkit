@@ -15,7 +15,8 @@ import org.fxt.freexmltoolkit.service.csv.CsvLint;
 
 /**
  * The check while typing of a CSV file ({@code .csv}, {@code .tsv}): a pause in typing reads the text
- * ({@link CsvLint}: quotes, row widths, column names, values that do not fit their column, white space)
+ * ({@link CsvLint}: quotes, row widths, column names, values that do not fit their column, white space; the
+ * values are left to a plugin whose validator takes the file, such as FinDatEx)
  * off the FX thread and lists the findings in the PROBLEMS panel (source {@value #SOURCE}, the cell
  * reference as context), where the Properties pane shows those of the cell or row at the caret.
  */
@@ -83,10 +84,14 @@ final class CsvLiveCheck {
         }
         int gen = ++generation;
         java.nio.file.Path file = tab.document.getPath();
+        String name = tab.document.displayNameProperty().get();
         WORKER.submit(() -> {
             List<CsvLint.Finding> found;
             try {
                 found = CsvLint.check(CsvDocumentSettings.index(text, file));
+                if (org.fxt.freexmltoolkit.plugin.PluginManager.getInstance().hasValidatorFor(text, name)) {
+                    found = CsvLint.withoutValueChecks(found); // the plugin knows the columns' kinds
+                }
             } catch (RuntimeException e) {
                 found = List.of();
             }
