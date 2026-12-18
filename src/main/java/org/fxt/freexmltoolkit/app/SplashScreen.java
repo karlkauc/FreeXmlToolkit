@@ -37,6 +37,8 @@ public class SplashScreen {
 
     private static final double WIDTH = 550;
     private static final double HEIGHT = 350;
+    /** How long the launcher's image stays under the shown JavaFX splash, so that no gap shows. */
+    private static final long NATIVE_HAND_OVER_MS = 150;
     private static final long MIN_DISPLAY_MS = 1500;
 
     /**
@@ -162,6 +164,11 @@ public class SplashScreen {
         footerLabel.setOpacity(0);
 
         StackPane root = new StackPane(container);
+        boolean nativeSplash = NativeSplash.isShown();
+        if (nativeSplash) {
+            // the launcher's image was drawn in Inter; the background font loading would come too late
+            loadSplashFonts();
+        }
 
         Scene scene = new Scene(root, WIDTH, HEIGHT);
         // ... (CSS loading unchanged)
@@ -177,11 +184,85 @@ public class SplashScreen {
         }
 
         stage.setScene(scene);
-        stage.centerOnScreen();
+        if (nativeSplash) {
+            // where the launcher drew its image (the middle of the primary screen), not 1/3 from the top
+            var screen = javafx.stage.Screen.getPrimary().getBounds();
+            stage.setX(screen.getMinX() + (screen.getWidth() - WIDTH) / 2);
+            stage.setY(screen.getMinY() + (screen.getHeight() - HEIGHT) / 2);
+        } else {
+            stage.centerOnScreen();
+        }
         stage.show();
 
         showTimeMs = System.currentTimeMillis();
-        playEntranceAnimation();
+        if (nativeSplash) {
+            // the same picture is already on screen: no fade-in from empty, then the launcher's image goes
+            showEntranceFinished();
+            PauseTransition handOver = new PauseTransition(Duration.millis(NATIVE_HAND_OVER_MS));
+            handOver.setOnFinished(e -> NativeSplash.close());
+            handOver.play();
+        } else {
+            playEntranceAnimation();
+        }
+    }
+
+    /** Loads the Inter cuts the splash's CSS uses (the native image was rendered with them). */
+    static void loadSplashFonts() {
+        for (String font : new String[] {"Inter-Regular", "Inter-Bold"}) {
+            try (var in = SplashScreen.class.getResourceAsStream("/css/fonts/" + font + ".ttf")) {
+                if (in != null) {
+                    javafx.scene.text.Font.loadFont(in, 10);
+                }
+            } catch (java.io.IOException | RuntimeException e) {
+                logger.debug("Could not load splash font {}", font, e);
+            }
+        }
+    }
+
+    /** Puts every part in its state after the entrance animation. */
+    private void showEntranceFinished() {
+        container.setOpacity(1);
+        logoView.setOpacity(1);
+        logoView.setScaleX(1);
+        logoView.setScaleY(1);
+        titleLabel.setOpacity(1);
+        titleLabel.setTranslateY(0);
+        versionLabel.setOpacity(1);
+        progressBar.setOpacity(1);
+        statusLabel.setOpacity(1);
+        footerLabel.setOpacity(1);
+        startPostEntranceAnimations();
+    }
+
+    /**
+     * Renders the splash as the launcher's {@code -splash:} image ({@code release/splash.png} and its
+     * HiDPI variants): its final look without version (the image is built once, not per release), with a
+     * transparent outside. Run on the FX thread.
+     *
+     * @param scale output pixels per point (1, 1.25, 1.5, 1.75, 2)
+     */
+    public static javafx.scene.image.WritableImage renderStill(double scale) {
+        loadSplashFonts();
+        SplashScreen splash = new SplashScreen();
+        splash.show();
+        splash.stage.hide();
+        splash.showEntranceFinished();
+        splash.versionLabel.setText(" ");
+        splash.statusLabel.setText(LoadingStep.INITIALIZING.getMessage());
+        splash.container.setStyle("-fx-effect: null;");
+        // the title's faint shadow (invisible on the navy) leaves pixel debris in a scaled software snapshot
+        splash.container.lookupAll(".splash-title").forEach(n -> n.setStyle("-fx-effect: null;"));
+        splash.container.applyCss();
+        splash.container.layout();
+        var params = new javafx.scene.SnapshotParameters();
+        params.setFill(javafx.scene.paint.Color.TRANSPARENT);
+        params.setTransform(javafx.scene.transform.Transform.scale(scale, scale));
+        // the window's area: the content is a little taller than the window and centred in it
+        params.setViewport(new javafx.geometry.Rectangle2D(0, 0, WIDTH * scale, HEIGHT * scale));
+        javafx.scene.Parent root = splash.stage.getScene().getRoot();
+        root.applyCss();
+        root.layout();
+        return root.snapshot(params, null);
     }
 
     /**
@@ -212,6 +293,7 @@ public class SplashScreen {
      * @param onComplete callback invoked after the splash is fully dismissed
      */
     public void dismiss(Runnable onComplete) {
+        NativeSplash.close(); // also on the error path, before its dialog; a no-op when closed already
         if (stage == null) {
             if (onComplete != null) {
                 onComplete.run();

@@ -45,6 +45,13 @@ class LaunchContextTest {
     }
 
     @Test
+    void aotCacheFollowsTheVmInfo() {
+        assertEquals("on", LaunchContext.aotCache("mixed mode, sharing"));
+        assertEquals("off", LaunchContext.aotCache("mixed mode"));
+        assertEquals("off", LaunchContext.aotCache(null));
+    }
+
+    @Test
     void settingsSnapshotWithoutPropertiesIsEmpty() {
         assertTrue(LaunchContext.settingsSnapshot(null).isEmpty());
     }

@@ -30,6 +30,19 @@ On some Windows computers, the application may fail to start or crash immediatel
 !!! note
     FreeXmlToolkit picks a safe renderer automatically (software rendering on graphics adapters it does not recognise). You can force hardware or software rendering under **Settings → Appearance → RENDERING**; the change takes effect after a restart.
 
+### The application takes long to start
+
+The start picture appears at once; the time until the window shows depends mostly on two things:
+
+- **Virus scanner:** FreeXmlToolkit consists of about 230 program files (Java libraries). A virus scanner that checks
+  each of them when it is opened can add 5 to 30 seconds to a start, also after the first one (for example after
+  each signature update). The Windows installer opens every file once at the end of the installation, so the first
+  start does not pay for it. If starts stay slow, ask your administrator to exclude the installation folder
+  (`C:\Program Files\FreeXmlToolkit`, or the folder of the portable version) from real-time scanning.
+- **Startup cache:** the packages ship a cache of pre-loaded classes (`fxt.aot` next to `FreeXmlToolkit.jar`). It is
+  only used while the program files are unchanged; the installer, the updates and the application itself keep it
+  usable. Nothing needs to be set.
+
 ### Application Looks Blurry or Slow
 
 If the interface appears blurry or animations are slow, your system may be using software rendering instead of hardware acceleration. Updating your graphics drivers usually resolves this.

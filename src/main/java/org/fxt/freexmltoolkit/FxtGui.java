@@ -326,9 +326,10 @@ public class FxtGui extends Application {
             // If not found, try the directory where the application jar is located
             if (!externalConfigFile.exists()) {
                 // Get the directory of the current jar/application
-                String jarPath = FxtGui.class.getProtectionDomain().getCodeSource().getLocation().getPath();
-                File jarDir = new File(jarPath).getParentFile();
-                externalConfigFile = new File(jarDir, "log4j2.xml");
+                java.nio.file.Path jar = org.fxt.freexmltoolkit.util.CodeLocation.of(FxtGui.class);
+                if (jar != null && jar.getParent() != null) {
+                    externalConfigFile = jar.getParent().resolve("log4j2.xml").toFile();
+                }
             }
             
             if (externalConfigFile.exists()) {
@@ -460,9 +461,16 @@ public class FxtGui extends Application {
                 Telemetry.get().trackAppStart(
                         org.fxt.freexmltoolkit.service.telemetry.LaunchContext.appStart(getPropertiesService()));
                 org.fxt.freexmltoolkit.service.telemetry.FxStallWatchdog.startForCurrentFxThread();
+                // A start without the startup cache: set the JAR times it needs, for the next start
+                boolean aotCacheUsed = "on".equals(org.fxt.freexmltoolkit.service.telemetry.LaunchContext
+                        .aotCache(System.getProperty("java.vm.info")));
+                executorService.submit(() -> org.fxt.freexmltoolkit.app.AotCacheStamps.repairForNextStart(aotCacheUsed));
 
                 org.fxt.freexmltoolkit.controls.shell.ShellBootstrap.getInstance().scheduleStartupTasks();
                 debugFailOn(System.getProperty("fxt.debug.failOn"));
+                if (org.fxt.freexmltoolkit.app.AotTraining.isActive()) {
+                    startAotTraining(shellController.getShellView());
+                }
             } catch (Exception | LinkageError e) {
                 // Without this the splash would stay up forever with no window behind it.
                 logger.error("Failed to load main UI", e);
@@ -473,6 +481,26 @@ public class FxtGui extends Application {
                         org.fxt.freexmltoolkit.util.DialogHelper.explanationText(
                                 org.fxt.freexmltoolkit.service.ErrorExplanations.explain(e))
                                 + "\n\n" + org.fxt.freexmltoolkit.i18n.I18n.t("FxtGui.start-failed-log"));
+                Platform.exit();
+            }
+        });
+    }
+
+    /** The build's training run for the startup cache ({@link org.fxt.freexmltoolkit.app.AotTraining}). */
+    private static void startAotTraining(org.fxt.freexmltoolkit.controls.shell.UnifiedShellView shell) {
+        org.fxt.freexmltoolkit.app.AotTraining.start(new org.fxt.freexmltoolkit.app.AotTraining.Host() {
+            @Override
+            public void open(java.nio.file.Path file) {
+                shell.openFileFromSystem(file);
+            }
+
+            @Override
+            public void viewMode(org.fxt.freexmltoolkit.controls.shell.editor.ViewMode mode) {
+                shell.getEditorHost().setActiveViewMode(mode);
+            }
+
+            @Override
+            public void exit() {
                 Platform.exit();
             }
         });
@@ -778,6 +806,10 @@ public class FxtGui extends Application {
         // The administrator's settings come first: their fxt.* system properties (telemetry,
         // schema downloads, ...) must be in place before anything reads them.
         org.fxt.freexmltoolkit.service.AdminPolicy.install();
+        if (org.fxt.freexmltoolkit.app.AotTraining.isActive()) {
+            // the build's training run for the startup cache: no telemetry, no hand-over
+            org.fxt.freexmltoolkit.app.AotTraining.prepareProcess();
+        }
         // Every logged exception (WARN/ERROR with a throwable) reaches the error telemetry; reports
         // made before the service is installed are buffered. First, so startup failures count too.
         org.fxt.freexmltoolkit.service.telemetry.TelemetryLogAppender.install();

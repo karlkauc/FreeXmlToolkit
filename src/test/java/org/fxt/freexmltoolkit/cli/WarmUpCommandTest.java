@@ -55,6 +55,24 @@ class WarmUpCommandTest {
     }
 
     @Test
+    void setsTheJarTimesTheStartupCacheNeeds(@TempDir Path tmp) throws Exception {
+        // a Windows installation: FreeXmlToolkit/app/{FreeXmlToolkit.jar, lib/, fxt.aot}
+        Path app = Files.createDirectories(tmp.resolve("app/lib"));
+        Files.writeString(tmp.resolve("app/FreeXmlToolkit.jar"), "x");
+        Files.writeString(app.resolve("a.jar"), "x");
+        Files.writeString(tmp.resolve("app/fxt.aot"), "cache");
+        StringWriter out = new StringWriter();
+        var commandLine = FxtCli.newCommandLine(new PrintWriter(out, true), new PrintWriter(new StringWriter(), true));
+
+        assertEquals(ExitCodes.OK, commandLine.execute("warm-up", tmp.toString()));
+
+        assertTrue(out.toString().contains("startup cache: 2 JAR times set"), out.toString());
+        assertEquals(org.fxt.freexmltoolkit.app.AotCacheStamps.JAR_TIME,
+                Files.getLastModifiedTime(tmp.resolve("app/FreeXmlToolkit.jar")));
+        assertEquals(org.fxt.freexmltoolkit.app.AotCacheStamps.JAR_TIME, Files.getLastModifiedTime(app.resolve("a.jar")));
+    }
+
+    @Test
     void theInstallationRootIsTheLaunchersFolder(@TempDir Path tmp) {
         String old = System.getProperty("jpackage.app-path");
         try {

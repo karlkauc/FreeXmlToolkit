@@ -48,6 +48,7 @@ first when a task concerns the topic but no matching file is open yet:
 - Line bookmarks → `.claude/rules/bookmarks.md`
 - After an export → `.claude/rules/export-result.md`
 - Progress of long jobs → `.claude/rules/progress.md`
+- Startup cache (AOT cache `fxt.aot`, training in the build, JAR times) → `.claude/rules/startup-cache.md`
 - Error messages and error telemetry → `.claude/rules/error-handling.md`
 - Plugins → `.claude/rules/plugins.md`
 - AI and MCP → `.claude/rules/ai-mcp.md`

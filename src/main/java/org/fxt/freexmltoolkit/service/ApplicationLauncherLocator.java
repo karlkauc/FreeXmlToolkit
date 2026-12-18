@@ -31,10 +31,10 @@ public final class ApplicationLauncherLocator {
      */
     public static Path getApplicationDirectory() {
         try {
-            Path jarPath = Path.of(ApplicationLauncherLocator.class.getProtectionDomain()
-                    .getCodeSource().getLocation().toURI());
+            // not the code source: classes from the startup cache have none with a location
+            Path jarPath = org.fxt.freexmltoolkit.util.CodeLocation.of(ApplicationLauncherLocator.class);
 
-            if (jarPath.toString().endsWith(".jar")) {
+            if (jarPath != null && jarPath.toString().endsWith(".jar")) {
                 return applicationDirectory(jarPath);
             }
 

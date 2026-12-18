@@ -117,6 +117,11 @@ jobs:
         if: runner.os != 'Windows'
         run: chmod +x ./gradlew
 
+      # Der Build trainiert den Start-Cache (fxt.aot) mit einem Start der App: Linux braucht ein virtuelles Display
+      - name: Install Xvfb for the startup cache training (Linux only)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb
+
       # Schritt 3.5: Developer-ID-Zertifikate und Notarisierungs-Key bereitstellen (nur macOS)
       # Einrichtung der Secrets: siehe scripts/README.md
       - name: Import macOS signing certificates
@@ -205,6 +210,15 @@ jobs:
             build/dist/*/*.pkg
             build/dist/*/*.deb
             build/dist/*/*.rpm
+
+      # Startup cache: training, check and jpackage logs of every package (also when the build failed)
+      - name: Upload startup cache logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: aot-logs-${{ matrix.gradle-tasks }}
+          if-no-files-found: warn
+          path: build/aot/*/*.log
 
       # Schritt 5: Lade alle erstellten Artefakte mit dem GitHub CLI hoch
       - name: Upload Release Assets (${{ matrix.arch }})

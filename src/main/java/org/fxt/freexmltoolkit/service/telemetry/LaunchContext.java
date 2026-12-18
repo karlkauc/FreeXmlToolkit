@@ -52,6 +52,7 @@ public final class LaunchContext {
         String source = currentInstallSource(props);
         Consumer<TelemetryEvent.Builder> phases = StartupPhases.meta();
         String pipeline = org.fxt.freexmltoolkit.util.RenderingStatus.activePipelineId();
+        String aot = aotCache(System.getProperty("java.vm.info"));
         return b -> {
             if (startupMs > 0) {
                 b.durationMs(startupMs);
@@ -61,10 +62,25 @@ public final class LaunchContext {
             if (pipeline != null) {
                 b.meta("pipeline", pipeline); // the Prism pipeline really in use (d3d, es2, mtl, sw, …)
             }
+            b.meta("aot_cache", aot);
             settingsSnapshot(props).forEach(b::meta);
             // phase_*_ms (see StartupPhases): main from JVM start, the rest from main entry
             phases.accept(b);
         };
+    }
+
+    /**
+     * Whether the class data of this start came from the AOT cache that the packages ship
+     * ({@code -XX:AOTCache=$APPDIR/fxt.aot}, trained in the build): the JVM reports
+     * {@code sharing} in {@code java.vm.info} only when an archive is mapped, and the bundled runtime
+     * has no default CDS archive of its own, so a cache that was rejected (a JAR with another
+     * modification time, other JVM options) shows as {@code off}.
+     *
+     * @param vmInfo the {@code java.vm.info} system property (nullable)
+     * @return {@code on} or {@code off}
+     */
+    public static String aotCache(String vmInfo) {
+        return vmInfo != null && vmInfo.contains("sharing") ? "on" : "off";
     }
 
     /** @return milliseconds since the JVM started, or -1 when unknown */

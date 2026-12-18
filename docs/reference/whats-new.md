@@ -13,6 +13,11 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **Faster start, and a picture at once.** The packages bring a startup cache: Java classes come pre-loaded, so the
+  window appears in about half the time (Linux: 3.6 s → 1.9 s). On Windows and Linux the start picture is shown
+  the moment you double-click, before the program files are read, instead of after several seconds of nothing on a
+  computer whose virus scanner checks them. See [FAQ: The application takes long to start](faq.md#the-application-takes-long-to-start).
+
 - **Large File Viewer: records larger than 20 MB open in the Graphic tab.** A page whose first record was larger than
   a window was refused; the window now opens that record and shows a page of its children.
 - **Sorting a grid column with several empty cells works again.** Sorting a table column in the Graphic view could

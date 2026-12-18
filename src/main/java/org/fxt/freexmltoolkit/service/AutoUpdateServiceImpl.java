@@ -258,6 +258,10 @@ public class AutoUpdateServiceImpl implements AutoUpdateService {
                     extractZip(zipFile, extractedDir);
                 }
                 writeDebugLog(debugLog, "Extraction completed to: " + extractedDir);
+                // The startup cache of the new version needs its JARs at the trained time (AotCacheStamps);
+                // the copy into the installation (helper / ditto) keeps the time.
+                int stamped = org.fxt.freexmltoolkit.app.AotCacheStamps.stampAll(extractedDir);
+                writeDebugLog(debugLog, "Startup cache: set the time of " + stamped + " JAR files");
 
                 // List extracted contents
                 try (var stream = Files.walk(extractedDir, 2)) {

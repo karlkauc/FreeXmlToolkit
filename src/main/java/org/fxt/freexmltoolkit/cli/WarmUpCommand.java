@@ -25,6 +25,10 @@ import picocli.CommandLine.Spec;
 /**
  * {@code fxt-cli warm-up} (hidden): opens every file of the installation once.
  *
+ * <p>First it sets the JARs to the time the shipped startup cache was trained with
+ * ({@link org.fxt.freexmltoolkit.app.AotCacheStamps}): the installer wrote them with the installation
+ * time, and the JVM would not use the cache otherwise.
+ *
  * <p>The Windows installer runs it as its last step. A virus scanner checks files a new
  * installation wrote when they are first opened; without this, that happens at the first start of
  * the application, which then took 13 s and more just to open its JAR files (telemetry
@@ -60,9 +64,13 @@ final class WarmUpCommand implements Callable<Integer> {
             spec.commandLine().getErr().println("fxt-cli warm-up: no installation folder (" + root + ")");
             return ExitCodes.OK;
         }
+        // The installer wrote the JARs with the installation time: give them the time the startup cache
+        // was trained with (AotCacheStamps), before they are opened. Runs elevated, so it may write there.
+        int stamped = org.fxt.freexmltoolkit.app.AotCacheStamps.stampAll(root);
         Result result = warm(root, Duration.ofSeconds(Math.max(1, timeoutSeconds)));
-        spec.commandLine().getOut().printf("Opened %d of %d files in %d ms%s%n", result.opened(), result.files(),
-                result.millis(), result.complete() ? "" : " (stopped at the time limit)");
+        spec.commandLine().getOut().printf("Opened %d of %d files in %d ms%s; startup cache: %d JAR times set%n",
+                result.opened(), result.files(), result.millis(),
+                result.complete() ? "" : " (stopped at the time limit)", stamped);
         return ExitCodes.OK;
     }
 

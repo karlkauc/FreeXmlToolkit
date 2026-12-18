@@ -27,6 +27,7 @@ import java.nio.file.Files as NioFiles
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.TimeUnit
 
 plugins {
     java
@@ -938,6 +939,266 @@ fun createZipTask(jpackageTaskName: String, platform: String, arch: String): Str
     return zipTaskName
 }
 
+// ----------------------------------------------------------------------
+// Startup cache: JDK 25 AOT cache (JEP 483/514/515), see app/AotTraining and app/AotCacheStamps
+// ----------------------------------------------------------------------
+// Every package task trains the cache on an app image of its own build: the image is started once with
+// -XX:AOTCacheOutput and plays a first session (AotTraining), the JVM writes fxt.aot at its exit, and the
+// package gets the file next to its main JAR plus -XX:AOTCache=$APPDIR/fxt.aot (window after 1.7 s
+// instead of 3.6 s on Linux). The JVM uses the cache only with the same module options and with every
+// class-path JAR at the size and modification time of the training; jpackage gives copied files the
+// current time, so the training sets all JARs to AOT_JAR_MTIME_MS and the installations set them back
+// (app image here, fxt-cli warm-up in the MSI, postinst / %post in deb / rpm, the updater, else the app).
+// A failed training never fails the build: the package is then built without the cache.
+// -PaotCache=false skips the training (quick local packaging).
+
+/** Time of every class-path JAR during the training: 2000-01-01T00:00:00Z (= AotCacheStamps.JAR_TIME). */
+val AOT_JAR_MTIME_MS = 946_684_800_000L
+
+/** Whether the package tasks train the startup cache (-PaotCache=false turns it off). */
+val aotCacheEnabled = (findProperty("aotCache")?.toString() ?: "true").toBoolean()
+
+/**
+ * The GUI launcher's JVM options, shared by the packages and the training image: the cache is only used
+ * with the module options (--enable-preview, --add-exports, --enable-native-access) it was trained with.
+ */
+val guiJavaOptions = listOf(
+    "--enable-preview",
+    "--enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web",
+    "--add-exports=javafx.graphics/com.sun.prism=ALL-UNNAMED",
+    "--add-exports=javafx.graphics/com.sun.glass.ui=ALL-UNNAMED",
+    "-Xms512m",
+    "-XX:MaxRAMPercentage=50",
+    // From 32 GB of heap the JVM drops compressed oops, and with them the startup cache: the automatic
+    // heap (50 % of the RAM) stays below on machines with 64 GB and more. A heap set in Settings > Memory wins.
+    "-XX:+UseCompressedOops",
+    "-XX:ErgoHeapSizeLimit=31g",
+    "-XX:+UseG1GC",
+    "-XX:+UseStringDeduplication",
+    "-Dprism.forceGPU=false",
+    "-Djava.library.path=\$ROOTDIR/runtime/bin",
+    // a startup cache that does not fit (other JAR times) is skipped without a message on stdout
+    "-Xlog:aot*=off"
+)
+
+/** The image the Java launcher shows at once, before a single JAR is opened (release/splash.png, copied to $APPDIR). */
+val NATIVE_SPLASH_FILE = "splash.png"
+
+/**
+ * guiJavaOptions plus the native splash on Windows and Linux: on a machine whose virus scanner checks the
+ * 230 JARs at every start nothing was visible for up to 20 s (issue #68). macOS gets none: AppKit's splash
+ * window competes with Glass for the main thread there.
+ */
+fun guiJavaOptionsFor(platform: String): List<String> =
+    if (platform == "macos") guiJavaOptions else guiJavaOptions + "-splash:\$APPDIR/$NATIVE_SPLASH_FILE"
+
+/** The launcher, the folder with the main JAR and the runtime's java of a jpackage app image. */
+data class AppImageLayout(val launcher: File, val appDir: File, val java: File, val rootDir: File)
+
+fun appImageLayout(image: File, platform: String): AppImageLayout = when (platform) {
+    "windows" -> AppImageLayout(File(image, "FreeXmlToolkit.exe"), File(image, "app"),
+        File(image, "runtime/bin/java.exe"), image)
+    "macos" -> AppImageLayout(File(image, "Contents/MacOS/FreeXmlToolkit"), File(image, "Contents/app"),
+        File(image, "Contents/runtime/Contents/Home/bin/java"), File(image, "Contents"))
+    else -> AppImageLayout(File(image, "bin/FreeXmlToolkit"), File(image, "lib/app"),
+        File(image, "lib/runtime/bin/java"), image)
+}
+
+/** Sets the class-path JARs of an app folder (its JARs and those in lib) to AOT_JAR_MTIME_MS. */
+fun stampAotJars(appDir: File): Int {
+    val jars = listOf(appDir, File(appDir, "lib"))
+        .flatMap { dir -> dir.listFiles { f -> f.isFile && f.name.endsWith(".jar") }?.toList() ?: emptyList() }
+    jars.forEach { jar ->
+        if (!jar.setLastModified(AOT_JAR_MTIME_MS)) {
+            throw GradleException("Cannot set the modification time of $jar")
+        }
+    }
+    return jars.size
+}
+
+/**
+ * Trains the startup cache on the app image {@code image} (built with guiJavaOptions, without
+ * -XX:AOTCache: the JVM refuses AOTCache together with AOTCacheOutput) and checks that a JVM with the
+ * launcher's options accepts it.
+ *
+ * @return the cache inside the image, or null when no usable cache came out (reason printed)
+ */
+fun trainAotCache(image: File, platform: String, workDir: File): File? {
+    val layout = appImageLayout(image, platform)
+    if (!layout.launcher.isFile) {
+        println("⚠️ Startup cache: no launcher at ${layout.launcher}")
+        return null
+    }
+    val cache = File(layout.appDir, "fxt.aot")
+    cache.delete()
+    File(layout.appDir, "fxt.aot.config").delete()
+    println("🧩 Startup cache: ${stampAotJars(layout.appDir)} JARs set to the training time")
+    val home = File(workDir, "home").apply { deleteRecursively(); mkdirs() }
+    val toolOptions = listOf("-XX:AOTCacheOutput=${cache.absolutePath}", "-Dfxt.aot.training=true",
+        "-Duser.home=${home.absolutePath}")
+    if (toolOptions.any { it.contains(' ') }) {
+        println("⚠️ Startup cache: the build path contains a space (JAVA_TOOL_OPTIONS cannot carry it), no training")
+        return null
+    }
+    val command = mutableListOf<String>()
+    if (platform == "linux" && System.getenv("DISPLAY").isNullOrEmpty()) {
+        if (!File("/usr/bin/xvfb-run").exists()) {
+            println("⚠️ Startup cache: no display and no xvfb-run, no training (apt-get install xvfb)")
+            return null
+        }
+        command += listOf("/usr/bin/xvfb-run", "-a", "-s", "-screen 0 1600x1000x24")
+    }
+    command += layout.launcher.absolutePath
+    val log = File(workDir, "training.log")
+    println("🧩 Startup cache: training run (${command.joinToString(" ")}), log $log")
+    val started = System.nanoTime()
+    val process = ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log)
+        .apply { environment()["JAVA_TOOL_OPTIONS"] = toolOptions.joinToString(" ") }
+        .start()
+    if (!process.waitFor(300, TimeUnit.SECONDS)) {
+        process.descendants().forEach { it.destroyForcibly() }
+        process.destroyForcibly()
+        println("⚠️ Startup cache: the training run did not end within 300 s")
+        return null
+    }
+    File(layout.appDir, "fxt.aot.config").delete()
+    val seconds = (System.nanoTime() - started) / 1_000_000_000
+    if (!cache.isFile || cache.length() == 0L) {
+        println("⚠️ Startup cache: the training run (exit ${process.exitValue()}, $seconds s) wrote no cache; " +
+            "end of its log:\n" + log.readLines().takeLast(30).joinToString("\n"))
+        return null
+    }
+    if (!validateAotCache(layout, cache, File(workDir, "check.log"))) {
+        cache.delete()
+        return null
+    }
+    println("✅ Startup cache: ${cache.length() / (1024 * 1024)} MB trained in $seconds s")
+    return cache
+}
+
+/**
+ * Starts the image's java with the launcher's options and class path (from its .cfg) and
+ * -XX:AOTMode=on, which fails when the cache cannot be used.
+ */
+fun validateAotCache(layout: AppImageLayout, cache: File, log: File): Boolean {
+    val cfg = File(layout.appDir, "FreeXmlToolkit.cfg")
+    if (!cfg.isFile || !layout.java.isFile) {
+        println("⚠️ Startup cache: cannot check it (no $cfg or ${layout.java})")
+        return false
+    }
+    fun expand(value: String) = value.replace("\$APPDIR", layout.appDir.absolutePath)
+        .replace("\$ROOTDIR", layout.rootDir.absolutePath)
+        .replace("\$BINDIR", layout.launcher.parentFile.absolutePath)
+    val lines = cfg.readLines()
+    // the splash is a launcher option that does not touch the cache: no window for the check
+    val options = lines.filter { it.startsWith("java-options=") }.map { expand(it.removePrefix("java-options=")) }
+        .filterNot { it.startsWith("-splash:") }
+        .filterNot { it.startsWith("-Xlog:aot") }
+    val classpath = lines.filter { it.startsWith("app.classpath=") }
+        .map { expand(it.removePrefix("app.classpath=")) }
+        .joinToString(File.pathSeparator)
+    val command = listOf(layout.java.absolutePath) + options +
+        listOf("-XX:AOTCache=${cache.absolutePath}", "-XX:AOTMode=on", "-cp", classpath, "-version")
+    val process = ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log).start()
+    val ok = process.waitFor(120, TimeUnit.SECONDS) && process.exitValue() == 0
+    if (!ok) {
+        println("⚠️ Startup cache: a JVM with the launcher's options does not accept it:\n" + log.readText())
+    }
+    return ok
+}
+
+/**
+ * The line deb's postinst and rpm's %post run: the installed JARs get the training time back. The
+ * folder is jpackage's default for the package name (/opt/freexmltoolkit; the deb postinst gets no
+ * APPLICATION_DIRECTORY substitution).
+ */
+val AOT_STAMP_SHELL_LINE = "find \"/opt/freexmltoolkit/lib/app\" -name '*.jar' -exec touch -c -d @" +
+    (AOT_JAR_MTIME_MS / 1000) + " {} + 2>/dev/null || true"
+
+/** jpackage's deb postinst with the JAR time line in its {@code configure} branch. */
+fun withAotStampPostinst(template: String): String {
+    val anchor = "DESKTOP_COMMANDS_INSTALL\n"
+    val configure = template.indexOf("configure)")
+    val at = template.indexOf(anchor, configure)
+    if (configure < 0 || at < 0) {
+        throw GradleException("jpackage's template.postinst has no configure branch with DESKTOP_COMMANDS_INSTALL")
+    }
+    val end = at + anchor.length
+    return template.substring(0, end) + "        " + AOT_STAMP_SHELL_LINE + "\n" + template.substring(end)
+}
+
+/** jpackage's rpm spec with the JAR time line at the end of its {@code %post} section. */
+fun withAotStampSpec(template: String): String {
+    val lines = template.lines().toMutableList()
+    val post = lines.indexOf("%post")
+    val anchor = (post + 1 until lines.size).firstOrNull { lines[it] == "LAUNCHER_AS_SERVICE_COMMANDS_INSTALL" }
+    if (post < 0 || anchor == null || (post + 1..anchor).any { lines[it].startsWith("%") }) {
+        throw GradleException("jpackage's template.spec has no %post section ending in LAUNCHER_AS_SERVICE_COMMANDS_INSTALL")
+    }
+    lines.add(anchor + 1, AOT_STAMP_SHELL_LINE)
+    return lines.joinToString("\n")
+}
+
+/**
+ * Resources for the Linux packages: release/linux plus jpackage's own postinst and rpm spec (read
+ * from the toolchain JDK) with the JAR time line.
+ */
+fun prepareLinuxPackageResources(javaHome: String, projectDir: File, outDir: File): File {
+    outDir.deleteRecursively()
+    outDir.mkdirs()
+    File(projectDir, "release/linux").copyRecursively(outDir, overwrite = true)
+    val resources = "/modules/jdk.jpackage/jdk/jpackage/internal/resources/"
+    val (postinst, spec) = try {
+        FileSystems.newFileSystem(URI.create("jrt:/"), mapOf("java.home" to javaHome)).use { jrt ->
+            NioFiles.readString(jrt.getPath(resources + "template.postinst")) to
+                NioFiles.readString(jrt.getPath(resources + "template.spec"))
+        }
+    } catch (e: Exception) {
+        throw GradleException("Cannot read jpackage's Linux templates from $javaHome: ${e.message}", e)
+    }
+    File(outDir, "postinst").writeText(withAotStampPostinst(postinst))
+    File(outDir, "freexmltoolkit.spec").writeText(withAotStampSpec(spec))
+    return outDir
+}
+
+/**
+ * Builds an app image from {@code inputDir} with the launcher's options (no installer, no signing),
+ * trains the startup cache on it and puts {@code fxt.aot} into {@code inputDir}, so the package built
+ * next has it next to its main JAR. Never throws: without a cache the package is built as before.
+ *
+ * @return whether {@code inputDir/fxt.aot} is ready
+ */
+fun buildAotCache(jpackageCmd: String, platform: String, arch: String, packageType: String,
+                  inputDir: File, runtimeDir: File, workDir: File, version: String): Boolean {
+    try {
+        workDir.deleteRecursively()
+        workDir.mkdirs()
+        val dest = File(workDir, "image")
+        val args = listOf("--type", "app-image", "--input", inputDir.absolutePath, "--dest", dest.absolutePath,
+            "--name", "FreeXmlToolkit", "--main-jar", "FreeXmlToolkit.jar",
+            "--main-class", "org.fxt.freexmltoolkit.FxtLauncher", "--app-version", version,
+            "--runtime-image", runtimeDir.absolutePath) + guiJavaOptionsFor(platform).flatMap { listOf("--java-options", it) }
+        val argsFile = File(workDir, "jpackage-args.txt").apply { writeText(args.joinToString("\n")) }
+        val jpackageLog = File(workDir, "jpackage.log")
+        println("🧩 Startup cache: training image for $platform-$arch $packageType in $dest")
+        val jpackage = ProcessBuilder(jpackageCmd, "@${argsFile.absolutePath}").redirectErrorStream(true)
+            .redirectOutput(jpackageLog).start()
+        if (!jpackage.waitFor(600, TimeUnit.SECONDS) || jpackage.exitValue() != 0) {
+            jpackage.destroyForcibly()
+            println("⚠️ Startup cache: jpackage could not build the training image:\n" + jpackageLog.readText())
+            return false
+        }
+        val image = File(dest, if (platform == "macos") "FreeXmlToolkit.app" else "FreeXmlToolkit")
+        val cache = trainAotCache(image, platform, workDir) ?: return false
+        cache.copyTo(File(inputDir, "fxt.aot"), overwrite = true)
+        dest.deleteRecursively() // a few hundred MB; the logs stay in workDir
+        return true
+    } catch (e: Exception) {
+        println("⚠️ Startup cache: training failed, building without it: $e")
+        return false
+    }
+}
+
 // Helper function to create platform-specific jpackage tasks
 /**
  * Resources for the Windows installers (EXE, MSI): jpackage's WiX UI shows WixUIBannerBmp on top of
@@ -1086,7 +1347,8 @@ fun withWarmUpAction(mainWxs: String): String {
 
 tasks.register("checkInstallerOverrides") {
     group = "verification"
-    description = "Checks withInstallerImages and withWarmUpAction on the forms jpackage's main.wxs can take (no Windows JDK needed)"
+    description = "Checks withInstallerImages and withWarmUpAction on the forms jpackage's main.wxs can take, and the " +
+        "startup cache lines for the Linux packages (no Windows JDK needed)"
     doLast {
         val v3 = "http://schemas.microsoft.com/wix/2006/wi"
         val v4 = "http://wixtoolset.org/schemas/v4/wxs"
@@ -1147,6 +1409,19 @@ tasks.register("checkInstallerOverrides") {
             }
         }
         println("withWarmUpAction: OK")
+
+        val postinst = withAotStampPostinst("#!/bin/sh\ncase \"\$1\" in\n    configure)\nDESKTOP_COMMANDS_INSTALL\n" +
+            "LAUNCHER_AS_SERVICE_COMMANDS_INSTALL\n    ;;\nesac\nexit 0\n")
+        if (!postinst.contains("DESKTOP_COMMANDS_INSTALL\n        $AOT_STAMP_SHELL_LINE\nLAUNCHER_AS_SERVICE")) {
+            throw GradleException("withAotStampPostinst put the line elsewhere:\n$postinst")
+        }
+        val spec = withAotStampSpec("%build\n%install\ncp -r x y\n%post\npackage_type=rpm\nDESKTOP_COMMANDS_INSTALL\n" +
+            "LAUNCHER_AS_SERVICE_COMMANDS_INSTALL\n\n%pre\npackage_type=rpm\n")
+        if (!spec.contains("%post\npackage_type=rpm\nDESKTOP_COMMANDS_INSTALL\nLAUNCHER_AS_SERVICE_COMMANDS_INSTALL\n" +
+                AOT_STAMP_SHELL_LINE + "\n\n%pre")) {
+            throw GradleException("withAotStampSpec put the line elsewhere:\n$spec")
+        }
+        println("withAotStampPostinst / withAotStampSpec: OK")
     }
 }
 
@@ -1291,7 +1566,7 @@ office@freexmltoolkit.org
 https://www.freexmltoolkit.org
 --linux-shortcut
 --resource-dir
-""" + project.projectDir.resolve("release/linux")
+""" + project.layout.buildDirectory.dir("jpackage-resources/linux").get().asFile
             else -> ""
         }
         
@@ -1301,15 +1576,31 @@ https://www.freexmltoolkit.org
                 prepareWindowsInstallerResources(toolchainJavaHome, project.projectDir,
                     project.layout.buildDirectory.dir("jpackage-resources/windows").get().asFile)
             }
+            if (platform == "linux" && packageType != "app-image") {
+                // postinst / %post give the installed JARs the startup cache's training time back
+                prepareLinuxPackageResources(toolchainJavaHome, project.projectDir,
+                    project.layout.buildDirectory.dir("jpackage-resources/linux").get().asFile)
+            }
             if (platform == "macos") {
                 val macResources = project.layout.buildDirectory.dir("jpackage-resources/macos").get().asFile
                 macResources.mkdirs()
                 project.projectDir.resolve("release/macos/Info.plist")
                     .copyTo(macResources.resolve("Info.plist"), overwrite = true)
             }
+            // a fresh folder: JARs of earlier dependency versions stayed behind and jpackage put every JAR
+            // in it on the class path (302 instead of 230 files to open at each start)
+            project.delete("build/libs/lib")
             copy {
                 from(configurations.runtimeClasspath.get())
                 into("build/libs/lib")
+            }
+            // splash.png plus its HiDPI variants (splash@150pct.png, splash@2x.png …), found by the launcher
+            project.delete(fileTree("build/libs") { include("splash*.png") })
+            if (platform != "macos") {
+                copy {
+                    from("release") { include("splash*.png") }
+                    into("build/libs")
+                }
             }
 
             // Native libraries inside jars (JNA's libjnidispatch) are not reached by
@@ -1319,6 +1610,15 @@ https://www.freexmltoolkit.org
                     commandLine("bash", file("scripts/sign-macos-jar-natives.sh").absolutePath, file("build/libs").absolutePath)
                 }
             }
+
+            // Startup cache: train it on an app image of this build and ship it next to the main JAR
+            val aotInputDir = project.layout.buildDirectory.dir("libs").get().asFile
+            File(aotInputDir, "fxt.aot").delete()
+            val aotCacheShipped = aotCacheEnabled && buildAotCache(jpackageCmd, platform, arch, packageType,
+                aotInputDir, project.layout.buildDirectory.dir("runtime/$platform-$arch").get().asFile,
+                project.layout.buildDirectory.dir("aot/$platform-$arch-$packageType").get().asFile,
+                project.version.toString())
+            val aotJavaOption = if (aotCacheShipped) "--java-options\n-XX:AOTCache=${'$'}APPDIR/fxt.aot\n" else ""
 
             // Create arguments file to avoid command line length issues on Windows  
             val argsFile = File(project.layout.buildDirectory.asFile.get(), "jpackage-args-$platform-$arch-$packageType.txt")
@@ -1421,27 +1721,8 @@ $cliLauncherArg
 $rustHelperArg
 $runtimeArg
 $faArgs
---java-options
---enable-preview
---java-options
---enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web
---java-options
---add-exports=javafx.graphics/com.sun.prism=ALL-UNNAMED
---java-options
---add-exports=javafx.graphics/com.sun.glass.ui=ALL-UNNAMED
---java-options
--Xms512m
---java-options
--XX:MaxRAMPercentage=50
---java-options
--XX:+UseG1GC
---java-options
--XX:+UseStringDeduplication
---java-options
--Dprism.forceGPU=false
---java-options
--Djava.library.path=${'$'}ROOTDIR/runtime/bin
---verbose
+${guiJavaOptionsFor(platform).joinToString("\n") { "--java-options\n$it" }}
+$aotJavaOption--verbose
 $platformArgs""".trimIndent())
             
             // Add debug output after creating the file
@@ -1464,6 +1745,8 @@ $platformArgs""".trimIndent())
         doLast {
             val sourceDir = "build/dist/$platform-$arch-$packageType"
             val version = project.version.toString()
+            // the trained startup cache belongs to this package only (each package task trains its own)
+            project.layout.buildDirectory.file("libs/fxt.aot").get().asFile.delete()
 
             // A failed jpackage run (e.g. signing error) must not surface only as a
             // missing artifact at upload time.
@@ -1609,6 +1892,15 @@ $platformArgs""".trimIndent())
                     f.setLastModified(buildTime)
                 }
                 println("Updated timestamps in $sourceDir to build time")
+                // ... except the JARs: the startup cache needs them at the training time (AotCacheStamps)
+                if (packageType == "app-image") {
+                    val image = if (platform == "macos") File(outputDir, "FreeXmlToolkit.app")
+                        else listOf("FreeXmlToolkit", "freexmltoolkit").map { File(outputDir, it) }.first { it.isDirectory }
+                    val appDir = appImageLayout(image, platform).appDir
+                    if (File(appDir, "fxt.aot").isFile) {
+                        println("Startup cache: ${stampAotJars(appDir)} JARs set to the training time")
+                    }
+                }
             }
         }
     }
