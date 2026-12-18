@@ -1491,8 +1491,11 @@
 .fxt-csv-grid-table .fxt-csv-row-number.fxt-csv-mark-error,
 .fxt-csv-heading.fxt-csv-mark-error {
     -fx-background-color: -fxt-tool-danger-bg;
-    -fx-border-color: -fxt-danger;
-    -fx-border-width: 1;
+    /* Two borders: the inner one is coloured only while the cell is selected, so selecting
+       a marked cell changes no geometry (ShellCssStabilityTest). */
+    -fx-border-color: -fxt-danger, transparent;
+    -fx-border-width: 1, 1;
+    -fx-border-insets: 0, 1;
     -fx-text-fill: -fxt-text-primary;
 }
 
@@ -1500,8 +1503,11 @@
 .fxt-csv-grid-table .fxt-csv-row-number.fxt-csv-mark-warning,
 .fxt-csv-heading.fxt-csv-mark-warning {
     -fx-background-color: -fxt-tool-warning-bg;
-    -fx-border-color: -fxt-warning;
-    -fx-border-width: 1;
+    /* Two borders: the inner one is coloured only while the cell is selected, so selecting
+       a marked cell changes no geometry (ShellCssStabilityTest). */
+    -fx-border-color: -fxt-warning, transparent;
+    -fx-border-width: 1, 1;
+    -fx-border-insets: 0, 1;
     -fx-text-fill: -fxt-text-primary;
 }
 
@@ -1509,8 +1515,11 @@
 .fxt-csv-grid-table .fxt-csv-row-number.fxt-csv-mark-info,
 .fxt-csv-heading.fxt-csv-mark-info {
     -fx-background-color: -fxt-tool-info-bg;
-    -fx-border-color: -fxt-info;
-    -fx-border-width: 1;
+    /* Two borders: the inner one is coloured only while the cell is selected, so selecting
+       a marked cell changes no geometry (ShellCssStabilityTest). */
+    -fx-border-color: -fxt-info, transparent;
+    -fx-border-width: 1, 1;
+    -fx-border-insets: 0, 1;
     -fx-text-fill: -fxt-text-primary;
 }
 
@@ -1520,10 +1529,16 @@
     -fx-text-fill: -fxt-on-primary;
 }
 
-.fxt-csv-grid-table .fxt-csv-cell:selected.fxt-csv-mark-error,
-.fxt-csv-grid-table .fxt-csv-cell:selected.fxt-csv-mark-warning,
+.fxt-csv-grid-table .fxt-csv-cell:selected.fxt-csv-mark-error {
+    -fx-border-color: -fxt-danger, -fxt-danger;
+}
+
+.fxt-csv-grid-table .fxt-csv-cell:selected.fxt-csv-mark-warning {
+    -fx-border-color: -fxt-warning, -fxt-warning;
+}
+
 .fxt-csv-grid-table .fxt-csv-cell:selected.fxt-csv-mark-info {
-    -fx-border-width: 2;
+    -fx-border-color: -fxt-info, -fxt-info;
 }
 
 .fxt-csv-cell-editor {
