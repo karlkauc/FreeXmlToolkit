@@ -1310,6 +1310,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#key-figures-of-selected-cells" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key figures of selected cells
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#delete-in-a-table" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5395,6 +5406,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#key-figures-of-selected-cells" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key figures of selected cells
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#delete-in-a-table" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5815,6 +5837,45 @@ each in its own cell, even when they contain tabs, line breaks or quotes (the cl
 quoted text plus an HTML table; values such as <code>00123</code> stay text). Copy a range in Excel or LibreOffice, select a
 table cell and press <strong>Ctrl+V</strong>: the values fill the table from that cell to the right and
 down, overwriting existing cells; extra rows become new elements. One undo step.</p>
+<h3 id="key-figures-of-selected-cells">Key figures of selected cells<a class="headerlink" href="#key-figures-of-selected-cells" title="Permanent link">¶</a></h3>
+<p>Select two or more table cells and the <strong>status bar</strong> shows their key figures, as a
+spreadsheet does:</p>
+<ul>
+<li><strong>Numbers</strong> (<code>preis</code>, <code>wert</code>): count, sum, average, minimum and maximum, e.g.
+  <code>Count 8 · Sum 1,961.75 · Avg 245.22 · Min 44.50 · Max 899.00</code>.</li>
+<li><strong>Dates</strong> (<code>xs:date</code>, <code>xs:dateTime</code>, <code>xs:gYearMonth</code>): the earliest and the latest value and
+  the span between them, e.g. <code>2026-01-12 – 2026-06-02 (141 days)</code>. Times with a time zone
+  are compared as points in time.</li>
+<li><strong>Text</strong>: the count and the number of distinct values.</li>
+</ul>
+<p>Values are read in XML notation (<code>1234.50</code>, not <code>1.234,50</code>), and the sums are exact: no
+binary rounding, <code>0.1 + 0.2</code> gives <code>0.3</code>. The kind follows the majority of the selected
+values; values of another kind are counted as <strong>not numeric</strong> or <strong>not a date</strong> and left
+out, like text in a spreadsheet sum. Empty cells are counted separately.</p>
+<p><strong>Selecting cells as in Excel:</strong></p>
+<ul>
+<li><strong>Click</strong> a column header to select the whole column, <strong>Shift+click</strong> a cell to extend
+  the range.</li>
+<li><strong>Ctrl+click</strong> (Cmd+click on macOS) adds a single cell, or removes it again when it is
+  already selected. <strong>Ctrl+click on a column header</strong> adds the whole column, and
+  <strong>Ctrl+Shift+click</strong> extends the range you added last.</li>
+<li>A click without Ctrl starts a new selection.</li>
+</ul>
+<p>With several ranges selected, <strong>Ctrl+C</strong> copies their values as one column, a value per
+line, and <strong>Delete</strong> removes the nodes of every selected cell in one undo step.</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../img/unified-shell-grid-statistics.png" data-desc-position="bottom"><img alt="A column of prices selected: the key figures in the status bar" src="../../../img/unified-shell-grid-statistics.png"></a></p>
+<p><strong>Click the figures in the status bar</strong> for every figure at once: one row for all selected
+cells and one row per column, including the median. From there:</p>
+<ul>
+<li><strong>Copy Figures</strong> copies the table; paste it into Excel or LibreOffice and the figures
+  arrive as numbers (unrounded, with a decimal point).</li>
+<li><strong>Copy Values</strong> copies the selected values, one column per table column.</li>
+<li><strong>Export</strong> writes the figures and the values to an <strong>Excel workbook</strong> (<code>.xlsx</code>, numbers
+  as number cells) or a <strong>CSV file</strong>.</li>
+</ul>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../img/unified-shell-grid-statistics-popup.png" data-desc-position="bottom"><img alt="The figures popup: total and one row per column, with copy and export" src="../../../img/unified-shell-grid-statistics-popup.png"></a></p>
+<p>Large selections (from 20,000 cells) are computed in the background; the status bar says
+so until the figures are ready. The JSON grid shows the same figures for its tables.</p>
 <h3 id="delete-in-a-table">Delete in a table<a class="headerlink" href="#delete-in-a-table" title="Permanent link">¶</a></h3>
 <p><strong>Delete in a table</strong> removes exactly what is selected: on one or more <strong>cells</strong> only their
 nodes go - the element (all children of that name) or the attribute is removed completely,
