@@ -317,6 +317,15 @@ public class EditorHost extends BorderPane {
     }
 
     /**
+     * @return the active editor's text as a supplier for a worker thread (call this on the FX thread; the text is
+     *         built only when the supplier is called), or empty if no tab is open
+     */
+    public Optional<java.util.function.Supplier<String>> getActiveTextSupplier() {
+        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        return tab instanceof EditorTab et ? Optional.of(et.textSupplier()) : Optional.empty();
+    }
+
+    /**
      * @return at most the first {@code maxChars} characters of the active editor's text as it stands - deferred grid
      *         edits of a large XML document are not written into it first - or empty if no tab is open. Cheap at any
      *         size (the whole text is never built - telemetry 3.8.0: 2.9 s for a 191 MB file); for hints that read

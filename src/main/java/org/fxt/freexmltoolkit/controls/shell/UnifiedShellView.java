@@ -2745,9 +2745,18 @@ public class UnifiedShellView extends BorderPane {
         java.io.File activeCsv = activeCsvFile(doc);
         dialog.setActiveInput(input != null ? input : activeCsv);
         if (doc != null && doc.getFileType().isXmlFamily()) {
-            // read here, on the FX thread; the dialog's preview reads the copy on a worker
-            String activeXml = editorHost.getActiveText().orElse(null);
-            dialog.setSource(() -> activeXml);
+            // a snapshot taken here; the dialog's preview builds the text on a worker (telemetry 3.10.0: reading
+            // 133 MB here blocked the FX thread for 2.5 s before the dialog showed)
+            var activeXml = editorHost.getActiveTextSupplier().orElse(() -> null);
+            var cached = new java.util.concurrent.atomic.AtomicReference<String>();
+            dialog.setSource(() -> {
+                String xml = cached.get();
+                if (xml == null) {
+                    xml = activeXml.get();
+                    cached.set(xml);
+                }
+                return xml;
+            });
         }
         if (direction != null) {
             dialog.setDirection(direction);
@@ -2777,8 +2786,9 @@ public class UnifiedShellView extends BorderPane {
             if (editorHost.getActiveDocument().isEmpty()) {
                 return;
             }
-            String xml = editorHost.getActiveText().orElse("");
-            // read on the FX thread; the export only reads the schema model
+            // a snapshot of the text, built on the worker; the type resolver is read on the FX thread (the export
+            // only reads the schema model)
+            var xmlSource = editorHost.getActiveTextSupplier().orElse(() -> "");
             var cellTypes = editorHost.activeSpreadsheetTypeResolver()
                     .orElse(org.fxt.freexmltoolkit.service.SpreadsheetTypeResolver.NONE);
             javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
@@ -2795,6 +2805,7 @@ public class UnifiedShellView extends BorderPane {
             Runnable done = beginSpreadsheetConversion(I18n.t("UnifiedShellView.exporting-spreadsheet"));
             long start = System.nanoTime();
             org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
+                String xml = xmlSource.get();
                 var result = excel
                         ? org.fxt.freexmltoolkit.controls.shell.editor.SpreadsheetActionRunner
                                 .exportToExcel(xml, out, settings.config(), cellTypes)

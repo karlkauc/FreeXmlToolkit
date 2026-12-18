@@ -1438,6 +1438,22 @@ final class EditorTab extends Tab {
     }
 
     /**
+     * @return the text as a supplier that may be called on any thread: the editor's content is captured here as an
+     *         immutable snapshot (cheap at any size) and turned into a string only when called - for work that
+     *         reads the whole document on a worker (telemetry 3.10.0: 2.5 s on the FX thread for 133 MB when the
+     *         Spreadsheet Converter opened). Deferred grid edits are written into the text first, as for
+     *         {@link #text()}.
+     */
+    java.util.function.Supplier<String> textSupplier() {
+        if (xmlTextBehindModel) {
+            String text = text(); // rare: only after grid edits of a large document
+            return () -> text;
+        }
+        var snapshot = view.getCodeArea().getContent().snapshot();
+        return snapshot::getText;
+    }
+
+    /**
      * @return at most the first {@code maxChars} characters of the text as the editor holds it - without writing
      *         deferred grid edits of a large document into it first (that rewrites the whole text on the FX thread:
      *         telemetry 3.9.0, 10-18 s for 4 million lines per keystroke in the Query Console). For hints that read
