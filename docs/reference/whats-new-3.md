@@ -7,6 +7,40 @@ description: "Release notes of FreeXmlToolkit 3.x: what is new in every 3.x vers
 Release highlights of the 3.x versions, the current release first. What the next release brings is on
 [What's new](whats-new.md).
 
+## 3.11.0 (2026-12-18)
+
+- **Faster start, and a picture at once.** The packages bring a startup cache: Java classes come pre-loaded, so the
+  window appears in about half the time (Linux: 3.6 s → 1.9 s). On Windows and Linux the start picture is shown
+  the moment you double-click, before the program files are read, instead of after several seconds of nothing on a
+  computer whose virus scanner checks them. See [FAQ: The application takes long to start](faq.md#the-application-takes-long-to-start).
+
+- **CSV files open as a table.** CSV documents (files, and Excel sheets opened as CSV such as FinDatEx templates)
+  open in the Graphic view as a table with a fixed header row; edited cells go back into the text as one undo step,
+  and the cells of validation findings are coloured by severity. FinDatEx findings now name their cell's column.
+- **FinDatEx: fewer false findings.** XA (supranational) and EU are accepted as issuer country; internal issuer codes
+  (type 9) and VAT numbers (type 2) are no longer flagged as "does not fit the column (LEI)"; and a version value
+  such as "7.0" or "TPT V7.0" selects the right template instead of the newest one.
+- **Raising minOccurs above maxOccurs no longer fails.** In the Properties panel of the XSD editor the other value
+  follows: raising minOccurs raises maxOccurs, lowering maxOccurs lowers minOccurs.
+- **XSLT errors in Latin-1 modules show their line.** Errors in an included module saved in ISO-8859-1 now come with
+  the source line and the marking in the editor.
+- **Large File Viewer: records larger than 20 MB open in the Graphic tab.** A page whose first record was larger than
+  a window was refused; the window now opens that record and shows a page of its children.
+- **Sorting a grid column with several empty cells works again.** Sorting a table column in the Graphic view could
+  fail with an error when more than one cell of the column was empty; empty cells now sort together at the end.
+- **No pause when switching tabs after grid edits in a large document.** With the Validation panel open, switching
+  to a large XML document with unsaved grid edits wrote those edits into the text first (about 3 s for a million
+  lines); the schema check now reads the document as it is, and validation writes the edits into the text in the
+  background before it runs.
+- **Open Folder on the start page asks for the folder.** The card used to switch only to the Explorer; now it
+  opens the folder chooser at once and shows the chosen folder in the Explorer.
+- **Stylesheets in other encodings transform again.** An XSLT stylesheet or input file saved in ISO-8859-1 or
+  windows-1252 (for example with umlauts) failed with an encoding error when it was not open in the editor; the
+  Transform panel, the debugger, scenarios, the XSLT preview and the stylesheet generator now read such files like
+  the editor does (byte-order mark, XML declaration, single-byte fallback).
+- **Smoother scrolling in the XSD Graphic view.** The diagram no longer reads the icons' drawing paths again on every
+  repaint, which made large schemas pause for seconds.
+
 ## 3.10.0 (2026-12-13)
 
 - **The Large File Viewer for files of 100 GB and more.** The viewer keeps its index of a file in a cache, so a
