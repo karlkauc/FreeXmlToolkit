@@ -58,6 +58,13 @@ public final class FxStallWatchdog {
     interface StallSink {
         void stalled(long durationMs, StackTraceElement[] stack);
 
+        /**
+         * Prepares the reporting path off the FX thread (classes, reporter thread), so that the first
+         * stall of a session does not pay for it on the FX thread. Default: nothing.
+         */
+        default void warmUp() {
+        }
+
         /** Same as {@link #stalled(long, StackTraceElement[])} with the memory load during the block. */
         default void stalled(long durationMs, StackTraceElement[] stack, MemoryLoad load) {
             stalled(durationMs, stack);
@@ -212,6 +219,13 @@ public final class FxStallWatchdog {
             t.setDaemon(true);
             return t;
         });
+        scheduler.execute(() -> {
+            try {
+                sink.warmUp();
+            } catch (Throwable ignored) {
+                // the watchdog must never die or disturb the app
+            }
+        });
         scheduler.scheduleWithFixedDelay(this::tickSafely, PING_INTERVAL_MS, PING_INTERVAL_MS,
                 TimeUnit.MILLISECONDS);
     }
@@ -277,7 +291,7 @@ public final class FxStallWatchdog {
             // a session killed while frozen is reported with reason "frozen" (outside the lock: file I/O)
             noteState(SessionMarker.STATE_FROZEN);
         }
-        if (freezeStack != null && !isNativeWait(freezeStack)) {
+        if (freezeStack != null && !isNativeWait(freezeStack) && !isOwnReporting(freezeStack)) {
             // outside the lock: the sink enqueues and flushes
             sink.freezing(freezeMs, freezeStack, memoryLoadSince(freezeGcFrom));
         }
@@ -308,9 +322,27 @@ public final class FxStallWatchdog {
         if (durationMs >= FREEZE_REPORT_MS) {
             noteState(""); // the freeze is over
         }
-        if (stack != null && durationMs >= STALL_THRESHOLD_MS && !isNativeWait(stack) && !isWarmUp(stack)) {
+        if (stack != null && durationMs >= STALL_THRESHOLD_MS && !isNativeWait(stack) && !isWarmUp(stack)
+                && !isOwnReporting(stack)) {
             sink.stalled(durationMs, stack, memoryLoadSince(gcFrom));
         }
+    }
+
+    /**
+     * Whether the FX thread was in the watchdog's own code (reporting the stall before, in
+     * {@code pong}): on a machine that is slow at that moment (after a system resume, under load)
+     * loading the report classes or handing the report to its thread took seconds, and each of those
+     * was reported as a stall of its own (telemetry 8b65ed508de81c2f, fc9d15fb85888840, c80516a28eca77bb,
+     * fb4fbe2cc9845e55, 3f39c379d9f906c7). The application's work is not in such a stack.
+     */
+    static boolean isOwnReporting(StackTraceElement[] stack) {
+        for (StackTraceElement frame : stack) {
+            String cls = frame.getClassName();
+            if (cls.equals(FxStallWatchdog.class.getName()) || cls.startsWith(FxStallWatchdog.class.getName() + "$")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -436,9 +468,31 @@ public final class FxStallWatchdog {
             UsageEvents.DocShape shape = UsageEvents.activeDocShape();
             DocKind docKind = UsageEvents.activeDocKind();
             try {
-                reporter.execute(() -> report(durationMs, stack, load, context, shape, docKind));
+                // a named task, not a lambda: a lambda's class is spun on the FX thread at its first use
+                reporter.execute(new ReportTask(this, durationMs, stack, load, context, shape, docKind));
             } catch (java.util.concurrent.RejectedExecutionException ignored) {
                 // shutting down: the stall goes unreported
+            }
+        }
+
+        /** Starts the reporter thread and loads the classes of a report while nothing waits. */
+        @Override
+        public void warmUp() {
+            reporter.execute(new ReportTask(null, 0, null, MemoryLoad.UNKNOWN, Map.of(), null, null));
+            ErrorSignature.class.getName();
+            UsageEvents.class.getName();
+            java.util.concurrent.RejectedExecutionException.class.getName();
+        }
+
+        /** The report of one finished stall, run on the reporter thread; no sink = warm-up only. */
+        private record ReportTask(TelemetrySink sink, long durationMs, StackTraceElement[] stack, MemoryLoad load,
+                                  Map<String, String> context, UsageEvents.DocShape shape, DocKind docKind)
+                implements Runnable {
+            @Override
+            public void run() {
+                if (sink != null) {
+                    sink.report(durationMs, stack, load, context, shape, docKind);
+                }
             }
         }
 

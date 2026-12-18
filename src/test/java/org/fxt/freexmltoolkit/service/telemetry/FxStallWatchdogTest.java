@@ -281,6 +281,37 @@ class FxStallWatchdogTest {
     }
 
     @Test
+    void theWatchdogsOwnReportingIsNotAStall() {
+        // Telemetry 8b65ed508de81c2f / fc9d15fb85888840 (3.6.0 macOS, right after a real stall): the FX
+        // thread was handing the previous report over - lambda class spun, reporter thread started
+        StackTraceElement[] reporting = {
+                frame("jdk.internal.classfile.impl.BufWriterImpl", "reserveSpace"),
+                frame("org.fxt.freexmltoolkit.service.telemetry.FxStallWatchdog$TelemetrySink", "stalled"),
+                frame("org.fxt.freexmltoolkit.service.telemetry.FxStallWatchdog", "pong")};
+        assertTrue(FxStallWatchdog.isOwnReporting(reporting));
+        assertFalse(FxStallWatchdog.isOwnReporting(stack));
+
+        List<Long> reported = new ArrayList<>();
+        FxStallWatchdog own = new FxStallWatchdog(fxQueue::add, () -> reporting, nanos::get,
+                (durationMs, s) -> reported.add(durationMs));
+        own.tick();
+        for (int i = 0; i < 8; i++) {
+            advanceMs(500);
+            own.tick();
+        }
+        runFx();
+        assertTrue(reported.isEmpty(), "a stall inside the watchdog's own reporting is not reported");
+    }
+
+    @Test
+    void warmUpStartsTheReporterBeforeTheFirstStall() {
+        List<Runnable> reporterQueue = new ArrayList<>();
+        new FxStallWatchdog.TelemetrySink(reporterQueue::add).warmUp();
+        assertEquals(1, reporterQueue.size(), "the reporter thread gets a task (and starts) at once");
+        reporterQueue.getFirst().run(); // the warm-up task reports nothing
+    }
+
+    @Test
     void theEditorWarmUpIsNotAStall() {
         // Telemetry 5e684feb5234b2a5 / 0986ef1efbc3dd89: class loading of the first editor; the
         // off-screen warm-up shortly after start takes that cost while nobody waits
