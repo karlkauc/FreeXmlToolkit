@@ -1942,17 +1942,6 @@ public class XsltTransformationEngine {
         return result;
     }
 
-    private String escapeXml(String text) {
-        if (text == null) {
-            return "";
-        }
-        return text.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;")
-                .replace("'", "&apos;");
-    }
-
     // ========== Stylesheet Compilation and Caching ==========
 
     private XsltExecutable compileStylesheet(String xsltContent, TransformationContext context)
