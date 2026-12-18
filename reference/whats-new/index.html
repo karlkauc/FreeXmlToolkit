@@ -4612,37 +4612,11 @@
 <a href="https://github.com/karlkauc/FreeXmlToolkit/releases">GitHub Releases page</a>; the version you are
 running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <p>Below: what the next release brings. The released versions are on <a href="../whats-new-3/">What's new in 3.x</a>
-(current release 3.10.0) and <a href="../whats-new-2/">2.x</a>.</p>
+(current release 3.11.0) and <a href="../whats-new-2/">2.x</a>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
-<ul>
-<li>
-<p><strong>Faster start, and a picture at once.</strong> The packages bring a startup cache: Java classes come pre-loaded, so the
-  window appears in about half the time (Linux: 3.6 s → 1.9 s). On Windows and Linux the start picture is shown
-  the moment you double-click, before the program files are read, instead of after several seconds of nothing on a
-  computer whose virus scanner checks them. See <a href="../faq/#the-application-takes-long-to-start">FAQ: The application takes long to start</a>.</p>
-</li>
-<li>
-<p><strong>Large File Viewer: records larger than 20 MB open in the Graphic tab.</strong> A page whose first record was larger than
-  a window was refused; the window now opens that record and shows a page of its children.</p>
-</li>
-<li><strong>Sorting a grid column with several empty cells works again.</strong> Sorting a table column in the Graphic view could
-  fail with an error when more than one cell of the column was empty; empty cells now sort together at the end.</li>
-<li><strong>No pause when switching tabs after grid edits in a large document.</strong> With the Validation panel open, switching
-  to a large XML document with unsaved grid edits wrote those edits into the text first (about 3 s for a million
-  lines); the schema check now reads the document as it is, and validation writes the edits into the text in the
-  background before it runs.</li>
-<li><strong>Open Folder on the start page asks for the folder.</strong> The card used to switch only to the Explorer; now it
-  opens the folder chooser at once and shows the chosen folder in the Explorer.</li>
-<li><strong>Stylesheets in other encodings transform again.</strong> An XSLT stylesheet or input file saved in ISO-8859-1 or
-  windows-1252 (for example with umlauts) failed with an encoding error when it was not open in the editor; the
-  Transform panel, the debugger, scenarios, the XSLT preview and the stylesheet generator now read such files like
-  the editor does (byte-order mark, XML declaration, single-byte fallback).</li>
-<li><strong>Smoother scrolling in the XSD Graphic view.</strong> The diagram no longer reads the icons' drawing paths again on every
-  repaint, which made large schemas pause for seconds.</li>
-</ul>
 <h2 id="released-versions">Released versions<a class="headerlink" href="#released-versions" title="Permanent link">¶</a></h2>
 <ul>
-<li><a href="../whats-new-3/">3.x</a> - 3.0 to 3.10.0, the current release</li>
+<li><a href="../whats-new-3/">3.x</a> - 3.0 to 3.11.0, the current release</li>
 <li><a href="../whats-new-2/">2.x</a></li>
 </ul>
 
