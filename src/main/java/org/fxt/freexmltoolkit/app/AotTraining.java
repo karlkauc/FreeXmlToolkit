@@ -114,7 +114,7 @@ public final class AotTraining {
                 logger.info("AOT training: {}", step.name());
                 step.action().accept(host);
             } catch (RuntimeException | LinkageError e) {
-                logger.warn("AOT training step '{}' failed: {}", step.name(), e.toString());
+                logger.warn("AOT training step '{}' failed", step.name(), e);
             }
             runFrom(index + 1, steps, host, scheduler);
         });
@@ -143,7 +143,7 @@ public final class AotTraining {
                     .install(org.fxt.freexmltoolkit.controls.shell.editor.ExampleFiles.defaultTarget())
                     .getParent();
         } catch (java.io.IOException e) {
-            logger.warn("AOT training without the example: {}", e.toString());
+            logger.warn("AOT training without the example", e);
             run(List.of(new Step(5_000, "exit", Host::exit)), host, AotTraining::later);
             return;
         }
