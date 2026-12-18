@@ -4088,6 +4088,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-application-takes-long-to-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The application takes long to start
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#application-looks-blurry-or-slow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4976,6 +4987,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-application-takes-long-to-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The application takes long to start
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#application-looks-blurry-or-slow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5348,6 +5370,18 @@ areas where the other editors offer more.</p>
 <p class="admonition-title">Note</p>
 <p>FreeXmlToolkit picks a safe renderer automatically (software rendering on graphics adapters it does not recognise). You can force hardware or software rendering under <strong>Settings → Appearance → RENDERING</strong>; the change takes effect after a restart.</p>
 </div>
+<h3 id="the-application-takes-long-to-start">The application takes long to start<a class="headerlink" href="#the-application-takes-long-to-start" title="Permanent link">¶</a></h3>
+<p>The start picture appears at once; the time until the window shows depends mostly on two things:</p>
+<ul>
+<li><strong>Virus scanner:</strong> FreeXmlToolkit consists of about 230 program files (Java libraries). A virus scanner that checks
+  each of them when it is opened can add 5 to 30 seconds to a start, also after the first one (for example after
+  each signature update). The Windows installer opens every file once at the end of the installation, so the first
+  start does not pay for it. If starts stay slow, ask your administrator to exclude the installation folder
+  (<code>C:\Program Files\FreeXmlToolkit</code>, or the folder of the portable version) from real-time scanning.</li>
+<li><strong>Startup cache:</strong> the packages ship a cache of pre-loaded classes (<code>fxt.aot</code> next to <code>FreeXmlToolkit.jar</code>). It is
+  only used while the program files are unchanged; the installer, the updates and the application itself keep it
+  usable. Nothing needs to be set.</li>
+</ul>
 <h3 id="application-looks-blurry-or-slow">Application Looks Blurry or Slow<a class="headerlink" href="#application-looks-blurry-or-slow" title="Permanent link">¶</a></h3>
 <p>If the interface appears blurry or animations are slow, your system may be using software rendering instead of hardware acceleration. Updating your graphics drivers usually resolves this.</p>
 <h2 id="large-files-and-memory">Large Files and Memory<a class="headerlink" href="#large-files-and-memory" title="Permanent link">¶</a></h2>

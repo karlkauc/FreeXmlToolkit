@@ -4615,8 +4615,16 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 (current release 3.10.0) and <a href="../whats-new-2/">2.x</a>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>Large File Viewer: records larger than 20 MB open in the Graphic tab.</strong> A page whose first record was larger than
-  a window was refused; the window now opens that record and shows a page of its children.</li>
+<li>
+<p><strong>Faster start, and a picture at once.</strong> The packages bring a startup cache: Java classes come pre-loaded, so the
+  window appears in about half the time (Linux: 3.6 s → 1.9 s). On Windows and Linux the start picture is shown
+  the moment you double-click, before the program files are read, instead of after several seconds of nothing on a
+  computer whose virus scanner checks them. See <a href="../faq/#the-application-takes-long-to-start">FAQ: The application takes long to start</a>.</p>
+</li>
+<li>
+<p><strong>Large File Viewer: records larger than 20 MB open in the Graphic tab.</strong> A page whose first record was larger than
+  a window was refused; the window now opens that record and shows a page of its children.</p>
+</li>
 <li><strong>Sorting a grid column with several empty cells works again.</strong> Sorting a table column in the Graphic view could
   fail with an error when more than one cell of the column was empty; empty cells now sort together at the end.</li>
 <li><strong>No pause when switching tabs after grid edits in a large document.</strong> With the Validation panel open, switching
