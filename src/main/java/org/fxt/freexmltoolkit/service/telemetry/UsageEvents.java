@@ -335,6 +335,8 @@ public final class UsageEvents {
     public static final String VIA_WELCOME = "welcome";
     /** {@code meta.via} of {@link #command}: files dropped onto the window. */
     public static final String VIA_DROP = "drop";
+    /** {@code meta.via} of {@link #command}: an entry of the status bar (e.g. the grid figures). */
+    public static final String VIA_STATUS_BAR = "status_bar";
 
     /**
      * A shell command was invoked; tells how users reach features (toolbar vs. keyboard).

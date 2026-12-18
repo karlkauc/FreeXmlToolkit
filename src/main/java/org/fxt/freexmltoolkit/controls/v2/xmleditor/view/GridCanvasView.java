@@ -846,6 +846,7 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
      * Main render method. Clears the canvas and draws visible rows.
      */
     public void render() {
+        checkCellSelection();
         javafx.scene.Node hidden = hiddenAncestor();
         if (hidden != null) {
             // not on screen (the document shows its Text view): draw once it is shown again - drawing a
@@ -2881,6 +2882,7 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
         tables.selAnchorCol = -1;
         tables.selFocusRow = -1;
         tables.selFocusCol = -1;
+        tables.extraRanges.clear();
     }
 
     void selectRow(FlatRow row) {
@@ -2911,6 +2913,38 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
     }
 
     private final List<Runnable> selectionListeners = new ArrayList<>();
+    private final List<Runnable> cellSelectionListeners = new ArrayList<>();
+    /** {@link GridTableInteraction#cellSelectionKey()} when the cell-selection listeners last ran. */
+    private long cellSelectionKey = Long.MIN_VALUE;
+
+    /**
+     * Registers a listener run when the selected table cells change (clicks, Ctrl+click, Shift,
+     * column headers, clearing) or their values may have changed (an edit rebuilt the grid); read
+     * them with {@link #selectedCellValues()}.
+     */
+    public void addCellSelectionListener(Runnable listener) {
+        cellSelectionListeners.add(listener);
+    }
+
+    /** Runs the cell-selection listeners when the selection key moved; every repaint asks. */
+    private void checkCellSelection() {
+        long key = tables.cellSelectionKey();
+        if (key == cellSelectionKey) {
+            return;
+        }
+        cellSelectionKey = key;
+        for (Runnable listener : List.copyOf(cellSelectionListeners)) {
+            listener.run();
+        }
+    }
+
+    /**
+     * @return the selected table cells' values per column (column order, rows top to bottom, every
+     *         cell once); empty when no table cells are selected
+     */
+    public List<org.fxt.freexmltoolkit.controls.v2.xmleditor.view.stats.ColumnValues> selectedCellValues() {
+        return tables.selectedColumnValues();
+    }
 
     /**
      * Registers a listener run whenever the selected row or table row changes, also when the
@@ -4162,6 +4196,19 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
     void selectCellRangeForTest(RepeatingElementsTable table, int r1, int c1, int r2, int c2) {
         tables.selectTableRow(table, r1);
         tables.setCellRange(r1, c1, r2, c2);
+        render();
+    }
+
+    /** Adds a cell to the table's selection as Ctrl+click does (test hook). */
+    void toggleCellForTest(RepeatingElementsTable table, int row, int column) {
+        tables.selectTableRow(table, row);
+        tables.toggleCell(row, column);
+        render();
+    }
+
+    /** Adds a whole column to the selection as Ctrl+click on its header does (test hook). */
+    void addColumnForTest(RepeatingElementsTable table, int column) {
+        tables.addTableColumn(table, column);
         render();
     }
 

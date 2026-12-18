@@ -422,6 +422,36 @@ public interface GridModelAdapter<N> {
     }
 
     /**
+     * Deletes the cells of several ranges of one table as one undo step (Delete with a Ctrl+click
+     * selection); a cell covered by more than one range is deleted once.
+     *
+     * @param ranges the ranges as {@code {r1, c1, r2, c2}} (inclusive, any corner order)
+     * @return whether anything was deleted
+     */
+    default boolean deleteCellRanges(RepeatingElementsTable table, List<int[]> ranges) {
+        return false;
+    }
+
+    /** @return the distinct cells of the ranges as {@code {row, column}}, row by row */
+    static List<int[]> cellsOf(RepeatingElementsTable table, List<int[]> ranges) {
+        java.util.TreeSet<Long> cells = new java.util.TreeSet<>();
+        int rows = table.getRows().size();
+        int cols = table.getColumns().size();
+        for (int[] range : ranges) {
+            for (int r = Math.max(0, Math.min(range[0], range[2])); r <= Math.min(rows - 1, Math.max(range[0], range[2])); r++) {
+                for (int c = Math.max(0, Math.min(range[1], range[3])); c <= Math.min(cols - 1, Math.max(range[1], range[3])); c++) {
+                    cells.add(((long) r << 32) | c);
+                }
+            }
+        }
+        List<int[]> result = new java.util.ArrayList<>(cells.size());
+        for (long cell : cells) {
+            result.add(new int[]{(int) (cell >>> 32), (int) cell});
+        }
+        return result;
+    }
+
+    /**
      * Deletes the attributes shown by the given attribute rows (the Delete key on attribute rows):
      * only the attributes go, never their element. Models without attributes return {@code false}.
      *

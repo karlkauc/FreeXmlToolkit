@@ -72,6 +72,13 @@ public class EditorHost extends BorderPane {
             new ReadOnlyObjectWrapper<>(this, "activeXmlNode", null);
     private final ReadOnlyObjectWrapper<org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode> activeJsonNode =
             new ReadOnlyObjectWrapper<>(this, "activeJsonNode", null);
+    private final ReadOnlyObjectWrapper<org.fxt.freexmltoolkit.controls.v2.xmleditor.view.stats.GridSelectionStatistics>
+            activeGridStatistics = new ReadOnlyObjectWrapper<>(this, "activeGridStatistics", null);
+    /** The grid whose figures {@link #activeGridStatistics} follows. */
+    private GridViewShell gridStatisticsShell;
+    private final javafx.beans.value.ChangeListener<
+            org.fxt.freexmltoolkit.controls.v2.xmleditor.view.stats.GridSelectionStatistics> gridStatisticsListener =
+            (obs, oldV, newV) -> activeGridStatistics.set(newV);
     private final ReadOnlyObjectWrapper<ValidationStatus> validationStatus =
             new ReadOnlyObjectWrapper<>(this, "validationStatus", ValidationStatus.NONE);
     private final ObservableList<ValidationProblem> activeProblems = FXCollections.observableArrayList();
@@ -228,6 +235,9 @@ public class EditorHost extends BorderPane {
             updateCenter();
         });
         updateCenter();
+        // The status bar's grid figures follow the grid of the active tab in Graphic mode
+        tabPane.getSelectionModel().selectedItemProperty().addListener((obs, oldT, newT) -> followGridStatistics());
+        activeViewMode.addListener((obs, oldV, newV) -> followGridStatistics());
         tabPane.getSelectionModel().selectedItemProperty().addListener((obs, oldT, newT) -> {
             if (newT instanceof EditorTab et) {
                 lastEditorTab = et;
@@ -554,6 +564,41 @@ public class EditorHost extends BorderPane {
             }
         }
         schemaImportsRevision.set(schemaImportsRevision.get() + 1);
+    }
+
+    /**
+     * @return the key figures of the selected grid cells of the active document (Graphic mode of an
+     *         XML or JSON document), {@code null} while fewer than two cells are selected
+     */
+    public ReadOnlyObjectProperty<org.fxt.freexmltoolkit.controls.v2.xmleditor.view.stats.GridSelectionStatistics>
+            activeGridStatisticsProperty() {
+        return activeGridStatistics.getReadOnlyProperty();
+    }
+
+    /**
+     * Binds {@link #activeGridStatistics} to the active tab's grid. Run later: switching to Graphic creates the
+     * grid only after the mode is announced.
+     */
+    private void followGridStatistics() {
+        javafx.application.Platform.runLater(() -> {
+            GridViewShell shell = null;
+            if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+                    && et.viewMode == ViewMode.GRAPHIC) {
+                // one of them per tab: XML-family documents get the XML grid, JSON ones the JSON grid
+                shell = et.xmlGridView != null ? et.xmlGridView : et.jsonGridView;
+            }
+            if (shell == gridStatisticsShell) {
+                return;
+            }
+            if (gridStatisticsShell != null) {
+                gridStatisticsShell.selectionStatisticsProperty().removeListener(gridStatisticsListener);
+            }
+            gridStatisticsShell = shell;
+            if (shell != null) {
+                shell.selectionStatisticsProperty().addListener(gridStatisticsListener);
+            }
+            activeGridStatistics.set(shell == null ? null : shell.selectionStatisticsProperty().get());
+        });
     }
 
     /** @return the active document's current view mode (Text/Tree/Graphic). */
@@ -4472,6 +4517,7 @@ public class EditorHost extends BorderPane {
     /** Adds a tab; {@code select = false} opens it behind the active one (e.g. a schema edited from XML). */
     void addTab(EditorTab tab, boolean select) {
         tab.remoteImportsCallback = this::onRemoteImportsAvailable;
+        tab.onGridCreated = this::followGridStatistics;
         tab.modelInstalledCallback = () -> {
             if (tab.isSelected()) {
                 activeModelRevision.set(activeModelRevision.get() + 1);

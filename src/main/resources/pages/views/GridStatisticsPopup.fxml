@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import org.fxt.freexmltoolkit.controls.icons.IconifyIcon?>
+
+<!--
+  GridStatisticsPopup content: the key figures of the selected grid cells (total + one row per column) and the
+  actions copy figures / copy values / export. Loaded by GridStatisticsPopup via FxmlViews.loadContent (the class
+  wraps a Popup). The table's columns are built in Java from StatisticsFormat.headers().
+-->
+<VBox styleClass="fxt-grid-stats-popup" spacing="8"
+      xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+    <children>
+        <HBox alignment="CENTER_LEFT" spacing="8">
+            <children>
+                <IconifyIcon iconLiteral="bi-calculator" iconSize="16" styleClass="fxt-grid-stats-icon"/>
+                <Label text="%GridStatisticsPopup.title" styleClass="fxt-grid-stats-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="subtitle" styleClass="fxt-grid-stats-subtitle"/>
+            </children>
+        </HBox>
+        <TableView fx:id="table" id="grid-stats-table" prefHeight="150" styleClass="fxt-analysis-table, fxt-grid-stats-table"/>
+        <HBox alignment="CENTER_LEFT" spacing="8">
+            <children>
+                <Button id="grid-stats-copy" text="%GridStatisticsPopup.copyFigures.text"
+                        onAction="#onCopyFigures" styleClass="fxt-tool-button">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-clipboard-data" iconSize="16"/>
+                    </graphic>
+                </Button>
+                <Button id="grid-stats-copy-values" text="%GridStatisticsPopup.copyValues.text"
+                        onAction="#onCopyValues" styleClass="fxt-tool-button">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-clipboard" iconSize="16"/>
+                    </graphic>
+                </Button>
+                <MenuButton id="grid-stats-export" text="%GridStatisticsPopup.export.text"
+                            styleClass="fxt-tool-button">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-download" iconSize="16"/>
+                    </graphic>
+                    <items>
+                        <MenuItem fx:id="exportXlsx" text="%GridStatisticsPopup.exportXlsx.text" onAction="#onExportXlsx">
+                            <graphic>
+                                <IconifyIcon iconLiteral="bi-file-earmark-excel" iconSize="16"/>
+                            </graphic>
+                        </MenuItem>
+                        <MenuItem fx:id="exportCsv" text="%GridStatisticsPopup.exportCsv.text" onAction="#onExportCsv">
+                            <graphic>
+                                <IconifyIcon iconLiteral="bi-filetype-csv" iconSize="16"/>
+                            </graphic>
+                        </MenuItem>
+                    </items>
+                </MenuButton>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="status" id="grid-stats-status" styleClass="fxt-grid-stats-subtitle"/>
+            </children>
+        </HBox>
+    </children>
+</VBox>

@@ -344,6 +344,17 @@
                 <Label fx:id="statusType" styleClass="fxt-status-item"/>
                 <Label fx:id="statusSchema" id="status-schema" text="%shell.statusSchema.text" styleClass="fxt-status-item"/>
                 <Label fx:id="statusEncoding" id="status-encoding" text="%shell.statusEncoding.text" styleClass="fxt-status-item"/>
+                <!-- Key figures of the selected grid cells (sum, mean, min/max, date range); click = all figures,
+                     copy and export (GridStatisticsPopup). Shown only while two or more cells are selected. -->
+                <Button fx:id="statusGridStats" id="status-grid-stats" onAction="#onGridStatistics"
+                        managed="false" visible="false" styleClass="fxt-status-item, fxt-status-stats">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-calculator" iconSize="12"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%shell.statusGridStats.tooltip"/>
+                    </tooltip>
+                </Button>
                 <!-- Plugin marks of the active document ("FundsXML"), filled by UnifiedShellView.updateDocumentBadges -->
                 <HBox fx:id="statusBadges" id="status-document-badges" alignment="CENTER_LEFT" spacing="6"/>
                 <Region HBox.hgrow="ALWAYS"/>

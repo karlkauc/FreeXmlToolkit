@@ -193,6 +193,51 @@ quoted text plus an HTML table; values such as `00123` stay text). Copy a range 
 table cell and press **Ctrl+V**: the values fill the table from that cell to the right and
 down, overwriting existing cells; extra rows become new elements. One undo step.
 
+### Key figures of selected cells
+
+Select two or more table cells and the **status bar** shows their key figures, as a
+spreadsheet does:
+
+- **Numbers** (`preis`, `wert`): count, sum, average, minimum and maximum, e.g.
+  `Count 8 · Sum 1,961.75 · Avg 245.22 · Min 44.50 · Max 899.00`.
+- **Dates** (`xs:date`, `xs:dateTime`, `xs:gYearMonth`): the earliest and the latest value and
+  the span between them, e.g. `2026-01-12 – 2026-06-02 (141 days)`. Times with a time zone
+  are compared as points in time.
+- **Text**: the count and the number of distinct values.
+
+Values are read in XML notation (`1234.50`, not `1.234,50`), and the sums are exact: no
+binary rounding, `0.1 + 0.2` gives `0.3`. The kind follows the majority of the selected
+values; values of another kind are counted as **not numeric** or **not a date** and left
+out, like text in a spreadsheet sum. Empty cells are counted separately.
+
+**Selecting cells as in Excel:**
+
+- **Click** a column header to select the whole column, **Shift+click** a cell to extend
+  the range.
+- **Ctrl+click** (Cmd+click on macOS) adds a single cell, or removes it again when it is
+  already selected. **Ctrl+click on a column header** adds the whole column, and
+  **Ctrl+Shift+click** extends the range you added last.
+- A click without Ctrl starts a new selection.
+
+With several ranges selected, **Ctrl+C** copies their values as one column, a value per
+line, and **Delete** removes the nodes of every selected cell in one undo step.
+
+![A column of prices selected: the key figures in the status bar](../../img/unified-shell-grid-statistics.png)
+
+**Click the figures in the status bar** for every figure at once: one row for all selected
+cells and one row per column, including the median. From there:
+
+- **Copy Figures** copies the table; paste it into Excel or LibreOffice and the figures
+  arrive as numbers (unrounded, with a decimal point).
+- **Copy Values** copies the selected values, one column per table column.
+- **Export** writes the figures and the values to an **Excel workbook** (`.xlsx`, numbers
+  as number cells) or a **CSV file**.
+
+![The figures popup: total and one row per column, with copy and export](../../img/unified-shell-grid-statistics-popup.png)
+
+Large selections (from 20,000 cells) are computed in the background; the status bar says
+so until the figures are ready. The JSON grid shows the same figures for its tables.
+
 ### Delete in a table
 
 **Delete in a table** removes exactly what is selected: on one or more **cells** only their

@@ -84,7 +84,8 @@ public final class TsvClipboard {
         return cells;
     }
 
-    static String toTsv(List<List<String>> cells) {
+    /** @return the cells as tab-separated lines (values with tabs, line breaks or a leading quote quoted) */
+    public static String toTsv(List<List<String>> cells) {
         StringBuilder sb = new StringBuilder();
         for (List<String> line : cells) {
             for (int c = 0; c < line.size(); c++) {
@@ -105,7 +106,8 @@ public final class TsvClipboard {
         return needsQuotes ? '"' + value.replace("\"", "\"\"") + '"' : value;
     }
 
-    static String toHtml(List<List<String>> cells, boolean withHeader) {
+    /** @return the cells as an HTML table for spreadsheets (the first line as header cells when asked for) */
+    public static String toHtml(List<List<String>> cells, boolean withHeader) {
         StringBuilder sb = new StringBuilder("<html><head><meta charset=\"utf-8\"></head><body><table>");
         for (int r = 0; r < cells.size(); r++) {
             sb.append("<tr>");

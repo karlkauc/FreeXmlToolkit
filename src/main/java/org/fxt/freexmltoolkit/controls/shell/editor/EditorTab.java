@@ -21,6 +21,8 @@ final class EditorTab extends Tab {
     final OpenDocument document;
     final EditorView view;
     private final Runnable selectionCallback;
+    /** Run when the tab creates its XML or JSON grid (the host's status bar follows the grid's figures). */
+    Runnable onGridCreated;
     /** Opens the shell's type-editor tab for a named type (Graphic-view "Open in Type Editor"). */
     private final java.util.function.Consumer<String> openTypeEditorCallback;
     /** Navigates an XML-instance element to its XSD definition (Graphic/Tree "Go to Definition"). */
@@ -3359,6 +3361,9 @@ final class EditorTab extends Tab {
     private void ensureXmlGrid() {
         if (xmlGridView == null) {
             xmlGridView = new XmlGridView();
+            if (onGridCreated != null) {
+                javafx.application.Platform.runLater(onGridCreated);
+            }
             // Grid edits mutate the shared context directly; round-trip it via a minimal diff.
             xmlGridView.setOnModelChanged(this::onXmlModelChanged);
             xmlGridView.setOnSelectionChanged(node -> {
@@ -3424,6 +3429,9 @@ final class EditorTab extends Tab {
     private void ensureJsonGrid() {
         if (jsonGridView == null) {
             jsonGridView = new JsonGridView();
+            if (onGridCreated != null) {
+                javafx.application.Platform.runLater(onGridCreated);
+            }
             // Grid edits mutate the shared context directly; round-trip it via a minimal diff.
             jsonGridView.setOnModelChanged(this::roundTripJsonModelToText);
             jsonGridView.setOnSelectionChanged(node -> {

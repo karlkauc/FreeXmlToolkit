@@ -807,6 +807,55 @@
     -fx-text-fill: -fxt-primary-text;
 }
 
+/* Grid figures (sum, mean, min/max of the selected grid cells): a quiet chip that opens the
+   GridStatisticsPopup; hover only changes colours (ShellCssStabilityTest). */
+.button.fxt-status-item.fxt-status-stats {
+    -fx-background-color: transparent;
+    -fx-border-color: -fxt-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-padding: 0 6 0 6;
+    -fx-min-height: 18;
+    -fx-pref-height: 18;
+    -fx-cursor: hand;
+}
+
+.button.fxt-status-item.fxt-status-stats:hover,
+.button.fxt-status-item.fxt-status-stats:focused {
+    -fx-background-color: -fxt-bg-subtle;
+    -fx-text-fill: -fxt-primary-text;
+}
+
+.fxt-grid-stats-popup {
+    -fx-background-color: -fxt-bg-surface;
+    -fx-border-color: -fxt-border;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 10 12 10 12;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 12, 0, 0, 3);
+}
+
+.fxt-grid-stats-title {
+    -fx-text-fill: -fxt-text-primary;
+    -fx-font-weight: 600;
+}
+
+.fxt-grid-stats-subtitle {
+    -fx-text-fill: -fxt-text-secondary;
+}
+
+.fxt-grid-stats-icon {
+    -fx-icon-color: -fxt-primary-text;
+}
+
+/* The figure table takes the token-based .fxt-analysis-table look (the popup has no theme sheets);
+   figures are right-aligned like a spreadsheet's numbers. */
+.table-view.fxt-grid-stats-table .table-cell.fxt-grid-stats-number,
+.table-view.fxt-grid-stats-table .table-cell.fxt-grid-stats-number:hover {
+    -fx-alignment: CENTER_RIGHT;
+}
+
 /* Last-run badge: chip in the workflow's bg/border/fg; the result icon is bound to a semantic
    colour in UnifiedShellView.showLastRunBadge (spec 2026-09-26 §2). Padding lives only here. */
 .fxt-status-badge {

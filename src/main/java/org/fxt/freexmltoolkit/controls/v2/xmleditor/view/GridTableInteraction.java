@@ -1,6 +1,8 @@
 package org.fxt.freexmltoolkit.controls.v2.xmleditor.view;
 
 
+import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 
 import javafx.scene.input.KeyEvent;
@@ -38,7 +40,39 @@ final class GridTableInteraction<N> {
     int selAnchorCol = -1;
     int selFocusRow = -1;
     int selFocusCol = -1;
+    /**
+     * Further ranges of {@link #selectedTable}, added with Ctrl+click (the active range above is
+     * the one Shift extends and paste writes into), in the order they were selected.
+     */
+    final List<CellRange> extraRanges = new ArrayList<>();
     RepeatingElementsTable hoveredTable = null;
+
+    /** A rectangular cell range of a table (logical rows/columns, inclusive, any corner order). */
+    record CellRange(int r1, int c1, int r2, int c2) {
+        int top() {
+            return Math.min(r1, r2);
+        }
+
+        int bottom() {
+            return Math.max(r1, r2);
+        }
+
+        int left() {
+            return Math.min(c1, c2);
+        }
+
+        int right() {
+            return Math.max(c1, c2);
+        }
+
+        boolean contains(int row, int col) {
+            return row >= top() && row <= bottom() && col >= left() && col <= right();
+        }
+
+        boolean isCell(int row, int col) {
+            return r1 == row && r2 == row && c1 == col && c2 == col;
+        }
+    }
     int hoveredTableRowIndex = -1;
     int hoveredTableColumnIndex = -1;
 
@@ -100,7 +134,11 @@ final class GridTableInteraction<N> {
                     }
                     return;
                 }
-                selectTableColumn(table, cell.columnIndex(), event.isShiftDown());
+                if (event.isShortcutDown() && !event.isShiftDown() && selectedTable == table && selAnchorRow >= 0) {
+                    addTableColumn(table, cell.columnIndex());
+                } else {
+                    selectTableColumn(table, cell.columnIndex(), event.isShiftDown());
+                }
                 view.render();
                 return;
             }
@@ -162,8 +200,11 @@ final class GridTableInteraction<N> {
         }
 
         boolean extend = event.isShiftDown() && selectedTable == table && selAnchorRow >= 0;
+        boolean add = event.isShortcutDown() && !event.isShiftDown() && selectedTable == table && selAnchorRow >= 0;
         selectTableRow(table, rowIdx);
-        if (extend) {
+        if (add) {
+            toggleCell(rowIdx, cell.columnIndex());
+        } else if (extend) {
             rowsSelected = false;
             selFocusRow = rowIdx;
             selFocusCol = cell.columnIndex();
@@ -194,12 +235,123 @@ final class GridTableInteraction<N> {
         setCellRange(0, anchorCol, lastRow, columnIndex);
     }
 
-    /** @return whether every row of the column lies in the selected range */
+    /** Ctrl+click on a column header: adds the whole column as a further range. */
+    void addTableColumn(RepeatingElementsTable table, int columnIndex) {
+        int lastRow = table.getRows().size() - 1;
+        if (lastRow < 0) {
+            return;
+        }
+        addCellRange(0, columnIndex, lastRow, columnIndex);
+    }
+
+    /**
+     * Ctrl+click on a data cell: a cell selected on its own leaves the selection again; any other
+     * cell is added as the new active range (the previous one stays selected).
+     */
+    void toggleCell(int row, int col) {
+        rowsSelected = false;
+        for (int i = 0; i < extraRanges.size(); i++) {
+            if (extraRanges.get(i).isCell(row, col)) {
+                extraRanges.remove(i);
+                return;
+            }
+        }
+        if (new CellRange(selAnchorRow, selAnchorCol, selFocusRow, selFocusCol).isCell(row, col)
+                && !extraRanges.isEmpty()) {
+            CellRange previous = extraRanges.removeLast();
+            selAnchorRow = previous.r1();
+            selAnchorCol = previous.c1();
+            selFocusRow = previous.r2();
+            selFocusCol = previous.c2();
+            return;
+        }
+        addCellRange(row, col, row, col);
+    }
+
+    /** Keeps the active range as a further one and makes the given range the active one. */
+    void addCellRange(int anchorRow, int anchorCol, int focusRow, int focusCol) {
+        if (selAnchorRow >= 0) {
+            extraRanges.add(new CellRange(selAnchorRow, selAnchorCol, selFocusRow, selFocusCol));
+        }
+        rowsSelected = false;
+        selAnchorRow = anchorRow;
+        selAnchorCol = anchorCol;
+        selFocusRow = focusRow;
+        selFocusCol = focusCol;
+    }
+
+    /** @return every selected range of {@link #selectedTable}: the further ones first, the active one last */
+    List<CellRange> selectedRanges() {
+        if (selectedTable == null || selAnchorRow < 0) {
+            return List.of();
+        }
+        List<CellRange> ranges = new ArrayList<>(extraRanges);
+        ranges.add(new CellRange(selAnchorRow, selAnchorCol, selFocusRow, selFocusCol));
+        return ranges;
+    }
+
+    /**
+     * @return the selected values per column (column order, rows top to bottom), every cell once even
+     *         where ranges overlap; empty without a cell selection
+     */
+    List<org.fxt.freexmltoolkit.controls.v2.xmleditor.view.stats.ColumnValues> selectedColumnValues() {
+        RepeatingElementsTable table = selectedTable;
+        List<CellRange> ranges = selectedRanges();
+        if (table == null || ranges.isEmpty()) {
+            return List.of();
+        }
+        int rows = table.getRows().size();
+        int cols = table.getColumns().size();
+        BitSet[] selected = new BitSet[cols];
+        for (CellRange range : ranges) {
+            for (int c = Math.max(0, range.left()); c <= Math.min(cols - 1, range.right()); c++) {
+                if (selected[c] == null) {
+                    selected[c] = new BitSet(rows);
+                }
+                selected[c].set(Math.max(0, range.top()), Math.min(rows, range.bottom() + 1));
+            }
+        }
+        List<org.fxt.freexmltoolkit.controls.v2.xmleditor.view.stats.ColumnValues> result = new ArrayList<>();
+        for (int c = 0; c < cols; c++) {
+            if (selected[c] == null || selected[c].isEmpty()) {
+                continue;
+            }
+            RepeatingElementsTable.TableColumn column = table.getColumn(c);
+            List<String> values = new ArrayList<>(selected[c].cardinality());
+            for (int r = selected[c].nextSetBit(0); r >= 0; r = selected[c].nextSetBit(r + 1)) {
+                values.add(table.getRows().get(r).getValue(column.getName()));
+            }
+            result.add(new org.fxt.freexmltoolkit.controls.v2.xmleditor.view.stats.ColumnValues(
+                    column.getName(), column.getDisplayName(), values));
+        }
+        return result;
+    }
+
+    /**
+     * @return a key that changes whenever the selected cells or their values may have changed (the
+     *         table, the ranges, a rebuild of the grid after an edit)
+     */
+    long cellSelectionKey() {
+        return java.util.Objects.hash(System.identityHashCode(selectedTable), selAnchorRow, selAnchorCol,
+                selFocusRow, selFocusCol, extraRanges, view.rebuildCount);
+    }
+
+    /** @return whether every row of the column lies in a selected range */
     boolean isWholeColumnSelected(RepeatingElementsTable table, int col) {
         int rows = table.getRows().size();
-        return rows > 0 && table == selectedTable && selAnchorRow >= 0
-                && Math.min(selAnchorRow, selFocusRow) == 0 && Math.max(selAnchorRow, selFocusRow) == rows - 1
-                && col >= Math.min(selAnchorCol, selFocusCol) && col <= Math.max(selAnchorCol, selFocusCol);
+        if (rows <= 0 || table != selectedTable || selAnchorRow < 0) {
+            return false;
+        }
+        if (Math.min(selAnchorRow, selFocusRow) == 0 && Math.max(selAnchorRow, selFocusRow) == rows - 1
+                && col >= Math.min(selAnchorCol, selFocusCol) && col <= Math.max(selAnchorCol, selFocusCol)) {
+            return true;
+        }
+        for (CellRange range : extraRanges) {
+            if (range.top() == 0 && range.bottom() == rows - 1 && col >= range.left() && col <= range.right()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** @return whether every column of the row lies in the selected range */
@@ -212,6 +364,7 @@ final class GridTableInteraction<N> {
 
     void setCellRange(int anchorRow, int anchorCol, int focusRow, int focusCol) {
         rowsSelected = false;
+        extraRanges.clear();
         selAnchorRow = anchorRow;
         selAnchorCol = anchorCol;
         selFocusRow = focusRow;
@@ -223,8 +376,16 @@ final class GridTableInteraction<N> {
         if (table != selectedTable || selAnchorRow < 0) {
             return false;
         }
-        return row >= Math.min(selAnchorRow, selFocusRow) && row <= Math.max(selAnchorRow, selFocusRow)
-                && col >= Math.min(selAnchorCol, selFocusCol) && col <= Math.max(selAnchorCol, selFocusCol);
+        if (row >= Math.min(selAnchorRow, selFocusRow) && row <= Math.max(selAnchorRow, selFocusRow)
+                && col >= Math.min(selAnchorCol, selFocusCol) && col <= Math.max(selAnchorCol, selFocusCol)) {
+            return true;
+        }
+        for (CellRange range : extraRanges) {
+            if (range.contains(row, col)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ==================== TSV clipboard ====================
@@ -243,11 +404,39 @@ final class GridTableInteraction<N> {
         if (selectedTable == null || selAnchorRow < 0) {
             return null;
         }
+        if (!extraRanges.isEmpty()) {
+            return multiRangeContent();
+        }
         int rows = selectedTable.getRows().size();
         int cols = selectedTable.getColumns().size();
         boolean all = Math.min(selAnchorRow, selFocusRow) == 0 && Math.max(selAnchorRow, selFocusRow) == rows - 1
                 && Math.min(selAnchorCol, selFocusCol) == 0 && Math.max(selAnchorCol, selFocusCol) == cols - 1;
         return TsvClipboard.content(selectedTable, selAnchorRow, selAnchorCol, selFocusRow, selFocusCol, all && rows > 1);
+    }
+
+    /**
+     * The values of several ranges for the clipboard, as a spreadsheet cannot take them as one block:
+     * one value per line, in selection order, every cell once.
+     */
+    private javafx.scene.input.ClipboardContent multiRangeContent() {
+        List<List<String>> cells = new ArrayList<>();
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        int rows = selectedTable.getRows().size();
+        int cols = selectedTable.getColumns().size();
+        for (CellRange range : selectedRanges()) {
+            for (int r = Math.max(0, range.top()); r <= Math.min(rows - 1, range.bottom()); r++) {
+                for (int c = Math.max(0, range.left()); c <= Math.min(cols - 1, range.right()); c++) {
+                    if (seen.add(((long) r << 32) | c)) {
+                        String value = selectedTable.getRows().get(r).getValue(selectedTable.getColumn(c).getName());
+                        cells.add(List.of(value == null ? "" : value));
+                    }
+                }
+            }
+        }
+        javafx.scene.input.ClipboardContent content = new javafx.scene.input.ClipboardContent();
+        content.putString(TsvClipboard.toTsv(cells));
+        content.putHtml(TsvClipboard.toHtml(cells, false));
+        return content;
     }
 
     /** Selects every cell of the table (the corner-cell / Ctrl+A target). */
@@ -346,7 +535,11 @@ final class GridTableInteraction<N> {
         }
         event.consume();
         RepeatingElementsTable table = selectedTable;
-        if (!view.adapter.deleteCells(table, selAnchorRow, selAnchorCol, selFocusRow, selFocusCol, rowsSelected)) {
+        boolean deleted = extraRanges.isEmpty()
+                ? view.adapter.deleteCells(table, selAnchorRow, selAnchorCol, selFocusRow, selFocusCol, rowsSelected)
+                : view.adapter.deleteCellRanges(table, selectedRanges().stream()
+                        .map(r -> new int[]{r.r1(), r.c1(), r.r2(), r.c2()}).toList());
+        if (!deleted) {
             return true; // empty cells: nothing to delete, and never the row instead
         }
         table.setSelectedRowIndex(-1);

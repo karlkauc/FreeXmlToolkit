@@ -642,6 +642,19 @@ public class JsonGridAdapter implements GridModelAdapter<JsonNode> {
     }
 
     @Override
+    public boolean deleteCellRanges(RepeatingElementsTable table, List<int[]> ranges) {
+        List<CompositeJsonCommand> parts = new java.util.ArrayList<>();
+        for (int[] cell : GridModelAdapter.cellsOf(table, ranges)) {
+            CompositeJsonCommand part = JsonTableEditOps.deleteCells(table, cell[0], cell[1], cell[0], cell[1], false);
+            if (!part.isEmpty()) {
+                parts.add(part);
+            }
+        }
+        return !parts.isEmpty() && context.executeCommand(new CompositeJsonCommand(
+                org.fxt.freexmltoolkit.i18n.I18n.t("GridStatistics.delete-cells", parts.size()), parts));
+    }
+
+    @Override
     public boolean pasteCells(RepeatingElementsTable table, int startRow, int startCol,
                               List<List<String>> values) {
         CompositeJsonCommand cmd = JsonTableEditOps.pasteCells(table, startRow, startCol, values);

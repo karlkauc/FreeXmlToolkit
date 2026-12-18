@@ -13,6 +13,20 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+### Key figures of selected grid cells
+
+- **Sum, average, min and max in the status bar.** Select cells of a table in the grid (Graphic view) of an
+  XML or JSON document, e.g. a column of prices, and the status bar shows their count, sum, average, minimum
+  and maximum - for dates the earliest and latest date and the span, for text the distinct values. Sums are
+  exact, values of another kind are counted apart.
+- **Ctrl+click as in Excel.** Ctrl+click adds single cells to the selection or takes them out again,
+  Ctrl+click on a column header adds the whole column; Ctrl+C copies the values of all ranges, Delete clears
+  them in one undo step.
+- **Copy and export the figures.** A click on the figures opens all of them (total and per column, with the
+  median): copy them for a spreadsheet, copy the selected values, or export both as Excel workbook or CSV.
+  Reports written to Excel now store numbers as number cells.
+  [More](../guides/edit-xml/grid.md#key-figures-of-selected-cells)
+
 ## Released versions
 
 - [3.x](whats-new-3.md) - 3.0 to 3.11.0, the current release

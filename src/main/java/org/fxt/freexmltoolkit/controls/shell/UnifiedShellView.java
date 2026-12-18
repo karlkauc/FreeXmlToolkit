@@ -124,6 +124,9 @@ public class UnifiedShellView extends BorderPane {
     @FXML private Label statusChars;
     @FXML private Label statusType;
     @FXML private Label statusEncoding;
+    @FXML private Button statusGridStats;
+    /** All figures of the selected grid cells, opened from {@link #statusGridStats}. */
+    private GridStatisticsPopup gridStatisticsPopup;
     @FXML private javafx.scene.layout.HBox statusBadges;
     @FXML private Label statusSchema;
     @FXML private Label statusFile;
@@ -352,6 +355,7 @@ public class UnifiedShellView extends BorderPane {
             updateStatusBar();
             updateDocumentBadges();
         });
+        editorHost.activeGridStatisticsProperty().addListener((obs, oldV, newV) -> showGridStatistics(newV));
         saveFeedback = new SaveFeedback(statusSaved);
         statusBadges.managedProperty().bind(javafx.beans.binding.Bindings.isNotEmpty(statusBadges.getChildren()));
         statusBadges.visibleProperty().bind(statusBadges.managedProperty());
@@ -1105,6 +1109,45 @@ public class UnifiedShellView extends BorderPane {
         if (encodingWatched != null) {
             encodingWatched.encodingProperty().addListener(encodingListener);
         }
+    }
+
+    /** Shows the figures of the selected grid cells in the status bar (hidden without them). */
+    private void showGridStatistics(org.fxt.freexmltoolkit.controls.v2.xmleditor.view.stats.GridSelectionStatistics stats) {
+        boolean shown = stats != null;
+        statusGridStats.setVisible(shown);
+        statusGridStats.setManaged(shown);
+        statusGridStats.setText(shown
+                ? org.fxt.freexmltoolkit.controls.v2.xmleditor.view.stats.StatisticsFormat.statusLine(stats) : "");
+        if (gridStatisticsPopup != null && gridStatisticsPopup.isShowing()) {
+            if (stats == null) {
+                gridStatisticsPopup.hide();
+            } else {
+                gridStatisticsPopup.update(stats, activeDocumentName());
+            }
+        }
+    }
+
+    /** The status bar's grid figures were clicked: all figures, copy and export. */
+    @FXML
+    public void onGridStatistics() {
+        var stats = editorHost.activeGridStatisticsProperty().get();
+        if (stats == null || stats.pending()) {
+            return;
+        }
+        if (gridStatisticsPopup == null) {
+            gridStatisticsPopup = new GridStatisticsPopup();
+        }
+        if (gridStatisticsPopup.isShowing()) {
+            gridStatisticsPopup.hide();
+            return;
+        }
+        org.fxt.freexmltoolkit.service.telemetry.UsageEvents.command("grid_statistics",
+                org.fxt.freexmltoolkit.service.telemetry.UsageEvents.VIA_STATUS_BAR);
+        gridStatisticsPopup.show(statusGridStats, stats, activeDocumentName());
+    }
+
+    private String activeDocumentName() {
+        return editorHost.getActiveDocument().map(d -> d.getDisplayName()).orElse("");
     }
 
     private void updateStatusBar() {

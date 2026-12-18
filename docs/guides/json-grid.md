@@ -46,6 +46,10 @@ looks and feels exactly like an XML file in the grid:
   pastes tab-separated cells (e.g. from a spreadsheet) from the selected cell on: a number or
   boolean cell keeps its type (a value that does not fit is skipped), a missing property is
   added as a string, and rows beyond the table become new objects - all in **one undo step**.
+  Selected cells show their **key figures** in the status bar (sum, average, min/max for
+  numbers, the date range for dates), with Ctrl+click to add cells and copy/export via a
+  click on the figures, as described in the
+  [XML grid](edit-xml/grid.md#key-figures-of-selected-cells).
   The zoom factor is shared with the XML grid.
 - **Change a value's type** by clicking its type glyph (or Ctrl+Alt+T on the selected row):
   a popup lists the other types. Number ↔ String ↔ Boolean ↔ Null convert the value

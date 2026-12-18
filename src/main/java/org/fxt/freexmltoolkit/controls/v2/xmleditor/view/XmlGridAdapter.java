@@ -921,6 +921,19 @@ public class XmlGridAdapter implements GridModelAdapter<XmlNode> {
         return !cmd.isEmpty() && context.executeCommand(cmd);
     }
 
+    @Override
+    public boolean deleteCellRanges(RepeatingElementsTable table, List<int[]> ranges) {
+        List<CompositeXmlCommand> parts = new java.util.ArrayList<>();
+        for (int[] cell : GridModelAdapter.cellsOf(table, ranges)) {
+            CompositeXmlCommand part = TableEditOps.deleteCells(table, cell[0], cell[1], cell[0], cell[1], false);
+            if (!part.isEmpty()) {
+                parts.add(part);
+            }
+        }
+        return !parts.isEmpty() && context.executeCommand(new CompositeXmlCommand(
+                org.fxt.freexmltoolkit.i18n.I18n.t("GridStatistics.delete-cells", parts.size()), parts));
+    }
+
     /** One warning for all pasted values the schema does not allow (they are written anyway). */
     private void warnAboutPastedValues(RepeatingElementsTable table, int startCol, List<List<String>> values) {
         if (!context.hasSchema() || table.getElements().isEmpty()) {

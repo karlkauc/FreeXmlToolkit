@@ -6,6 +6,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import org.fxt.freexmltoolkit.controls.v2.xmleditor.view.GridCanvasView;
+import org.fxt.freexmltoolkit.controls.v2.xmleditor.view.stats.ColumnValues;
+import org.fxt.freexmltoolkit.controls.v2.xmleditor.view.stats.GridSelectionStatistics;
 
 /**
  * Shared chrome of the shell's Grid views (XML and JSON): the header bar
@@ -32,6 +34,9 @@ public abstract class GridViewShell extends StackPane {
      * canvas so arrow keys work right away.
      */
     protected void installCanvas(GridCanvasView<?> view) {
+        statisticsRun++;
+        statistics.set(null);
+        statisticsSource = null;
         configure(view);
         GridDisplayPreferences.loadColors();
         primary = view;
@@ -54,7 +59,52 @@ public abstract class GridViewShell extends StackPane {
         view.setWordWrap(GridDisplayPreferences.loadWordWrap());
         view.setMaxCellLines(GridDisplayPreferences.loadMaxCellLines());
         view.setSiblingGroupSize(GridDisplayPreferences.loadSiblingGroupSize());
+        view.addCellSelectionListener(() -> updateStatistics(view));
         VBox.setVgrow(view, Priority.ALWAYS);
+    }
+
+    // ==================== Key figures of the selected cells ====================
+
+    private final javafx.beans.property.ReadOnlyObjectWrapper<GridSelectionStatistics> statistics =
+            new javafx.beans.property.ReadOnlyObjectWrapper<>(this, "statistics", null);
+    /** Counts the computations, so a background result that was overtaken is dropped. */
+    private long statisticsRun;
+    /** The canvas the current figures come from. */
+    private GridCanvasView<?> statisticsSource;
+
+    /**
+     * @return the key figures of the selected table cells of the grid last clicked into (primary or
+     *         split canvas); {@code null} while fewer than two cells are selected
+     */
+    public javafx.beans.property.ReadOnlyObjectProperty<GridSelectionStatistics> selectionStatisticsProperty() {
+        return statistics.getReadOnlyProperty();
+    }
+
+    private void updateStatistics(GridCanvasView<?> view) {
+        java.util.List<ColumnValues> values = view.selectedCellValues();
+        int cells = GridSelectionStatistics.cellCount(values);
+        if (cells == 0 && statisticsSource != null && view != statisticsSource) {
+            return; // the other half of a split view without a selection (e.g. rebuilt after an edit)
+        }
+        statisticsSource = view;
+        long run = ++statisticsRun;
+        if (cells < 2) {
+            statistics.set(null);
+            return;
+        }
+        if (cells < GridSelectionStatistics.BACKGROUND_CELLS) {
+            statistics.set(GridSelectionStatistics.of(values));
+            return;
+        }
+        statistics.set(GridSelectionStatistics.pending(values));
+        org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
+            GridSelectionStatistics result = GridSelectionStatistics.of(values);
+            javafx.application.Platform.runLater(() -> {
+                if (run == statisticsRun) {
+                    statistics.set(result);
+                }
+            });
+        });
     }
 
     // ==================== Split view ====================

@@ -87,7 +87,15 @@ public final class ExcelReportWriter implements ReportWriter {
                 Accent accent = accent(dataRow.tone());
                 CellStyle style = accent == null ? theme.body(Role.TEXT, stripe) : theme.accentRow(accent);
                 for (int i = 0; i < dataRow.cells().size(); i++) {
-                    text(row, i, dataRow.cells().get(i), style, widths);
+                    String value = dataRow.cells().get(i);
+                    if (isPlainNumber(value)) {
+                        FxtExcelTheme.cell(row, i, Double.parseDouble(value), style);
+                        if (i < widths.length) {
+                            widths[i] = Math.max(widths[i], value.length());
+                        }
+                    } else {
+                        text(row, i, value, style, widths);
+                    }
                 }
             }
             lastRow = rowNum - 1;
@@ -120,6 +128,18 @@ public final class ExcelReportWriter implements ReportWriter {
             case SUGGESTION -> Accent.SUGGESTION;
             case OK -> Accent.OK;
         };
+    }
+
+    /**
+     * A table value written as a number cell, so a spreadsheet can compute with it: a plain decimal with at most
+     * 15 digits before the point, no leading zero and no trailing zero after the point (identifiers such as
+     * "00123", long digit strings and values like "1.10" stay text, as their exact characters matter).
+     */
+    private static final java.util.regex.Pattern PLAIN_NUMBER =
+            java.util.regex.Pattern.compile("-?(0|[1-9]\\d{0,14})(\\.\\d{0,14}[1-9])?");
+
+    static boolean isPlainNumber(String value) {
+        return value != null && PLAIN_NUMBER.matcher(value).matches();
     }
 
     private static void text(Row row, int column, String value, CellStyle style, int[] widths) {
