@@ -980,7 +980,7 @@ public class XmlGridAdapter implements GridModelAdapter<XmlNode> {
     @Override
     public java.util.concurrent.Callable<java.util.function.Supplier<SortOutcome>> prepareSort(
             RepeatingElementsTable table, String columnName, boolean ascending) {
-        List<RepeatingElementsTable.TableRow> rows = List.copyOf(table.getRows());
+        List<RepeatingElementsTable.TableRow> rows = List.copyOf(table.getAllRows()); // hidden rows sort too
         XmlElement first = rows.isEmpty() ? null : rows.getFirst().getElement();
         if (first == null || !(first.getParent() instanceof XmlElement parent)) {
             return GridModelAdapter.super.prepareSort(table, columnName, ascending);

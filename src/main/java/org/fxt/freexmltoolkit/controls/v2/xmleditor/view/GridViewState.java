@@ -24,6 +24,10 @@ public final class GridViewState {
     private final Map<String, Double> nameColumnWidths = new HashMap<>();
     private final Set<String> tablesOff = new HashSet<>();
     private final Set<String> flipped = new HashSet<>();
+    /** Table group key → column name → filter text of the table's filter row. */
+    private final Map<String, Map<String, String>> columnFilters = new HashMap<>();
+    /** Table group keys whose filter row is shown. */
+    private final Set<String> filterRows = new HashSet<>();
 
     // ==================== Expand state ====================
 
@@ -182,6 +186,54 @@ public final class GridViewState {
         }
     }
 
+    // ==================== Filter row (per-column filters) ====================
+
+    /** @return the column filters of the group's table (column name → text), never {@code null} */
+    public Map<String, String> columnFilters(String groupKey) {
+        Map<String, String> filters = groupKey == null ? null : columnFilters.get(groupKey);
+        return filters == null ? Map.of() : java.util.Collections.unmodifiableMap(filters);
+    }
+
+    /**
+     * Sets or clears (blank text) the filter of one column of the group's table.
+     *
+     * @return whether anything changed
+     */
+    public boolean setColumnFilter(String groupKey, String column, String text) {
+        if (groupKey == null || column == null) {
+            return false;
+        }
+        String value = text == null ? "" : text.strip();
+        Map<String, String> filters = columnFilters.computeIfAbsent(groupKey, k -> new java.util.LinkedHashMap<>());
+        String before = value.isEmpty() ? filters.remove(column) : filters.put(column, value);
+        if (filters.isEmpty()) {
+            columnFilters.remove(groupKey);
+        }
+        return !java.util.Objects.equals(before, value.isEmpty() ? null : value);
+    }
+
+    /** Clears every column filter of the group's table. @return whether there were any */
+    public boolean clearColumnFilters(String groupKey) {
+        return groupKey != null && columnFilters.remove(groupKey) != null;
+    }
+
+    /** @return whether the group's table shows its filter row */
+    public boolean isFilterRowShown(String groupKey) {
+        return groupKey != null && filterRows.contains(groupKey);
+    }
+
+    /** Shows or hides the filter row of the group's table (its filters stay). */
+    public void setFilterRowShown(String groupKey, boolean shown) {
+        if (groupKey == null) {
+            return;
+        }
+        if (shown) {
+            filterRows.add(groupKey);
+        } else {
+            filterRows.remove(groupKey);
+        }
+    }
+
     // ==================== Hand-over ====================
 
     /**
@@ -201,6 +253,10 @@ public final class GridViewState {
         tablesOff.addAll(other.tablesOff);
         flipped.clear();
         flipped.addAll(other.flipped);
+        columnFilters.clear();
+        other.columnFilters.forEach((k, v) -> columnFilters.put(k, new java.util.LinkedHashMap<>(v)));
+        filterRows.clear();
+        filterRows.addAll(other.filterRows);
         filters.clear();
         filters.putAll(other.filters);
         filtersOff.clear();

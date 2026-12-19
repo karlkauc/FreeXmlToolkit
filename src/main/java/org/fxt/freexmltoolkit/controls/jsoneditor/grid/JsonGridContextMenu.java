@@ -117,6 +117,8 @@ public class JsonGridContextMenu implements GridContextMenu<JsonNode> {
     private MenuItem collapseUnselectedItem;
     private CheckMenuItem displayAsTableItem;
     private CheckMenuItem flipTableItem;
+    private CheckMenuItem filterRowItem;
+    private MenuItem clearColumnFiltersItem;
     private MenuItem copyTableTsvItem;
 
     // Table operations (visible with a table context)
@@ -294,6 +296,14 @@ public class JsonGridContextMenu implements GridContextMenu<JsonNode> {
         flipTableItem = new CheckMenuItem(I18n.t("JsonGridContextMenu.flip-rows-columns"));
         flipTableItem.setGraphic(createColoredIcon("bi-arrow-left-right", ActionColor.NEUTRAL));
         flipTableItem.setOnAction(e -> viewActions.flipTable().run());
+        filterRowItem = new CheckMenuItem(I18n.t("GridFilterRow.menu.filter-row"));
+        filterRowItem.setGraphic(createColoredIcon("bi-funnel", ActionColor.NEUTRAL));
+        filterRowItem.setAccelerator(new javafx.scene.input.KeyCodeCombination(javafx.scene.input.KeyCode.L,
+                javafx.scene.input.KeyCombination.SHORTCUT_DOWN, javafx.scene.input.KeyCombination.SHIFT_DOWN));
+        filterRowItem.setOnAction(e -> viewActions.toggleFilterRow().run());
+        clearColumnFiltersItem = new MenuItem(I18n.t("GridFilterRow.menu.clear"));
+        clearColumnFiltersItem.setGraphic(createColoredIcon("bi-funnel", ActionColor.DELETE));
+        clearColumnFiltersItem.setOnAction(e -> viewActions.clearColumnFilters().run());
 
         copyTableTsvItem = new MenuItem(I18n.t("JsonGridContextMenu.copy-table-as-tab-separated"));
         copyTableTsvItem.setGraphic(createColoredIcon("bi-file-earmark-spreadsheet", ActionColor.NEUTRAL));
@@ -378,7 +388,7 @@ public class JsonGridContextMenu implements GridContextMenu<JsonNode> {
                 new SeparatorMenuItem(),
                 expandFullyItem, collapseUnselectedItem, expandAllItem, collapseAllItem,
                 new SeparatorMenuItem(),
-                displayAsTableItem, flipTableItem, copyTableTsvItem, tableMenu,
+                displayAsTableItem, flipTableItem, filterRowItem, clearColumnFiltersItem, copyTableTsvItem, tableMenu,
                 new SeparatorMenuItem(),
                 sortMenu,
                 new SeparatorMenuItem(),
@@ -523,6 +533,10 @@ public class JsonGridContextMenu implements GridContextMenu<JsonNode> {
         java.util.Optional<Boolean> flipState = viewActions.flipState().get();
         flipTableItem.setVisible(flipState.isPresent());
         flipTableItem.setSelected(flipState.orElse(false));
+        java.util.Optional<Boolean> filterRowState = viewActions.filterRowState().get();
+        filterRowItem.setVisible(filterRowState.isPresent());
+        filterRowItem.setSelected(filterRowState.orElse(false));
+        clearColumnFiltersItem.setVisible(viewActions.hasColumnFilters().getAsBoolean());
         copyTableTsvItem.setVisible(clickedTable != null);
 
         // Whole-row / whole-column operations: only with a table context

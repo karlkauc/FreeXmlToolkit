@@ -144,8 +144,8 @@ public class SortElementsCommand implements XmlCommand {
             return true;
         }
 
-        List<XmlElement> sortedElements = new ArrayList<>(table.getRows().size());
-        for (RepeatingElementsTable.TableRow row : sortedRows(table.getRows(), columnName, ascending)) {
+        List<XmlElement> sortedElements = new ArrayList<>(table.getAllRows().size());
+        for (RepeatingElementsTable.TableRow row : sortedRows(table.getAllRows(), columnName, ascending)) {
             XmlElement element = row.getElement();
             // an element moved away meanwhile keeps no slot
             if (element != null && element.getParent() == parentElement) {

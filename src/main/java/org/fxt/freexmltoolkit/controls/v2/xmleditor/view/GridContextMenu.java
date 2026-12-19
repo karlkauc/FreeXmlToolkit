@@ -39,6 +39,10 @@ public interface GridContextMenu<N> {
      * @param collapseOneLevel   collapses the selection by one level
      * @param revealNode         selects the row of a model node and expands its ancestors (after
      *                           an edit inserted it, e.g. a new formula)
+     * @param toggleFilterRow    shows / hides the filter row of the selection's table
+     * @param filterRowState     whether the selection's table shows its filter row, empty when in none
+     * @param clearColumnFilters clears the column filters of the selection's table
+     * @param hasColumnFilters   whether the selection's table has column filters that hide rows
      */
     record ViewActions(Runnable expandAll, Runnable collapseAll, Runnable expandFully, Runnable collapseUnselected,
                        Runnable toggleTableDisplay, java.util.function.Supplier<java.util.Optional<Boolean>> tableDisplayState,
@@ -51,14 +55,17 @@ public interface GridContextMenu<N> {
                        Runnable expandOneLevel, Runnable collapseOneLevel,
                        java.util.function.Consumer<Object> revealNode, TableSorter sortTable,
                        java.util.function.BooleanSupplier deleteSelectedAttributes,
-                       java.util.function.Supplier<java.util.List<?>> selectedGroupMembers) {
+                       java.util.function.Supplier<java.util.List<?>> selectedGroupMembers,
+                       Runnable toggleFilterRow, java.util.function.Supplier<java.util.Optional<Boolean>> filterRowState,
+                       Runnable clearColumnFilters, java.util.function.BooleanSupplier hasColumnFilters) {
         /** @return actions that do nothing (for menus built without a canvas, e.g. in tests) */
         public static ViewActions none() {
             return new ViewActions(() -> { }, () -> { }, () -> { }, () -> { },
                     () -> { }, java.util.Optional::empty, () -> { }, java.util.Optional::empty, () -> { }, () -> { },
                     () -> false, () -> { }, () -> false, () -> { }, () -> false,
                     () -> { }, java.util.Optional::empty, () -> { }, java.util.Optional::empty,
-                    () -> { }, () -> { }, node -> { }, null, () -> false, java.util.List::of);
+                    () -> { }, () -> { }, node -> { }, null, () -> false, java.util.List::of,
+                    () -> { }, java.util.Optional::empty, () -> { }, () -> false);
         }
     }
 

@@ -75,6 +75,9 @@ looks and feels exactly like an XML file in the grid:
   suggests `$[?(@['city'] == 'Graz')]` on the array holding the objects. **Filter to Focus**,
   **Filter Active** and **Remove (All) Filters** work as in the XML grid; filters are not saved
   in the document.
+- **Filter row:** Ctrl+Shift+L (or right-click → **Filter Row**) shows a filter cell under each
+  column header - `> 10`, `*abc*`, `10..20` and the rest of the
+  [filter-row syntax](edit-xml/grid.md#filter-row-filters-per-column) work as in the XML grid.
 - **Validation markers:** after **Validate** (or while typing with live validation), the rows
   of values with a problem get a red marker with the messages as tooltip, as in the XML grid.
 - **Entry helpers:** with a JSON Schema bound, the Properties pane lists for the selected value

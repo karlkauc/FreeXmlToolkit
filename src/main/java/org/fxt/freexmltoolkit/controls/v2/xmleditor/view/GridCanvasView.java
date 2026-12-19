@@ -151,6 +151,8 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
     /** The tooltip showing the full preview of a hovered collapsed container. */
     private final Tooltip previewTooltip = new Tooltip();
     private FlatRow previewTooltipRow = null;
+    /** The filter cell the tooltip currently describes ("table@column"), or {@code null}. */
+    private String filterTooltipKey = null;
 
     // ==================== Scroll State ====================
 
@@ -1562,10 +1564,10 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
      */
     static double pinnedHeaderTop(RepeatingElementsTable table, double tableTop, double stickyTop) {
         int rows = table.drawnRowCount();
-        if (rows < 3 || tableTop >= stickyTop || tableTop + table.getHeight() <= stickyTop) {
+        if (rows < table.pinnedHeaderRows() + 2 || tableTop >= stickyTop || tableTop + table.getHeight() <= stickyTop) {
             return Double.NaN;
         }
-        double limit = tableTop + table.getHeight() - table.drawnRowHeight(0) - table.drawnRowHeight(rows - 1);
+        double limit = tableTop + table.getHeight() - table.pinnedHeaderHeight() - table.drawnRowHeight(rows - 1);
         double pinned = Math.min(stickyTop, limit);
         return pinned > tableTop ? pinned : Double.NaN;
     }
@@ -1580,10 +1582,29 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
      */
     int drawnRowAtView(RepeatingElementsTable table, double ly, double tableTop) {
         Double pinned = pinnedHeaders.get(table);
-        if (pinned != null && ly >= pinned && ly < pinned + table.drawnRowHeight(0)) {
+        if (pinned != null && ly >= pinned && ly < pinned + table.pinnedHeaderHeight()) {
+            for (int dr = table.pinnedHeaderRows() - 1; dr > 0; dr--) {
+                if (ly >= pinned + table.drawnRowTop(dr)) {
+                    return dr;
+                }
+            }
             return 0;
         }
         return table.drawnRowAt(ly - tableTop);
+    }
+
+    /**
+     * The table top to place a filter-cell editor at: a click into the pinned header places it in
+     * the pinned filter row.
+     *
+     * @param table    the table
+     * @param ly       the click's y in the table's grid coordinates
+     * @param tableTop the table's top in the same coordinates
+     * @return the top the filter row is drawn below
+     */
+    double filterRowTableTop(RepeatingElementsTable table, double ly, double tableTop) {
+        Double pinned = pinnedHeaders.get(table);
+        return pinned != null && ly >= pinned && ly < pinned + table.pinnedHeaderHeight() ? pinned : tableTop;
     }
 
     /** @return the visible-row indices of the row's ancestors, outermost first */
@@ -1795,6 +1816,127 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
             return java.util.Optional.empty();
         }
         return java.util.Optional.of(viewState.isFlipped(owner.getTableGroupKey()));
+    }
+
+    // ==================== Filter row (per-column filters) ====================
+
+    /** @return the table the selection is in, or the selected group's table, or {@code null} */
+    private RepeatingElementsTable tableOfSelection() {
+        if (tables.selectedTable != null) {
+            return tables.selectedTable;
+        }
+        return selectedRow != null && selectedRow.hasRepeatingTable() && selectedRow.isRepeatingTableBuilt()
+                ? selectedRow.getRepeatingTable() : null;
+    }
+
+    /** @return the view-state key of a table (its group key), or {@code null} when it has no owner */
+    private static String filterKeyOf(RepeatingElementsTable table) {
+        FlatRow owner = table == null ? null : table.getOwnerRow();
+        return owner == null ? null : owner.getTableGroupKey();
+    }
+
+    /**
+     * Shows or hides a table's filter row (the filters stay and still apply while it is hidden).
+     *
+     * @param table the table
+     * @param shown whether to show the filter row
+     */
+    public void setFilterRowShown(RepeatingElementsTable table, boolean shown) {
+        String key = filterKeyOf(table);
+        if (key == null) {
+            return;
+        }
+        viewState.setFilterRowShown(key, shown);
+        table.setFilterRowShown(shown);
+        markLayoutDirty();
+    }
+
+    /**
+     * Sets (or clears, blank text) the filter of one column of a table: the table shows only the
+     * rows that pass all its column filters. Kept in the view state until the document is closed.
+     *
+     * @param table  the table
+     * @param column the column name
+     * @param text   the filter text as typed
+     */
+    public void setColumnFilter(RepeatingElementsTable table, String column, String text) {
+        String key = filterKeyOf(table);
+        if (key == null || !viewState.setColumnFilter(key, column, text)) {
+            return;
+        }
+        table.setColumnFilters(viewState.columnFilters(key));
+        tables.clearSelectionIn(table);
+        markLayoutDirty();
+    }
+
+    /** Clears every column filter of a table. */
+    public void clearColumnFilters(RepeatingElementsTable table) {
+        String key = filterKeyOf(table);
+        if (key == null || !viewState.clearColumnFilters(key)) {
+            return;
+        }
+        table.setColumnFilters(java.util.Map.of());
+        tables.clearSelectionIn(table);
+        markLayoutDirty();
+    }
+
+    /**
+     * Ctrl+Shift+L: shows the filter row of the selection's table and opens the filter cell of the
+     * selected column (the first column without one), or hides the row when it is shown.
+     *
+     * @return whether the selection is in a table
+     */
+    public boolean toggleFilterRowOfSelection() {
+        RepeatingElementsTable table = tableOfSelection();
+        if (table == null || table.getColumns().isEmpty()) {
+            return false;
+        }
+        if (table.isFilterRowShown()) {
+            setFilterRowShown(table, false);
+            return true;
+        }
+        setFilterRowShown(table, true);
+        int column = tables.selectedTable == table && tables.selFocusCol >= 0 ? tables.selFocusCol : 0;
+        editFilterCell(table, Math.min(column, table.getColumns().size() - 1));
+        return true;
+    }
+
+    /** @return whether the selection's table shows its filter row; empty when the selection is in none */
+    public java.util.Optional<Boolean> filterRowStateOfSelection() {
+        RepeatingElementsTable table = tableOfSelection();
+        return table == null ? java.util.Optional.empty() : java.util.Optional.of(table.isFilterRowShown());
+    }
+
+    /** Clears the column filters of the selection's table. */
+    public void clearColumnFiltersOfSelection() {
+        clearColumnFilters(tableOfSelection());
+    }
+
+    /** @return whether the selection's table has column filters that hide rows */
+    public boolean selectionTableHasColumnFilters() {
+        RepeatingElementsTable table = tableOfSelection();
+        return table != null && table.hasActiveColumnFilters();
+    }
+
+    /**
+     * Opens the text field of a filter cell (after the layout placed the filter row).
+     *
+     * @param table       the table (its filter row is shown)
+     * @param columnIndex the logical column
+     */
+    void editFilterCell(RepeatingElementsTable table, int columnIndex) {
+        javafx.application.Platform.runLater(() -> {
+            double[] origin = tableOrigin(table);
+            if (origin != null && table.isFilterRowShown()) {
+                editor.startEditingFilterCell(table, columnIndex, origin[0], origin[1]);
+            }
+        });
+    }
+
+    /** @return the column filters of a table as typed (column → text), for tests and menus */
+    java.util.Map<String, String> columnFiltersOf(RepeatingElementsTable table) {
+        String key = filterKeyOf(table);
+        return key == null ? java.util.Map.of() : viewState.columnFilters(key);
     }
 
     /**
@@ -2272,7 +2414,9 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
                     this::toggleFilterActiveOfSelection, this::filterActiveStateOfSelection,
                     this::toggleFilterSavedOfSelection, this::filterSavedStateOfSelection,
                     this::expandSelectionOneLevel, this::collapseSelectionOneLevel, this::selectModelNode,
-                    this::sortTable, this::deleteSelectedAttributes, this::selectedGroupMembers));
+                    this::sortTable, this::deleteSelectedAttributes, this::selectedGroupMembers,
+                    this::toggleFilterRowOfSelection, this::filterRowStateOfSelection,
+                    this::clearColumnFiltersOfSelection, this::selectionTableHasColumnFilters));
             contextMenu.appendItems(org.fxt.freexmltoolkit.controls.v2.view.render.DiagramExportMenu.items(exportable(), canvas));
         }
         return contextMenu;
@@ -2321,9 +2465,12 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
             needsRedraw = true;
         }
 
-        // Preview tooltip over the value cell of a collapsed container (root rows)
-        updatePreviewTooltip(pointer != null && pointer.block() == null && table == null ? rowIndexAt(mx, my) : -1,
-                mx, my);
+        // Preview tooltip over the value cell of a collapsed container (root rows); the filter row's
+        // cells explain themselves (rows shown, why a filter cannot be read)
+        if (!updateFilterTooltip()) {
+            updatePreviewTooltip(pointer != null && pointer.block() == null && table == null ? rowIndexAt(mx, my) : -1,
+                    mx, my);
+        }
 
         if (drags.columnDrag != null || drags.findColumnHandleAt(mx, my) != null || drags.findBlockSeparatorAt(mx, my) != null) {
             canvas.setCursor(Cursor.H_RESIZE);
@@ -2450,6 +2597,44 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
      * Shows the full (longer) preview of a collapsed container as a tooltip while the pointer
      * is over its value cell; removes the tooltip elsewhere.
      */
+    /** @return whether the pointer is over a filter-row cell (whose tooltip is then shown) */
+    private boolean updateFilterTooltip() {
+        RepeatingElementsTable table = tables.hoveredTable;
+        RepeatingElementsTable.CellKind kind = tables.hoveredTableCellKind;
+        String text = null;
+        String key = null;
+        if (table != null && kind == RepeatingElementsTable.CellKind.FILTER_CORNER) {
+            key = System.identityHashCode(table) + "@corner";
+            text = table.hasActiveColumnFilters()
+                    ? org.fxt.freexmltoolkit.i18n.I18n.t("GridFilterRow.corner.filtered",
+                            String.format("%,d", table.getRows().size()), String.format("%,d", table.getAllRows().size()))
+                    : org.fxt.freexmltoolkit.i18n.I18n.t("GridFilterRow.corner.none");
+        } else if (table != null && kind == RepeatingElementsTable.CellKind.FILTER) {
+            RepeatingElementsTable.TableColumn col = table.getColumn(tables.hoveredTableColumnIndex);
+            ColumnFilter filter = col == null ? null : table.getColumnFilter(col.getName());
+            key = System.identityHashCode(table) + "@" + tables.hoveredTableColumnIndex + "@"
+                    + (filter == null ? "" : filter.text());
+            text = filter != null && filter.error() != null ? filter.error()
+                    : org.fxt.freexmltoolkit.i18n.I18n.t("GridFilterRow.syntax");
+        }
+        if (key == null) {
+            if (filterTooltipKey != null) {
+                filterTooltipKey = null;
+                Tooltip.uninstall(canvas, previewTooltip);
+            }
+            return false;
+        }
+        if (!key.equals(filterTooltipKey)) {
+            filterTooltipKey = key;
+            previewTooltipRow = null;
+            previewTooltip.setText(text);
+            previewTooltip.setWrapText(true);
+            previewTooltip.setMaxWidth(420);
+            Tooltip.install(canvas, previewTooltip);
+        }
+        return true;
+    }
+
     private void updatePreviewTooltip(int rowIndex, double mx, double my) {
         FlatRow target = null;
         String text = null;
@@ -2532,6 +2717,13 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
                     collapseUnselected();
                     event.consume();
                     return;
+                }
+                case L -> {
+                    // the filter row of the selection's table (Excel's AutoFilter key)
+                    if (toggleFilterRowOfSelection()) {
+                        event.consume();
+                        return;
+                    }
                 }
                 default -> { /* not a view key */ }
             }
@@ -3745,6 +3937,8 @@ public class GridCanvasView<N> extends Pane implements XmlSearchTarget {
     private void configureTable(RepeatingElementsTable table, FlatRow owner) {
         table.setMetrics(metrics);
         table.setFlipped(viewState.isFlipped(owner.getTableGroupKey()));
+        table.setFilterRowShown(viewState.isFilterRowShown(owner.getTableGroupKey()));
+        table.setColumnFilters(viewState.columnFilters(owner.getTableGroupKey()));
         table.setOwnerRow(owner);
         table.setCellMeasure(cellMeasure);
         table.setCellGridFactory(this::createCellGrid);

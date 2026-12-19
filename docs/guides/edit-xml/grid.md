@@ -401,6 +401,44 @@ result is in, the grid keeps the filter's previous result (after an edit) or sho
 
 ![The same filter switched on: only the AT positions remain in that cell, the sums still cover all](../../img/unified-shell-grid-cell-filter.png)
 
+### Filter row (filters per column)
+
+For the everyday case - one condition on one column - every table has an optional
+**filter row** under its column headers. Select a cell and press **Ctrl+Shift+L**, or
+right-click the table → **Filter Row**: the row appears and the filter cell of the selected
+column opens. Type a condition; the table narrows while you type. **Enter** (or clicking
+elsewhere) keeps it, **Esc** puts back what the cell held before. Click any other filter cell
+to filter by that column too - a row stays only when it matches **all** column filters.
+
+| You type | A row stays when the cell … |
+|----------|-----------------------------|
+| `abc` | contains `abc` (upper/lower case ignored) |
+| `*abc*`, `abc*`, `a?c` | matches the pattern as a whole (`*` any text, `?` one character) |
+| `=abc` / `<>abc` | is `abc` / is not `abc` (patterns allowed: `<>*test*`) |
+| `> 10`, `>= 10`, `< 10`, `<= 10` | is a number above / below 10 - with a date (`>= 01.03.2026`, `< 2026-03-01`) a date after / before it |
+| `10..20` | lies between both values, both included (numbers or dates) |
+| `=` / `<>` | is empty / is not empty |
+| `EUR | CHF` | matches either condition |
+| `/^(AT|DE)/` | matches the regular expression |
+| `!…` | does **not** match the condition after `!` (`!*test*`) |
+
+Numbers may use grouping and a decimal comma (`1,234.50`, `1.234,50`); dates are read as
+`2026-03-14`, `14.03.2026`, `03/14/2026` or `2026-03`. A comparison with a number or a date
+skips cells that are neither. A condition that cannot be read (`/[/`, `>` without a value) is
+outlined in red, tells why in its tooltip and filters nothing.
+
+The funnel in the filter row's first cell turns blue and counts the rows shown while a column
+filter hides rows; click it to clear all column filters of the table (or right-click →
+**Clear Column Filters**). A filtered column also shows a small funnel in its header, so you
+see it with the filter row hidden too (Ctrl+Shift+L again, or untick **Filter Row**; the filters
+keep working). Column filters belong to the view: they survive edits, sorting and switching
+views and are dropped when the document is closed. They work in flipped tables (the filter
+cells are then a column beside the headers), in tables inside opened cells, together with a
+**Filter…** expression on the element above (that one applies first) and in the
+[JSON grid](../json-grid.md). Sorting a filtered table sorts all its rows, also the hidden ones.
+
+![The filter row of an orders table: customer a*, amount > 300, date being typed - 3 of 12 rows remain](../../img/unified-shell-grid-column-filter.png)
+
 ### Formulas
 
 Right-click an element → **Add Formula…**: a name and an XQuery 3.1 expression

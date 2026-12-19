@@ -768,7 +768,7 @@ final class GridPainter<N> {
                 ? GridCanvasView.pinnedHeaderTop(table, tableY, cullTop + stickyTop) : Double.NaN;
         double outerSticky = stickyTop;
         if (!Double.isNaN(pinned)) {
-            stickyTop = pinned + table.drawnRowHeight(0) - cullTop;
+            stickyTop = pinned + table.pinnedHeaderHeight() - cullTop;
         }
 
         view.gc.setTextBaseline(VPos.CENTER);
@@ -795,9 +795,11 @@ final class GridPainter<N> {
 
         // -- Sticky header: drawn row 0 again at the top of the viewport (or below an outer one) --
         if (!Double.isNaN(pinned)) {
-            double headerHeight = table.drawnRowHeight(0);
+            double headerHeight = table.pinnedHeaderHeight();
             view.pinnedHeaders.put(table, pinned);
-            drawTableRow(table, tableRow, 0, pinned, headerHeight);
+            for (int dr = 0; dr < table.pinnedHeaderRows(); dr++) {
+                drawTableRow(table, tableRow, dr, pinned + table.drawnRowTop(dr), table.drawnRowHeight(dr));
+            }
             double bottom = pinned + headerHeight;
             view.gc.setFill(tableBorder.deriveColor(0, 1, 1, 0.35));
             view.gc.fillRect(tableX + 1, bottom + 1, tableWidth, 2);
@@ -842,6 +844,9 @@ final class GridPainter<N> {
                 }
                 case DATA -> drawDataCell(table, cell.rowIndex(), cell.columnIndex(),
                         colX, rowTop, colWidth, rowHeight);
+                case FILTER_CORNER -> drawFilterCorner(table, colX, rowTop, colWidth, rowHeight);
+                case FILTER -> drawFilterCell(table, table.getColumn(cell.columnIndex()),
+                        colX, rowTop, colWidth, rowHeight);
                 default -> { }
             }
         }
@@ -884,12 +889,96 @@ final class GridPainter<N> {
         view.gc.setTextAlign(TextAlignment.LEFT);
         view.gc.setTextBaseline(VPos.CENTER);
         fillName(col.getName(), x + RepeatingElementsTable.CELL_PADDING + HEADER_ICON_WIDTH, centerY, GridFont.ROW_BOLD);
+        ColumnFilter filter = table.getColumnFilter(col.getName());
+        if (filter != null && filter.isActive()) {
+            // the column filters rows (also while the filter row is hidden)
+            double fx = x + w - RepeatingElementsTable.SORT_ZONE - RepeatingElementsTable.FILTER_MARK_WIDTH / 2 - 2;
+            view.gc.setFill(tableHeaderSelected);
+            view.gc.fillRect(fx - 7, y + 2, 14, h - 4);
+            drawFunnel(fx, centerY, accent);
+        }
         view.gc.setFont(SMALL_FONT);
         view.gc.setTextAlign(TextAlignment.CENTER);
         view.gc.setFill(sorted ? tableHeaderText : previewText);
         view.gc.fillText(sorted && !table.isSortAscending() ? "▼" : "▲",
                 x + w - RepeatingElementsTable.SORT_ZONE / 2 - 2, centerY);
         view.gc.setTextAlign(TextAlignment.LEFT);
+        view.gc.restore();
+    }
+
+    /**
+     * The filter row's first cell: a funnel, in the accent colour while filters hide rows; with the
+     * count of rows shown when there are fewer than all.
+     */
+    private void drawFilterCorner(RepeatingElementsTable table, double x, double y, double w, double h) {
+        drawHeaderCellFrame(x, y, w, h, tableHeaderBg);
+        boolean active = table.hasActiveColumnFilters();
+        Color color = active ? accent : textSecondary;
+        if (active && w >= 44) {
+            view.gc.setFont(SMALL_FONT);
+            view.gc.setFill(color);
+            view.gc.setTextAlign(TextAlignment.RIGHT);
+            view.gc.setTextBaseline(VPos.CENTER);
+            view.gc.fillText(String.valueOf(table.getRows().size()), x + w - RepeatingElementsTable.CELL_PADDING,
+                    y + GridCanvasView.ROW_HEIGHT / 2);
+            view.gc.setTextAlign(TextAlignment.LEFT);
+            drawFunnel(x + 12, y + GridCanvasView.ROW_HEIGHT / 2, color);
+        } else {
+            drawFunnel(x + w / 2, y + GridCanvasView.ROW_HEIGHT / 2, color);
+        }
+    }
+
+    /** A small funnel (filter) glyph of lines, centred at (cx, cy). */
+    private void drawFunnel(double cx, double cy, Color color) {
+        view.gc.setStroke(color);
+        view.gc.setLineWidth(1.2);
+        double top = cy - 4.5;
+        double neck = cy + 0.5;
+        view.gc.strokeLine(cx - 5, top, cx + 5, top);
+        view.gc.strokeLine(cx - 5, top, cx - 1.2, neck);
+        view.gc.strokeLine(cx + 5, top, cx + 1.2, neck);
+        view.gc.strokeLine(cx - 1.2, neck, cx - 1.2, cy + 4.5);
+        view.gc.strokeLine(cx + 1.2, neck, cx + 1.2, cy + 3.5);
+        view.gc.setLineWidth(1);
+    }
+
+    /**
+     * A filter cell: an input-like box with the column's filter text (accent while it filters,
+     * danger when it cannot be read) or a muted placeholder.
+     */
+    private void drawFilterCell(RepeatingElementsTable table, RepeatingElementsTable.TableColumn col,
+                                double x, double y, double w, double h) {
+        drawHeaderCellFrame(x, y, w, h, tableHeaderBg);
+        if (col == null) {
+            return;
+        }
+        if (view.editor.isEditingFilterCell(table, col.getName())) {
+            return; // the text field lies over it
+        }
+        ColumnFilter filter = table.getColumnFilter(col.getName());
+        double inset = 3;
+        view.gc.setFill(rowBgEven);
+        view.gc.fillRect(x + inset, y + inset, Math.max(0, w - 2 * inset), Math.max(0, h - 2 * inset));
+        view.gc.setStroke(filter == null ? tableBorder : filter.error() != null ? danger : accent);
+        view.gc.setLineWidth(1);
+        view.gc.strokeRect(x + inset + 0.5, y + inset + 0.5, Math.max(0, w - 2 * inset - 1), Math.max(0, h - 2 * inset - 1));
+        view.gc.save();
+        view.gc.beginPath();
+        view.gc.rect(x + inset, y, Math.max(0, w - 2 * inset), h);
+        view.gc.clip();
+        view.gc.setTextAlign(TextAlignment.LEFT);
+        view.gc.setTextBaseline(VPos.CENTER);
+        double textY = y + GridCanvasView.ROW_HEIGHT / 2;
+        if (filter == null) {
+            view.gc.setFont(SMALL_FONT);
+            view.gc.setFill(previewText);
+            view.gc.fillText(org.fxt.freexmltoolkit.i18n.I18n.t("GridFilterRow.placeholder"),
+                    x + RepeatingElementsTable.CELL_PADDING, textY);
+        } else {
+            view.gc.setFont(ROW_FONT);
+            view.gc.setFill(filter.error() != null ? danger : textContent);
+            view.gc.fillText(filter.text(), x + RepeatingElementsTable.CELL_PADDING, textY);
+        }
         view.gc.restore();
     }
 

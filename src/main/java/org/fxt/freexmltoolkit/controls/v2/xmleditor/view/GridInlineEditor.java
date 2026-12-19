@@ -44,6 +44,116 @@ final class GridInlineEditor<N> {
     // Guard to prevent double commits
     private boolean isCommitting = false;
 
+    // Filter-row editing: the field filters live while typing; Esc restores the text it started with
+    private RepeatingElementsTable filterTable = null;
+    private String filterColumn = null;
+    private String filterTextBefore = null;
+    private javafx.animation.PauseTransition filterDelay = null;
+
+    /** Delay between the last key typed in a filter cell and filtering the table. */
+    static final javafx.util.Duration FILTER_DELAY = javafx.util.Duration.millis(250);
+
+    /**
+     * Opens the text field of a filter-row cell. The table narrows while typing (after a short pause);
+     * Enter or leaving the field keeps the text, Esc puts the text back it started with.
+     *
+     * @param table       the table
+     * @param columnIndex the logical column
+     * @param xOffset     x of the table's coordinate system in viewport units (0 for the root grid)
+     * @param tableTop    the table's top in viewport units
+     */
+    void startEditingFilterCell(RepeatingElementsTable table, int columnIndex, double xOffset, double tableTop) {
+        cancelEditing();
+        RepeatingElementsTable.TableColumn col = table.getColumn(columnIndex);
+        if (col == null) {
+            return;
+        }
+        ColumnFilter current = table.getColumnFilter(col.getName());
+        filterTable = table;
+        filterColumn = col.getName();
+        filterTextBefore = current == null ? "" : current.text();
+        RepeatingElementsTable.CellRect rect = table.filterCellRect(columnIndex);
+        double z = view.getZoom();
+        editField = new TextField(filterTextBefore);
+        editField.getStyleClass().add("fxt-grid-filter-field");
+        editField.setPromptText(org.fxt.freexmltoolkit.i18n.I18n.t("GridFilterRow.prompt"));
+        editField.setLayoutX((xOffset + rect.x() - view.scrollOffsetX) * z);
+        editField.setLayoutY((tableTop + rect.y()) * z);
+        double cellWidth = Math.max(rect.width(), 60);
+        java.util.function.Consumer<String> fit = text -> {
+            // as wide as the cell, wider while the text needs it (field padding and border included)
+            double width = Math.max(cellWidth, view.metrics.width(text, GridFont.ROW) + 30) * z;
+            editField.setPrefWidth(width);
+            editField.setMinWidth(width);
+        };
+        fit.accept(filterTextBefore);
+        editField.setPrefHeight(GridCanvasView.ROW_HEIGHT * z);
+        editField.setStyle(String.format(java.util.Locale.ROOT,
+                "-fx-font-size: %.1fpx; -fx-padding: 2 6;", 12 * z));
+        Tooltip tooltip = new Tooltip(org.fxt.freexmltoolkit.i18n.I18n.t("GridFilterRow.syntax"));
+        tooltip.setWrapText(true);
+        tooltip.setMaxWidth(360);
+        Tooltip.install(editField, tooltip);
+        filterDelay = new javafx.animation.PauseTransition(FILTER_DELAY);
+        filterDelay.setOnFinished(e -> applyFilterText());
+        editField.textProperty().addListener((obs, was, now) -> {
+            fit.accept(now);
+            filterDelay.playFromStart();
+        });
+        editField.setOnKeyPressed(e -> {
+            if (e.getCode() == KeyCode.ESCAPE) {
+                TextField field = editField;
+                if (field != null) {
+                    field.setText(filterTextBefore);
+                }
+                finishFilterEditing();
+                e.consume();
+            } else if (e.getCode() == KeyCode.ENTER) {
+                finishFilterEditing();
+                e.consume();
+            }
+        });
+        editField.focusedProperty().addListener((obs, wasFocused, isFocused) -> {
+            if (!isFocused && editField != null && filterTable != null) {
+                javafx.application.Platform.runLater(() -> {
+                    if (editField != null && filterTable != null && !editField.isFocused()) {
+                        finishFilterEditing();
+                    }
+                });
+            }
+        });
+        view.canvasContainer.getChildren().add(editField);
+        editField.requestFocus();
+        editField.end();
+    }
+
+    /** @return whether the filter cell of that table column is being edited (the painter leaves it empty) */
+    boolean isEditingFilterCell(RepeatingElementsTable table, String column) {
+        return filterTable == table && column != null && column.equals(filterColumn);
+    }
+
+    /** @return whether a filter cell is being edited */
+    boolean isEditingFilter() {
+        return filterTable != null;
+    }
+
+    /** Filters the table with the field's current text. */
+    private void applyFilterText() {
+        if (editField != null && filterTable != null) {
+            view.setColumnFilter(filterTable, filterColumn, editField.getText());
+        }
+    }
+
+    /** Applies the field's text now and closes it. */
+    private void finishFilterEditing() {
+        if (filterDelay != null) {
+            filterDelay.stop();
+        }
+        applyFilterText();
+        cancelEditing();
+        view.requestFocus();
+    }
+
     /**
      * Starts editing a table cell.
      */
@@ -318,6 +428,10 @@ final class GridInlineEditor<N> {
                 cancelEditing();
                 return;
             }
+            if (filterTable != null) {
+                finishFilterEditing();
+                return;
+            }
 
             // Handle table cell editing (for repeating tables integration)
             if (editingTable != null && editingTableRowIndex >= 0 && editingTableColumnName != null) {
@@ -384,5 +498,12 @@ final class GridInlineEditor<N> {
         editingTable = null;
         editingTableRowIndex = -1;
         editingTableColumnName = null;
+        if (filterDelay != null) {
+            filterDelay.stop();
+            filterDelay = null;
+        }
+        filterTable = null;
+        filterColumn = null;
+        filterTextBefore = null;
     }
 }

@@ -75,6 +75,23 @@ final class GridTableInteraction<N> {
     }
     int hoveredTableRowIndex = -1;
     int hoveredTableColumnIndex = -1;
+    /** The kind of the hovered table cell, or {@code null} outside a table. */
+    RepeatingElementsTable.CellKind hoveredTableCellKind = null;
+
+    /**
+     * Forgets the selected rows and cells of a table whose shown rows changed (a column filter): the
+     * row indices now name other rows. The table stays the selected one.
+     */
+    void clearSelectionIn(RepeatingElementsTable table) {
+        if (selectedTable != table) {
+            return;
+        }
+        table.setSelectedRowIndex(-1);
+        selAnchorRow = -1;
+        selFocusRow = -1;
+        extraRanges.clear();
+        rowsSelected = false;
+    }
 
     // ==================== Table Interaction ====================
 
@@ -155,6 +172,25 @@ final class GridTableInteraction<N> {
                 }
                 rowsSelected = true;
                 view.render();
+                return;
+            }
+            case FILTER_CORNER -> {
+                // the funnel: clears the table's column filters
+                if (event.getClickCount() == 1) {
+                    view.clearColumnFilters(table);
+                }
+                return;
+            }
+            case FILTER -> {
+                // the editor's coordinate system as for a data cell: an opened cell's grid or the viewport
+                boolean nested = table.getOwnerRow() != null && table.getOwnerRow().getBlock() != null;
+                double[] origin = nested ? view.tableOrigin(table) : null;
+                if (nested && origin == null) {
+                    return;
+                }
+                double xOffset = nested ? origin[0] : 0;
+                double top = nested ? origin[1] : view.filterRowTableTop(table, my, tableScreenTop);
+                view.editor.startEditingFilterCell(table, cell.columnIndex(), xOffset, top);
                 return;
             }
             case DATA -> { /* handled below */ }
@@ -685,10 +721,12 @@ final class GridTableInteraction<N> {
         int dc = table.drawnColumnAt(mx);
         int rowIdx = -1;
         int colIdx = -1;
+        hoveredTableCellKind = null;
         if (dr >= 0 && dc >= 0) {
             RepeatingElementsTable.DrawnCell cell = table.cellAt(dr, dc);
             rowIdx = cell.rowIndex();
             colIdx = cell.columnIndex();
+            hoveredTableCellKind = cell.kind();
         }
 
         if (rowIdx != hoveredTableRowIndex || colIdx != hoveredTableColumnIndex) {

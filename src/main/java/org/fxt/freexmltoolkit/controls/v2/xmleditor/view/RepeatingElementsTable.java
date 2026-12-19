@@ -60,6 +60,9 @@ public class RepeatingElementsTable {
      */
     public static final double MIN_COLUMN_WIDTH = 80;
 
+    /** Minimum width of the filter column of a flipped table with its filter row shown. */
+    public static final double FILTER_COLUMN_WIDTH = 110;
+
     /** The narrowest row-number column (numbered first column). */
     public static final double MIN_ROW_NUMBER_WIDTH = 22;
 
@@ -187,8 +190,18 @@ public class RepeatingElementsTable {
     private final String elementName;
     private final List<GridRecord> records;
     private final List<TableColumn> columns = new ArrayList<>();
+    /** The rows shown: every row that passes the column filters (all rows without filters). */
     private final List<TableRow> rows = new ArrayList<>();
+    /** Every row of the table, in row order, filtered or not. */
+    private final List<TableRow> allRows = new ArrayList<>();
     private final int depth;
+
+    // ==================== Filter row ====================
+
+    /** Whether the filter row is shown under the column headers (flipped: beside them). */
+    private boolean filterRowShown = false;
+    /** Column name → its parsed filter; only non-blank texts are kept. */
+    private Map<String, ColumnFilter> columnFilters = Map.of();
     private final Runnable onLayoutChangedCallback;
 
     // ==================== Layout ====================
@@ -722,7 +735,7 @@ public class RepeatingElementsTable {
             int n = elements.size();
             TableRow[] old = new TableRow[n];
             if (previous != null) {
-                List<TableRow> before = previous.rows;
+                List<TableRow> before = previous.allRows;
                 boolean moved = false;
                 for (int i = 0; i < n; i++) {
                     if (i < before.size() && before.get(i).record.node() == elements.get(i)) {
@@ -1037,14 +1050,16 @@ public class RepeatingElementsTable {
                 row.owner = this;
                 built[i] = row;
             });
-            rows.addAll(Arrays.asList(built));
+            allRows.addAll(Arrays.asList(built));
+            rows.addAll(allRows);
             return;
         }
         for (GridRecord record : records) {
             TableRow row = new TableRow(record);
             row.owner = this;
-            rows.add(row);
+            allRows.add(row);
         }
+        rows.addAll(allRows);
     }
 
 
@@ -1074,7 +1089,7 @@ public class RepeatingElementsTable {
     public void setMetrics(GridMetrics metrics) {
         if (metrics != null && metrics != this.metrics) {
             this.metrics = metrics;
-            for (TableRow row : rows) {
+            for (TableRow row : allRows) {
                 for (GridBlock grid : row.cellGrids.values()) {
                     grid.invalidate(); // measured with the old metrics
                 }
@@ -1136,7 +1151,7 @@ public class RepeatingElementsTable {
     /** @param measure measures the rows of opened cells ({@code null} = estimate with the table's metrics) */
     public void setCellMeasure(GridBlockLayout.Measure measure) {
         this.cellMeasure = measure != null ? measure : new EstimatingMeasure();
-        for (TableRow row : rows) {
+        for (TableRow row : allRows) {
             row.cellGrids.values().forEach(GridBlock::invalidate);
         }
         invalidateLayout();
@@ -1236,7 +1251,7 @@ public class RepeatingElementsTable {
         double maxValueColumn = m.wrapWidth() + pad2;
 
         // -- Measure the rows not measured with this measurer yet (texts never change per row) --
-        for (TableRow row : rows) {
+        for (TableRow row : allRows) {
             if (row.measuredBy != m.measurer() || row.valueWidths == null
                     || row.valueWidths.length != columns.size()) {
                 measure(row, m);
@@ -1247,12 +1262,20 @@ public class RepeatingElementsTable {
         for (TableColumn col : columns) {
             String name = col.getName();
             // Header = type icon + name + sort arrow zone (always reserved: sorting keeps the width)
-            double headerWidth = HEADER_ICON_WIDTH + m.width(name, GridFont.ROW_BOLD) + SORT_ZONE + pad2;
+            double headerWidth = HEADER_ICON_WIDTH + m.width(name, GridFont.ROW_BOLD) + SORT_ZONE + pad2
+                    + filterMarkWidth(name);
+            if (filterRowShown && !flipped) {
+                // the filter cell shows its whole text (the field grows while typing anyway)
+                ColumnFilter filter = columnFilters.get(name);
+                if (filter != null) {
+                    headerWidth = Math.max(headerWidth, m.width(filter.text(), GridFont.ROW) + pad2 + 8);
+                }
+            }
             double contentWidth = 0;
             double maxGridWidth = 0;
 
             int c = columns.indexOf(col);
-            for (TableRow row : rows) {
+            for (TableRow row : allRows) {
                 // = cellContentWidth, from the measured parts
                 double cw = row.valueWidths[c];
                 if (hasComplex(row, c, name)) {
@@ -1280,7 +1303,7 @@ public class RepeatingElementsTable {
         }
 
         rowNumberWidth = Math.max(MIN_ROW_NUMBER_WIDTH,
-                m.width(String.valueOf(rows.size()), GridFont.SMALL) + pad2);
+                m.width(String.valueOf(allRows.size()), GridFont.SMALL) + pad2);
 
         if (flipped) {
             layoutFlipped(m, pad2, maxValueColumn);
@@ -1370,15 +1393,19 @@ public class RepeatingElementsTable {
             drawnColX[c + 1] = drawnColX[c] + drawnColW[c];
             drawnColW[c + 1] = columns.get(c).getWidth();
         }
-        drawnRowTop = new double[rows.size() + 1];
-        drawnRowH = new double[rows.size() + 1];
-        drawnRowH[0] = ROW_HEIGHT;
+        int lead = headerRows();
+        drawnRowTop = new double[rows.size() + lead];
+        drawnRowH = new double[rows.size() + lead];
+        for (int h = 0; h < lead; h++) {
+            drawnRowTop[h] = h * ROW_HEIGHT;
+            drawnRowH[h] = ROW_HEIGHT;
+        }
         for (int r = 0; r < rows.size(); r++) {
-            drawnRowTop[r + 1] = ROW_HEIGHT + rowTops[r];
-            drawnRowH[r + 1] = rows.get(r).layoutHeight;
+            drawnRowTop[r + lead] = headerHeight() + rowTops[r];
+            drawnRowH[r + lead] = rows.get(r).layoutHeight;
         }
         this.width = drawnColX[columns.size()] + drawnColW[columns.size()];
-        this.height = ROW_HEIGHT + top;
+        this.height = headerHeight() + top;
     }
 
     /**
@@ -1396,11 +1423,22 @@ public class RepeatingElementsTable {
         double headerCol = MIN_ROW_NUMBER_WIDTH;
         for (TableColumn col : columns) {
             headerCol = Math.max(headerCol,
-                    HEADER_ICON_WIDTH + m.width(col.getName(), GridFont.ROW_BOLD) + SORT_ZONE + pad2);
+                    HEADER_ICON_WIDTH + m.width(col.getName(), GridFont.ROW_BOLD) + SORT_ZONE + pad2
+                            + filterMarkWidth(col.getName()));
         }
-        drawnColX = new double[n + 1];
-        drawnColW = new double[n + 1];
+        int lead = headerRows();
+        drawnColX = new double[n + lead];
+        drawnColW = new double[n + lead];
         drawnColW[0] = headerCol;
+        if (lead > 1) {
+            // the filter column: wide enough for the longest filter text
+            double filterCol = FILTER_COLUMN_WIDTH;
+            for (ColumnFilter filter : columnFilters.values()) {
+                filterCol = Math.max(filterCol, Math.min(m.width(filter.text(), GridFont.ROW) + pad2, maxValueColumn));
+            }
+            drawnColX[1] = headerCol;
+            drawnColW[1] = filterCol;
+        }
         for (int r = 0; r < n; r++) {
             TableRow row = rows.get(r);
             double w = Math.max(MIN_COLUMN_WIDTH, m.width(String.valueOf(r + 1), GridFont.SMALL) + pad2);
@@ -1411,8 +1449,8 @@ public class RepeatingElementsTable {
                     w = Math.max(w, pad2 + grid.geometry(cellMeasure).width());
                 }
             }
-            drawnColX[r + 1] = drawnColX[r] + drawnColW[r];
-            drawnColW[r + 1] = w;
+            drawnColX[r + lead] = drawnColX[r + lead - 1] + drawnColW[r + lead - 1];
+            drawnColW[r + lead] = w;
         }
 
         // Cells laid out at their record's width; drawn row per logical column
@@ -1429,7 +1467,7 @@ public class RepeatingElementsTable {
             double rowHeight = ROW_HEIGHT;
             for (int r = 0; r < n; r++) {
                 TableRow row = rows.get(r);
-                CellLayout cell = layoutCell(row, col, m, drawnColW[r + 1]);
+                CellLayout cell = layoutCell(row, col, m, drawnColW[r + lead]);
                 row.cellLayouts.put(col.getName(), cell);
                 rowHeight = Math.max(rowHeight, cell.height());
                 row.layoutHeight = Math.max(row.layoutHeight, cell.height());
@@ -1443,7 +1481,7 @@ public class RepeatingElementsTable {
         for (int r = 0; r < n; r++) {
             rowTops[r + 1] = rowTops[r] + rows.get(r).layoutHeight;
         }
-        this.width = drawnColX[n] + drawnColW[n];
+        this.width = drawnColX[n + lead - 1] + drawnColW[n + lead - 1];
         this.height = top;
     }
 
@@ -1619,7 +1657,7 @@ public class RepeatingElementsTable {
      * @return the Y coordinate of the row's top edge in pixels
      */
     public double getRowY(int rowIndex) {
-        return y + ROW_HEIGHT + getRowTop(rowIndex);
+        return y + headerHeight() + getRowTop(rowIndex);
     }
 
     /**
@@ -1629,7 +1667,7 @@ public class RepeatingElementsTable {
      * @return the zero-based row index, or -1 if in the column header row or outside
      */
     public int getRowIndexAtY(double py) {
-        return getRowIndexAtDataOffset(py - (y + ROW_HEIGHT));
+        return getRowIndexAtDataOffset(py - (y + headerHeight()));
     }
 
     /**
@@ -1760,6 +1798,10 @@ public class RepeatingElementsTable {
     public enum CellKind {
         /** The top-left corner cell (the flip toggle). */
         CORNER,
+        /** The filter row's first cell (below the corner; flipped: beside it): clears the filters. */
+        FILTER_CORNER,
+        /** The filter cell of a logical column (row index -1). */
+        FILTER,
         /** A column header cell. */
         COLUMN_HEADER,
         /** A row-number cell. */
@@ -1862,20 +1904,40 @@ public class RepeatingElementsTable {
      * @return the cell drawn there
      */
     public DrawnCell cellAt(int dr, int dc) {
+        int lead = headerRows();
         if (!flipped) {
             if (dr <= 0) {
                 return dc <= 0 ? new DrawnCell(CellKind.CORNER, -1, -1)
                         : new DrawnCell(CellKind.COLUMN_HEADER, -1, dc - 1);
             }
-            return dc <= 0 ? new DrawnCell(CellKind.ROW_NUMBER, dr - 1, -1)
-                    : new DrawnCell(CellKind.DATA, dr - 1, dc - 1);
+            if (dr < lead) {
+                return dc <= 0 ? new DrawnCell(CellKind.FILTER_CORNER, -1, -1)
+                        : new DrawnCell(CellKind.FILTER, -1, dc - 1);
+            }
+            return dc <= 0 ? new DrawnCell(CellKind.ROW_NUMBER, dr - lead, -1)
+                    : new DrawnCell(CellKind.DATA, dr - lead, dc - 1);
+        }
+        if (dc > 0 && dc < lead) {
+            return dr <= 0 ? new DrawnCell(CellKind.FILTER_CORNER, -1, -1)
+                    : new DrawnCell(CellKind.FILTER, -1, dr - 1);
         }
         if (dr <= 0) {
             return dc <= 0 ? new DrawnCell(CellKind.CORNER, -1, -1)
-                    : new DrawnCell(CellKind.ROW_NUMBER, dc - 1, -1);
+                    : new DrawnCell(CellKind.ROW_NUMBER, dc - lead, -1);
         }
         return dc <= 0 ? new DrawnCell(CellKind.COLUMN_HEADER, -1, dr - 1)
-                : new DrawnCell(CellKind.DATA, dc - 1, dr - 1);
+                : new DrawnCell(CellKind.DATA, dc - lead, dr - 1);
+    }
+
+    /**
+     * @param columnIndex a logical column
+     * @return the rectangle of that column's filter cell (only meaningful while the filter row is shown)
+     */
+    public CellRect filterCellRect(int columnIndex) {
+        ensureLayout();
+        int dr = flipped ? columnIndex + 1 : 1;
+        int dc = flipped ? 1 : columnIndex + 1;
+        return new CellRect(drawnColumnX(dc), drawnRowTop(dr), drawnColumnWidth(dc), drawnRowHeight(dr));
     }
 
     /**
@@ -1885,8 +1947,8 @@ public class RepeatingElementsTable {
      */
     public CellRect cellRect(int rowIndex, int columnIndex) {
         ensureLayout();
-        int dr = flipped ? columnIndex + 1 : rowIndex + 1;
-        int dc = flipped ? rowIndex + 1 : columnIndex + 1;
+        int dr = flipped ? columnIndex + 1 : rowIndex + headerRows();
+        int dc = flipped ? rowIndex + headerRows() : columnIndex + 1;
         return new CellRect(drawnColumnX(dc), drawnRowTop(dr), drawnColumnWidth(dc), drawnRowHeight(dr));
     }
 
@@ -2045,6 +2107,144 @@ public class RepeatingElementsTable {
         return rows;
     }
 
+    /** @return every row of the table, also those the column filters hide, in row order */
+    public List<TableRow> getAllRows() {
+        return java.util.Collections.unmodifiableList(allRows);
+    }
+
+    // ==================== Filter row ====================
+
+    /** @return whether the filter row is shown */
+    public boolean isFilterRowShown() {
+        return filterRowShown;
+    }
+
+    /**
+     * Shows or hides the filter row. Hiding it keeps the filters (they still apply).
+     *
+     * @param shown whether to show it
+     */
+    public void setFilterRowShown(boolean shown) {
+        if (filterRowShown != shown) {
+            filterRowShown = shown;
+            invalidateLayout();
+        }
+    }
+
+    /** @return the number of drawn header rows (flipped: header columns) before the data: 1 or 2 */
+    public int headerRows() {
+        return filterRowShown ? 2 : 1;
+    }
+
+    /** Room for the funnel a header cell shows while its column filters rows. */
+    public static final double FILTER_MARK_WIDTH = 16;
+
+    /** @return the room the header of the column needs for its filter mark (0 without an active filter) */
+    private double filterMarkWidth(String column) {
+        ColumnFilter filter = columnFilters.get(column);
+        return filter != null && filter.isActive() ? FILTER_MARK_WIDTH : 0;
+    }
+
+    /** @return the drawn rows that stick at the top while the table scrolls: header (+ filter row) */
+    public int pinnedHeaderRows() {
+        return flipped ? 1 : headerRows();
+    }
+
+    /** @return the height of the rows that stick at the top while the table scrolls */
+    public double pinnedHeaderHeight() {
+        return pinnedHeaderRows() * ROW_HEIGHT;
+    }
+
+    /** @return the height of the header area above the first data row (standard orientation) */
+    public double headerHeight() {
+        return flipped ? ROW_HEIGHT : headerRows() * ROW_HEIGHT;
+    }
+
+    /**
+     * Replaces the column filters and shows only the rows that pass all of them.
+     *
+     * @param texts column name → filter text as typed (blank texts are ignored)
+     */
+    public void setColumnFilters(Map<String, String> texts) {
+        Map<String, ColumnFilter> parsed = new LinkedHashMap<>();
+        if (texts != null) {
+            texts.forEach((column, text) -> {
+                if (text != null && !text.isBlank()) {
+                    parsed.put(column, ColumnFilter.parse(text));
+                }
+            });
+        }
+        Map<String, String> before = new LinkedHashMap<>();
+        columnFilters.forEach((k, v) -> before.put(k, v.text()));
+        Map<String, String> after = new LinkedHashMap<>();
+        parsed.forEach((k, v) -> after.put(k, v.text()));
+        if (before.equals(after)) {
+            return;
+        }
+        columnFilters = Map.copyOf(parsed);
+        List<TableRow> kept = filtered();
+        if (!kept.equals(rows)) {
+            rows.clear();
+            rows.addAll(kept);
+            hoveredRowIndex = -1;
+            if (selectedRowIndex >= 0) {
+                setSelectedRowIndex(-1);
+            }
+        }
+        invalidateLayout();
+    }
+
+    /**
+     * @param column a column name
+     * @return the column's filter, or {@code null} when it has none
+     */
+    public ColumnFilter getColumnFilter(String column) {
+        return columnFilters.get(column);
+    }
+
+    /** @return whether a column filter hides anything (a valid, non-blank filter exists) */
+    public boolean hasActiveColumnFilters() {
+        for (ColumnFilter filter : columnFilters.values()) {
+            if (filter.isActive()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @return the rows that pass every column filter, in row order */
+    private List<TableRow> filtered() {
+        List<ColumnFilter> active = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        columnFilters.forEach((column, filter) -> {
+            if (filter.isActive()) {
+                names.add(column);
+                active.add(filter);
+            }
+        });
+        if (active.isEmpty()) {
+            return allRows;
+        }
+        java.util.function.Predicate<TableRow> passes = row -> {
+            for (int i = 0; i < active.size(); i++) {
+                if (!active.get(i).test(row.getValue(names.get(i)))) {
+                    return false;
+                }
+            }
+            return true;
+        };
+        if (allRows.size() >= PARALLEL_RECORDS) {
+            return allRows.parallelStream().filter(passes).toList(); // ordered: keeps the row order
+        }
+        List<TableRow> kept = new ArrayList<>();
+        for (TableRow row : allRows) {
+            if (passes.test(row)) {
+                kept.add(row);
+            }
+        }
+        return kept;
+    }
+
     /**
      * Puts the rows into a new order after their elements were sorted in the model, without
      * rebuilding the table: records, measurements and cell layouts move with their rows, so only
@@ -2054,22 +2254,24 @@ public class RepeatingElementsTable {
      * @return {@code false} when {@code order} is not a permutation of the rows (nothing changed)
      */
     public boolean reorderRows(List<TableRow> order) {
-        if (order.size() != rows.size()) {
+        if (order.size() != allRows.size()) {
             return false;
         }
-        java.util.Set<TableRow> present = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>(rows.size()));
-        present.addAll(rows);
+        java.util.Set<TableRow> present = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>(allRows.size()));
+        present.addAll(allRows);
         for (TableRow row : order) {
             if (!present.remove(row)) {
                 return false;
             }
         }
-        rows.clear();
-        rows.addAll(order);
+        allRows.clear();
+        allRows.addAll(order);
         records.clear();
-        for (TableRow row : rows) {
+        for (TableRow row : allRows) {
             records.add(row.record);
         }
+        rows.clear();
+        rows.addAll(filtered());
         hoveredRowIndex = -1;
         if (selectedRowIndex >= 0) {
             setSelectedRowIndex(-1);
@@ -2087,8 +2289,8 @@ public class RepeatingElementsTable {
         double top = 0;
         for (int r = 0; r < rows.size(); r++) {
             rowTops[r] = top;
-            drawnRowTop[r + 1] = ROW_HEIGHT + top;
-            drawnRowH[r + 1] = rows.get(r).layoutHeight;
+            drawnRowTop[r + headerRows()] = headerHeight() + top;
+            drawnRowH[r + headerRows()] = rows.get(r).layoutHeight;
             top += rows.get(r).layoutHeight;
         }
         rowTops[rows.size()] = top;
@@ -2518,7 +2720,7 @@ public class RepeatingElementsTable {
         }
 
         // For child element columns, check if any row has complex data
-        for (TableRow row : rows) {
+        for (TableRow row : allRows) {
             if (row.hasComplexChild(columnName)) {
                 return false;
             }
@@ -2534,8 +2736,8 @@ public class RepeatingElementsTable {
      * @return the detected data type
      */
     public ColumnDataType detectColumnDataType(String columnName) {
-        List<String> values = new ArrayList<>(rows.size());
-        for (TableRow row : rows) {
+        List<String> values = new ArrayList<>(allRows.size());
+        for (TableRow row : allRows) {
             values.add(row.getValue(columnName));
         }
         return detectDataType(values);

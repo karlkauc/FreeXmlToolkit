@@ -111,6 +111,7 @@ These work on the selected row of the [Grid View](../guides/edit-xml/grid.md) of
 | Ctrl+D | Duplicate |
 | Alt+Up / Alt+Down | Move the node up / down |
 | Ctrl+A | Select the whole table (inside a repeating-elements table) |
+| Ctrl+Shift+L | Show the table's filter row and open the filter cell of the selected column / hide the row ([filter row](../guides/edit-xml/grid.md#filter-row-filters-per-column)) |
 | Ctrl+Shift++ / Ctrl+Shift+− | Expand Fully / Collapse Unselected |
 | Ctrl+Alt+T | Change the type of the selected row |
 | Ctrl+Alt+W | Wrap in Element… (XML) |
