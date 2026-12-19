@@ -46,14 +46,14 @@ adding steps makes the start a little slower and the first use of those features
 - Portable ZIPs (Windows/Linux, Gradle `Zip`): a ZIP's DOS time is a local time without a zone, read back in the
   user's zone, so outside UTC the JARs came out hours off and the first start ran without the cache.
   `addExactZipTimes` (zip task `doLast`, commons-compress on the buildscript class path) adds the UTC times
-  (extended timestamp 0x5455 + NTFS 0x000a); the macOS ZIP (`ditto`) keeps exact times anyway.
+  (extended timestamp 0x5455 + NTFS 0x000a); the macOS ZIP (`ditto`) keeps exact times anyway. Checked with
+  unzip/bsdtar in another zone; whether Windows Explorer reads 0x000a is unverified. Without it (ZIPs up to
+  3.11.0) `repairForNextStart` stamps the JARs (`stamped`) and the cache is used from the second start
+  (checked on Windows 11).
 - Not covered: macOS `.pkg` (root-owned, no postinstall yet), Flatpak (ostree sets times to 0, read-only).
 - Windows: jpackage makes the launcher `.exe` read-only, which `File.deleteRecursively` cannot remove there:
   delete build folders with `deleteTree` (build.gradle.kts), else the next training's jpackage fails with
   "already exists" and the package silently goes without the cache.
-- Portable ZIP: Gradle's `Zip` stores only the DOS time in the *builder's* local zone (no UTC extra field), so a
-  ZIP built in UTC (CI) and unpacked in CET has the JARs an hour off: the first start goes without the cache and
-  `repairForNextStart` stamps them (`stamped`), from the second start it is used. Checked on Windows 11.
 - A virus scanner checks freshly written JARs at the first open: `cp_open` 7–8 s at the first start after copying
   an image, 0.17 s after (hence `fxt-cli warm-up` in the installer).
 - From 32 GB heap the JVM drops compressed oops and the cache: `-XX:+UseCompressedOops -XX:ErgoHeapSizeLimit=31g`.
