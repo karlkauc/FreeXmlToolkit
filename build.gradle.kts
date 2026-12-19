@@ -21,6 +21,7 @@ import java.awt.image.BufferedImage
 import java.io.StringReader
 import java.io.StringWriter
 import java.net.URI
+import java.util.Date as JavaUtilDate
 import java.net.URLEncoder
 import java.nio.file.FileSystems
 import java.nio.file.Files as NioFiles
@@ -28,6 +29,16 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
+
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        // exact file times in the portable ZIPs (addExactZipTimes)
+        classpath("org.apache.commons:commons-compress:1.28.0")
+    }
+}
 
 plugins {
     java
@@ -832,6 +843,41 @@ fun macNotarizeTaskName(packageType: String, arch: String): String {
     return "notarizeMacOS$typeName${if (arch == "x64") "X64" else "Arm64"}"
 }
 
+/**
+ * Adds the exact modification time (UTC) of every entry to a ZIP that holds only the DOS time.
+ *
+ * A ZIP's DOS time is a local time without a zone: the build writes it in the runner's zone, and unzip, 7-Zip,
+ * tar.exe and Explorer read it back in the user's zone, so outside UTC every JAR came out hours away from the
+ * time the startup cache was trained with (`AOT_JAR_MTIME_MS`) and the first start of a portable ZIP ran
+ * without the cache (telemetry: Windows/Linux portable `aot_cache=off` at the first start). The extended
+ * timestamp (0x5455, unzip/bsdtar/7-Zip) and the NTFS times (0x000a, Windows tools) are UTC. Entries are
+ * copied raw: data and Unix modes stay as they are.
+ */
+fun addExactZipTimes(zip: File) {
+    val tmp = File(zip.parentFile, zip.name + ".tmp")
+    org.apache.commons.compress.archivers.zip.ZipFile.builder().setFile(zip).get().use { zf ->
+        org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream(tmp).use { out ->
+            for (entry in zf.entries.toList()) {
+                val copy = org.apache.commons.compress.archivers.zip.ZipArchiveEntry(entry)
+                // read back in the zone it was written in (this JVM): the exact instant
+                val time = JavaUtilDate(entry.time)
+                val ext = org.apache.commons.compress.archivers.zip.X5455_ExtendedTimestamp()
+                ext.setModifyJavaTime(time)
+                copy.addExtraField(ext)
+                val ntfs = org.apache.commons.compress.archivers.zip.X000A_NTFS()
+                ntfs.setModifyJavaTime(time)
+                ntfs.setAccessJavaTime(time)
+                ntfs.setCreateJavaTime(time)
+                copy.addExtraField(ntfs)
+                zf.getRawInputStream(entry).use { raw -> out.addRawArchiveEntry(copy, raw) }
+            }
+        }
+    }
+    if (!zip.delete() || !tmp.renameTo(zip)) {
+        throw GradleException("Could not replace ${zip.name} with the copy holding exact times")
+    }
+}
+
 // Helper function to create ZIP task for app-image
 fun createZipTask(jpackageTaskName: String, platform: String, arch: String): String {
     val currentOs = when {
@@ -927,6 +973,7 @@ fun createZipTask(jpackageTaskName: String, platform: String, arch: String): Str
         doLast {
             val zipFile = archiveFile.get().asFile
             if (zipFile.exists()) {
+                addExactZipTimes(zipFile)
                 println("ZIP created successfully: ${zipFile.absolutePath} (${zipFile.length()} bytes)")
                 // Clean up the directory after successful zipping
                 delete(sourceDir)

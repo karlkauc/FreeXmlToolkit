@@ -43,6 +43,10 @@ adding steps makes the start a little slower and the first use of those features
   app image (doLast), Windows MSI/EXE (`fxt-cli warm-up`, LocalSystem), deb/rpm (postinst / `%post` built from
   jpackage's templates, `prepareLinuxPackageResources`), updates (`AutoUpdateServiceImpl` after extraction), else
   the app itself at a start without the cache (`AotCacheStamps.repairForNextStart`, only where writable).
+- Portable ZIPs (Windows/Linux, Gradle `Zip`): a ZIP's DOS time is a local time without a zone, read back in the
+  user's zone, so outside UTC the JARs came out hours off and the first start ran without the cache.
+  `addExactZipTimes` (zip task `doLast`, commons-compress on the buildscript class path) adds the UTC times
+  (extended timestamp 0x5455 + NTFS 0x000a); the macOS ZIP (`ditto`) keeps exact times anyway.
 - Not covered: macOS `.pkg` (root-owned, no postinstall yet), Flatpak (ostree sets times to 0, read-only).
 - Windows: jpackage makes the launcher `.exe` read-only, which `File.deleteRecursively` cannot remove there:
   delete build folders with `deleteTree` (build.gradle.kts), else the next training's jpackage fails with
