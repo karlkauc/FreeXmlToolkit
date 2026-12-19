@@ -85,6 +85,15 @@
             <AppenderRef ref="Console"/>
             <AppenderRef ref="MyFile"/>
         </Logger>
+        <!-- one line per start: phases and whether the startup cache was used (FxtGui), repair of its JAR times -->
+        <Logger name="org.fxt.freexmltoolkit.Startup" level="INFO" additivity="false">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="MyFile"/>
+        </Logger>
+        <Logger name="org.fxt.freexmltoolkit.app.AotCacheStamps" level="INFO" additivity="false">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="MyFile"/>
+        </Logger>
         <Logger name="org.fxt.freexmltoolkit.app.MemoryLimit" level="INFO" additivity="false">
             <AppenderRef ref="Console"/>
             <AppenderRef ref="MyFile"/>

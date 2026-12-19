@@ -1,5 +1,7 @@
 package org.fxt.freexmltoolkit.service.telemetry;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -88,35 +90,58 @@ public final class StartupPhases {
 
     /** Adds the {@code phase_*_ms} meta of the marked phases. Never throws. */
     public static Consumer<TelemetryEvent.Builder> meta() {
-        long main = mainNanos;
-        long mainMs = mainSinceJvmMs;
-        long splash = splashNanos;
-        long fxml = fxmlNanos;
-        long ready = readyNanos;
-        long clinit = clinitNanos;
-        long cpOpen = cpOpenMs;
-        return b -> {
-            if (main == 0) {
-                return;
-            }
-            if (mainMs >= 0) {
-                b.meta("phase_main_ms", mainMs);
-                if (clinit != 0 && main - clinit >= 0) {
-                    b.meta("phase_clinit_ms", Math.max(0, mainMs - (main - clinit) / 1_000_000L));
-                }
-            }
-            if (cpOpen >= 0) {
-                b.meta("phase_cp_open_ms", cpOpen);
-            }
-            phase(b, "phase_splash_ms", main, splash);
-            phase(b, "phase_fxml_ms", main, fxml);
-            phase(b, "phase_ready_ms", main, ready);
-        };
+        Map<String, Long> phases = phases();
+        return b -> phases.forEach(b::meta);
     }
 
-    private static void phase(TelemetryEvent.Builder b, String key, long main, long mark) {
+    /**
+     * The marked phases for the log, e.g. {@code main 850 ms, cp_open 40 ms, splash 120 ms, ready 1400 ms}
+     * ({@code main} and {@code cp_open} from the JVM start, the rest from main entry, as in {@link #meta()});
+     * {@code "no phases"} without the {@code main} mark.
+     */
+    public static String summary() {
+        Map<String, Long> phases = phases();
+        if (phases.isEmpty()) {
+            return "no phases";
+        }
+        StringBuilder text = new StringBuilder();
+        phases.forEach((key, ms) -> {
+            if (!text.isEmpty()) {
+                text.append(", ");
+            }
+            text.append(key, "phase_".length(), key.length() - "_ms".length()).append(' ').append(ms).append(" ms");
+        });
+        return text.toString();
+    }
+
+    /** The marked phases as {@code phase_*_ms} → milliseconds, in reporting order. */
+    private static Map<String, Long> phases() {
+        long main = mainNanos;
+        long mainMs = mainSinceJvmMs;
+        long clinit = clinitNanos;
+        long cpOpen = cpOpenMs;
+        Map<String, Long> phases = new LinkedHashMap<>();
+        if (main == 0) {
+            return phases;
+        }
+        if (mainMs >= 0) {
+            phases.put("phase_main_ms", mainMs);
+            if (clinit != 0 && main - clinit >= 0) {
+                phases.put("phase_clinit_ms", Math.max(0, mainMs - (main - clinit) / 1_000_000L));
+            }
+        }
+        if (cpOpen >= 0) {
+            phases.put("phase_cp_open_ms", cpOpen);
+        }
+        phase(phases, "phase_splash_ms", main, splashNanos);
+        phase(phases, "phase_fxml_ms", main, fxmlNanos);
+        phase(phases, "phase_ready_ms", main, readyNanos);
+        return phases;
+    }
+
+    private static void phase(Map<String, Long> phases, String key, long main, long mark) {
         if (mark != 0 && mark - main >= 0) {
-            b.meta(key, (mark - main) / 1_000_000L);
+            phases.put(key, (mark - main) / 1_000_000L);
         }
     }
 

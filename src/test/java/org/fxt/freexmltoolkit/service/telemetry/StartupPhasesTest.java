@@ -92,6 +92,15 @@ class StartupPhasesTest {
     }
 
     @Test
+    void summaryListsThePhasesForTheLog() {
+        long main = System.nanoTime() - 2_000 * MS;
+        StartupPhases.set(main, 850, main + 120 * MS, 0, main + 1_400 * MS);
+        assertEquals("main 850 ms, splash 120 ms, ready 1400 ms", StartupPhases.summary());
+        StartupPhases.reset();
+        assertEquals("no phases", StartupPhases.summary());
+    }
+
+    @Test
     void markingRecordsMonotonicPhases() {
         StartupPhases.markMain();
         StartupPhases.markSplash();

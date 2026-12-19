@@ -12,7 +12,13 @@ paths:
 # Startup cache (JDK 25 AOT cache)
 
 Every package ships `fxt.aot` next to its main JAR, launched with `-XX:AOTCache=$APPDIR/fxt.aot`: classes
-come pre-loaded and pre-linked (JEP 483/514/515). Linux measurement (window shown): 3.6 s → 1.9 s.
+come pre-loaded and pre-linked (JEP 483/514/515). Linux measurement (window shown): 3.6 s → 1.9 s. Windows 11
+(warm, `phase_ready_ms` + main): 3.4 s → 2.6 s, window 3.7 s → 2.8 s; "Create VM" grows 0.1 → 0.8 s (the JVM
+loads and links every cached class up front), which the later phases more than win back.
+
+Every start logs one line to `fxt.log` (logger `org.fxt.freexmltoolkit.Startup`, INFO in `log4j2.xml`):
+`Started: main … ms, clinit …, cp_open …, splash …, fxml …, ready … ms (startup cache used|not used)`
+(`StartupPhases.summary()`); `AotCacheStamps` logs its repair result there too.
 
 **How it is built** (`build.gradle.kts`, block "Startup cache"): each package task first builds a training app
 image (`buildAotCache`, same `guiJavaOptions`, no `-XX:AOTCache`: the JVM refuses it together with
@@ -38,6 +44,14 @@ adding steps makes the start a little slower and the first use of those features
   jpackage's templates, `prepareLinuxPackageResources`), updates (`AutoUpdateServiceImpl` after extraction), else
   the app itself at a start without the cache (`AotCacheStamps.repairForNextStart`, only where writable).
 - Not covered: macOS `.pkg` (root-owned, no postinstall yet), Flatpak (ostree sets times to 0, read-only).
+- Windows: jpackage makes the launcher `.exe` read-only, which `File.deleteRecursively` cannot remove there:
+  delete build folders with `deleteTree` (build.gradle.kts), else the next training's jpackage fails with
+  "already exists" and the package silently goes without the cache.
+- Portable ZIP: Gradle's `Zip` stores only the DOS time in the *builder's* local zone (no UTC extra field), so a
+  ZIP built in UTC (CI) and unpacked in CET has the JARs an hour off: the first start goes without the cache and
+  `repairForNextStart` stamps them (`stamped`), from the second start it is used. Checked on Windows 11.
+- A virus scanner checks freshly written JARs at the first open: `cp_open` 7–8 s at the first start after copying
+  an image, 0.17 s after (hence `fxt-cli warm-up` in the installer).
 - From 32 GB heap the JVM drops compressed oops and the cache: `-XX:+UseCompressedOops -XX:ErgoHeapSizeLimit=31g`.
 - `-Xlog:aot*=off`: a cache that does not fit would otherwise print errors on stdout.
 - Classes from the cache have a `CodeSource` **without location**: never `getProtectionDomain().getCodeSource()

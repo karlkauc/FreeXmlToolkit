@@ -1004,6 +1004,23 @@ fun appImageLayout(image: File, platform: String): AppImageLayout = when (platfo
         File(image, "lib/runtime/bin/java"), image)
 }
 
+/**
+ * Deletes a folder like File.deleteRecursively, also its read-only files: on Windows jpackage makes the
+ * launcher .exe read-only, which File.delete cannot remove there (a leftover image made the next
+ * training's jpackage fail with "already exists", and the package went without the cache).
+ *
+ * @return whether the folder is gone
+ */
+fun deleteTree(dir: File): Boolean {
+    dir.walkBottomUp().forEach { file ->
+        if (!file.delete()) {
+            file.setWritable(true)
+            file.delete()
+        }
+    }
+    return !dir.exists()
+}
+
 /** Sets the class-path JARs of an app folder (its JARs and those in lib) to AOT_JAR_MTIME_MS. */
 fun stampAotJars(appDir: File): Int {
     val jars = listOf(appDir, File(appDir, "lib"))
@@ -1033,7 +1050,7 @@ fun trainAotCache(image: File, platform: String, workDir: File): File? {
     cache.delete()
     File(layout.appDir, "fxt.aot.config").delete()
     println("🧩 Startup cache: ${stampAotJars(layout.appDir)} JARs set to the training time")
-    val home = File(workDir, "home").apply { deleteRecursively(); mkdirs() }
+    val home = File(workDir, "home").apply { deleteTree(this); mkdirs() }
     val toolOptions = listOf("-XX:AOTCacheOutput=${cache.absolutePath}", "-Dfxt.aot.training=true",
         "-Duser.home=${home.absolutePath}")
     if (toolOptions.any { it.contains(' ') }) {
@@ -1171,7 +1188,10 @@ fun prepareLinuxPackageResources(javaHome: String, projectDir: File, outDir: Fil
 fun buildAotCache(jpackageCmd: String, platform: String, arch: String, packageType: String,
                   inputDir: File, runtimeDir: File, workDir: File, version: String): Boolean {
     try {
-        workDir.deleteRecursively()
+        if (!deleteTree(workDir)) {
+            println("⚠️ Startup cache: cannot delete $workDir (a file in use?), no training")
+            return false
+        }
         workDir.mkdirs()
         val dest = File(workDir, "image")
         val args = listOf("--type", "app-image", "--input", inputDir.absolutePath, "--dest", dest.absolutePath,
@@ -1191,7 +1211,7 @@ fun buildAotCache(jpackageCmd: String, platform: String, arch: String, packageTy
         val image = File(dest, if (platform == "macos") "FreeXmlToolkit.app" else "FreeXmlToolkit")
         val cache = trainAotCache(image, platform, workDir) ?: return false
         cache.copyTo(File(inputDir, "fxt.aot"), overwrite = true)
-        dest.deleteRecursively() // a few hundred MB; the logs stay in workDir
+        deleteTree(dest) // a few hundred MB; the logs stay in workDir
         return true
     } catch (e: Exception) {
         println("⚠️ Startup cache: training failed, building without it: $e")
