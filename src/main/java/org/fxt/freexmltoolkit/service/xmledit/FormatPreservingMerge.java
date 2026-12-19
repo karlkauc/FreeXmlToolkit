@@ -563,8 +563,8 @@ public final class FormatPreservingMerge {
         }
     }
 
-    /** Replaces the predefined and numeric character references. */
-    static String decode(String s) {
+    /** Replaces the predefined and numeric character references (an attribute value or text as XML reads it). */
+    public static String decode(String s) {
         if (s.indexOf('&') < 0) {
             return s;
         }

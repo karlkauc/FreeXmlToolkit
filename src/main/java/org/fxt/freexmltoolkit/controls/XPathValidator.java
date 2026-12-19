@@ -8,6 +8,8 @@ import java.util.regex.Pattern;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import org.fxt.freexmltoolkit.service.xmledit.FormatPreservingMerge;
+
 import net.sf.saxon.s9api.Processor;
 import net.sf.saxon.s9api.SaxonApiException;
 import net.sf.saxon.s9api.XPathCompiler;
@@ -84,9 +86,11 @@ public class XPathValidator {
     }
 
     /**
-     * Like {@link #validateXPath(String, List)}; with {@code allowUndeclaredVariables} a
+     * Like {@link #validateXPath(String, List)}; with {@code allowUndeclaredVariables} (the Schematron check) a
      * {@code $name} is no error - in a Schematron schema variables come from {@code sch:let} and the
-     * parameters of abstract patterns, which this check does not resolve.
+     * parameters of abstract patterns, which this check does not resolve - and neither is an unknown function
+     * (XPST0017): the rules run as XSLT ({@code current()}, {@code key()}, {@code document()}) and may call the
+     * schema's own {@code xsl:function}s.
      */
     public XPathValidationResult validateXPath(String xpathExpression, List<NamespaceDeclaration> namespaces,
                                                boolean allowUndeclaredVariables) {
@@ -120,6 +124,11 @@ public class XPathValidator {
             logger.debug("XPath expression validated successfully: {}", xpathExpression);
 
         } catch (SaxonApiException e) {
+            if (allowUndeclaredVariables && e.getErrorCode() != null
+                    && "XPST0017".equals(e.getErrorCode().getLocalName())) {
+                result.setValid(true);
+                return result;
+            }
             result.setValid(false);
             result.addError("XPath compilation error: " + e.getMessage());
             logger.debug("XPath validation failed: {}", e.getMessage());
@@ -257,18 +266,21 @@ public class XPathValidator {
     public List<XPathLocation> extractXPathExpressions(String schematronText) {
         List<XPathLocation> xpathExpressions = new ArrayList<>();
 
-        // Pattern to match test, context, select and visit-each (ISO Schematron 2025) attributes
+        // Pattern to match test, context, select and visit-each (ISO Schematron 2025) attributes. The value runs to
+        // the matching quote: the other quote may occur inside (test="@a = 'x'" was skipped by [^"']).
         Pattern xpathAttributePattern = Pattern.compile(
-                "(?<![\\w.:-])(test|context|select|visit-each)\\s*=\\s*([\"'])([^\"']*?)\\2"
+                "(?<![\\w.:-])(test|context|select|visit-each)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')"
         );
 
         Matcher matcher = xpathAttributePattern.matcher(schematronText);
 
         while (matcher.find()) {
             String attributeName = matcher.group(1);
-            String xpathExpression = matcher.group(3);
-            int start = matcher.start(3);
-            int end = matcher.end(3);
+            int group = matcher.group(2) != null ? 2 : 3;
+            // the attribute value as XML reads it: "$a &lt; 1" is the expression "$a < 1"
+            String xpathExpression = FormatPreservingMerge.decode(matcher.group(group));
+            int start = matcher.start(group);
+            int end = matcher.end(group);
 
             xpathExpressions.add(new XPathLocation(xpathExpression, attributeName, start, end));
         }
