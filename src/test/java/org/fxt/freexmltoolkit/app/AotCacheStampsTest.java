@@ -63,6 +63,16 @@ class AotCacheStampsTest {
     }
 
     @Test
+    void repairSaysWhyTheCacheWasNotUsed() throws IOException {
+        Path app = appDir(temp.resolve("a"), true);
+        assertEquals(AotCacheStamps.REPAIR_STAMPED, AotCacheStamps.repair(app));
+        assertEquals(AotCacheStamps.REPAIR_UNCHANGED, AotCacheStamps.repair(app), "times already right");
+        assertEquals(AotCacheStamps.REPAIR_NO_CACHE_FILE, AotCacheStamps.repair(appDir(temp.resolve("b"), false)));
+        assertEquals(null, AotCacheStamps.repairForNextStart(true), "nothing to do when the cache was used");
+        assertEquals(null, AotCacheStamps.repairForNextStart(false), "nothing outside a package");
+    }
+
+    @Test
     void outsideAPackageThereIsNoAppFolder() {
         // tests run without jpackage.app-path
         assertEquals(null, AotCacheStamps.packagedAppDir());

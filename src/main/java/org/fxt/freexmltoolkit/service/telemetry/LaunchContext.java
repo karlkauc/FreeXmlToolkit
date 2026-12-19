@@ -37,6 +37,13 @@ public final class LaunchContext {
      */
     public static final String PROP_LAST_INSTALL_SOURCE = "telemetry.install.source";
 
+    /**
+     * Settings key holding what the previous start without the startup cache found
+     * ({@code AotCacheStamps.repairForNextStart}); the next {@code app_start} reports it as
+     * {@code meta.aot_repair}. Empty after a start that used the cache.
+     */
+    static final String PROP_AOT_REPAIR = "telemetry.aot.repair";
+
     private LaunchContext() {
     }
 
@@ -55,6 +62,7 @@ public final class LaunchContext {
         String aot = aotCache(System.getProperty("java.vm.info"));
         long heapMaxMb = Runtime.getRuntime().maxMemory() / (1024 * 1024);
         boolean memoryRelaunch = memoryRelaunch(System.getenv(MEMORY_RELAUNCH_ENV));
+        String aotRepair = previousAotRepair(props);
         return b -> {
             if (startupMs > 0) {
                 b.durationMs(startupMs);
@@ -69,6 +77,9 @@ public final class LaunchContext {
             // (from 32 GB the JVM drops compressed oops and with them the startup cache)
             b.meta("heap_max_mb", heapMaxMb);
             b.meta("memory_relaunch", memoryRelaunch);
+            if (aotRepair != null) {
+                b.meta("aot_repair", aotRepair); // why the previous start may have gone without the cache
+            }
             settingsSnapshot(props).forEach(b::meta);
             // phase_*_ms (see StartupPhases): main from JVM start, the rest from main entry
             phases.accept(b);
@@ -87,6 +98,43 @@ public final class LaunchContext {
      */
     public static String aotCache(String vmInfo) {
         return vmInfo != null && vmInfo.contains("sharing") ? "on" : "off";
+    }
+
+    /**
+     * Stores what this start's cache repair found, for the next {@code app_start}. Call off the FX thread.
+     *
+     * @param props  the settings (nullable: nothing is stored)
+     * @param result {@code AotCacheStamps.repairForNextStart}'s result; {@code null} (cache used) clears it
+     */
+    public static void rememberAotRepair(PropertiesService props, String result) {
+        if (props == null) {
+            return;
+        }
+        try {
+            String value = result == null ? "" : result;
+            if (!value.equals(nullToEmpty(props.get(PROP_AOT_REPAIR)))) {
+                props.set(PROP_AOT_REPAIR, value);
+            }
+        } catch (RuntimeException e) {
+            // diagnostics only
+        }
+    }
+
+    /** @return the stored repair result of the previous start, or {@code null} */
+    static String previousAotRepair(PropertiesService props) {
+        if (props == null) {
+            return null;
+        }
+        try {
+            String value = props.get(PROP_AOT_REPAIR);
+            return value == null || value.isBlank() ? null : value.strip();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static String nullToEmpty(String s) {
+        return s == null ? "" : s;
     }
 
     /** Set by {@code MemoryLimit} on a process it relaunched with the heap chosen in Settings &gt; Memory. */

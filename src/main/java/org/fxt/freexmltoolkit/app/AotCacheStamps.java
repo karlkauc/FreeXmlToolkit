@@ -34,6 +34,15 @@ public final class AotCacheStamps {
     /** The modification time of every class-path JAR when the cache is trained: 2000-01-01T00:00:00Z. */
     public static final FileTime JAR_TIME = FileTime.fromMillis(946_684_800_000L);
 
+    /** {@link #repair}: the cache file is missing. */
+    public static final String REPAIR_NO_CACHE_FILE = "no_cache_file";
+    /** {@link #repair}: a JAR time could not be set. */
+    public static final String REPAIR_READ_ONLY = "read_only";
+    /** {@link #repair}: JAR times were set. */
+    public static final String REPAIR_STAMPED = "stamped";
+    /** {@link #repair}: every JAR already had the trained time. */
+    public static final String REPAIR_UNCHANGED = "unchanged";
+
     /** How deep {@link #findAppDirs} looks below an installation folder. */
     static final int SEARCH_DEPTH = 5;
 
@@ -136,20 +145,41 @@ public final class AotCacheStamps {
      * Call off the FX thread.
      *
      * @param cacheUsed whether this start used the cache ({@code aot_cache=on})
+     * @return what was found ({@link #repair(Path)}), or {@code null} when the cache was used or this is
+     *         no packaged application
      */
-    public static void repairForNextStart(boolean cacheUsed) {
+    public static String repairForNextStart(boolean cacheUsed) {
         if (cacheUsed) {
-            return;
+            return null;
         }
         Path appDir = packagedAppDir();
         if (appDir == null) {
-            return;
+            return null;
+        }
+        String result = repair(appDir);
+        logger.info("Startup cache not used at this start: {}", result);
+        return result;
+    }
+
+    /**
+     * Stamps an application folder whose start did not use the cache and says why the cache may have
+     * been refused (reported by the next {@code app_start} as {@code meta.aot_repair}).
+     *
+     * @param appDir the folder with the main JAR
+     * @return {@link #REPAIR_NO_CACHE_FILE} ({@value #CACHE_FILE} missing, for example removed by a virus
+     *         scanner), {@link #REPAIR_READ_ONLY} (a JAR time could not be set), {@link #REPAIR_STAMPED} (JAR
+     *         times were wrong and are set now: the next start should use the cache) or
+     *         {@link #REPAIR_UNCHANGED} (every JAR already had the trained time: the JVM refused the cache
+     *         for another reason)
+     */
+    static String repair(Path appDir) {
+        if (!Files.isRegularFile(appDir.resolve(CACHE_FILE))) {
+            return REPAIR_NO_CACHE_FILE;
         }
         int changed = stamp(appDir);
-        if (changed > 0) {
-            logger.info("Startup cache: set the time of {} JAR files, used from the next start", changed);
-        } else if (changed < 0) {
-            logger.debug("Startup cache: installation folder not writable, cache stays unused");
+        if (changed < 0) {
+            return REPAIR_READ_ONLY;
         }
+        return changed > 0 ? REPAIR_STAMPED : REPAIR_UNCHANGED;
     }
 }

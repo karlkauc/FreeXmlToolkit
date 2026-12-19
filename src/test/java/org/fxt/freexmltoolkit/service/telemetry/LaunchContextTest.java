@@ -115,6 +115,25 @@ class LaunchContextTest {
     }
 
     @Test
+    void aotRepairIsRememberedForTheNextStart() {
+        Map<String, String> store = new java.util.HashMap<>();
+        org.fxt.freexmltoolkit.service.PropertiesService props =
+                org.mockito.Mockito.mock(org.fxt.freexmltoolkit.service.PropertiesService.class);
+        org.mockito.Mockito.when(props.get(org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(inv -> store.get(inv.<String>getArgument(0)));
+        org.mockito.Mockito.doAnswer(inv -> store.put(inv.getArgument(0), inv.getArgument(1)))
+                .when(props).set(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
+
+        assertEquals(null, LaunchContext.previousAotRepair(props));
+        LaunchContext.rememberAotRepair(props, "unchanged");
+        assertEquals("unchanged", LaunchContext.previousAotRepair(props));
+        LaunchContext.rememberAotRepair(props, null); // a start with the cache clears it
+        assertEquals(null, LaunchContext.previousAotRepair(props));
+        LaunchContext.rememberAotRepair(null, "stamped");
+        assertEquals(null, LaunchContext.previousAotRepair(null));
+    }
+
+    @Test
     void startupMillisIsPositive() {
         assertTrue(LaunchContext.startupMillis() > 0);
     }

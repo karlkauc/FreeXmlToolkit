@@ -464,7 +464,9 @@ public class FxtGui extends Application {
                 // A start without the startup cache: set the JAR times it needs, for the next start
                 boolean aotCacheUsed = "on".equals(org.fxt.freexmltoolkit.service.telemetry.LaunchContext
                         .aotCache(System.getProperty("java.vm.info")));
-                executorService.submit(() -> org.fxt.freexmltoolkit.app.AotCacheStamps.repairForNextStart(aotCacheUsed));
+                executorService.submit(() -> org.fxt.freexmltoolkit.service.telemetry.LaunchContext.rememberAotRepair(
+                        getPropertiesService(),
+                        org.fxt.freexmltoolkit.app.AotCacheStamps.repairForNextStart(aotCacheUsed)));
 
                 org.fxt.freexmltoolkit.controls.shell.ShellBootstrap.getInstance().scheduleStartupTasks();
                 debugFailOn(System.getProperty("fxt.debug.failOn"));
