@@ -106,6 +106,15 @@ class LaunchContextTest {
     }
 
     @Test
+    void memoryRelaunchOnlyForAnOwnLimit() {
+        assertFalse(LaunchContext.memoryRelaunch(null));
+        assertFalse(LaunchContext.memoryRelaunch(" "));
+        assertFalse(LaunchContext.memoryRelaunch("0"));
+        assertFalse(LaunchContext.memoryRelaunch("lots"));
+        assertTrue(LaunchContext.memoryRelaunch("49152"));
+    }
+
+    @Test
     void startupMillisIsPositive() {
         assertTrue(LaunchContext.startupMillis() > 0);
     }

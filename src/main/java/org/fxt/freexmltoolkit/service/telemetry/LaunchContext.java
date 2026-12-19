@@ -53,6 +53,8 @@ public final class LaunchContext {
         Consumer<TelemetryEvent.Builder> phases = StartupPhases.meta();
         String pipeline = org.fxt.freexmltoolkit.util.RenderingStatus.activePipelineId();
         String aot = aotCache(System.getProperty("java.vm.info"));
+        long heapMaxMb = Runtime.getRuntime().maxMemory() / (1024 * 1024);
+        boolean memoryRelaunch = memoryRelaunch(System.getenv(MEMORY_RELAUNCH_ENV));
         return b -> {
             if (startupMs > 0) {
                 b.durationMs(startupMs);
@@ -63,6 +65,10 @@ public final class LaunchContext {
                 b.meta("pipeline", pipeline); // the Prism pipeline really in use (d3d, es2, mtl, sw, …)
             }
             b.meta("aot_cache", aot);
+            // the heap this JVM got, and whether Settings > Memory relaunched it with its own limit
+            // (from 32 GB the JVM drops compressed oops and with them the startup cache)
+            b.meta("heap_max_mb", heapMaxMb);
+            b.meta("memory_relaunch", memoryRelaunch);
             settingsSnapshot(props).forEach(b::meta);
             // phase_*_ms (see StartupPhases): main from JVM start, the rest from main entry
             phases.accept(b);
@@ -81,6 +87,24 @@ public final class LaunchContext {
      */
     public static String aotCache(String vmInfo) {
         return vmInfo != null && vmInfo.contains("sharing") ? "on" : "off";
+    }
+
+    /** Set by {@code MemoryLimit} on a process it relaunched with the heap chosen in Settings &gt; Memory. */
+    static final String MEMORY_RELAUNCH_ENV = "FXT_HEAP_MB";
+
+    /**
+     * @param marker the {@value #MEMORY_RELAUNCH_ENV} value of this process (nullable)
+     * @return whether this process was relaunched with a heap limit of its own ({@code 0} = automatic)
+     */
+    static boolean memoryRelaunch(String marker) {
+        if (marker == null || marker.isBlank()) {
+            return false;
+        }
+        try {
+            return Long.parseLong(marker.strip()) > 0;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     /** @return milliseconds since the JVM started, or -1 when unknown */

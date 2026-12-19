@@ -32,7 +32,10 @@ public final class MemoryLimit {
 
     /** Property key: the maximum heap in MB; absent, 0 or invalid means automatic. */
     public static final String PROPERTY = "memory.max.mb";
-    /** Set on a relaunched process: the limit it was started with in MB ({@code 0} = automatic). */
+    /**
+     * Set on a relaunched process: the limit it was started with in MB ({@code 0} = automatic).
+     * The {@code app_start} telemetry reads it too ({@code LaunchContext.MEMORY_RELAUNCH_ENV}).
+     */
     static final String ENV_MARKER = "FXT_HEAP_MB";
     static final String JAVA_OPTIONS_ENV = "_JAVA_OPTIONS";
     /** Smallest limit that may be configured. */
