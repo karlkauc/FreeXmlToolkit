@@ -224,6 +224,10 @@
                                                         showTickMarks="true" showTickLabels="true"
                                                         snapToTicks="true" blockIncrement="1"/>
                                                 <Label fx:id="memoryStatus" id="settings-memory-status" wrapText="true"/>
+                                                <Label fx:id="memoryLargeHeapHint" id="settings-memory-large-heap-hint"
+                                                       text="%SettingsPanel.memory-large-heap.text" wrapText="true"
+                                                       styleClass="fxt-settings-memory-warning"
+                                                       visible="false" managed="false"/>
                                                 <Label text="%SettingsPanel.more-memory-lets-you-open.text"
                                                        wrapText="true" styleClass="fxt-placeholder-text"/>
                                                 <CheckBox fx:id="largeFileBackup" id="settings-large-file-backup"

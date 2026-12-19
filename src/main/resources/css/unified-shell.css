@@ -1414,6 +1414,10 @@
     -fx-icon-color: -fxt-info;
 }
 
+.fxt-settings-memory-warning {
+    -fx-text-fill: -fxt-warning-text;
+}
+
 .fxt-settings-dirty {
     -fx-text-fill: -fxt-warning-text;
     -fx-font-weight: bold;

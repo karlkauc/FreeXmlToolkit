@@ -1,6 +1,8 @@
 package org.fxt.freexmltoolkit.controls.shell.editor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -25,6 +27,14 @@ class SettingsPanelMemoryTest {
         assertEquals(10, SettingsPanel.memoryPosition(10000, 16)); // hand-edited value: nearest GB
         assertEquals(16, SettingsPanel.memoryPosition(65536, 16)); // more than installed: capped
         assertEquals(1, SettingsPanel.memoryPosition(1024, 16));
+    }
+
+    @Test
+    void largeHeapWarningFromThirtyTwoGigabytes() {
+        assertFalse(SettingsPanel.largeHeapHintNeeded(0), "Automatic stays below 32 GB");
+        assertFalse(SettingsPanel.largeHeapHintNeeded(SettingsPanel.memoryMbAt(31)));
+        assertTrue(SettingsPanel.largeHeapHintNeeded(SettingsPanel.memoryMbAt(32)));
+        assertTrue(SettingsPanel.largeHeapHintNeeded(SettingsPanel.memoryMbAt(60)));
     }
 
     @Test

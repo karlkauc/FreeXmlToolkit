@@ -240,6 +240,10 @@ therefore decides how large a file can be:
 - A fixed value (2 GB up to the installed memory) applies from the **next start**; the
   application restarts itself once with that limit. The card shows the limit of the current
   session and the installed memory.
+- From **32 GB** a warning shows under the slider: from there Java stores every object reference in
+  8 instead of 4 bytes and cannot use the prepared startup cache, so the application starts more slowly and the
+  same file needs more memory. Below about 48 GB such a limit holds no more than 31 GB; choose 31 GB unless
+  you need much more.
 - If the chosen limit cannot be used, the application falls back to **Automatic** on its own.
 - In a development run (`./gradlew run`) the setting has no effect; the Gradle task sets the memory.
 

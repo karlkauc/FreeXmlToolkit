@@ -27,6 +27,11 @@ Below: what the next release brings. The released versions are on [What's new in
   Reports written to Excel now store numbers as number cells.
   [More](../guides/edit-xml/grid.md#key-figures-of-selected-cells)
 
+### Smaller improvements
+
+- **Memory slider warns from 32 GB.** Settings → Memory now says when a limit of 32 GB or more makes the
+  start slower and holds no more than 31 GB would. [More](settings.md#memory)
+
 ## Released versions
 
 - [3.x](whats-new-3.md) - 3.0 to 3.11.0, the current release

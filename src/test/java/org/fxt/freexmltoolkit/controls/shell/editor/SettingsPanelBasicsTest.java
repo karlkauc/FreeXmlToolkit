@@ -142,6 +142,32 @@ class SettingsPanelBasicsTest {
     }
 
     @Test
+    void theMemorySliderWarnsFromThirtyTwoGigabytes() {
+        WaitForAsyncUtils.waitForFxEvents();
+        var slider = (javafx.scene.control.Slider) settings.lookup("#settings-max-memory");
+        var hint = (javafx.scene.control.Label) settings.lookup("#settings-memory-large-heap-hint");
+        assertNotNull(hint);
+        assertFalse(hint.isVisible() || hint.isManaged(), "no warning for Automatic");
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            slider.setMax(64); // independent of the test machine's memory
+            slider.setValue(31);
+            return null;
+        });
+        assertFalse(hint.isVisible(), "31 GB keeps the compact references");
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            slider.setValue(32);
+            return null;
+        });
+        assertTrue(hint.isVisible() && hint.isManaged(), "32 GB shows the warning");
+        assertTrue(hint.getText().startsWith("From 32 GB"), hint.getText());
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            slider.setValue(0);
+            return null;
+        });
+        assertFalse(hint.isVisible(), "back to Automatic hides it");
+    }
+
+    @Test
     void settingsOffersSponsorCard() {
         WaitForAsyncUtils.waitForFxEvents();
         Object sponsor = WaitForAsyncUtils.waitForAsyncFx(2000, () -> settings.lookup("#settings-sponsor"));

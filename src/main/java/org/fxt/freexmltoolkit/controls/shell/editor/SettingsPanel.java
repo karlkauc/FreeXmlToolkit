@@ -170,6 +170,7 @@ public class SettingsPanel extends VBox {
     @FXML private CheckBox queryLivePreview;
     @FXML private CheckBox exportConfirm;
     @FXML private Label memoryStatus;
+    @FXML private Label memoryLargeHeapHint;
 
     // Temp & cache
     @FXML private CheckBox useSystemTemp;
@@ -2575,6 +2576,20 @@ public class SettingsPanel extends VBox {
         return 64;
     }
 
+    /**
+     * From this heap (MB) the JVM drops compressed object pointers: every reference takes 8 bytes instead
+     * of 4, so the same document needs more memory, and the startup cache ({@code fxt.aot}) is refused.
+     */
+    static final long LARGE_HEAP_MB = 32L * 1024;
+
+    /**
+     * @param mb the chosen limit in MB ({@code 0} = Automatic, which stays below 32 GB)
+     * @return whether the slider shows the warning about slower start and larger objects
+     */
+    static boolean largeHeapHintNeeded(long mb) {
+        return mb >= LARGE_HEAP_MB;
+    }
+
     /** @return the limit in MB at a slider position ({@code 0} = Automatic) */
     static long memoryMbAt(double position) {
         long gb = Math.round(position);
@@ -2615,6 +2630,9 @@ public class SettingsPanel extends VBox {
                     : I18n.t("SettingsPanel.memory-dev-run"));
         }
         memoryStatus.setText(text.toString());
+        boolean largeHeap = largeHeapHintNeeded(chosen);
+        memoryLargeHeapHint.setVisible(largeHeap);
+        memoryLargeHeapHint.setManaged(largeHeap);
     }
 
     private static String formatMb(long mb) {
