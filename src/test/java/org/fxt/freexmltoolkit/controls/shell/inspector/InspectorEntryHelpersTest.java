@@ -78,7 +78,8 @@ class InspectorEntryHelpersTest {
             return null;
         });
 
-        WaitForAsyncUtils.waitFor(4, TimeUnit.SECONDS, () -> inspector.getSiblingChipTexts().size() == 2);
+        WaitForAsyncUtils.waitFor(4, TimeUnit.SECONDS,
+                () -> WaitForAsyncUtils.waitForAsyncFx(2000, () -> inspector.getSiblingChipTexts().size() == 2));
         // Same lists as the grid's Entry Helpers pane
         List<EntryHelperModel.Entry> siblings = WaitForAsyncUtils.waitForAsyncFx(2000,
                 () -> host.activeXmlEntryHelpers(EditorHost.EntryHelperList.SIBLINGS));

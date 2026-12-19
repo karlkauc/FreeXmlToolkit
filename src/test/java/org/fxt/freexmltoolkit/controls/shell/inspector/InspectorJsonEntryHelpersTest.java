@@ -63,7 +63,10 @@ class InspectorJsonEntryHelpersTest {
             return null;
         });
 
-        WaitForAsyncUtils.waitFor(4, TimeUnit.SECONDS, () -> inspector.getSiblingChipTexts().size() == 4);
+        // read on the FX thread: the chips are rebuilt there (reading them from here threw a
+        // ConcurrentModificationException in a full suite run)
+        WaitForAsyncUtils.waitFor(4, TimeUnit.SECONDS,
+                () -> WaitForAsyncUtils.waitForAsyncFx(2000, () -> inspector.getSiblingChipTexts().size() == 4));
         assertEquals(List.of("$schema", "name *", "size *", "note"), inspector.getSiblingChipTexts());
         assertEquals(List.of("$schema", "name *", "size *"), inspector.getDisabledSiblingChipTexts(),
                 "present members are greyed out");
