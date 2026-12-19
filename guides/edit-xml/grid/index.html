@@ -1504,6 +1504,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#filter-row-filters-per-column" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Filter row (filters per column)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#formulas" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5630,6 +5641,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#filter-row-filters-per-column" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Filter row (filters per column)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#formulas" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6062,6 +6084,73 @@ result is in, the grid keeps the filter's previous result (after an edit) or sho
 (when it is new), then filters once the result arrives.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../img/unified-shell-grid-saved-filter.png" data-desc-position="bottom"><img alt="A saved filter after opening the file: the grey &quot;saved ·&quot; funnel line, the table complete" src="../../../img/unified-shell-grid-saved-filter.png"></a></p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../img/unified-shell-grid-cell-filter.png" data-desc-position="bottom"><img alt="The same filter switched on: only the AT positions remain in that cell, the sums still cover all" src="../../../img/unified-shell-grid-cell-filter.png"></a></p>
+<h3 id="filter-row-filters-per-column">Filter row (filters per column)<a class="headerlink" href="#filter-row-filters-per-column" title="Permanent link">¶</a></h3>
+<p>For the everyday case - one condition on one column - every table has an optional
+<strong>filter row</strong> under its column headers. Select a cell and press <strong>Ctrl+Shift+L</strong>, or
+right-click the table → <strong>Filter Row</strong>: the row appears and the filter cell of the selected
+column opens. Type a condition; the table narrows while you type. <strong>Enter</strong> (or clicking
+elsewhere) keeps it, <strong>Esc</strong> puts back what the cell held before. Click any other filter cell
+to filter by that column too - a row stays only when it matches <strong>all</strong> column filters.</p>
+<table>
+<thead>
+<tr>
+<th>You type</th>
+<th>A row stays when the cell …</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>abc</code></td>
+<td>contains <code>abc</code> (upper/lower case ignored)</td>
+</tr>
+<tr>
+<td><code>*abc*</code>, <code>abc*</code>, <code>a?c</code></td>
+<td>matches the pattern as a whole (<code>*</code> any text, <code>?</code> one character)</td>
+</tr>
+<tr>
+<td><code>=abc</code> / <code>&lt;&gt;abc</code></td>
+<td>is <code>abc</code> / is not <code>abc</code> (patterns allowed: <code>&lt;&gt;*test*</code>)</td>
+</tr>
+<tr>
+<td><code>&gt; 10</code>, <code>&gt;= 10</code>, <code>&lt; 10</code>, <code>&lt;= 10</code></td>
+<td>is a number above / below 10 - with a date (<code>&gt;= 01.03.2026</code>, <code>&lt; 2026-03-01</code>) a date after / before it</td>
+</tr>
+<tr>
+<td><code>10..20</code></td>
+<td>lies between both values, both included (numbers or dates)</td>
+</tr>
+<tr>
+<td><code>=</code> / <code>&lt;&gt;</code></td>
+<td>is empty / is not empty</td>
+</tr>
+<tr>
+<td><code>EUR | CHF</code></td>
+<td>matches either condition</td>
+</tr>
+<tr>
+<td><code>/^(AT|DE)/</code></td>
+<td>matches the regular expression</td>
+</tr>
+<tr>
+<td><code>!…</code></td>
+<td>does <strong>not</strong> match the condition after <code>!</code> (<code>!*test*</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Numbers may use grouping and a decimal comma (<code>1,234.50</code>, <code>1.234,50</code>); dates are read as
+<code>2026-03-14</code>, <code>14.03.2026</code>, <code>03/14/2026</code> or <code>2026-03</code>. A comparison with a number or a date
+skips cells that are neither. A condition that cannot be read (<code>/[/</code>, <code>&gt;</code> without a value) is
+outlined in red, tells why in its tooltip and filters nothing.</p>
+<p>The funnel in the filter row's first cell turns blue and counts the rows shown while a column
+filter hides rows; click it to clear all column filters of the table (or right-click →
+<strong>Clear Column Filters</strong>). A filtered column also shows a small funnel in its header, so you
+see it with the filter row hidden too (Ctrl+Shift+L again, or untick <strong>Filter Row</strong>; the filters
+keep working). Column filters belong to the view: they survive edits, sorting and switching
+views and are dropped when the document is closed. They work in flipped tables (the filter
+cells are then a column beside the headers), in tables inside opened cells, together with a
+<strong>Filter…</strong> expression on the element above (that one applies first) and in the
+<a href="../../json-grid/">JSON grid</a>. Sorting a filtered table sorts all its rows, also the hidden ones.</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../img/unified-shell-grid-column-filter.png" data-desc-position="bottom"><img alt="The filter row of an orders table: customer a*, amount &gt; 300, date being typed - 3 of 12 rows remain" src="../../../img/unified-shell-grid-column-filter.png"></a></p>
 <h3 id="formulas">Formulas<a class="headerlink" href="#formulas" title="Permanent link">¶</a></h3>
 <p>Right-click an element → <strong>Add Formula…</strong>: a name and an XQuery 3.1 expression
 evaluated with that element as context (e.g. <code>avg(Month/Min)</code>). The formula row (icon <code>ƒ</code>)
