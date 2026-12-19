@@ -1315,6 +1315,7 @@ public class EditorHost extends BorderPane {
 
     /** Rebuilds the line → fixable-problems index and the lightbulb gutter contribution. */
     private void rebuildQuickFixGutter(java.util.List<ValidationProblem> problems) {
+        java.util.Map<Integer, java.util.List<ValidationProblem>> before = new java.util.HashMap<>(fixableProblemsByLine);
         fixableProblemsByLine.clear();
         for (ValidationProblem problem : problems) {
             if (problem.hasFixes() && problem.line() > 0) {
@@ -1326,8 +1327,18 @@ public class EditorHost extends BorderPane {
         if (!(tab instanceof EditorTab et)) {
             return;
         }
+        // Re-rendering the gutter rebuilds every visible paragraph graphic (CSS pass included): a
+        // live check publishing problems without fixes must not pay that on every keystroke
+        // (telemetry 9e8e3cde: 5.3 s stall from XsltLiveCheck.publish).
+        boolean hasLightbulbs = et.gutter.get("quickfix") != null;
+        if (fixableProblemsByLine.isEmpty() ? !hasLightbulbs
+                : hasLightbulbs && fixableProblemsByLine.equals(before)) {
+            return;
+        }
         if (fixableProblemsByLine.isEmpty()) {
             setGutterContributor(et, "quickfix", null);
+        } else if (hasLightbulbs) {
+            et.view.refreshGutter(); // same lightbulb factory, other lines
         } else {
             int offered = 0;
             for (java.util.List<ValidationProblem> line : fixableProblemsByLine.values()) {
@@ -1343,7 +1354,6 @@ public class EditorHost extends BorderPane {
                             this::quickFixSuggestionsAt,
                             (line, fixes, x, y) -> showQuickFixPopupForLine(line, x, y)));
         }
-        et.view.refreshGutter();
     }
 
     private java.util.List<org.fxt.freexmltoolkit.service.sqf.SqfFixSuggestion> quickFixSuggestionsAt(int line) {
