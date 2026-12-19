@@ -49,6 +49,24 @@ class FinDatExFileTest {
     }
 
     @Test
+    @DisplayName("a version field's name hidden in other text is no FinDatEx file (every XSLT counted as EET)")
+    void versionNameInsideOtherTextIsNoHeader() {
+        String xslt = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <xsl:stylesheet version="3.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+                  <xsl:template match="/"><out/></xsl:template>
+                </xsl:stylesheet>
+                """;
+        assertEquals(Optional.empty(), FinDatExFile.parse(xslt));
+        assertFalse(new FinDatExPlugin().recognises(xslt));
+        assertEquals(List.of(), FinDatExFile.candidates("note: the sheet version;EET version list"));
+        // the field's own spellings still name it, with or without its number
+        assertFalse(FinDatExFile.candidates("00010 EET Version;x").isEmpty());
+        assertFalse(FinDatExFile.candidates("\"EET Version\",x").isEmpty());
+        assertFalse(FinDatExFile.candidates("10_eet_version\tx").isEmpty());
+    }
+
+    @Test
     @DisplayName("title rows above the header and a sep= line are skipped")
     void headerRow() {
         String header = "1000_TPT_Version;14_Identification_code_of_the_instrument;12_CIC_code_of_the_instrument;26_Valuation_weight\n";

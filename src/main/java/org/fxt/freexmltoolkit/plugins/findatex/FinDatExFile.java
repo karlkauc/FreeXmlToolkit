@@ -212,12 +212,18 @@ public final class FinDatExFile {
                 return FinDatExTemplates.byVersionField(t.versionField());
             }
         }
-        String loose = FinDatExTemplates.loose(start.lines().limit(HEADER_SEARCH_ROWS)
-                .collect(java.util.stream.Collectors.joining("|")));
+        // the cells of the first rows, each compared whole: all text squeezed into one string matched any text
+        // that happens to contain the letters ("<xsl:stylesheet version" holds "eetversion", so every XSLT was EET)
+        java.util.Set<String> cells = start.lines().limit(HEADER_SEARCH_ROWS)
+                .flatMap(line -> java.util.Arrays.stream(line.split("[;,\t|]")))
+                .map(FinDatExTemplates::loose)
+                .filter(cell -> !cell.isEmpty())
+                .collect(java.util.stream.Collectors.toSet());
         for (FinDatExTemplates.Template t : FinDatExTemplates.all()) {
             // "00010 EET Version", "10_eet_version": the name without its number is enough
             String name = FinDatExTemplates.loose(t.versionField().replaceFirst("^\\d+_", ""));
-            if (name.length() > 8 && loose.contains(name)) {
+            if (name.length() > 8 && cells.stream().anyMatch(cell -> cell.endsWith(name)
+                    && cell.substring(0, cell.length() - name.length()).chars().allMatch(Character::isDigit))) {
                 return FinDatExTemplates.byVersionField(t.versionField());
             }
         }
