@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import org.fxt.freexmltoolkit.controls.icons.IconifyIcon?>
+
+<!--
+  A zone of the split editor area that shows a panel instead of editor tabs (the OUTPUT panel of
+  the XSLT Workbench, or OUTPUT / DEBUG moved out of the bottom dock): a header with the title,
+  room for extra controls and a "back to the bottom panel" button, the panel below. Loaded by
+  EditorPanelZone via the fx:root pattern (FxmlViews.load); the panel itself is set in code.
+-->
+<fx:root type="javafx.scene.layout.VBox" styleClass="fxt-editor-panel-zone"
+         xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+    <children>
+        <HBox fx:id="header" id="editor-panel-zone-header" spacing="6" alignment="CENTER_LEFT"
+              styleClass="fxt-editor-panel-zone-header">
+            <children>
+                <Label fx:id="titleLabel" styleClass="fxt-editor-panel-zone-title, fxt-text-xs"/>
+                <HBox fx:id="extras" spacing="6" alignment="CENTER_LEFT"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="restoreButton" id="editor-panel-zone-restore" onAction="#onRestore"
+                        styleClass="fxt-tool-button">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-box-arrow-in-down" iconSize="14"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%EditorPanelZone.restore"/>
+                    </tooltip>
+                </Button>
+            </children>
+        </HBox>
+        <StackPane fx:id="content" id="editor-panel-zone-content" VBox.vgrow="ALWAYS"/>
+    </children>
+</fx:root>

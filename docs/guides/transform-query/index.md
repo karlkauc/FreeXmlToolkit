@@ -7,6 +7,7 @@ the **OUTPUT** panel below the editor.
 | Task | Page |
 |------|------|
 | Run a stylesheet, set parameters, preview live, process many files | [Run a transformation](run-xslt.md) |
+| See stylesheet, input and live result side by side | [XSLT Workbench](xslt-workbench.md) |
 | Ask the open document a question with XPath, XQuery or JSONPath | [Query console](query-console.md) |
 | Step through XSLT, XQuery or Schematron | [Debugger](debug.md) |
 | Find the slow templates and functions | [Profile a transformation](profile.md) |

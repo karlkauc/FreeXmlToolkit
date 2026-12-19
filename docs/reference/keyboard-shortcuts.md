@@ -21,6 +21,17 @@ under **Help → Keyboard Shortcuts**, and every menu item shows its shortcut ne
 | Ctrl+, | Open the Settings page |
 | Ctrl+Q | Quit FreeXmlToolkit (**Cmd+Q** on macOS; Alt+F4 on Windows works as usual). With unsaved documents one dialog lists them and offers **Save All** / **Don't Save** / **Cancel** - the same when the window is closed |
 
+## Editor Groups
+
+See [Split Editor](../get-started/workspace-tour.md#split-editor). Ctrl+1 ... Ctrl+9 stay the numbered bookmarks.
+
+| Shortcut | Action |
+|----------|--------|
+| Ctrl+\ | Split the editor to the right (moves the active tab into the new group) |
+| Ctrl+Shift+\ | Split the editor down |
+| Ctrl+Alt+Left / Right | Focus the previous / next editor group |
+| Ctrl+Alt+Shift+Left / Right | Move the active tab to the previous / next editor group |
+
 ## Editing and Search
 
 | Shortcut | Action |

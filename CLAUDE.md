@@ -46,6 +46,7 @@ first when a task concerns the topic but no matching file is open yet:
 - Online identifier lookup (GLEIF, ESMA FIRDS, OpenFIGI) → `.claude/rules/identifier-lookup.md`
 - Problems: categories, subjects, grouping → `.claude/rules/problems.md`
 - Line bookmarks → `.claude/rules/bookmarks.md`
+- Split editor (editor groups), XSLT Workbench → `.claude/rules/editor-groups.md`
 - After an export → `.claude/rules/export-result.md`
 - Progress of long jobs → `.claude/rules/progress.md`
 - Startup cache (AOT cache `fxt.aot`, training in the build, JAR times) → `.claude/rules/startup-cache.md`

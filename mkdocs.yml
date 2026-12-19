@@ -238,6 +238,7 @@ nav:
     - Transform & query:
       - guides/transform-query/index.md
       - Run a transformation: guides/transform-query/run-xslt.md
+      - XSLT Workbench: guides/transform-query/xslt-workbench.md
       - Query console: guides/transform-query/query-console.md
       - Debugger: guides/transform-query/debug.md
       - Profile: guides/transform-query/profile.md

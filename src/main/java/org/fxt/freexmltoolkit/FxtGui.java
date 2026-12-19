@@ -447,6 +447,10 @@ public class FxtGui extends Application {
                     // arrive as plain program args) into the editor.
                     StartupFileOpener.setConsumer(shellController.getShellView()::openFileFromSystem);
                     StartupFileOpener.enqueueRawArgs(getParameters().getRaw());
+                    // The XSLT Workbench of the last session comes back with its two files
+                    if (!Boolean.getBoolean("fxt.aot.training")) {
+                        shellController.getShellView().restoreXsltWorkbench();
+                    }
 
                     // One-time, non-blocking telemetry notice (nothing is sent before it was shown).
                     PauseTransition noticeDelay = new PauseTransition(Duration.seconds(2));

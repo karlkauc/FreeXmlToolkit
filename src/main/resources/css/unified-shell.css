@@ -5988,3 +5988,74 @@
     -fx-opacity: 0;
     -fx-padding: 0;
 }
+
+/* ----- Split editor: editor groups and panel zones (EditorGroups, EditorPanelZone) ----- */
+.fxt-editor-groups {
+    -fx-background-color: -fxt-bg-surface;
+    -fx-padding: 0;
+}
+
+.fxt-editor-groups > .split-pane-divider {
+    -fx-background-color: -fxt-border;
+    -fx-padding: 0 1 0 1;
+}
+
+.fxt-editor-groups:vertical > .split-pane-divider {
+    -fx-padding: 1 0 1 0;
+}
+
+/* The group the user works in, once there are several: a primary line above its tabs. */
+.fxt-editor-group {
+    -fx-border-color: transparent;
+    -fx-border-width: 2 0 0 0;
+}
+
+.fxt-editor-group:active {
+    -fx-border-color: -fxt-primary;
+}
+
+/* A tab dragged over another group. */
+.fxt-editor-group.fxt-editor-group-drop {
+    -fx-background-color: -fxt-bg-subtle;
+    -fx-border-color: -fxt-primary;
+    -fx-border-width: 2;
+}
+
+.fxt-editor-group-empty {
+    -fx-text-fill: -fxt-text-muted;
+}
+
+.fxt-editor-panel-zone {
+    -fx-background-color: -fxt-bg-surface;
+}
+
+.fxt-editor-panel-zone-header {
+    -fx-padding: 3 8 3 8;
+    -fx-background-color: -fxt-bg-surface-2;
+    -fx-border-color: -fxt-border;
+    -fx-border-width: 0 0 1 0;
+}
+
+.fxt-editor-panel-zone-title {
+    -fx-text-fill: -fxt-text-secondary;
+    -fx-font-weight: bold;
+}
+
+.fxt-workbench-names {
+    -fx-text-fill: -fxt-text-secondary;
+}
+
+/* OUTPUT panel inside an editor zone (split editor / XSLT Workbench): narrow, so the result actions show
+   their icon only (the tooltip keeps the name) */
+.fxt-in-editor-area .fxt-output-action {
+    -fx-content-display: graphic-only;
+}
+
+/* XSLT Workbench zone header: the Live toggle's bolt follows the segment's text colour (light and dark) */
+.fxt-editor-panel-zone-header .fxt-seg .iconify-icon {
+    -fx-icon-color: -fxt-text-secondary;
+}
+
+.fxt-editor-panel-zone-header .fxt-seg:selected .iconify-icon {
+    -fx-icon-color: -fxt-primary-text;
+}

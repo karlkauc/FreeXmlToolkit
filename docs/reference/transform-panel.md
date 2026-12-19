@@ -182,6 +182,12 @@ The **XSLT processor** choice runs the transformation with Saxon HE 13, xsltproc
 external program instead of the built-in Saxon HE - see
 [External XSLT processors](../guides/transform-query/external-processors.md).
 
+## XSLT Workbench
+
+**XSLT Workbench…** under **Options & Tools** opens the
+[XSLT Workbench](../guides/transform-query/xslt-workbench.md) - XML, stylesheet and live result side by side -
+with the panel's stylesheet and input.
+
 ## Debugging a stylesheet {#xslt-debugger}
 
 **Debug**, next to **Run Transform**, starts the interactive debugger on the same stylesheet and

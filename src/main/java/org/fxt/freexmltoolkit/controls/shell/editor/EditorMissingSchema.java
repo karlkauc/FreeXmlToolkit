@@ -56,7 +56,7 @@ final class EditorMissingSchema implements MissingSchemaBar.Actions {
         } else if (!missing.location().equals(tab.dismissedMissingSchema)) {
             tab.showTopBar(new MissingSchemaBar(missing, this));
         }
-        if (tab.isSelected()) {
+        if (host.isActiveTab(tab)) {
             active.set(missing);
         }
     }
@@ -185,12 +185,12 @@ final class EditorMissingSchema implements MissingSchemaBar.Actions {
     }
 
     private EditorTab activeTab() {
-        return host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et ? et : null;
+        return host.selectedTab() instanceof EditorTab et ? et : null;
     }
 
     /** @return the open tab whose missing schema this is (the bar may outlive a switch of tabs) */
     private EditorTab tabOf(MissingSchema missing) {
-        for (javafx.scene.control.Tab t : host.tabPane.getTabs()) {
+        for (javafx.scene.control.Tab t : host.allTabs()) {
             if (t instanceof EditorTab et && et.missingSchema == missing) {
                 return et;
             }

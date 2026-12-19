@@ -201,6 +201,9 @@ public class UnifiedShellView extends BorderPane {
         // new-file entry points (toolbar, Explorer, Welcome) share one flow.
         editorHost.setNewDocumentHandler(this::newDocument);
         editorHost.setRevealInExplorerHandler(this::revealInExplorer);
+        // The XSLT Workbench drives the Transform panel (created on first use, then cached)
+        editorHost.setTransformPanelProvider(() -> (org.fxt.freexmltoolkit.controls.shell.editor.TransformPanel)
+                sidePanel(Activity.TRANSFORM));
         editorHost.setMemorySettingsOpener(() -> openSettings("memory"));
         editorHost.setSpreadsheetImporter(workbook -> convertSpreadsheet(
                 org.fxt.freexmltoolkit.controls.shell.editor.SpreadsheetConverterDialog.Direction.SPREADSHEET_TO_XML,
@@ -938,6 +941,12 @@ public class UnifiedShellView extends BorderPane {
         if (!event.isShortcutDown()) {
             return;
         }
+        // Split editor: Ctrl+\ splits with the active tab, Ctrl+Alt+←/→ focuses the neighbouring
+        // group, Ctrl+Alt+Shift+←/→ moves the active tab there.
+        if (handleEditorGroupShortcut(event)) {
+            event.consume();
+            return;
+        }
         // Quick bookmarks: Ctrl+1…9 jumps, Ctrl+Shift+1…9 sets / takes off (Ctrl+0 stays the zoom reset).
         int digit = bookmarkDigit(event.getCode());
         if (digit > 0 && !event.isAltDown()) {
@@ -1072,6 +1081,38 @@ public class UnifiedShellView extends BorderPane {
                 }
             }
             default -> { /* let other editor shortcuts through */ }
+        }
+    }
+
+    /** Ctrl+\\, Ctrl+Alt+←/→, Ctrl+Alt+Shift+←/→ (the shortcut key is already down). */
+    private boolean handleEditorGroupShortcut(javafx.scene.input.KeyEvent event) {
+        var code = event.getCode();
+        if (code == javafx.scene.input.KeyCode.BACK_SLASH && !event.isAltDown()) {
+            return editorHost.splitActiveTab(event.isShiftDown()
+                    ? javafx.geometry.Orientation.VERTICAL : javafx.geometry.Orientation.HORIZONTAL);
+        }
+        if (event.isAltDown() && (code == javafx.scene.input.KeyCode.LEFT || code == javafx.scene.input.KeyCode.RIGHT)) {
+            int delta = code == javafx.scene.input.KeyCode.RIGHT ? 1 : -1;
+            if (event.isShiftDown()) {
+                return editorHost.moveActiveTabToGroup(delta);
+            }
+            return editorHost.focusEditorGroup(editorHost.getActiveEditorGroup() + delta);
+        }
+        return false;
+    }
+
+    /** Opens the XSLT Workbench from the active document (Tools menu, Transform panel). */
+    public void openXsltWorkbench() {
+        editorHost.openXsltWorkbench();
+    }
+
+    /** Reopens the XSLT Workbench of the last session, if there was one (once, after start). */
+    public void restoreXsltWorkbench() {
+        try {
+            editorHost.xsltWorkbench().restoreLastSession();
+        } catch (RuntimeException e) {
+            org.apache.logging.log4j.LogManager.getLogger(UnifiedShellView.class)
+                    .warn("Could not reopen the XSLT Workbench of the last session", e);
         }
     }
 

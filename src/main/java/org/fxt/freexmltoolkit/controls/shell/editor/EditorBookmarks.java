@@ -54,11 +54,11 @@ final class EditorBookmarks {
         this.host = host;
         BookmarkService.getInstance().addListener(this::serviceChanged);
         // untitled documents' bookmarks live only as long as their tab
-        host.tabPane.getTabs().addListener((ListChangeListener<Tab>) c -> {
+        host.allTabs().addListener((ListChangeListener<Tab>) c -> {
             while (c.next()) {
                 if (c.wasRemoved() && !c.wasPermutated()) {
                     for (Tab t : c.getRemoved()) {
-                        if (t instanceof EditorTab et && !host.tabPane.getTabs().contains(t)) {
+                        if (t instanceof EditorTab et && !host.allTabs().contains(t)) {
                             String key = keys.remove(et);
                             gutters.remove(et);
                             if (BookmarkService.isUntitled(key)) {
@@ -196,7 +196,7 @@ final class EditorBookmarks {
         et.view.refreshGutter();
         List<Bookmark> list = BookmarkService.getInstance().forKey(currentKey(et));
         ScrollMarkerStrip strip = et.scrollMarkers(line -> {
-            if (host.tabPane.getSelectionModel().getSelectedItem() == et) {
+            if (host.selectedTab() == et) {
                 host.revealProblem(line, 0, null);
             }
         });
@@ -237,7 +237,7 @@ final class EditorBookmarks {
     // ----- actions ------------------------------------------------------------------------------
 
     private Optional<EditorTab> active() {
-        return host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et && gutters.containsKey(et)
+        return host.selectedTab() instanceof EditorTab et && gutters.containsKey(et)
                 ? Optional.of(et) : Optional.empty();
     }
 
@@ -389,9 +389,9 @@ final class EditorBookmarks {
             }
             return;
         }
-        for (Tab tab : host.tabPane.getTabs()) {
+        for (Tab tab : host.allTabs()) {
             if (tab instanceof EditorTab et && key.equals(keys.get(et))) {
-                host.tabPane.getSelectionModel().select(tab);
+                host.selectTab(tab);
                 host.revealProblem(line, 0, null);
                 return;
             }
@@ -435,7 +435,7 @@ final class EditorBookmarks {
         MenuItem clear = item(I18n.t("Bookmarks.clear-document"), "bi-trash", ActionColor.DELETE);
         clear.setDisable(service.forKey(currentKey(et)).isEmpty());
         clear.setOnAction(e -> {
-            host.tabPane.getSelectionModel().select(et);
+            host.selectTab(et);
             clearActive();
         });
         return List.of(toggle, rename, number, new SeparatorMenuItem(), clear);

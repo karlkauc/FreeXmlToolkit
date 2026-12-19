@@ -193,7 +193,7 @@ final class EditorDebugSupport {
                 parameters == null ? java.util.Map.of() : new java.util.LinkedHashMap<>(parameters), format, onFinished);
         activeDebug = debug;
         attachDebugModule(debug, xsltDoc, debug.mainPath);
-        for (Tab tab : new java.util.ArrayList<>(host.tabPane.getTabs())) {
+        for (Tab tab : new java.util.ArrayList<>(host.allTabs())) {
             if (tab instanceof EditorTab et && et.document.getPath() != null) {
                 String path = org.fxt.freexmltoolkit.debugger.SourceLocations.normalize(et.document.getPath().toString());
                 if (resolvedModules.contains(path) && !debug.modules.containsKey(path)) {
@@ -290,7 +290,7 @@ final class EditorDebugSupport {
     /** The editor text of every open, saved XSLT document, by normalised path (FX thread). */
     java.util.Map<String, String> openStylesheetTexts() {
         java.util.Map<String, String> texts = new java.util.HashMap<>();
-        for (Tab tab : host.tabPane.getTabs()) {
+        for (Tab tab : host.allTabs()) {
             if (tab instanceof EditorTab et && et.document.getPath() != null
                     && et.document.getFileType() == EditorFileType.XSLT) {
                 host.getDocumentText(et.document).filter(t -> !t.isEmpty()).ifPresent(t -> texts.put(
@@ -327,7 +327,7 @@ final class EditorDebugSupport {
 
     /** @return the open document of {@code file}, or {@code null}. */
     private OpenDocument documentAt(Path file) {
-        for (Tab tab : host.tabPane.getTabs()) {
+        for (Tab tab : host.allTabs()) {
             if (tab instanceof EditorTab et && et.document.getPath() != null
                     && et.document.getPath().toAbsolutePath().normalize().equals(file.toAbsolutePath().normalize())) {
                 return et.document;
@@ -341,7 +341,7 @@ final class EditorDebugSupport {
         if (text == null) {
             return null;
         }
-        for (Tab tab : host.tabPane.getTabs()) {
+        for (Tab tab : host.allTabs()) {
             if (tab instanceof EditorTab et && et.document != except
                     && host.getDocumentText(et.document).map(text::equals).orElse(false)) {
                 return et.document;
@@ -536,7 +536,7 @@ final class EditorDebugSupport {
 
     /** @return whether F9 / Toggle Breakpoint applies: the active tab is a saved XSLT document. */
     public boolean canToggleBreakpoint() {
-        return host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        return host.selectedTab() instanceof EditorTab et
                 && breakpointGutterOf(et) != null;
     }
 
@@ -556,7 +556,7 @@ final class EditorDebugSupport {
      * when the active tab has no breakpoint gutter (not a saved XSLT / XQuery / Schematron document)
      */
     LineDebugInfo lineDebugInfo(int line) {
-        if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)) {
+        if (!(host.selectedTab() instanceof EditorTab et)) {
             return null;
         }
         var gutter = breakpointGutterOf(et);
@@ -571,7 +571,7 @@ final class EditorDebugSupport {
 
     /** Sets or removes the breakpoint on {@code line} of the active stylesheet (the gutter's toggle). */
     boolean toggleBreakpoint(int line) {
-        if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)) {
+        if (!(host.selectedTab() instanceof EditorTab et)) {
             return false;
         }
         var gutter = breakpointGutterOf(et);
@@ -584,7 +584,7 @@ final class EditorDebugSupport {
 
     /** Changes the breakpoint on {@code line} of the active stylesheet (condition, enabled, …). */
     boolean updateBreakpoint(int line, java.util.function.UnaryOperator<org.fxt.freexmltoolkit.debugger.Breakpoint> change) {
-        if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)) {
+        if (!(host.selectedTab() instanceof EditorTab et)) {
             return false;
         }
         var gutter = breakpointGutterOf(et);
@@ -602,7 +602,7 @@ final class EditorDebugSupport {
     }
 
     public boolean toggleBreakpointAtCaret() {
-        if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)) {
+        if (!(host.selectedTab() instanceof EditorTab et)) {
             return false;
         }
         var gutter = breakpointGutterOf(et);
@@ -621,7 +621,7 @@ final class EditorDebugSupport {
      *         {@link #setDebugRunToOnStart})
      */
     public boolean runToCursor() {
-        if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)) {
+        if (!(host.selectedTab() instanceof EditorTab et)) {
             return false;
         }
         var gutter = breakpointGutterOf(et);
@@ -639,7 +639,7 @@ final class EditorDebugSupport {
 
     /** @return the caret line (1-based) of the active XSLT document, or 0. */
     public int activeCaretLine() {
-        return host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        return host.selectedTab() instanceof EditorTab et
                 ? et.view.getCodeArea().getCurrentParagraph() + 1 : 0;
     }
 
@@ -761,7 +761,7 @@ final class EditorDebugSupport {
      * @return {@code false} when the active tab is no saved XSLT document
      */
     public boolean prepareDebugToCursor() {
-        if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)) {
+        if (!(host.selectedTab() instanceof EditorTab et)) {
             return false;
         }
         var gutter = breakpointGutterOf(et);

@@ -115,7 +115,7 @@ final class EditorSchemaBinding {
         if (xsd == null) {
             return CompletableFuture.completedFuture(false);
         }
-        Tab tab = host.tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = host.selectedTab();
         if (!(tab instanceof EditorTab et)) {
             return CompletableFuture.completedFuture(false);
         }
@@ -140,7 +140,7 @@ final class EditorSchemaBinding {
                                                                   SchemaRebindPolicy.SchemaBindingOrigin origin,
                                                                   SchemaSource source, String sourceDetail,
                                                                   String declared) {
-        Tab tab = host.tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = host.selectedTab();
         if (!(tab instanceof EditorTab et) || !et.view.supportsSchema()) {
             return CompletableFuture.completedFuture(false);
         }
@@ -208,7 +208,7 @@ final class EditorSchemaBinding {
     /** FX-thread half of a successful bind or clear: caches, active-schema mirror, status, provider. */
     private void applySchemaBindingUi(EditorTab et, File xsd, SchemaSource source, String sourceDetail) {
         et.view.invalidateIntelliSenseCache();
-        if (et.isSelected()) {
+        if (host.isActiveTab(et)) {
             host.activeSchema.set(xsd);
         }
         host.publishSchemaSource(et, xsd == null ? SchemaSource.NONE : source, xsd == null ? null : sourceDetail);
@@ -350,7 +350,7 @@ final class EditorSchemaBinding {
      * validation-time reconcile in {@link #schemaForValidation(String)}.
      */
     public void redetectSchemaForActiveDocument() {
-        if (host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab tab) {
+        if (host.selectedTab() instanceof EditorTab tab) {
             redetectSchemaFor(tab);
         }
     }
@@ -446,7 +446,7 @@ final class EditorSchemaBinding {
             tab.schemaFile = autoXsd;
             tab.schemaOrigin = SchemaRebindPolicy.SchemaBindingOrigin.AUTO;
             tab.view.invalidateIntelliSenseCache();
-            if (tab.isSelected()) {
+            if (host.isActiveTab(tab)) {
                 host.activeSchema.set(autoXsd);
             }
             host.publishSchemaSource(tab, detection.source(), detection.sourceDetail());
@@ -555,7 +555,7 @@ final class EditorSchemaBinding {
      * unchanged declaration costs no I/O.
      */
     public java.util.function.Supplier<File> schemaForValidation(String content) {
-        if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab tab)
+        if (!(host.selectedTab() instanceof EditorTab tab)
                 || !tab.view.supportsSchema()) {
             return () -> null;
         }
@@ -620,7 +620,7 @@ final class EditorSchemaBinding {
                     Platform.runLater(() -> {
                         if (xsd != null) {
                             tab.view.invalidateIntelliSenseCache();
-                            if (tab.isSelected()) {
+                            if (host.isActiveTab(tab)) {
                                 host.activeSchema.set(xsd);
                             }
                             host.publishSchemaSource(tab, detection.source(), detection.sourceDetail());
@@ -710,7 +710,7 @@ final class EditorSchemaBinding {
         if (tab.xmlEditorContext != null) {
             tab.xmlEditorContext.setSchemaProvider(null);
         }
-        if (tab.isSelected()) {
+        if (host.isActiveTab(tab)) {
             host.activeSchema.set(null);
         }
     }
@@ -1181,7 +1181,7 @@ final class EditorSchemaBinding {
                     // Binding the schema drops the caret-selected node; pick it up again so the
                     // inspector shows the schema facts without the user moving the caret.
                     tab.resolveCaretXmlNode();
-                    if (tab.isSelected()) {
+                    if (host.isActiveTab(tab)) {
                         host.refreshSelectedNode();
                     }
                     host.xmlSchemaProviderRevision.set(host.xmlSchemaProviderRevision.get() + 1);
@@ -1197,7 +1197,7 @@ final class EditorSchemaBinding {
     /** After an XSD was saved: XML tabs bound to it reload their schema facts from the new file. */
     void reloadXmlSchemasBoundTo(Path xsd) {
         Path saved = xsd.toAbsolutePath().normalize();
-        for (Tab tab : host.tabPane.getTabs()) {
+        for (Tab tab : host.allTabs()) {
             if (tab instanceof EditorTab et && et.schemaFile != null
                     && saved.equals(et.schemaFile.toPath().toAbsolutePath().normalize())) {
                 refreshBoundSchema(et);

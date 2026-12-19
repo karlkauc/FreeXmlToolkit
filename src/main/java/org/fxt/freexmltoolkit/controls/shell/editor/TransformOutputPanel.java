@@ -52,6 +52,7 @@ public class TransformOutputPanel extends VBox {
     @FXML private StackPane content;
     @FXML private TableView<List<String>> resultTable;
     @FXML private StackPane previewHolder;
+    @FXML private Label titleLabel;
     @FXML private Label badge;
     @FXML private IconifyIcon statusIcon;
     @FXML private Label statusLabel;
@@ -104,10 +105,24 @@ public class TransformOutputPanel extends VBox {
     /** Origin of the result currently shown ({@code null} = unknown, e.g. a query result). */
     private ResultSource resultSource;
 
+    private void updateTitleShown() {
+        boolean shown = !getStyleClass().contains(EditorPanelZone.IN_EDITOR_AREA);
+        titleLabel.setVisible(shown);
+        titleLabel.setManaged(shown);
+    }
+
+    /** Test seam: whether the header shows the panel's own "OUTPUT" title. */
+    boolean isTitleShown() {
+        return titleLabel.isManaged();
+    }
+
     /** Loads the layout from {@code /pages/panels/TransformOutputPanel.fxml} and adds the Text view. */
     public TransformOutputPanel(EditorHost editorHost) {
         this.editorHost = editorHost;
         FxmlViews.load(this, "/pages/panels/TransformOutputPanel.fxml");
+        // in an editor zone the zone header names the panel: no own title (CSS makes the actions icon-only there)
+        getStyleClass().addListener((javafx.collections.ListChangeListener<String>) c -> updateTitleShown());
+        updateTitleShown();
 
         // Preview/Text/Table view toggles: exactly one stays selected; Preview only
         // appears for HTML results, Table only for tabular XQuery results.
@@ -667,9 +682,16 @@ public class TransformOutputPanel extends VBox {
         editorHost.bottomDock().show(DOCK_KEY);
     }
 
-    /** Hides the dock (the ✕ header action); the next run re-shows it. */
+    /**
+     * Hides the dock (the ✕ header action); the next run re-shows it. Shown in the editor area, the
+     * panel goes back to the dock first (the XSLT Workbench closes).
+     */
     @FXML
     public void hide() {
+        if (editorHost.isXsltWorkbenchOpen()) {
+            editorHost.xsltWorkbench().close();
+        }
+        editorHost.bottomDock().moveToDock(DOCK_KEY);
         editorHost.bottomDock().hide();
     }
 

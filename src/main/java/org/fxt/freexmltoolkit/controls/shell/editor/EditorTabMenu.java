@@ -3,7 +3,9 @@ package org.fxt.freexmltoolkit.controls.shell.editor;
 import java.util.ArrayList;
 import java.util.List;
 
+import javafx.geometry.Orientation;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tab;
@@ -44,6 +46,37 @@ final class EditorTabMenu {
         void revealInFileManager(Tab tab);
 
         void revealInExplorer(Tab tab);
+
+        /** @return the number of editor groups */
+        default int groupCount() {
+            return 1;
+        }
+
+        /** @return the 0-based group of {@code tab}, or -1 */
+        default int groupOf(Tab tab) {
+            return 0;
+        }
+
+        /** Moves {@code tab} into a new group beside / below the others. */
+        default void split(Tab tab, Orientation orientation) {
+        }
+
+        /** Moves {@code tab} into the group {@code delta} places away (a new one past the last). */
+        default void moveToGroup(Tab tab, int delta) {
+        }
+
+        /** Joins every group into one. */
+        default void joinGroups() {
+        }
+
+        /** @return whether {@code tab} can open the XSLT Workbench (an XSLT or XML document) */
+        default boolean canOpenWorkbench(Tab tab) {
+            return false;
+        }
+
+        /** Opens the XSLT Workbench with {@code tab}'s document as stylesheet or input. */
+        default void openWorkbench(Tab tab) {
+        }
     }
 
     private EditorTabMenu() {
@@ -76,6 +109,8 @@ final class EditorTabMenu {
         if (doc == null) {
             items.add(close);
             items.add(closeOthers);
+            items.add(new SeparatorMenuItem());
+            items.add(groupsMenu(tab, actions));
             return items;
         }
 
@@ -98,8 +133,39 @@ final class EditorTabMenu {
         revealExplorer.setDisable(!titled);
 
         items.addAll(List.of(reload, new SeparatorMenuItem(), close, closeOthers, new SeparatorMenuItem(),
-                save, saveAs, new SeparatorMenuItem(), copyPath, revealOs, revealExplorer));
+                save, saveAs, new SeparatorMenuItem(), copyPath, revealOs, revealExplorer, new SeparatorMenuItem(),
+                groupsMenu(tab, actions)));
+        if (actions.canOpenWorkbench(tab)) {
+            items.add(item("tab-ctx-workbench", I18n.t("EditorTabMenu.open-in-workbench"), "bi-layout-three-columns",
+                    ActionColor.TOOL, () -> actions.openWorkbench(tab)));
+        }
         return items;
+    }
+
+    /** The "Editor Groups" submenu: split, move to a neighbouring group, join all groups. */
+    private static Menu groupsMenu(Tab tab, Actions actions) {
+        int groups = actions.groupCount();
+        int group = actions.groupOf(tab);
+        MenuItem splitRight = item("tab-ctx-split-right", I18n.t("EditorTabMenu.split-right"), "bi-layout-split",
+                ActionColor.NEUTRAL, () -> actions.split(tab, Orientation.HORIZONTAL));
+        MenuItem splitDown = item("tab-ctx-split-down", I18n.t("EditorTabMenu.split-down"), "bi-distribute-vertical",
+                ActionColor.NEUTRAL, () -> actions.split(tab, Orientation.VERTICAL));
+        MenuItem next = item("tab-ctx-move-next-group", I18n.t("EditorTabMenu.move-next-group"), "bi-arrow-bar-right",
+                ActionColor.NAVIGATE, () -> actions.moveToGroup(tab, 1));
+        next.setDisable(group < 0 || group >= EditorGroups.MAX_GROUPS - 1);
+        MenuItem previous = item("tab-ctx-move-previous-group", I18n.t("EditorTabMenu.move-previous-group"), "bi-arrow-bar-left",
+                ActionColor.NAVIGATE, () -> actions.moveToGroup(tab, -1));
+        previous.setDisable(group <= 0);
+        MenuItem join = item("tab-ctx-join-groups", I18n.t("EditorTabMenu.join-groups"), "bi-square",
+                ActionColor.NEUTRAL, actions::joinGroups);
+        join.setDisable(groups < 2);
+        IconifyIcon icon = new IconifyIcon("bi-layout-split");
+        icon.setIconSize(16);
+        Menu menu = new Menu(I18n.t("EditorTabMenu.editor-groups"), SemanticIcon.bind(icon, ActionColor.NEUTRAL));
+        menu.setId("tab-ctx-groups");
+        menu.getItems().setAll(splitRight, splitDown, new SeparatorMenuItem(), next, previous,
+                new SeparatorMenuItem(), join);
+        return menu;
     }
 
     private static MenuItem item(String id, String text, String iconLiteral, ActionColor color, Runnable action) {

@@ -29,7 +29,7 @@
     <children>
         <HBox spacing="10" alignment="CENTER_LEFT" styleClass="fxt-output-header">
             <children>
-                <Label text="%TransformOutputPanel.output.text" styleClass="fxt-output-title"/>
+                <Label fx:id="titleLabel" text="%TransformOutputPanel.output.text" styleClass="fxt-output-title"/>
                 <Label fx:id="badge" visible="false" styleClass="fxt-output-badge"/>
                 <IconifyIcon fx:id="statusIcon" iconLiteral="bi-check-circle-fill" iconSize="12" visible="false"/>
                 <Label fx:id="statusLabel" styleClass="fxt-output-status"/>

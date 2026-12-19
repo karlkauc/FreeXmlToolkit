@@ -84,7 +84,7 @@ class EditorBookmarksUiTest {
 
     /** FX thread only. */
     private CodeArea codeArea() {
-        return host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et ? et.view.getCodeArea() : null;
+        return host.selectedTab() instanceof EditorTab et ? et.view.getCodeArea() : null;
     }
 
     /** FX thread only. */

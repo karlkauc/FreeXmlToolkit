@@ -89,6 +89,9 @@
                                     <children>
                                         <PanelActionButton id="transform-tool-debug" iconLiteral="bi-bug"
                                                            text="%TransformPanel.transform-tool-debug.text" color="TOOL" onAction="#startDebug"/>
+                                        <PanelActionButton id="transform-workbench" iconLiteral="bi-layout-three-columns"
+                                                           text="%TransformPanel.transform-workbench.text" color="TOOL"
+                                                           onAction="#onOpenWorkbench"/>
                                         <PanelActionButton id="transform-tool-batch" iconLiteral="bi-collection"
                                                            text="%TransformPanel.transform-tool-batch.text" color="TOOL"
                                                            onAction="#openBatch"/>

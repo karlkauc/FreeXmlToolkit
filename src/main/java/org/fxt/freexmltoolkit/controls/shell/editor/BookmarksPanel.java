@@ -226,7 +226,7 @@ public class BookmarksPanel extends VBox {
         Row selected = list.getSelectionModel().getSelectedItem();
         list.getSelectionModel().clearSelection();
         String query = search.getText() == null ? "" : search.getText().strip().toLowerCase(Locale.ROOT);
-        String activeKey = editorHost.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        String activeKey = editorHost.selectedTab() instanceof EditorTab et
                 ? EditorBookmarks.keyOf(et) : null;
         BookmarkService service = BookmarkService.getInstance();
         List<Row> next = new ArrayList<>();

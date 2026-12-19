@@ -35,12 +35,27 @@ public final class EditorBottomDock extends VBox {
     private static final class Entry {
         final ToggleButton toggle;
         final Region panel;
+        final String title;
+        /** The panel is shown as a zone of the editor area instead of in this dock. */
+        boolean inEditorArea;
 
-        Entry(ToggleButton toggle, Region panel) {
+        Entry(ToggleButton toggle, Region panel, String title) {
             this.toggle = toggle;
             this.panel = panel;
+            this.title = title;
         }
     }
+
+    /** The editor area a panel can move into (implemented by the {@link EditorHost}). */
+    interface EditorArea {
+        /** Shows {@code panel} as a zone beside the editor groups. */
+        void host(String key, Region panel, String title);
+
+        /** Takes the zone {@code key} away again (the panel is detached). */
+        void release(String key);
+    }
+
+    private EditorArea editorArea;
 
     @FXML private Region resizer;
     @FXML private HBox strip;
@@ -69,6 +84,8 @@ public final class EditorBottomDock extends VBox {
      * panel starts hidden until it is {@linkplain #show(String) shown}.
      */
     public void register(String key, Region panel, String title) {
+        // A panel that was moved into the editor area stays there when it is registered anew
+        boolean wasInEditorArea = isInEditorArea(key);
         remove(key);
         ToggleButton toggle = new ToggleButton(title);
         toggle.setId("bottom-dock-" + key);
@@ -81,7 +98,7 @@ public final class EditorBottomDock extends VBox {
         });
         panel.setVisible(false);
         panel.setManaged(false);
-        panels.put(key, new Entry(toggle, panel));
+        panels.put(key, new Entry(toggle, panel, title));
         tabsBox.getChildren().add(toggle);
         content.getChildren().add(panel);
         if (group.getSelectedToggle() == null) {
@@ -89,6 +106,67 @@ public final class EditorBottomDock extends VBox {
         }
         updateStrip();
         updateContent();
+        if (wasInEditorArea) {
+            moveToEditorArea(key);
+        }
+    }
+
+    /** Sets where {@link #moveToEditorArea} puts a panel (the host, at start). */
+    void setEditorArea(EditorArea editorArea) {
+        this.editorArea = editorArea;
+    }
+
+    /**
+     * Shows {@code key}'s panel as a zone beside the editor groups instead of in this dock. The dock
+     * hides when no other panel is left in it.
+     *
+     * @return {@code true} if the panel moved
+     */
+    public boolean moveToEditorArea(String key) {
+        Entry entry = panels.get(key);
+        if (entry == null || entry.inEditorArea || editorArea == null) {
+            return false;
+        }
+        entry.inEditorArea = true;
+        content.getChildren().remove(entry.panel);
+        entry.toggle.setVisible(false);
+        entry.toggle.setManaged(false);
+        Entry other = panels.values().stream().filter(en -> !en.inEditorArea).findFirst().orElse(null);
+        if (other == null) {
+            hide();
+        } else if (entry.toggle.isSelected()) {
+            other.toggle.setSelected(true);
+        }
+        editorArea.host(key, entry.panel, entry.title);
+        updateStrip();
+        updateContent();
+        return true;
+    }
+
+    /**
+     * Brings {@code key}'s panel back from the editor area into this dock, in front.
+     *
+     * @return {@code true} if the panel moved
+     */
+    public boolean moveToDock(String key) {
+        Entry entry = panels.get(key);
+        if (entry == null || !entry.inEditorArea) {
+            return false;
+        }
+        entry.inEditorArea = false;
+        editorArea.release(key);
+        content.getChildren().add(entry.panel);
+        entry.toggle.setVisible(true);
+        entry.toggle.setManaged(true);
+        updateStrip();
+        show(key);
+        return true;
+    }
+
+    /** @return whether {@code key}'s panel is shown in the editor area instead of this dock */
+    public boolean isInEditorArea(String key) {
+        Entry entry = panels.get(key);
+        return entry != null && entry.inEditorArea;
     }
 
     /** Removes the panel registered under {@code key}; hides the dock when none is left. */
@@ -97,15 +175,19 @@ public final class EditorBottomDock extends VBox {
         if (entry == null) {
             return;
         }
+        if (entry.inEditorArea) {
+            editorArea.release(key);
+        }
         boolean wasSelected = entry.toggle.isSelected();
         entry.toggle.setToggleGroup(null);
         tabsBox.getChildren().remove(entry.toggle);
         content.getChildren().remove(entry.panel);
         if (wasSelected) {
-            if (panels.isEmpty()) {
+            Entry other = panels.values().stream().filter(en -> !en.inEditorArea).findFirst().orElse(null);
+            if (other == null) {
                 hide();
             } else {
-                panels.values().iterator().next().toggle.setSelected(true);
+                other.toggle.setSelected(true);
             }
         }
         updateStrip();
@@ -123,8 +205,8 @@ public final class EditorBottomDock extends VBox {
      */
     public void show(String key, boolean select) {
         Entry entry = panels.get(key);
-        if (entry == null) {
-            return;
+        if (entry == null || entry.inEditorArea) {
+            return; // a panel in the editor area is always visible there
         }
         setVisible(true);
         setManaged(true);
@@ -137,7 +219,7 @@ public final class EditorBottomDock extends VBox {
     /** Brings {@code key}'s panel to the front without changing the dock's visibility. */
     public void select(String key) {
         Entry entry = panels.get(key);
-        if (entry != null) {
+        if (entry != null && !entry.inEditorArea) {
             entry.toggle.setSelected(true);
         }
     }
@@ -145,7 +227,8 @@ public final class EditorBottomDock extends VBox {
     /** Flags {@code key}'s toggle as holding fresh content, unless that panel is in front. */
     public void markUpdated(String key) {
         Entry entry = panels.get(key);
-        if (entry != null && !entry.toggle.isSelected() && !entry.toggle.getStyleClass().contains(UPDATED_CLASS)) {
+        if (entry != null && !entry.inEditorArea && !entry.toggle.isSelected()
+                && !entry.toggle.getStyleClass().contains(UPDATED_CLASS)) {
             entry.toggle.getStyleClass().add(UPDATED_CLASS);
         }
     }
@@ -163,7 +246,7 @@ public final class EditorBottomDock extends VBox {
 
     /** @return {@code true} while the dock is visible with {@code key}'s panel in front. */
     public boolean isShowing(String key) {
-        return isShowing() && isSelected(key);
+        return isInEditorArea(key) || isShowing() && isSelected(key);
     }
 
     /** @return {@code true} if {@code key}'s panel is the selected one (visible or not). */
@@ -188,7 +271,7 @@ public final class EditorBottomDock extends VBox {
     }
 
     private void updateStrip() {
-        boolean several = panels.size() > 1;
+        boolean several = panels.values().stream().filter(en -> !en.inEditorArea).count() > 1;
         strip.setVisible(several);
         strip.setManaged(several);
     }
@@ -196,6 +279,9 @@ public final class EditorBottomDock extends VBox {
     private void updateContent() {
         Toggle selected = group.getSelectedToggle();
         for (Entry entry : panels.values()) {
+            if (entry.inEditorArea) {
+                continue; // shown by its zone
+            }
             boolean front = entry.toggle == selected;
             entry.panel.setVisible(front);
             entry.panel.setManaged(front);

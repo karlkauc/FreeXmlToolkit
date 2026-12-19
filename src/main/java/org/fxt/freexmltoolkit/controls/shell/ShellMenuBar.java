@@ -26,6 +26,7 @@ import org.fxt.freexmltoolkit.controls.shell.editor.EditorActions;
 import org.fxt.freexmltoolkit.controls.shell.editor.EditorActions.EditorAction;
 import org.fxt.freexmltoolkit.controls.shell.editor.EditorFileType;
 import org.fxt.freexmltoolkit.controls.shell.editor.EditorHost;
+import org.fxt.freexmltoolkit.controls.shell.editor.EditorLayout;
 import org.fxt.freexmltoolkit.controls.shell.editor.FavoritesMenu;
 import org.fxt.freexmltoolkit.controls.shell.editor.KeyboardShortcutsDialog;
 import org.fxt.freexmltoolkit.controls.shell.editor.OpenDocument;
@@ -104,6 +105,8 @@ public final class ShellMenuBar extends MenuBar {
     @FXML private ShellMenuItem exitItem;
     @FXML private ShellMenuItem replaceItem;
     @FXML private CheckMenuItem showConstraintsItem;
+    @FXML private javafx.scene.control.Menu editorLayoutMenu;
+    @FXML private CheckMenuItem outputInEditorAreaItem;
     @FXML private CheckMenuItem showConstraintTargetsItem;
     @FXML private ShellMenuItem fullScreenItem;
     @FXML private ShellMenuItem reportProblemItem;
@@ -139,6 +142,9 @@ public final class ShellMenuBar extends MenuBar {
                 p -> Platform.runLater(this::updateProjectItems));
         updateProjectItems();
         activitiesMenu.setGraphic(ShellMenuItem.icon("bi-grid", ActionColor.NAVIGATE));
+        editorLayoutMenu.setGraphic(ShellMenuItem.icon("bi-layout-split", ActionColor.NEUTRAL));
+        outputInEditorAreaItem.setGraphic(ShellMenuItem.icon("bi-layout-sidebar-reverse", ActionColor.NEUTRAL));
+        editorLayoutMenu.setOnShowing(e -> outputInEditorAreaItem.setSelected(editorHost.isOutputInEditorArea()));
         showConstraintsItem.setGraphic(ShellMenuItem.icon("bi-shield-check", ActionColor.NEUTRAL));
         showConstraintsItem.selectedProperty().bindBidirectional(XsdDiagramOptions.showConstraintsProperty());
         showConstraintTargetsItem.setGraphic(ShellMenuItem.icon("bi-bullseye", ActionColor.NEUTRAL));
@@ -531,6 +537,22 @@ public final class ShellMenuBar extends MenuBar {
     }
     @FXML public void onToggleQueryConsole() { run("query_console", shell::toggleQueryConsole); }
     @FXML public void onToggleFavorites() { run("toggle_favorites", shell::toggleFavoritesPanel); }
+    @FXML public void onLayoutSingle() { run("editor_layout_single", () -> editorHost.setEditorLayout(EditorLayout.SINGLE)); }
+    @FXML public void onLayoutTwoColumns() { run("editor_layout_two_columns", () -> editorHost.setEditorLayout(EditorLayout.TWO_COLUMNS)); }
+    @FXML public void onLayoutThreeColumns() { run("editor_layout_three_columns", () -> editorHost.setEditorLayout(EditorLayout.THREE_COLUMNS)); }
+    @FXML public void onLayoutTwoRows() { run("editor_layout_two_rows", () -> editorHost.setEditorLayout(EditorLayout.TWO_ROWS)); }
+    @FXML public void onSplitRight() {
+        run("editor_split_right", () -> editorHost.splitActiveTab(javafx.geometry.Orientation.HORIZONTAL));
+    }
+    @FXML public void onFocusNextGroup() {
+        run("editor_focus_next_group", () -> editorHost.focusEditorGroup(
+                (editorHost.getActiveEditorGroup() + 1) % Math.max(1, editorHost.getEditorGroupCount())));
+    }
+    @FXML public void onMoveTabToNextGroup() { run("editor_move_tab_next_group", () -> editorHost.moveActiveTabToGroup(1)); }
+    @FXML public void onToggleOutputInEditorArea() {
+        run("output_in_editor_area", () -> editorHost.setOutputInEditorArea(outputInEditorAreaItem.isSelected()));
+    }
+    @FXML public void onXsltWorkbench() { run("xslt_workbench", shell::openXsltWorkbench); }
     @FXML public void onToggleTheme() { run("toggle_theme", shell::onToggleTheme); }
     @FXML public void onToggleFullScreen() { run("full_screen", shell::toggleFullScreen); }
 

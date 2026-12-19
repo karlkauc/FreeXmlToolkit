@@ -135,6 +135,31 @@
                 <ShellMenuItem id="menu-view-favorites" text="%ShellMenuBar.menu-view-favorites.text" iconLiteral="bi-star"
                                color="NEUTRAL" accelerator="Shortcut+Shift+D" onAction="#onToggleFavorites"/>
                 <Menu fx:id="activitiesMenu" id="menu-view-activities" text="%ShellMenuBar.activitiesMenu.text"/>
+                <Menu fx:id="editorLayoutMenu" id="menu-view-editor-layout" text="%ShellMenuBar.editorLayoutMenu.text">
+                    <items>
+                        <ShellMenuItem id="menu-view-layout-single" text="%ShellMenuBar.menu-view-layout-single.text"
+                                       iconLiteral="bi-square" color="NEUTRAL" onAction="#onLayoutSingle"/>
+                        <ShellMenuItem id="menu-view-layout-two-columns" text="%ShellMenuBar.menu-view-layout-two-columns.text"
+                                       iconLiteral="bi-layout-split" color="NEUTRAL" onAction="#onLayoutTwoColumns"/>
+                        <ShellMenuItem id="menu-view-layout-three-columns" text="%ShellMenuBar.menu-view-layout-three-columns.text"
+                                       iconLiteral="bi-layout-three-columns" color="NEUTRAL" onAction="#onLayoutThreeColumns"/>
+                        <ShellMenuItem id="menu-view-layout-two-rows" text="%ShellMenuBar.menu-view-layout-two-rows.text"
+                                       iconLiteral="bi-distribute-vertical" color="NEUTRAL" onAction="#onLayoutTwoRows"/>
+                        <SeparatorMenuItem/>
+                        <ShellMenuItem id="menu-view-split-right" text="%ShellMenuBar.menu-view-split-right.text"
+                                       iconLiteral="bi-layout-split" color="NEUTRAL" accelerator="Shortcut+Back Slash"
+                                       onAction="#onSplitRight"/>
+                        <ShellMenuItem id="menu-view-next-group" text="%ShellMenuBar.menu-view-next-group.text"
+                                       iconLiteral="bi-arrow-right-square" color="NAVIGATE" accelerator="Shortcut+Alt+Right"
+                                       onAction="#onFocusNextGroup"/>
+                        <ShellMenuItem id="menu-view-move-to-next-group" text="%ShellMenuBar.menu-view-move-to-next-group.text"
+                                       iconLiteral="bi-arrow-bar-right" color="NAVIGATE" accelerator="Shortcut+Alt+Shift+Right"
+                                       onAction="#onMoveTabToNextGroup"/>
+                        <SeparatorMenuItem/>
+                        <CheckMenuItem fx:id="outputInEditorAreaItem" id="menu-view-output-in-editor-area"
+                                       text="%ShellMenuBar.outputInEditorAreaItem.text" onAction="#onToggleOutputInEditorArea"/>
+                    </items>
+                </Menu>
                 <SeparatorMenuItem/>
                 <CheckMenuItem fx:id="showConstraintsItem" id="menu-view-show-constraints"
                                text="%ShellMenuBar.showConstraintsItem.text"/>
@@ -159,6 +184,8 @@
                                color="TOOL" onAction="#onTransform"/>
                 <ShellMenuItem id="menu-tools-debug-xslt" text="%ShellMenuBar.menu-tools-debug-xslt.text" iconLiteral="bi-bug"
                                color="TOOL" accelerator="Shift+F5" onAction="#onDebugXslt"/>
+                <ShellMenuItem id="menu-tools-xslt-workbench" text="%ShellMenuBar.menu-tools-xslt-workbench.text"
+                               iconLiteral="bi-layout-three-columns" color="TOOL" onAction="#onXsltWorkbench"/>
                 <ShellMenuItem id="menu-tools-xspec" text="%ShellMenuBar.menu-tools-xspec.text" iconLiteral="bi-ui-checks"
                                color="TOOL" onAction="#onRunXSpec"/>
                 <ShellMenuItem id="menu-tools-debug-config" text="%ShellMenuBar.menu-tools-debug-config.text" iconLiteral="bi-sliders2"

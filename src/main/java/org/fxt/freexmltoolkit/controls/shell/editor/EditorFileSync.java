@@ -65,7 +65,7 @@ final class EditorFileSync {
      * @return completes on the FX thread with whether the file was written
      */
     public CompletableFuture<Boolean> saveActive() {
-        return host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        return host.selectedTab() instanceof EditorTab et
                 ? saveTab(et) : CompletableFuture.completedFuture(false);
     }
 
@@ -88,7 +88,7 @@ final class EditorFileSync {
      * @return completes on the FX thread with whether the file was written
      */
     public CompletableFuture<Boolean> saveActiveAs(Path target) {
-        Tab tab = host.tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = host.selectedTab();
         if (!(tab instanceof EditorTab et)) {
             return CompletableFuture.completedFuture(false);
         }
@@ -116,7 +116,7 @@ final class EditorFileSync {
      */
     public CompletableFuture<Integer> saveAll() {
         java.util.List<CompletableFuture<Boolean>> writes = new java.util.ArrayList<>();
-        for (Tab tab : host.tabPane.getTabs()) {
+        for (Tab tab : host.allTabs()) {
             if (tab instanceof EditorTab et && !et.document.isUntitled() && et.document.isDirty()) {
                 writes.add(writeAsync(et, et.document.getPath()));
             }
@@ -738,7 +738,7 @@ final class EditorFileSync {
     /** The titled, fully loaded documents whose files are watched for external changes. */
     private java.util.List<ExternalChangeMonitor.Watched> watchedDocuments() {
         java.util.List<ExternalChangeMonitor.Watched> watched = new java.util.ArrayList<>();
-        for (Tab tab : host.tabPane.getTabs()) {
+        for (Tab tab : host.allTabs()) {
             if (tab instanceof EditorTab et && !et.document.isUntitled() && !et.loading && et.saving == 0) {
                 watched.add(new ExternalChangeMonitor.Watched(
                         et.document, et.document.getPath(), et.document.getDiskStamp()));
@@ -808,7 +808,7 @@ final class EditorFileSync {
             }
             if (change.deleted()) {
                 asked.add(document);
-                host.tabPane.getSelectionModel().select(tab);
+                host.selectTab(tab);
                 if (externalChangePrompt.fileDeleted(document, document.isDirty())
                         == ExternalChangePrompt.DeletedChoice.CLOSE) {
                     host.closeTabNow(tab);
@@ -825,7 +825,7 @@ final class EditorFileSync {
                 continue;
             }
             asked.add(document);
-            host.tabPane.getSelectionModel().select(tab);
+            host.selectTab(tab);
             ExternalChangePrompt.ChangedChoice choice =
                     externalChangePrompt.fileChanged(document, document.isDirty());
             // Either way the user has seen this state of the file: do not ask about it again.
@@ -873,7 +873,7 @@ final class EditorFileSync {
         if (pending.isEmpty()) {
             return;
         }
-        host.tabPane.getSelectionModel().select(tab);
+        host.selectTab(tab);
         ExternalChangePrompt.ChangedChoice choice = externalChangePrompt.dependencyChanged(document,
                 pending.stream().map(ExternalChangeMonitor.Change::path).toList());
         pending.forEach(change -> tab.dependencyStamps.replace(change.path(), change.current()));
@@ -923,7 +923,7 @@ final class EditorFileSync {
                 tab.document.setEncoding(read.encoding());
                 tab.document.setDirty(false);
                 tab.document.setDiskStamp(stamp);
-                if (tab.isSelected()) {
+                if (host.isActiveTab(tab)) {
                     host.activeViewMode.set(tab.viewMode);
                     host.refreshSelectedNode();
                 }
@@ -961,16 +961,16 @@ final class EditorFileSync {
      * @return whether the application may close now
      */
     boolean confirmExit(java.util.function.Function<java.util.List<OpenDocument>, ExitChoice> prompter) {
-        for (Tab tab : host.tabPane.getTabs()) {
+        for (Tab tab : host.allTabs()) {
             if (tab.getContent() instanceof LargeFileView viewer && viewer.hasPendingChanges()) {
-                host.tabPane.getSelectionModel().select(tab);
+                host.selectTab(tab);
                 if (!viewer.confirmDiscard()) {
                     return false;
                 }
             }
         }
         java.util.List<EditorTab> dirty = new java.util.ArrayList<>();
-        for (Tab tab : host.tabPane.getTabs()) {
+        for (Tab tab : host.allTabs()) {
             if (tab instanceof EditorTab et && et.document.isDirty()) {
                 dirty.add(et);
             }
@@ -978,14 +978,14 @@ final class EditorFileSync {
         if (dirty.isEmpty()) {
             return true;
         }
-        host.tabPane.getSelectionModel().select(dirty.get(0));
+        host.selectTab(dirty.get(0));
         ExitChoice choice = prompter.apply(dirty.stream().map(et -> et.document).toList());
         if (choice == null || choice == ExitChoice.CANCEL) {
             return false;
         }
         if (choice == ExitChoice.SAVE_ALL) {
             for (EditorTab tab : dirty) {
-                host.tabPane.getSelectionModel().select(tab);
+                host.selectTab(tab);
                 boolean ok = tab.document.isUntitled() ? saveTabAs(tab) : write(tab, tab.document.getPath());
                 if (!ok) {
                     return false; // a cancelled Save As or a failed write keeps the application open
@@ -1025,7 +1025,7 @@ final class EditorFileSync {
         if (!tab.document.isDirty()) {
             return;
         }
-        host.tabPane.getSelectionModel().select(tab);
+        host.selectTab(tab);
         javafx.scene.control.Alert alert = org.fxt.freexmltoolkit.util.DialogHelper.createStyledAlert(
                 javafx.scene.control.Alert.AlertType.CONFIRMATION, I18n.t("EditorFileSync.unsaved-changes"),
                 I18n.t("EditorFileSync.save-changes-to", tab.document.getDisplayName()),

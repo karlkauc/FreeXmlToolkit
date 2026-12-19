@@ -59,7 +59,7 @@ class EditorHostSchemaTooLargeTest {
                 () -> host.activeSchemaStatusProperty().get() == EditorHost.SchemaStatus.READY);
 
         assertEquals(LARGE.getAbsoluteFile(), host.activeSchemaProperty().get().getAbsoluteFile());
-        EditorTab tab = WaitForAsyncUtils.waitForAsyncFx(5000, () -> (EditorTab) host.tabPane.getSelectionModel().getSelectedItem());
+        EditorTab tab = WaitForAsyncUtils.waitForAsyncFx(5000, () -> (EditorTab) host.selectedTab());
         assertTrue(tab.view.schemaTooLargeForIntelliSense());
     }
 }

@@ -1902,6 +1902,55 @@ public class TransformPanel extends VBox {
         autoOpenResultTab.setSelected(enabled);
     }
 
+    /**
+     * Opens the XSLT Workbench with the chosen stylesheet and input: XML, stylesheet and live result
+     * side by side. Files chosen here are opened as tabs first.
+     */
+    @FXML
+    public void onOpenWorkbench() {
+        OpenDocument xslt = stylesheetDocument();
+        if (xslt == null && xsltFile != null) {
+            editorHost.openFile(xsltFile.toPath(), false);
+            xslt = openDocumentAt(xsltFile.toPath());
+            if (xslt != null) {
+                useStylesheetDocument(xslt);
+            }
+        }
+        if (inputOverride != null) {
+            editorHost.openFile(inputOverride.toPath(), false);
+            OpenDocument input = openDocumentAt(inputOverride.toPath());
+            if (input != null) {
+                useInputDocument(input);
+            }
+        }
+        editorHost.xsltWorkbench().openWith(xslt);
+    }
+
+    private OpenDocument openDocumentAt(java.nio.file.Path path) {
+        java.nio.file.Path wanted = path.toAbsolutePath().normalize();
+        return editorHost.getOpenDocuments().stream()
+                .filter(d -> d.getPath() != null && d.getPath().toAbsolutePath().normalize().equals(wanted))
+                .findFirst().orElse(null);
+    }
+
+    /** @return whether live preview is on */
+    public boolean isLivePreview() {
+        return livePreview.isSelected();
+    }
+
+    /** @return the live preview switch (the XSLT Workbench binds its own toggle to it) */
+    public javafx.beans.property.BooleanProperty livePreviewProperty() {
+        return livePreview.selectedProperty();
+    }
+
+    /**
+     * Schedules a live re-transform after a text change of a document that is not the active one
+     * (the XSLT Workbench shows input and stylesheet side by side).
+     */
+    void requestLivePreview() {
+        scheduleLivePreview();
+    }
+
     /** Schedules a debounced live re-transform when live preview is on and a stylesheet is set. */
     private void scheduleLivePreview() {
         if (livePreview.isSelected() && hasXslt()) {

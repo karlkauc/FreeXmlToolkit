@@ -257,6 +257,56 @@ Copy Path and the two Reveal items need a saved file, so they are disabled for u
 documents. Tabs that show no document - tool tabs such as the Type Editor, a diff or a PDF
 preview - only offer **Close** and **Close Others**.
 
+## Split Editor (Editor Groups) {#split-editor}
+
+Work on two or three files side by side. The editor area can show up to **three editor groups
+next to each other**, or **two on top of each other**. Each group has its own tabs. A tab lives
+in exactly one group, so the same file cannot be open twice.
+
+![The editor area split into two groups, each with its own tabs](../img/unified-shell-split-editor.png)
+
+### Split the editor
+
+- **View → Editor Layout** and choose **Single**, **Two Columns**, **Three Columns** or
+  **Two Rows**. When you remove groups, their tabs move into the last remaining group.
+- Or right-click a tab and choose **Editor Groups → Split Right** or **Split Down**. The tab
+  moves into the new group.
+
+### Move tabs between groups
+
+- **Drag** a tab header and release it over another group. Dragging inside a group still
+  reorders the tabs.
+- Or right-click a tab and choose **Editor Groups → Move to Next Group** / **Move to Previous
+  Group**.
+- **Editor Groups → Join All Groups** puts every tab back into one group.
+
+### The active group
+
+The group you clicked or focused last is the **active group**. A blue line above its tabs
+marks it. The Inspector, the status bar, the toolbar and **Ctrl+Tab** follow the active group,
+and new files open in it.
+
+An empty group shows **Drag a tab here or open a file**. A group closes by itself when you
+close or move away its last tab. The one exception: if you split with a group's only tab, the
+emptied group stays so you can fill it.
+
+Shortcuts (**Cmd** instead of **Ctrl** on macOS):
+
+| Shortcut | Action |
+|----------|--------|
+| Ctrl+\ | Split right (**Ctrl+Shift+\** splits down) |
+| Ctrl+Alt+← / → | Focus the previous / next group |
+| Ctrl+Alt+Shift+← / → | Move the active tab to the previous / next group |
+
+### Output beside the editor
+
+By default the **OUTPUT** panel (transform and query results) sits below the editor. Choose
+**View → Editor Layout → Output Beside the Editor** to show it as a zone to the right of the
+editor groups instead. Its header button **Back to the bottom panel** returns it. This is the
+arrangement the [XSLT Workbench](../guides/transform-query/xslt-workbench.md) uses.
+
+FreeXmlToolkit remembers the divider positions for each arrangement.
+
 ## Panel Toggles
 
 - **Side panel** (Ctrl+L) - Show/hide the left side panel (the active activity's Explorer,

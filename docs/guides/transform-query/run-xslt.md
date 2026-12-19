@@ -57,6 +57,7 @@ or browse with ◀ / ▶. Uncheck it to only set the file and run with **Run Tra
 | **Run Transform**             | Runs the transformation with the current stylesheet and input                |
 | **Run automatically**         | (Checkbox next to Run Transform, on by default) Runs as soon as a stylesheet or input is dropped, picked from favorites or browsed with ◀ / ▶ |
 | **Debug**                     | (Next to Run Transform, also `Shift+F5`) Runs the stylesheet in the interactive debugger - breakpoints (toggle them in the saved stylesheet's gutter at any time, before or during a session; they are remembered per file), stepping, variables - in a DEBUG dock below the editor; see [XSLT Developer](debug.md#interactive-live-debugger) |
+| **XSLT Workbench**            | (Options & Tools) Opens input, stylesheet and live result side by side - see [XSLT Workbench](xslt-workbench.md) |
 | **Transform with XSLT…**      | (Editor toolbar / Tools menu, XML documents) Opens this panel on the active document, asks for a stylesheet if none is set, and runs it |
 | **Open result as editor tab** | (OUTPUT panel) Opens the result as an editable, savable document. HTML/XHTML results open as an HTML document rendered in the editor's read-only [Preview view](../../get-started/workspace-tour.md#html-preview) (over 1 MB: as text); re-running the transform updates the open tab |
 | **Open in browser**           | (OUTPUT panel) Opens the result in your default web browser                  |
@@ -78,6 +79,10 @@ Two checkboxes in the Transform panel's **OPTIONS & TOOLS** section re-run the t
 
 This is ideal for developing and debugging stylesheets: make a change, and the OUTPUT panel
 updates by itself.
+
+For a ready-made layout with the input, the stylesheet and the live result next to each
+other, open the [XSLT Workbench](xslt-workbench.md) (**XSLT Workbench…** under **Options &
+Tools**).
 
 ## Using XSLT Parameters
 
@@ -185,6 +190,7 @@ shows the sequence of **template matches** and all `xsl:message` output:
 
 ## Next steps
 
+- [XSLT Workbench](xslt-workbench.md) - input, stylesheet and live result side by side
 - [Debugger](debug.md) - breakpoints, stepping, variables and watches
 - [Profile a transformation](profile.md) - where the time goes
 - [Test with XSpec](xspec.md)

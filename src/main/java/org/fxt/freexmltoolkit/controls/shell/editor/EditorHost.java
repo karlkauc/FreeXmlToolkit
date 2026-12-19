@@ -44,7 +44,8 @@ import org.fxt.freexmltoolkit.service.telemetry.UsageEvents;
 public class EditorHost extends BorderPane {
 
     static final Logger logger = LogManager.getLogger(EditorHost.class);
-    final TabPane tabPane = new TabPane();
+    /** The editor area: up to three editor groups (tab panes) plus panel zones, see {@link EditorGroups}. */
+    final EditorGroups groups = new EditorGroups(EditorHost::setUpTabPane);
     /** Tab pane plus an overlaid view-mode switch pinned to the top-right of the tab header. */
     private final javafx.scene.layout.StackPane tabArea = new javafx.scene.layout.StackPane();
     /** The Text/Tree/Graphic view-mode switch; placed in the editor toolbar by the shell. */
@@ -189,35 +190,31 @@ public class EditorHost extends BorderPane {
 
     public EditorHost() {
         getStyleClass().add("fxt-editor-tabs");
-        // The style class on the TabPane itself (not this BorderPane) so CSS can target the
-        // tab header / tabs directly.
-        tabPane.getStyleClass().add("fxt-editor-tabpane");
-        // Cap each tab's width relative to the available tab-pane width: narrow screens (e.g. a
-        // 1512px MacBook) stay compact, while wide screens (1920px+) show fuller titles before
-        // ellipsizing. Clamped so tabs never get tiny or absurdly wide.
-        tabPane.tabMaxWidthProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(
-                () -> Math.max(170.0, Math.min(340.0, tabPane.getWidth() * 0.22)),
-                tabPane.widthProperty()));
-
         // The view-mode switch (Text/Tree/Graphic) is built here but placed by the shell at the
         // right end of the full-width editor toolbar (Figma "future" layout) via getViewSwitch();
         // the tab header therefore only carries the tabs.
         viewSwitch = buildViewSwitch();
-        tabArea.getChildren().setAll(tabPane);
+        tabArea.getChildren().setAll(groups.node());
+        // A group that gets the focus by code focuses its document's editor, like a click would
+        groups.setFocuser(tab -> {
+            if (tab instanceof EditorTab et && et.viewMode == ViewMode.TEXT) {
+                et.view.getNode().requestFocus();
+            } else if (tab.getContent() != null) {
+                tab.getContent().requestFocus();
+            }
+        });
 
         setupDragAndDrop();
         fileSync.externalChangeMonitor.attachTo(this);
-        // Tabs can be dragged left/right; the skin moves a tab by removing and re-adding it.
-        tabPane.setTabDragPolicy(TabPane.TabDragPolicy.REORDER);
         // Show the welcome empty-state while no document is open; swap to the tab
         // pane as soon as one opens, and back again when the last tab closes.
-        tabPane.getTabs().addListener((javafx.collections.ListChangeListener<Tab>) c -> {
+        groups.allTabs().addListener((javafx.collections.ListChangeListener<Tab>) c -> {
             // Abandon a removed tab's background schema work here rather than in setOnClosed:
             // this fires however the tab goes away, including programmatic removal. A tab that is
             // still in the list was only moved (drag reorder) and keeps working.
             while (c.next()) {
                 for (Tab removed : c.getRemoved()) {
-                    if (removed instanceof EditorTab et && !tabPane.getTabs().contains(et)) {
+                    if (removed instanceof EditorTab et && !groups.contains(et)) {
                         et.closed.set(true);
                     }
                 }
@@ -231,14 +228,14 @@ public class EditorHost extends BorderPane {
                 }
             }
             syncOpenDocumentOrder();
-            UsageEvents.openTabsChanged(tabPane.getTabs().size());
+            UsageEvents.openTabsChanged(allTabs().size());
             updateCenter();
         });
         updateCenter();
         // The status bar's grid figures follow the grid of the active tab in Graphic mode
-        tabPane.getSelectionModel().selectedItemProperty().addListener((obs, oldT, newT) -> followGridStatistics());
+        groups.activeTabProperty().addListener((obs, oldT, newT) -> followGridStatistics());
         activeViewMode.addListener((obs, oldV, newV) -> followGridStatistics());
-        tabPane.getSelectionModel().selectedItemProperty().addListener((obs, oldT, newT) -> {
+        groups.activeTabProperty().addListener((obs, oldT, newT) -> {
             if (newT instanceof EditorTab et) {
                 lastEditorTab = et;
                 if (isXmlFamily(et.document.getFileType())) {
@@ -299,20 +296,128 @@ public class EditorHost extends BorderPane {
         return openDocuments;
     }
 
+    /** Styles a new editor group's tab pane (every group looks and behaves the same). */
+    private static void setUpTabPane(TabPane pane) {
+        // The style class on the TabPane itself (not this BorderPane) so CSS can target the
+        // tab header / tabs directly.
+        pane.getStyleClass().add("fxt-editor-tabpane");
+        // Cap each tab's width relative to the available tab-pane width: narrow screens (e.g. a
+        // 1512px MacBook) stay compact, while wide screens (1920px+) show fuller titles before
+        // ellipsizing. Clamped so tabs never get tiny or absurdly wide.
+        pane.tabMaxWidthProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(
+                () -> Math.max(170.0, Math.min(340.0, pane.getWidth() * 0.22)),
+                pane.widthProperty()));
+        // Tabs can be dragged left/right; the skin moves a tab by removing and re-adding it.
+        pane.setTabDragPolicy(TabPane.TabDragPolicy.REORDER);
+    }
+
+    /** @return every open tab, editor groups in order (read-only, live). */
+    javafx.collections.ObservableList<Tab> allTabs() {
+        return groups.allTabs();
+    }
+
+    /** @return the active tab: the selected tab of the editor group last worked in, or {@code null}. */
+    Tab selectedTab() {
+        return groups.selectedTab();
+    }
+
+    /** @return whether {@code tab} is the active tab (a tab selected in another group is not). */
+    boolean isActiveTab(Tab tab) {
+        return tab != null && groups.selectedTab() == tab;
+    }
+
+    /** @return the split editor area (layouts, moving tabs between groups, panel zones). */
+    EditorGroups editorGroups() {
+        return groups;
+    }
+
+    // ----- split editor (editor groups) ------------------------------------------
+
+    /** @return the current split of the editor area */
+    public EditorLayout getEditorLayout() {
+        return groups.getLayout();
+    }
+
+    /** @return the split of the editor area, for menus that show the current one */
+    public ReadOnlyObjectProperty<EditorLayout> editorLayoutProperty() {
+        return groups.layoutProperty();
+    }
+
+    /**
+     * Splits the editor area into {@code layout}: empty groups are added, or the tabs of removed
+     * groups move into the last remaining one.
+     */
+    public void setEditorLayout(EditorLayout layout) {
+        groups.setLayout(layout);
+    }
+
+    /** @return the 0-based index of the active editor group */
+    public int getActiveEditorGroup() {
+        return groups.activeGroupIndex();
+    }
+
+    /** @return the number of editor groups */
+    public int getEditorGroupCount() {
+        return groups.groupCount();
+    }
+
+    /**
+     * Moves {@code tab} into a new group beside ({@code HORIZONTAL}) or below ({@code VERTICAL})
+     * the others; with three groups it moves into the neighbouring group.
+     *
+     * @return {@code true} if the tab moved
+     */
+    public boolean splitTab(Tab tab, javafx.geometry.Orientation orientation) {
+        return groups.split(tab, orientation);
+    }
+
+    /** Splits with the active tab (Ctrl+\ = beside the others). */
+    public boolean splitActiveTab(javafx.geometry.Orientation orientation) {
+        Tab tab = selectedTab();
+        return tab != null && splitTab(tab, orientation);
+    }
+
+    /**
+     * Moves {@code tab} into the group {@code delta} places after (before, when negative) its own;
+     * moving past the last group opens a new one (up to three).
+     */
+    public boolean moveTabToGroup(Tab tab, int delta) {
+        int from = groups.groupIndexOf(tab);
+        return from >= 0 && groups.moveTab(tab, from + delta);
+    }
+
+    /** Ctrl+Alt+→ / ←: moves the active tab into the neighbouring group. */
+    public boolean moveActiveTabToGroup(int delta) {
+        Tab tab = selectedTab();
+        return tab != null && moveTabToGroup(tab, delta);
+    }
+
+    /** Ctrl+Alt+1…3: makes group {@code index} (0-based) the active one and focuses its editor. */
+    public boolean focusEditorGroup(int index) {
+        if (index < 0 || index >= groups.groupCount()) {
+            return false;
+        }
+        groups.focusGroup(index);
+        if (selectedTab() instanceof EditorTab) {
+            focusActiveEditor();
+        }
+        return true;
+    }
+
     /** @return {@code true} when no document is open. */
     public boolean isEmpty() {
-        return tabPane.getTabs().isEmpty();
+        return allTabs().isEmpty();
     }
 
     /** @return the document of the selected tab, or empty if none. */
     public Optional<OpenDocument> getActiveDocument() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         return tab instanceof EditorTab et ? Optional.of(et.document) : Optional.empty();
     }
 
     /** @return the text of the active editor, or empty if no tab is open. */
     public Optional<String> getActiveText() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         return tab instanceof EditorTab et ? Optional.of(et.text()) : Optional.empty();
     }
 
@@ -321,7 +426,7 @@ public class EditorHost extends BorderPane {
      *         built only when the supplier is called), or empty if no tab is open
      */
     public Optional<java.util.function.Supplier<String>> getActiveTextSupplier() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         return tab instanceof EditorTab et ? Optional.of(et.textSupplier()) : Optional.empty();
     }
 
@@ -332,7 +437,7 @@ public class EditorHost extends BorderPane {
      *         only the root start tag (Query Console default namespace, plugin badges).
      */
     public Optional<String> getActiveTextHead(int maxChars) {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         return tab instanceof EditorTab et ? Optional.of(et.textHead(maxChars)) : Optional.empty();
     }
 
@@ -341,7 +446,7 @@ public class EditorHost extends BorderPane {
      *         status bar, which updates on every caret move), or -1 if no editor tab is active
      */
     public int getActiveTextLength() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         return tab instanceof EditorTab et ? et.view.getCodeArea().getLength() : -1;
     }
 
@@ -350,7 +455,7 @@ public class EditorHost extends BorderPane {
      *         (caret-based readers: a caret offset refers to this text), or empty if no tab is open
      */
     public Optional<String> getActiveViewText() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         return tab instanceof EditorTab et ? Optional.of(et.viewText()) : Optional.empty();
     }
 
@@ -370,7 +475,7 @@ public class EditorHost extends BorderPane {
      * edit (written back off the FX thread); at once when nothing waits or it is not open.
      */
     public java.util.concurrent.CompletableFuture<Void> whenDocumentTextCurrent(OpenDocument document) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (document != null && tab instanceof EditorTab editorTab && editorTab.document == document) {
                 return editorTab.xmlTextCurrentAsync();
             }
@@ -380,7 +485,7 @@ public class EditorHost extends BorderPane {
 
     /** @return the text of the given (possibly non-active) open document, or empty if closed. */
     public Optional<String> getDocumentText(OpenDocument document) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab editorTab && editorTab.document == document) {
                 return Optional.of(editorTab.text());
             }
@@ -416,13 +521,13 @@ public class EditorHost extends BorderPane {
      * @param except a document to skip (usually the query document itself), or {@code null}
      */
     private Optional<OpenDocument> mostRecentXmlFamilyDocument(OpenDocument except) {
-        xmlFamilyMru.removeIf(tab -> !tabPane.getTabs().contains(tab));
+        xmlFamilyMru.removeIf(tab -> !allTabs().contains(tab));
         for (EditorTab tab : xmlFamilyMru) {
             if (tab.document != except) {
                 return Optional.of(tab.document);
             }
         }
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && isXmlFamily(et.document.getFileType())
                     && et.document != except) {
                 return Optional.of(et.document);
@@ -501,7 +606,7 @@ public class EditorHost extends BorderPane {
 
     /** @return the selected-tab property (for observers). */
     public ReadOnlyObjectProperty<Tab> activeTabProperty() {
-        return tabPane.getSelectionModel().selectedItemProperty();
+        return groups.activeTabProperty();
     }
 
     /** @return the active editor caret offset; changes on caret movement and tab switches. */
@@ -567,7 +672,7 @@ public class EditorHost extends BorderPane {
      * listen to both.
      */
     private void onRemoteImportsAvailable() {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && et.remoteImportsMissing && et.lastParsedText != null) {
                 et.onRemoteImportsAvailable(et.lastParsedText);
             }
@@ -591,7 +696,7 @@ public class EditorHost extends BorderPane {
     private void followGridStatistics() {
         javafx.application.Platform.runLater(() -> {
             GridViewShell shell = null;
-            if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+            if (selectedTab() instanceof EditorTab et
                     && et.viewMode == ViewMode.GRAPHIC) {
                 // one of them per tab: XML-family documents get the XML grid, JSON ones the JSON grid
                 shell = et.xmlGridView != null ? et.xmlGridView : et.jsonGridView;
@@ -676,7 +781,7 @@ public class EditorHost extends BorderPane {
         if (!tab.document.isCsv() || tab.viewMode != ViewMode.TEXT || !csvOpensAsGrid() || tab.closed.get()) {
             return;
         }
-        if (tabPane.getSelectionModel().getSelectedItem() == tab) {
+        if (selectedTab() == tab) {
             setActiveViewMode(ViewMode.GRAPHIC);
         } else {
             tab.setViewMode(ViewMode.GRAPHIC);
@@ -721,7 +826,7 @@ public class EditorHost extends BorderPane {
             return false;
         }
         tab.hideViewsUntilShown();
-        if (tabPane.getSelectionModel().getSelectedItem() == tab) {
+        if (selectedTab() == tab) {
             setActiveViewMode(ViewMode.TREE);
         } else {
             tab.setViewMode(ViewMode.TREE);
@@ -748,7 +853,7 @@ public class EditorHost extends BorderPane {
         };
         return new LongLineBar(longestLine, canFormat, inserted,
                 () -> {
-                    tabPane.getSelectionModel().select(tab);
+                    selectTab(tab);
                     formatActive().thenAccept(formatted -> {
                         if (Boolean.TRUE.equals(formatted)) {
                             setActiveViewMode(ViewMode.TEXT);
@@ -756,7 +861,7 @@ public class EditorHost extends BorderPane {
                     });
                 },
                 () -> {
-                    tabPane.getSelectionModel().select(tab);
+                    selectTab(tab);
                     setActiveViewMode(ViewMode.TEXT);
                 },
                 openViewer);
@@ -767,10 +872,10 @@ public class EditorHost extends BorderPane {
      * changing the tab selection (e.g. a transform result tab to Preview).
      */
     public void setViewModeFor(OpenDocument document, ViewMode mode) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && et.document == document) {
                 et.setViewMode(mode);
-                if (tab.isSelected()) {
+                if (isActiveTab(tab)) {
                     activeViewMode.set(et.viewMode);
                     refreshSelectedNode();
                 }
@@ -795,7 +900,7 @@ public class EditorHost extends BorderPane {
      *         an XML document (the group's name cell), or an empty list
      */
     public java.util.List<org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement> activeSelectedXmlGroup() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        if (selectedTab() instanceof EditorTab et
                 && et.viewMode == ViewMode.GRAPHIC && et.xmlGridView != null
                 && et.xmlGridView.getCanvasView() != null
                 && et.xmlGridView.getCanvasView().getSelectedNode() == et.currentXmlSelection) {
@@ -827,13 +932,13 @@ public class EditorHost extends BorderPane {
 
     /** @return the active document as the target of a validation run starting now, or {@code null} */
     public ValidationTarget validationTarget() {
-        return tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        return selectedTab() instanceof EditorTab et
                 ? new ValidationTarget(et, et.textRevision) : null;
     }
 
     /** @return whether {@code target}'s document is the active one */
     public boolean isActive(ValidationTarget target) {
-        return target != null && tabPane.getSelectionModel().getSelectedItem() == target.tab();
+        return target != null && selectedTab() == target.tab();
     }
 
     /**
@@ -944,7 +1049,7 @@ public class EditorHost extends BorderPane {
         activeProblems.setAll(problems);
         rebuildQuickFixGutter(problems);
         // The Graphic (grid) view of the active document marks the rows with problems too
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab active) {
+        if (selectedTab() instanceof EditorTab active) {
             if (active.xmlGridView != null) {
                 active.xmlGridView.setProblems(problems);
             }
@@ -980,7 +1085,7 @@ public class EditorHost extends BorderPane {
      * @return {@code true} when an editor tab accepted the edit
      */
     public boolean replaceActiveTextRegion(int start, int end, String replacement) {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         if (tab instanceof EditorTab et) {
             et.view.replaceTextRegion(start, end, replacement);
             return true;
@@ -996,7 +1101,7 @@ public class EditorHost extends BorderPane {
      * @return {@code true} when the active tab is an editor and took the edits
      */
     public boolean replaceActiveTextEdits(java.util.List<org.fxt.freexmltoolkit.service.xmledit.TextEdit> edits) {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         if (!(tab instanceof EditorTab et) || edits.isEmpty()) {
             return false;
         }
@@ -1020,7 +1125,7 @@ public class EditorHost extends BorderPane {
      */
     public boolean replaceDocumentTextRegion(java.nio.file.Path path, int start, int end,
                                              String replacement) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && path.equals(et.document.getPath())) {
                 et.view.replaceTextRegion(start, end, replacement);
                 return true;
@@ -1036,7 +1141,7 @@ public class EditorHost extends BorderPane {
      * @return {@code true} when an open editor tab for {@code document} accepted the edit
      */
     public boolean replaceDocumentText(OpenDocument document, String text) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && et.document == document) {
                 et.view.replaceTextRegion(0, et.text().length(), text);
                 return true;
@@ -1047,7 +1152,7 @@ public class EditorHost extends BorderPane {
 
     /** @return the buffer text of the open document at {@code path}, or empty if not open. */
     public Optional<String> getOpenDocumentText(java.nio.file.Path path) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && path.equals(et.document.getPath())) {
                 return Optional.of(et.text());
             }
@@ -1061,7 +1166,7 @@ public class EditorHost extends BorderPane {
      * arrive and clear it when the query changes.
      */
     public void setActiveSearchHighlights(java.util.Map<Integer, Integer> ranges) {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         if (tab instanceof EditorTab et) {
             et.view.setSearchMatchRanges(ranges);
         }
@@ -1069,14 +1174,14 @@ public class EditorHost extends BorderPane {
 
     /** Marks a failed query run's error in the active query editor ({@code null} removes it). */
     public void showActiveQueryError(org.fxt.freexmltoolkit.service.query.QueryError error) {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
+        if (selectedTab() instanceof EditorTab et) {
             et.view.showQueryError(error);
         }
     }
 
     /** @return a key of the active document's content (changes with every edit), or {@code ""} */
     public String activeRevisionKey() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         return tab instanceof EditorTab et ? et.revisionKey() : "";
     }
 
@@ -1086,7 +1191,7 @@ public class EditorHost extends BorderPane {
      */
     public void revealQueryHits(java.util.List<org.fxt.freexmltoolkit.service.xmledit.XPathMatchLocator.NodeMatch> hits,
                                 int current) {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         if (tab instanceof EditorTab et) {
             et.revealQueryHits(hits, current);
         }
@@ -1094,7 +1199,7 @@ public class EditorHost extends BorderPane {
 
     /** Removes query-hit highlights from every open document. */
     public void clearQueryHits() {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et) {
                 et.clearQueryHits();
             }
@@ -1103,7 +1208,7 @@ public class EditorHost extends BorderPane {
 
     /** Removes the search-match highlight overlay from the active editor. */
     public void clearActiveSearchHighlights() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         if (tab instanceof EditorTab et) {
             et.view.clearSearchMatches();
         }
@@ -1172,7 +1277,7 @@ public class EditorHost extends BorderPane {
             return true;
         }
         EditorTab dirty = null;
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && file.equals(et.document.getPath()) && et.document.isDirty()) {
                 dirty = et;
                 break;
@@ -1217,7 +1322,7 @@ public class EditorHost extends BorderPane {
                         .add(problem);
             }
         }
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         if (!(tab instanceof EditorTab et)) {
             return;
         }
@@ -1278,7 +1383,7 @@ public class EditorHost extends BorderPane {
      * @return {@code true} when fixes exist on the caret line and the popup opened
      */
     private boolean showQuickFixPopupAtCaret() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         if (!(tab instanceof EditorTab et)) {
             return false;
         }
@@ -1297,7 +1402,7 @@ public class EditorHost extends BorderPane {
 
     /** @return the schema root of the active structured view, or empty (Text mode / not parsed). */
     public Optional<XsdNode> getActiveSchemaRoot() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
+        if (selectedTab() instanceof EditorTab et) {
             if (et.viewMode == ViewMode.TREE && et.treeView != null && et.treeView.getRoot() != null) {
                 return Optional.of(et.treeView.getRoot().getValue());
             }
@@ -1333,7 +1438,7 @@ public class EditorHost extends BorderPane {
     /** Resolves the active XSD's schema root for the Type Library (model, text parse, or tool-tab source). */
     private XsdNode resolveActiveSchemaForLibrary() {
         XsdNode schema = getActiveSchemaRoot().orElse(null);
-        if (schema == null && tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab active
+        if (schema == null && selectedTab() instanceof EditorTab active
                 && active.document.getFileType() == EditorFileType.XSD) {
             // Text view: the tab's shared model, brought up to date off the FX thread (the parse
             // resolves relative xs:import/xs:include against the file's directory, issue #36).
@@ -1343,7 +1448,7 @@ public class EditorHost extends BorderPane {
             active.ensureModelParsedAsync(() -> { });
             return active.editorContext != null ? active.editorContext.getSchema() : null;
         }
-        if (schema == null && !(tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab)) {
+        if (schema == null && !(selectedTab() instanceof EditorTab)) {
             // A tool tab (e.g. a type editor) is active — keep listing the structured XSD tab's types.
             EditorTab et = resolveStructuredEditorTab();
             if (et != null) {
@@ -1364,7 +1469,7 @@ public class EditorHost extends BorderPane {
         XsdNode selected = null;
         org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlNode xmlSelected = null;
         org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode jsonSelected = null;
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
+        if (selectedTab() instanceof EditorTab et) {
             // XSD, XML and JSON nodes may be selected from any view, including the Text view
             // (caret-driven), so the inspector can edit their properties without leaving the text editor.
             jsonSelected = et.currentJsonSelection;
@@ -1378,19 +1483,19 @@ public class EditorHost extends BorderPane {
 
     /** @return {@code true} if the active document supports Tree/Graphic views (XSD). */
     public boolean activeSupportsStructuredViews() {
-        return tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        return selectedTab() instanceof EditorTab et
                 && et.supportsStructuredViews();
     }
 
     /** @return {@code true} if the active document offers the given view mode. */
     public boolean activeSupportsView(ViewMode mode) {
-        return tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        return selectedTab() instanceof EditorTab et
                 && et.supportsView(mode);
     }
 
     /** @return the active editor caret as {@code [line, column]} (1-based), or {@code [1,1]}. */
     public int[] getActiveCaretLineColumn() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         if (tab instanceof EditorTab et) {
             var codeArea = et.view.getCodeArea();
             return new int[]{codeArea.getCurrentParagraph() + 1, codeArea.getCaretColumn() + 1};
@@ -1411,10 +1516,10 @@ public class EditorHost extends BorderPane {
      * panel picked from the favorites lands in the editor without changing the active document.
      */
     public void openFile(Path path, boolean select) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && path.equals(et.document.getPath())) {
                 if (select) {
-                    tabPane.getSelectionModel().select(tab);
+                    selectTab(tab);
                 }
                 return;
             }
@@ -1442,10 +1547,10 @@ public class EditorHost extends BorderPane {
 
     private void openFile(Path path, boolean select, EditorFileType contentType) {
         boolean fromSystem = handedOver.remove(path);
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && path.equals(et.document.getPath())) {
                 if (select) {
-                    tabPane.getSelectionModel().select(tab);
+                    selectTab(tab);
                 }
                 return;
             }
@@ -1496,7 +1601,7 @@ public class EditorHost extends BorderPane {
         if (text == null) {
             return;
         }
-        EditorTab target = tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        EditorTab target = selectedTab() instanceof EditorTab et
                 ? et : lastEditorTab;
         if (target != null) {
             target.view.getCodeArea().replaceSelection(text);
@@ -1511,8 +1616,8 @@ public class EditorHost extends BorderPane {
     public Tab openToolTab(String title, String iconLiteral, javafx.scene.layout.Region content) {
         Tab tab = new Tab(title, content);
         tab.setGraphic(new IconifyIcon(iconLiteral));
-        tabPane.getTabs().add(tab);
-        tabPane.getSelectionModel().select(tab);
+        groups.add(tab, false);
+        selectTab(tab);
         return tab;
     }
 
@@ -1522,9 +1627,9 @@ public class EditorHost extends BorderPane {
      * that are not written yet asks first.
      */
     public LargeFileView openLargeFileViewer(Path path) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab.getContent() instanceof LargeFileView view && view.path().equals(path)) {
-                tabPane.getSelectionModel().select(tab);
+                selectTab(tab);
                 return view;
             }
         }
@@ -1538,7 +1643,7 @@ public class EditorHost extends BorderPane {
             }
         });
         view.setCloser(() -> {
-            if (tabPane.getTabs().remove(tab)) {
+            if (groups.remove(tab)) {
                 view.close();
             }
         });
@@ -1595,9 +1700,9 @@ public class EditorHost extends BorderPane {
      */
     public Tab openOrFocusToolTab(String title, String iconLiteral,
                                   java.util.function.Supplier<javafx.scene.layout.Region> content) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (!(tab instanceof EditorTab) && title.equals(tab.getText())) {
-                tabPane.getSelectionModel().select(tab);
+                selectTab(tab);
                 return tab;
             }
         }
@@ -1619,7 +1724,7 @@ public class EditorHost extends BorderPane {
 
     /** @return whether a (non-document) tool tab with the given title is open. */
     public boolean hasToolTab(String title) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (!(tab instanceof EditorTab) && title.equals(tab.getText())) {
                 return true;
             }
@@ -1629,31 +1734,32 @@ public class EditorHost extends BorderPane {
 
     /** @return whether the given tab is still open in this host. */
     public boolean containsTab(Tab tab) {
-        return tab != null && tabPane.getTabs().contains(tab);
+        return tab != null && allTabs().contains(tab);
     }
 
-    /** Brings the given (already open) tab to the front. */
     /** @return the open tabs that show no document (tool tabs: reports, views, diffs) */
     public java.util.List<Tab> getToolTabs() {
-        return tabPane.getTabs().stream().filter(t -> !(t instanceof EditorTab)).toList();
+        return allTabs().stream().filter(t -> !(t instanceof EditorTab)).toList();
     }
 
+    /**
+     * Brings the given (already open) tab to the front: selected in its editor group, and that
+     * group becomes the active one.
+     */
     public void selectTab(Tab tab) {
-        if (containsTab(tab)) {
-            tabPane.getSelectionModel().select(tab);
-        }
+        groups.select(tab);
     }
 
     /** @return whether the active document's file is still being read from disk */
     public boolean isActiveDocumentLoading() {
-        return tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et && et.loading;
+        return selectedTab() instanceof EditorTab et && et.loading;
     }
 
     /** Brings the tab whose content is {@code content} (e.g. a tool page) to the front, if open. */
     public void selectTabShowing(javafx.scene.Node content) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab.getContent() == content) {
-                tabPane.getSelectionModel().select(tab);
+                selectTab(tab);
                 return;
             }
         }
@@ -1697,11 +1803,11 @@ public class EditorHost extends BorderPane {
             return null;
         }
         // A type tab in front: its type belongs to that tab's schema document
-        Tab selected = tabPane.getSelectionModel().getSelectedItem();
+        Tab selected = selectedTab();
         EditorTab et = openTypeTabs.entrySet().stream()
                 .filter(e -> e.getValue() == selected)
                 .map(e -> e.getKey().source())
-                .filter(source -> tabPane.getTabs().contains(source))
+                .filter(source -> allTabs().contains(source))
                 .findFirst().orElseGet(this::resolveStructuredEditorTab);
         return et == null ? null : openTypeEditorTab(et, typeName);
     }
@@ -1717,8 +1823,8 @@ public class EditorHost extends BorderPane {
         }
         TypeTabKey key = new TypeTabKey(et, typeName);
         Tab existing = openTypeTabs.get(key);
-        if (existing != null && tabPane.getTabs().contains(existing)) {
-            tabPane.getSelectionModel().select(existing);
+        if (existing != null && allTabs().contains(existing)) {
+            selectTab(existing);
             return existing;
         }
         et.ensureModelParsed();
@@ -1766,11 +1872,11 @@ public class EditorHost extends BorderPane {
 
     /** The XSD source tab for type editing: the active one if structured, else the first such tab. */
     EditorTab resolveStructuredEditorTab() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab active
+        if (selectedTab() instanceof EditorTab active
                 && active.supportsStructuredViews()) {
             return active;
         }
-        for (Tab t : tabPane.getTabs()) {
+        for (Tab t : allTabs()) {
             if (t instanceof EditorTab e && e.supportsStructuredViews()) {
                 return e;
             }
@@ -1800,7 +1906,7 @@ public class EditorHost extends BorderPane {
      * round-trip listener and forget the tab), which {@code getTabs().remove} alone skips.
      */
     private void closeTypeTab(Tab tab) {
-        if (tabPane.getTabs().remove(tab)) {
+        if (groups.remove(tab)) {
             javafx.event.Event.fireEvent(tab, new javafx.event.Event(Tab.CLOSED_EVENT));
         }
     }
@@ -1848,7 +1954,7 @@ public class EditorHost extends BorderPane {
      *         compared off the FX thread), or with {@code null} if no document is active
      */
     public CompletableFuture<org.fxt.freexmltoolkit.controls.diff.DiffView> openDiffWithFile(File rightFile) {
-        if (!(tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab left)) {
+        if (!(selectedTab() instanceof EditorTab left)) {
             return CompletableFuture.completedFuture(null);
         }
         String leftName = left.document.getDisplayName();
@@ -1867,8 +1973,8 @@ public class EditorHost extends BorderPane {
         };
         return org.fxt.freexmltoolkit.controls.diff.DiffView.open(leftName, leftText, leftSave, rightFile)
                 .thenApply(diff -> {
-                    tabPane.getTabs().add(diff);
-                    tabPane.getSelectionModel().select(diff);
+                    groups.add(diff, false);
+                    selectTab(diff);
                     return diff;
                 });
     }
@@ -1911,8 +2017,8 @@ public class EditorHost extends BorderPane {
         return org.fxt.freexmltoolkit.controls.diff.DiffView.open(expected.getFileName().toString(), expectedText,
                         saveExpected, actualFile)
                 .thenApply(diff -> {
-                    tabPane.getTabs().add(diff);
-                    tabPane.getSelectionModel().select(diff);
+                    groups.add(diff, false);
+                    selectTab(diff);
                     if (ScenarioCheck.comparesByStructure(expectedText, actual == null ? "" : actual)) {
                         diff.compareAsXml(options);
                     }
@@ -1939,9 +2045,9 @@ public class EditorHost extends BorderPane {
      */
     public CompletableFuture<org.fxt.freexmltoolkit.controls.diff.DiffView> openDiffOfFiles(File leftFile, File rightFile) {
         Path leftPath = leftFile.toPath();
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && leftPath.equals(et.document.getPath()) && !et.loading) {
-                tabPane.getSelectionModel().select(tab);
+                selectTab(tab);
                 return openDiffWithFile(rightFile);
             }
         }
@@ -1950,8 +2056,8 @@ public class EditorHost extends BorderPane {
         }
         return org.fxt.freexmltoolkit.controls.diff.DiffView.openFiles(leftFile, rightFile)
                 .thenApply(diff -> {
-                    tabPane.getTabs().add(diff);
-                    tabPane.getSelectionModel().select(diff);
+                    groups.add(diff, false);
+                    selectTab(diff);
                     return diff;
                 });
     }
@@ -1981,18 +2087,18 @@ public class EditorHost extends BorderPane {
                 PdfPreview preview = new PdfPreview(pdf, pages);
                 // A preview of the same file (e.g. after generating it again) is refreshed in its tab
                 java.nio.file.Path key = pdf.toPath().toAbsolutePath().normalize();
-                Tab tab = tabPane.getTabs().stream()
+                Tab tab = allTabs().stream()
                         .filter(t -> key.equals(t.getProperties().get(PDF_PREVIEW_KEY)))
                         .findFirst().orElse(null);
                 if (tab == null) {
                     tab = new Tab(pdf.getName(), preview);
                     tab.setGraphic(new IconifyIcon("bi-file-earmark-pdf"));
                     tab.getProperties().put(PDF_PREVIEW_KEY, key);
-                    tabPane.getTabs().add(tab);
+                    groups.add(tab, false);
                 } else {
                     tab.setContent(preview);
                 }
-                tabPane.getSelectionModel().select(tab);
+                selectTab(tab);
                 result.complete(preview);
             });
         });
@@ -2048,7 +2154,7 @@ public class EditorHost extends BorderPane {
     }
 
     private void updateCenter() {
-        if (tabPane.getTabs().isEmpty()) {
+        if (allTabs().isEmpty()) {
             setCenter(welcomePane);
             refreshWelcomeData();
         } else {
@@ -2079,7 +2185,7 @@ public class EditorHost extends BorderPane {
             boolean fundsXml = fundsXmlContentAvailable();
             java.util.List<Path> projects = org.fxt.freexmltoolkit.service.project.ProjectService.getInstance().recent();
             Platform.runLater(() -> {
-                if (request != welcomeRequest || !tabPane.getTabs().isEmpty()) {
+                if (request != welcomeRequest || !allTabs().isEmpty()) {
                     return;
                 }
                 welcomePane.setRecentProjects(projects, ProjectActions::openProject);
@@ -2095,7 +2201,7 @@ public class EditorHost extends BorderPane {
      * FundsXML background download finished so its quick-access section appears.
      */
     public void refreshWelcome() {
-        if (tabPane.getTabs().isEmpty()) {
+        if (allTabs().isEmpty()) {
             updateCenter();
         }
     }
@@ -2434,7 +2540,7 @@ public class EditorHost extends BorderPane {
 
     /** @return the schema bound to the open {@code document}'s tab, or {@code null} */
     public File schemaFileOf(OpenDocument document) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab editorTab && editorTab.document == document) {
                 return editorTab.schemaFile;
             }
@@ -2448,7 +2554,7 @@ public class EditorHost extends BorderPane {
             return null;
         }
         Path wanted = file.toPath().toAbsolutePath().normalize();
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab editorTab && editorTab.document.getPath() != null
                     && editorTab.document.getPath().toAbsolutePath().normalize().equals(wanted)) {
                 return editorTab.schemaFile;
@@ -2488,9 +2594,65 @@ public class EditorHost extends BorderPane {
     public EditorBottomDock bottomDock() {
         if (bottomDock == null) {
             bottomDock = new EditorBottomDock();
+            EditorBottomDock dock = bottomDock;
+            dock.setEditorArea(new EditorBottomDock.EditorArea() {
+                @Override
+                public void host(String key, javafx.scene.layout.Region panel, String title) {
+                    groups.hostPanel(key, panel, title, () -> dock.moveToDock(key));
+                }
+
+                @Override
+                public void release(String key) {
+                    groups.releasePanel(key);
+                }
+            });
             setBottom(bottomDock);
         }
         return bottomDock;
+    }
+
+    /**
+     * Shows the OUTPUT panel beside the editor groups ({@code true}) or back in the bottom dock.
+     *
+     * @return {@code true} if the panel moved
+     */
+    public boolean setOutputInEditorArea(boolean inEditorArea) {
+        transformOutputPanel();
+        return inEditorArea ? bottomDock().moveToEditorArea(TransformOutputPanel.DOCK_KEY)
+                : bottomDock().moveToDock(TransformOutputPanel.DOCK_KEY);
+    }
+
+    /** @return whether the OUTPUT panel is shown beside the editor groups */
+    public boolean isOutputInEditorArea() {
+        return bottomDock != null && bottomDock.isInEditorArea(TransformOutputPanel.DOCK_KEY);
+    }
+
+    private XsltWorkbench xsltWorkbench;
+
+    /** @return the XSLT Workbench (input XML, stylesheet and live result side by side) */
+    public XsltWorkbench xsltWorkbench() {
+        if (xsltWorkbench == null) {
+            xsltWorkbench = new XsltWorkbench(this);
+        }
+        return xsltWorkbench;
+    }
+
+    /** @return whether the XSLT Workbench is arranged */
+    public boolean isXsltWorkbenchOpen() {
+        return xsltWorkbench != null && xsltWorkbench.isOpen();
+    }
+
+    /**
+     * Opens the XSLT Workbench from the active document (a stylesheet or an XML input); the other
+     * document is the Transform panel's current choice or picked by the user.
+     */
+    public void openXsltWorkbench() {
+        xsltWorkbench().openWith(getActiveDocument().orElse(null));
+    }
+
+    /** Sets where the XSLT Workbench gets the Transform panel from (the shell creates it on demand). */
+    public void setTransformPanelProvider(java.util.function.Supplier<TransformPanel> provider) {
+        xsltWorkbench().setTransformPanel(provider);
     }
 
     /**
@@ -2649,7 +2811,7 @@ public class EditorHost extends BorderPane {
      */
     public boolean updateGeneratedDocument(OpenDocument document, String content,
                                            TransformOutputPanel.ResultSource source) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab editorTab && editorTab.document == document) {
                 editorTab.view.setText(content);
                 editorTab.refreshPreviewIfActive();
@@ -2669,15 +2831,15 @@ public class EditorHost extends BorderPane {
      * or JSON, whichever is active and has history — editor undo otherwise.
      */
     public void undoActive() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        if (selectedTab() instanceof EditorTab et
                 && et.viewMode.isStructured() && et.editorContext != null) {
             if (et.undoStructured()) {
                 refreshSelectedNode();
             }
-        } else if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        } else if (selectedTab() instanceof EditorTab et
                 && et.viewMode.isStructured() && et.jsonEditorContext != null && et.jsonEditorContext.canUndo()) {
             undoJson();
-        } else if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        } else if (selectedTab() instanceof EditorTab et
                 && et.viewMode.isStructured() && et.xmlEditorContext != null && et.xmlEditorContext.canUndo()) {
             undoXml();
         } else {
@@ -2686,15 +2848,15 @@ public class EditorHost extends BorderPane {
     }
 
     public void redoActive() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        if (selectedTab() instanceof EditorTab et
                 && et.viewMode.isStructured() && et.editorContext != null) {
             if (et.redoStructured()) {
                 refreshSelectedNode();
             }
-        } else if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        } else if (selectedTab() instanceof EditorTab et
                 && et.viewMode.isStructured() && et.jsonEditorContext != null && et.jsonEditorContext.canRedo()) {
             redoJson();
-        } else if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        } else if (selectedTab() instanceof EditorTab et
                 && et.viewMode.isStructured() && et.xmlEditorContext != null && et.xmlEditorContext.canRedo()) {
             redoXml();
         } else {
@@ -2720,7 +2882,7 @@ public class EditorHost extends BorderPane {
      * @return whether a type was added
      */
     public boolean newTypeInActive(org.fxt.freexmltoolkit.controls.v2.editor.commands.AddGlobalTypeCommand.Kind kind) {
-        return tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        return selectedTab() instanceof EditorTab et
                 && et.document.getFileType() == EditorFileType.XSD && et.promptGlobalType(kind);
     }
 
@@ -2781,7 +2943,7 @@ public class EditorHost extends BorderPane {
 
     /** Copies the selected node to the shell clipboard (no model change). @return success */
     public boolean copyActiveNode() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        if (selectedTab() instanceof EditorTab et
                 && et.currentSelection != null) {
             nodeClipboard.copy(et.currentSelection);
             return true;
@@ -2791,7 +2953,7 @@ public class EditorHost extends BorderPane {
 
     /** Cuts the selected node to the shell clipboard (the original is removed on paste). */
     public boolean cutActiveNode() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        if (selectedTab() instanceof EditorTab et
                 && et.currentSelection != null && !refuseLockedSelection(et)) {
             nodeClipboard.cut(et.currentSelection);
             return true;
@@ -2939,7 +3101,7 @@ public class EditorHost extends BorderPane {
             return Optional.empty();
         }
         EditorTab target = null;
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && et.document == doc) {
                 target = et;
                 break;
@@ -3115,7 +3277,7 @@ public class EditorHost extends BorderPane {
      * selected XSD node; empty without a selection or when its place in the text is unknown
      */
     public java.util.List<ValidationProblem> activeXsdNodeProblems() {
-        if (!(tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) || et.currentSelection == null
+        if (!(selectedTab() instanceof EditorTab et) || et.currentSelection == null
                 || activeProblems.isEmpty()) {
             return java.util.List.of();
         }
@@ -3136,7 +3298,7 @@ public class EditorHost extends BorderPane {
      * (their instance pointer names it); empty without a selection
      */
     public java.util.List<ValidationProblem> activeJsonNodeProblems() {
-        if (!(tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) || et.currentJsonSelection == null) {
+        if (!(selectedTab() instanceof EditorTab et) || et.currentJsonSelection == null) {
             return java.util.List.of();
         }
         String pointer = EditorTab.jsonPointer(et.currentJsonSelection);
@@ -3216,7 +3378,7 @@ public class EditorHost extends BorderPane {
 
     /** Undoes the last XML-instance edit on the shared context and round-trips to text. */
     public boolean undoXml() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et && et.undoXml()) {
+        if (selectedTab() instanceof EditorTab et && et.undoXml()) {
             activeXmlNode.set(null);
             refreshSelectedNode();
             rebuildActiveXmlTree();
@@ -3227,7 +3389,7 @@ public class EditorHost extends BorderPane {
 
     /** Redoes the last undone XML-instance edit on the shared context and round-trips to text. */
     public boolean redoXml() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et && et.redoXml()) {
+        if (selectedTab() instanceof EditorTab et && et.redoXml()) {
             activeXmlNode.set(null);
             refreshSelectedNode();
             rebuildActiveXmlTree();
@@ -3238,7 +3400,7 @@ public class EditorHost extends BorderPane {
 
     /** Undoes the last JSON edit on the shared context and round-trips to text. */
     public boolean undoJson() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et && et.undoJson()) {
+        if (selectedTab() instanceof EditorTab et && et.undoJson()) {
             activeJsonNode.set(null);
             refreshSelectedNode();
             rebuildActiveJsonGrid();
@@ -3249,7 +3411,7 @@ public class EditorHost extends BorderPane {
 
     /** Redoes the last undone JSON edit on the shared context and round-trips to text. */
     public boolean redoJson() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et && et.redoJson()) {
+        if (selectedTab() instanceof EditorTab et && et.redoJson()) {
             activeJsonNode.set(null);
             refreshSelectedNode();
             rebuildActiveJsonGrid();
@@ -3260,7 +3422,7 @@ public class EditorHost extends BorderPane {
 
     /** Rebuilds the JSON grid rows from the shared model (the tree listens to the context itself). */
     private void rebuildActiveJsonGrid() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        if (selectedTab() instanceof EditorTab et
                 && et.viewMode == ViewMode.GRAPHIC && et.jsonGridView != null) {
             et.jsonGridView.rebuild();
         }
@@ -3270,7 +3432,7 @@ public class EditorHost extends BorderPane {
     private boolean editActiveJson(
             java.util.function.Function<org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode,
                     org.fxt.freexmltoolkit.controls.jsoneditor.commands.JsonCommand> factory) {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        if (selectedTab() instanceof EditorTab et
                 && et.currentJsonSelection != null) {
             var command = factory.apply(et.currentJsonSelection);
             if (command == null || !et.editJson(command)) {
@@ -3302,7 +3464,7 @@ public class EditorHost extends BorderPane {
 
     /** @return the text selected in the active editor, or empty */
     public Optional<String> getActiveSelectedText() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
+        if (selectedTab() instanceof EditorTab et) {
             String selected = et.view.getCodeArea().getSelectedText();
             return selected == null || selected.isEmpty() ? Optional.empty() : Optional.of(selected);
         }
@@ -3315,7 +3477,7 @@ public class EditorHost extends BorderPane {
      * in a new tab of the type.
      */
     public void reopenActiveAs(EditorFileType type) {
-        if (!(tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) || type == null) {
+        if (!(selectedTab() instanceof EditorTab et) || type == null) {
             return;
         }
         Path path = et.document.getPath();
@@ -3330,7 +3492,7 @@ public class EditorHost extends BorderPane {
 
     /** Checks the active CSV document again at once (its delimiter or header setting changed). */
     public void recheckActiveCsv() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
+        if (selectedTab() instanceof EditorTab et) {
             CsvLiveCheck.recheck(et);
             et.reindexCsvGrid();
         }
@@ -3343,7 +3505,7 @@ public class EditorHost extends BorderPane {
      * @return whether the command ran
      */
     public boolean executeActiveJsonCommand(org.fxt.freexmltoolkit.controls.jsoneditor.commands.JsonCommand command) {
-        if (command == null || !(tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)) {
+        if (command == null || !(selectedTab() instanceof EditorTab et)) {
             return false;
         }
         var selected = et.currentJsonSelection;
@@ -3411,7 +3573,7 @@ public class EditorHost extends BorderPane {
 
     /** Rebuilds the XML Tree from the shared model (undo/redo may have changed structure). */
     private void rebuildActiveXmlTree() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        if (selectedTab() instanceof EditorTab et
                 && et.viewMode == ViewMode.TREE && et.xmlInstanceTreeView != null) {
             et.xmlInstanceTreeView.setModel(et.xmlEditorContext);
         }
@@ -3419,7 +3581,7 @@ public class EditorHost extends BorderPane {
 
     /** Refreshes the XML Tree cells in place (labels reflect edits) when the Tree view is active. */
     private void refreshActiveXmlTree() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        if (selectedTab() instanceof EditorTab et
                 && et.viewMode == ViewMode.TREE && et.xmlInstanceTreeView != null) {
             et.xmlInstanceTreeView.refresh();
         }
@@ -3429,7 +3591,7 @@ public class EditorHost extends BorderPane {
     private boolean editActiveXmlNode(
             java.util.function.Function<org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlNode,
                     org.fxt.freexmltoolkit.controls.v2.xmleditor.commands.XmlCommand> factory) {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        if (selectedTab() instanceof EditorTab et
                 && et.currentXmlSelection != null) {
             var command = factory.apply(et.currentXmlSelection);
             if (command == null || !et.editXml(command)) {
@@ -3446,7 +3608,7 @@ public class EditorHost extends BorderPane {
     private boolean editActiveXml(
             java.util.function.Function<org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement,
                     org.fxt.freexmltoolkit.controls.v2.xmleditor.commands.XmlCommand> factory) {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        if (selectedTab() instanceof EditorTab et
                 && et.currentXmlSelection
                         instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement el) {
             boolean ok = et.editXml(factory.apply(el));
@@ -3462,7 +3624,7 @@ public class EditorHost extends BorderPane {
     }
 
     private boolean editActive(java.util.function.Predicate<EditorTab> edit) {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
+        if (selectedTab() instanceof EditorTab et) {
             if (refuseLockedSelection(et)) {
                 return false;
             }
@@ -3488,7 +3650,7 @@ public class EditorHost extends BorderPane {
      * Graphic view shows that content as a named type's frame (it would go into the type).
      */
     private boolean editActiveAddingContent(java.util.function.Predicate<EditorTab> edit) {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
+        if (selectedTab() instanceof EditorTab et) {
             var frame = et.selectionContentTypeFrame();
             if (frame != null) {
                 String label = et.currentSelection != null ? et.currentSelection.getName() : null;
@@ -3527,7 +3689,7 @@ public class EditorHost extends BorderPane {
      * @return the frame, or empty when the selection can be edited here
      */
     public Optional<org.fxt.freexmltoolkit.controls.v2.view.TypeFrame> activeSelectionTypeFrame() {
-        return tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        return selectedTab() instanceof EditorTab et
                 ? Optional.ofNullable(et.selectionTypeFrame()) : Optional.empty();
     }
 
@@ -3537,7 +3699,7 @@ public class EditorHost extends BorderPane {
      * should keep showing it instead of clearing (which {@code applyModelChange} would cause).
      */
     private boolean editActivePreservingSelection(java.util.function.Predicate<EditorTab> edit) {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
+        if (selectedTab() instanceof EditorTab et) {
             if (refuseLockedSelection(et)) {
                 return false;
             }
@@ -3561,7 +3723,7 @@ public class EditorHost extends BorderPane {
      * @return completes on the FX thread with whether the text was formatted
      */
     public CompletableFuture<Boolean> formatActive() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         if (!(tab instanceof EditorTab et)) {
             return CompletableFuture.completedFuture(false);
         }
@@ -3594,7 +3756,7 @@ public class EditorHost extends BorderPane {
      *         inspector), empty when none is bound or the active document is no JSON
      */
     public java.util.Optional<org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaResolver> getActiveJsonSchema() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         if (tab instanceof EditorTab et && et.view instanceof JsonEditorView json) {
             return java.util.Optional.ofNullable(json.getSchemaResolver());
         }
@@ -3607,7 +3769,7 @@ public class EditorHost extends BorderPane {
      * sample is YAML). Asks whether to fill in the required properties only.
      */
     public void generateJsonSampleForActive() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         if (!(tab instanceof EditorTab et) || !et.document.getFileType().usesJsonSchema()) {
             return;
         }
@@ -3731,7 +3893,7 @@ public class EditorHost extends BorderPane {
                 @Override
                 public boolean canSortKeys() {
                     // the JSON key sorter rewrites JSON text: not for YAML documents
-                    return !(tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)
+                    return !(selectedTab() instanceof EditorTab et)
                             || et.document.getFileType() == EditorFileType.JSON;
                 }
             };
@@ -3744,7 +3906,7 @@ public class EditorHost extends BorderPane {
      * @return completes on the FX thread with whether the text was rewritten
      */
     public CompletableFuture<Boolean> sortJsonKeysActive(boolean recursive) {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         if (!(tab instanceof EditorTab et) || et.document.getFileType() != EditorFileType.JSON) {
             return CompletableFuture.completedFuture(false);
         }
@@ -3759,7 +3921,7 @@ public class EditorHost extends BorderPane {
      * @return completes on the FX thread with whether the text was minified
      */
     public CompletableFuture<Boolean> minifyActive() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         if (!(tab instanceof EditorTab et)) {
             return CompletableFuture.completedFuture(false);
         }
@@ -3894,7 +4056,7 @@ public class EditorHost extends BorderPane {
 
     /** @return the active editor's code area, or {@code null} (no editor tab in front). */
     public org.fxmisc.richtext.CodeArea getActiveCodeArea() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         return tab instanceof EditorTab et ? et.view.getCodeArea() : null;
     }
 
@@ -3907,7 +4069,7 @@ public class EditorHost extends BorderPane {
      * @return the active view's search target, or {@code null}
      */
     public org.fxt.freexmltoolkit.controls.shared.utilities.XmlSearchTarget getActiveSearchTarget() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         if (!(tab instanceof EditorTab et)) {
             return null;
         }
@@ -3930,7 +4092,7 @@ public class EditorHost extends BorderPane {
      * @return whether the preview shows a page with such an element
      */
     public boolean clickActivePreviewElement(String id) {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         if (!(tab instanceof EditorTab et) || et.previewDocument() == null) {
             return false;
         }
@@ -3944,13 +4106,13 @@ public class EditorHost extends BorderPane {
 
     /** Test seam: the text the active tab's HTML preview last rendered, or {@code null}. */
     String activePreviewedTextForTest() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         return tab instanceof EditorTab et ? et.lastPreviewedText : null;
     }
 
     /** @return the active editor tab's view, or {@code null} if no editor tab is in front. */
     EditorView activeEditorView() {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         return tab instanceof EditorTab et ? et.view : null;
     }
 
@@ -4024,7 +4186,7 @@ public class EditorHost extends BorderPane {
      *         open project binds to its file, else {@code null}
      */
     public File getActiveSchematron() {
-        if (!(tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)) {
+        if (!(selectedTab() instanceof EditorTab et)) {
             return null;
         }
         if (et.schematronFile != null) {
@@ -4052,7 +4214,7 @@ public class EditorHost extends BorderPane {
      * @param message the problem's message (an attribute it names is revealed in the grid)
      */
     public void revealProblem(int line, int column, String message) {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         if (!(tab instanceof EditorTab et) || et.viewMode == ViewMode.TEXT || !et.viewMode.isStructured()
                 || line < 1) {
             goToLine(line, column);
@@ -4146,7 +4308,7 @@ public class EditorHost extends BorderPane {
     }
 
     private void revealLineAfterLoad(java.nio.file.Path path, int line, int attemptsLeft) {
-        boolean loaded = tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        boolean loaded = selectedTab() instanceof EditorTab et
                 && path.equals(et.document.getPath()) && !et.loading;
         if (loaded) {
             revealProblem(line, 0, null);
@@ -4169,7 +4331,7 @@ public class EditorHost extends BorderPane {
 
     /** @return whether the keyboard focus is in the active tab's text editor. */
     public boolean isActiveTextEditorFocused() {
-        return tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        return selectedTab() instanceof EditorTab et
                 && et.view.getCodeArea() != null && et.view.getCodeArea().isFocused();
     }
 
@@ -4237,7 +4399,7 @@ public class EditorHost extends BorderPane {
      * @return {@code true} if the active tab is an XML-family editor that accepted it.
      */
     public boolean setActiveEditorGutterFactory(java.util.function.IntFunction<javafx.scene.Node> factory) {
-        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = selectedTab();
         return tab instanceof EditorTab et && setGutterContributor(et, "xslt-debugger", factory);
     }
 
@@ -4254,7 +4416,7 @@ public class EditorHost extends BorderPane {
 
     /** Tints the debugger's current execution line on a document's editor tab ({@code -1} clears). */
     public void setDebugLineFor(OpenDocument document, int line) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && et.document == document) {
                 et.view.setDebugCurrentLine(line);
                 return;
@@ -4264,7 +4426,7 @@ public class EditorHost extends BorderPane {
 
     /** Re-renders the gutter on a specific open document's editor tab (if open). */
     public void refreshGutterFor(OpenDocument document) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && et.document == document) {
                 et.view.refreshGutter();
                 return;
@@ -4275,7 +4437,7 @@ public class EditorHost extends BorderPane {
     /** Attaches a gutter factory to a specific open document's editor tab (if open). */
     public boolean setGutterFactoryFor(OpenDocument document,
             java.util.function.IntFunction<javafx.scene.Node> factory) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && et.document == document) {
                 return setGutterContributor(et, "xslt-debugger", factory);
             }
@@ -4285,9 +4447,9 @@ public class EditorHost extends BorderPane {
 
     /** Focuses the tab backing the given document, if open. */
     public void selectDocument(OpenDocument document) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && et.document == document) {
-                tabPane.getSelectionModel().select(tab);
+                selectTab(tab);
                 return;
             }
         }
@@ -4389,7 +4551,7 @@ public class EditorHost extends BorderPane {
      * scope of a local XSLT variable - or {@code null} when unknown
      */
     public int[] activeXmlElementScopeLines() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        if (selectedTab() instanceof EditorTab et
                 && et.currentXmlSelection instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement el
                 && el.getParent() instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement parent) {
             return et.xmlElementLines(parent);
@@ -4402,7 +4564,7 @@ public class EditorHost extends BorderPane {
      * active text, or {@code null} when unknown
      */
     public int[] activeXmlElementStartTagLines() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et
+        if (selectedTab() instanceof EditorTab et
                 && et.currentXmlSelection instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement el) {
             return et.xmlElementStartTagLines(el);
         }
@@ -4503,7 +4665,7 @@ public class EditorHost extends BorderPane {
 
     /** Moves the keyboard focus into the active tab's content (e.g. after a bottom panel closed). */
     public void focusActiveEditor() {
-        var tab = tabPane.getSelectionModel().getSelectedItem();
+        var tab = selectedTab();
         if (tab != null && tab.getContent() != null) {
             if (tab instanceof EditorTab et && et.viewMode == ViewMode.TEXT) {
                 et.view.getNode().requestFocus();
@@ -4514,7 +4676,7 @@ public class EditorHost extends BorderPane {
     }
 
     void withActive(java.util.function.Consumer<EditorTab> action) {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
+        if (selectedTab() instanceof EditorTab et) {
             action.accept(et);
         }
     }
@@ -4528,12 +4690,12 @@ public class EditorHost extends BorderPane {
         tab.remoteImportsCallback = this::onRemoteImportsAvailable;
         tab.onGridCreated = this::followGridStatistics;
         tab.modelInstalledCallback = () -> {
-            if (tab.isSelected()) {
+            if (isActiveTab(tab)) {
                 activeModelRevision.set(activeModelRevision.get() + 1);
             }
         };
         tab.showInGraphicCallback = node -> {
-            if (tabPane.getSelectionModel().getSelectedItem() == tab) {
+            if (selectedTab() == tab) {
                 setActiveViewMode(ViewMode.GRAPHIC);
                 tab.reselect(node);
                 refreshSelectedNode();
@@ -4541,12 +4703,12 @@ public class EditorHost extends BorderPane {
         };
         tab.openFileCallback = this::openFile;
         tab.viewModeAppliedCallback = () -> {
-            if (tab.isSelected()) {
+            if (isActiveTab(tab)) {
                 activeViewMode.set(tab.viewMode);
                 refreshSelectedNode();
             }
         };
-        tabPane.getTabs().add(tab);
+        groups.add(tab, false);
         debugSupport.installBreakpointGutter(tab);
         bookmarks.install(tab);
         XsltLiveCheck.install(this, tab, debugSupport::openStylesheetTexts);
@@ -4560,7 +4722,7 @@ public class EditorHost extends BorderPane {
         TextLiveCheck.install(this, tab);
         LogLiveCheck.install(this, tab);
         if (select) {
-            tabPane.getSelectionModel().select(tab);
+            selectTab(tab);
         }
         // No-op for non-query views; the lazy indirection tolerates the handler
         // being registered after the first tabs open.
@@ -4594,7 +4756,7 @@ public class EditorHost extends BorderPane {
         tab.setOnClosed(e -> disposeTab(tab));
         tab.setOnCloseRequest(e -> fileSync.confirmCloseIfDirty(tab, e));
         tab.view.getCodeArea().caretPositionProperty().addListener((obs, oldV, newV) -> {
-            if (tab.isSelected()) {
+            if (isActiveTab(tab)) {
                 activeCaret.set(newV.intValue());
                 // In the Text view, map the caret line to a model node so the inspector can show +
                 // edit that node's properties (debounced). XSD resolves an XsdNode, other XML-family
@@ -4619,7 +4781,7 @@ public class EditorHost extends BorderPane {
      * fire its {@code onClosed} handler, so the bookkeeping is dropped here.
      */
     void closeTabNow(EditorTab tab) {
-        tabPane.getTabs().remove(tab);
+        groups.remove(tab);
         disposeTab(tab);
     }
 
@@ -4635,18 +4797,18 @@ public class EditorHost extends BorderPane {
      * around at both ends — Ctrl+Tab / Ctrl+Shift+Tab. No-op with fewer than two tabs.
      */
     public void selectAdjacentTab(int delta) {
-        var tabs = tabPane.getTabs();
+        var tabs = groups.activeGroupTabs();
         int count = tabs.size();
         if (count < 2) {
             return;
         }
-        int current = tabPane.getSelectionModel().getSelectedIndex();
+        int current = tabs.indexOf(selectedTab());
         int next = Math.floorMod((current < 0 ? 0 : current) + delta, count);
-        tabPane.getSelectionModel().select(tabs.get(next));
+        selectTab(tabs.get(next));
     }
 
     public boolean closeActiveTab() {
-        return closeTab(tabPane.getSelectionModel().getSelectedItem());
+        return closeTab(selectedTab());
     }
 
     /**
@@ -4655,7 +4817,7 @@ public class EditorHost extends BorderPane {
      * @return {@code true} if the tab was closed
      */
     boolean closeTab(Tab tab) {
-        if (tab == null || !tab.isClosable() || !tabPane.getTabs().contains(tab)) {
+        if (tab == null || !tab.isClosable() || !allTabs().contains(tab)) {
             return false;
         }
         // Source and target are set up front: fireEvent would otherwise dispatch a copy and
@@ -4665,7 +4827,7 @@ public class EditorHost extends BorderPane {
         if (request.isConsumed()) {
             return false;
         }
-        tabPane.getTabs().remove(tab);
+        groups.remove(tab);
         javafx.event.Event.fireEvent(tab, new javafx.event.Event(tab, tab, Tab.CLOSED_EVENT));
         return true;
     }
@@ -4675,7 +4837,7 @@ public class EditorHost extends BorderPane {
      * tab whose unsaved-changes prompt is cancelled.
      */
     void closeOtherTabs(Tab keep) {
-        for (Tab tab : new java.util.ArrayList<>(tabPane.getTabs())) {
+        for (Tab tab : new java.util.ArrayList<>(allTabs())) {
             if (tab != keep && tab.isClosable() && !closeTab(tab)) {
                 return;
             }
@@ -4684,7 +4846,7 @@ public class EditorHost extends BorderPane {
 
     /** Keeps {@link #openDocuments} in tab order after tabs were added, removed or dragged. */
     private void syncOpenDocumentOrder() {
-        java.util.List<OpenDocument> inTabOrder = tabPane.getTabs().stream()
+        java.util.List<OpenDocument> inTabOrder = allTabs().stream()
                 .filter(EditorTab.class::isInstance)
                 .map(t -> ((EditorTab) t).document)
                 .filter(openDocuments::contains)
@@ -4722,9 +4884,9 @@ public class EditorHost extends BorderPane {
         return EditorTabMenu.items(tab, tabMenuActions);
     }
 
-    /** Test seam: the open tabs in order. */
+    /** Test seam: the tabs of the active editor group, in order (modifiable, like a tab pane's list). */
     java.util.List<Tab> tabsForTest() {
-        return tabPane.getTabs();
+        return groups.tabPaneOf(groups.activeGroupIndex()).getTabs();
     }
 
     private java.util.function.Consumer<Path> revealInExplorerHandler;
@@ -4754,7 +4916,7 @@ public class EditorHost extends BorderPane {
 
         @Override
         public boolean hasOtherClosableTabs(Tab tab) {
-            return tabPane.getTabs().stream().anyMatch(t -> t != tab && t.isClosable());
+            return allTabs().stream().anyMatch(t -> t != tab && t.isClosable());
         }
 
         @Override
@@ -4814,6 +4976,43 @@ public class EditorHost extends BorderPane {
         }
 
         @Override
+        public int groupCount() {
+            return groups.groupCount();
+        }
+
+        @Override
+        public int groupOf(Tab tab) {
+            return groups.groupIndexOf(tab);
+        }
+
+        @Override
+        public void split(Tab tab, javafx.geometry.Orientation orientation) {
+            splitTab(tab, orientation);
+        }
+
+        @Override
+        public void moveToGroup(Tab tab, int delta) {
+            moveTabToGroup(tab, delta);
+        }
+
+        @Override
+        public void joinGroups() {
+            setEditorLayout(EditorLayout.SINGLE);
+        }
+
+        @Override
+        public boolean canOpenWorkbench(Tab tab) {
+            return tab instanceof EditorTab et && XsltWorkbench.canStartWith(et.document);
+        }
+
+        @Override
+        public void openWorkbench(Tab tab) {
+            if (tab instanceof EditorTab et) {
+                xsltWorkbench().openWith(et.document);
+            }
+        }
+
+        @Override
         public void revealInExplorer(Tab tab) {
             if (tab instanceof EditorTab et && !et.document.isUntitled() && revealInExplorerHandler != null) {
                 revealInExplorerHandler.accept(et.document.getPath().toAbsolutePath());
@@ -4828,7 +5027,7 @@ public class EditorHost extends BorderPane {
      */
     void publishSchemaStatus(EditorTab tab, SchemaStatus status) {
         tab.schemaStatus = status;
-        if (tab.isSelected()) {
+        if (isActiveTab(tab)) {
             activeSchemaStatus.set(status);
         }
         if (status == SchemaStatus.READY || status == SchemaStatus.NONE) {
@@ -4874,7 +5073,7 @@ public class EditorHost extends BorderPane {
     void publishSchemaSource(EditorTab tab, SchemaSource source, String detail) {
         tab.schemaSource = source;
         tab.schemaSourceDetail = detail;
-        if (tab.isSelected()) {
+        if (isActiveTab(tab)) {
             activeSchemaSource.set(source);
             activeSchemaSourceDetail.set(detail);
         }
@@ -5215,7 +5414,7 @@ public class EditorHost extends BorderPane {
 
     /** The schema of the active XML tab when one is bound, else {@code null}. */
     private org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider activeXmlSchemaProvider() {
-        if (tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) {
+        if (selectedTab() instanceof EditorTab et) {
             var schema = et.xmlEditorContext != null && et.xmlEditorContext.getSchemaProvider() != null
                     ? et.xmlEditorContext.getSchemaProvider() : et.xmlSchemaProvider;
             return schema != null && schema.hasSchema() ? schema : null;
@@ -5225,7 +5424,7 @@ public class EditorHost extends BorderPane {
 
     /** The entry-helper focus of the selected XML node of the active tab. */
     private org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Focus activeXmlHelperFocus() {
-        var node = tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et ? et.currentXmlSelection : null;
+        var node = selectedTab() instanceof EditorTab et ? et.currentXmlSelection : null;
         return org.fxt.freexmltoolkit.controls.v2.xmleditor.view.EntryHelperModel.Focus.of(node, null);
     }
 
@@ -5283,7 +5482,7 @@ public class EditorHost extends BorderPane {
     }
 
     private org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonEntryHelperModel.Focus activeJsonHelperFocus() {
-        var node = tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et ? et.currentJsonSelection : null;
+        var node = selectedTab() instanceof EditorTab et ? et.currentJsonSelection : null;
         return org.fxt.freexmltoolkit.controls.jsoneditor.grid.JsonEntryHelperModel.Focus.of(node);
     }
 
@@ -5459,7 +5658,7 @@ public class EditorHost extends BorderPane {
 
     /** @return the editor tab showing {@code document}, or {@code null}. */
     EditorTab editorTabOf(OpenDocument document) {
-        for (Tab tab : tabPane.getTabs()) {
+        for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && et.document == document) {
                 return et;
             }

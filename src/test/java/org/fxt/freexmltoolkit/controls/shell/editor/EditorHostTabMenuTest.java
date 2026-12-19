@@ -68,10 +68,11 @@ class EditorHostTabMenuTest {
         assertFalse(fx(() -> tabs().get(0).getContextMenu().getItems().isEmpty()));
         assertFalse(fx(() -> tool.getContextMenu().getItems().isEmpty()));
         assertEquals(List.of("tab-ctx-reload", "tab-ctx-close", "tab-ctx-close-others", "tab-ctx-save",
-                        "tab-ctx-save-as", "tab-ctx-copy-path", "tab-ctx-reveal-os", "tab-ctx-reveal-explorer"),
+                        "tab-ctx-save-as", "tab-ctx-copy-path", "tab-ctx-reveal-os", "tab-ctx-reveal-explorer",
+                        "tab-ctx-groups", "tab-ctx-workbench"),
                 ids(tabs().get(0)));
-        assertEquals(List.of("tab-ctx-close", "tab-ctx-close-others"), ids(tool),
-                "a tab without a document only offers closing");
+        assertEquals(List.of("tab-ctx-close", "tab-ctx-close-others", "tab-ctx-groups"), ids(tool),
+                "a tab without a document only offers closing and the editor groups");
     }
 
     @Test

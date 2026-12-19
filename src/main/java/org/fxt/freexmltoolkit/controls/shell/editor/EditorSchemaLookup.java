@@ -38,8 +38,8 @@ final class EditorSchemaLookup {
             return;
         }
         // A type-editor tool tab may be focused — bring the XSD document tab to the front first.
-        if (host.tabPane.getSelectionModel().getSelectedItem() != et) {
-            host.tabPane.getSelectionModel().select(et);
+        if (host.selectedTab() != et) {
+            host.selectTab(et);
         }
         host.setActiveViewMode(ViewMode.TREE);
         host.getActiveSchemaRoot().ifPresent(root -> {
@@ -173,8 +173,8 @@ final class EditorSchemaLookup {
         if (et == null) {
             return false;
         }
-        if (host.tabPane.getSelectionModel().getSelectedItem() != et) {
-            host.tabPane.getSelectionModel().select(et);
+        if (host.selectedTab() != et) {
+            host.selectTab(et);
         }
         host.setActiveViewMode(ViewMode.TREE);
         XsdNode root = host.getActiveSchemaRoot().orElse(null);
@@ -218,7 +218,7 @@ final class EditorSchemaLookup {
     public java.util.Optional<
             org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider.ElementTypeInfo>
             resolveActiveXmlElementInfo(String elementXPath) {
-        Tab tab = host.tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = host.selectedTab();
         if (tab instanceof EditorTab et && et.xmlSchemaProvider != null && elementXPath != null) {
             return et.xmlSchemaProvider.getElementTypeInfo(elementXPath);
         }
@@ -353,7 +353,7 @@ final class EditorSchemaLookup {
      */
     public java.util.Optional<org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider.ValidationResult>
             validateActiveXmlElementValue(String elementXPath, String value) {
-        Tab tab = host.tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = host.selectedTab();
         if (tab instanceof EditorTab et && et.xmlSchemaProvider != null && elementXPath != null) {
             return java.util.Optional.of(et.xmlSchemaProvider.validateElementValue(elementXPath, value));
         }
@@ -403,7 +403,7 @@ final class EditorSchemaLookup {
     /** @return schema facts of an attribute of the XML element at the given XPath; empty without a schema */
     public java.util.Optional<org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider.AttributeTypeInfo>
             resolveActiveXmlAttributeInfo(String elementXPath, String attributeName) {
-        Tab tab = host.tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = host.selectedTab();
         if (tab instanceof EditorTab et && et.xmlSchemaProvider != null && elementXPath != null
                 && attributeName != null) {
             try {
@@ -417,7 +417,7 @@ final class EditorSchemaLookup {
 
     /** @return the attribute names the schema declares for the XML element at the given XPath */
     public java.util.List<String> resolveActiveXmlValidAttributes(String elementXPath) {
-        Tab tab = host.tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = host.selectedTab();
         if (tab instanceof EditorTab et && et.xmlSchemaProvider != null && elementXPath != null) {
             try {
                 return et.xmlSchemaProvider.getValidAttributes(elementXPath);
@@ -433,7 +433,7 @@ final class EditorSchemaLookup {
      * schema (the open XSD tab's current model, else the model parsed at binding); empty without one
      */
     public java.util.Optional<org.fxt.freexmltoolkit.service.SpreadsheetTypeResolver> activeSpreadsheetTypeResolver() {
-        if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)
+        if (!(host.selectedTab() instanceof EditorTab et)
                 || et.document.getFileType() != EditorFileType.XML || et.schemaFile == null) {
             return java.util.Optional.empty();
         }
@@ -460,7 +460,7 @@ final class EditorSchemaLookup {
      */
     public java.util.Optional<XmlSchemaDeclaration> resolveActiveXmlSchemaDeclaration(String elementXPath,
             String attributeName) {
-        if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et)
+        if (!(host.selectedTab() instanceof EditorTab et)
                 || et.document.getFileType() != EditorFileType.XML || et.schemaFile == null || elementXPath == null) {
             return java.util.Optional.empty();
         }
@@ -512,7 +512,7 @@ final class EditorSchemaLookup {
     public void editActiveXmlSchemaDeclaration(String elementXPath, String attributeName, SchemaEdit edit,
             java.util.function.Consumer<Boolean> onDone) {
         java.util.function.Consumer<Boolean> done = onDone != null ? onDone : ok -> { };
-        if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab xmlTab)
+        if (!(host.selectedTab() instanceof EditorTab xmlTab)
                 || xmlTab.schemaFile == null || edit == null) {
             done.accept(false);
             return;
@@ -548,7 +548,7 @@ final class EditorSchemaLookup {
      * the several occurrences of a named type's children are told apart.
      */
     public void revealActiveXmlSchemaDeclaration(String elementXPath, String attributeName) {
-        if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab xmlTab)
+        if (!(host.selectedTab() instanceof EditorTab xmlTab)
                 || xmlTab.schemaFile == null) {
             return;
         }
@@ -560,7 +560,7 @@ final class EditorSchemaLookup {
     /** @return the open editor tab of {@code path}, or {@code null} */
     private EditorTab findTabFor(Path path) {
         Path wanted = path.toAbsolutePath().normalize();
-        for (Tab tab : host.tabPane.getTabs()) {
+        for (Tab tab : host.allTabs()) {
             if (tab instanceof EditorTab et && et.document.getPath() != null
                     && wanted.equals(et.document.getPath().toAbsolutePath().normalize())) {
                 return et;
@@ -643,7 +643,7 @@ final class EditorSchemaLookup {
 
     /** @return the active document's XSD element map (xpath → extended element), or {@code null}. */
     private java.util.Map<String, org.fxt.freexmltoolkit.domain.XsdExtendedElement> activeXsdElementMap() {
-        Tab tab = host.tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = host.selectedTab();
         if (tab instanceof EditorTab et
                 && et.xmlSchemaProvider
                         instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XsdSchemaAdapter adapter
@@ -664,7 +664,7 @@ final class EditorSchemaLookup {
         // unambiguous-only name fallback. Never guess among same-named declarations —
         // two distinct elements (e.g. "Account" under AssetDetails vs. under Position)
         // must NOT be conflated.
-        Tab tab = host.tabPane.getSelectionModel().getSelectedItem();
+        Tab tab = host.selectedTab();
         if (tab instanceof EditorTab et
                 && et.xmlSchemaProvider
                         instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XsdSchemaAdapter adapter) {
@@ -683,7 +683,7 @@ final class EditorSchemaLookup {
         if (!(node instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement element)) {
             return;
         }
-        if (!(host.tabPane.getSelectionModel().getSelectedItem() instanceof EditorTab et) || et.schemaFile == null) {
+        if (!(host.selectedTab() instanceof EditorTab et) || et.schemaFile == null) {
             return;
         }
         String xpath = org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlNodeXPath.positional(node);
@@ -722,7 +722,7 @@ final class EditorSchemaLookup {
     void revealSchemaDeclaration(Path xsd, java.util.List<String> instancePath, String attributeName,
                                  String fallbackName) {
         withSchemaTab(xsd, schemaTab -> {
-            host.tabPane.getSelectionModel().select(schemaTab);
+            host.selectTab(schemaTab);
             host.setActiveViewMode(ViewMode.GRAPHIC);
             revealWhenGraphReady(schemaTab, instancePath, attributeName, fallbackName, REVEAL_ATTEMPTS);
         });
@@ -733,7 +733,7 @@ final class EditorSchemaLookup {
 
     private void revealWhenGraphReady(EditorTab schemaTab, java.util.List<String> instancePath,
                                       String attributeName, String fallbackName, int attemptsLeft) {
-        if (EditorTab.isAbandoned(schemaTab) || !schemaTab.isSelected()) {
+        if (EditorTab.isAbandoned(schemaTab) || !host.isActiveTab(schemaTab)) {
             return; // closed, or the user moved on to another tab meanwhile
         }
         var graph = schemaTab.xsdGraphView;
