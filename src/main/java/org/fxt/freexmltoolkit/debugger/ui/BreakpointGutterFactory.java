@@ -9,7 +9,6 @@ import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
-import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -202,7 +201,7 @@ public class BreakpointGutterFactory implements IntFunction<Node> {
             SemanticIcon.paint(fi, DesignTokens.ColorToken.DANGER);
             String why = session.isMuted() && (bp == null || bp.enabled())
                     ? org.fxt.freexmltoolkit.i18n.I18n.t("BreakpointGutter.all-muted") : org.fxt.freexmltoolkit.i18n.I18n.t("BreakpointGutter.disabled");
-            Tooltip.install(fi, new Tooltip(why + (conditional ? "\n" + describe(bp, line) : "")
+            org.fxt.freexmltoolkit.controls.shared.LazyTooltip.install(fi, (why + (conditional ? "\n" + describe(bp, line) : "")
                     + "\n" + org.fxt.freexmltoolkit.i18n.I18n.t("BreakpointGutter.click-remove-enable")));
             icon = fi;
         } else if (bp != null && bp.isLogpoint()) {
@@ -210,14 +209,14 @@ public class BreakpointGutterFactory implements IntFunction<Node> {
             IconifyIcon fi = new IconifyIcon("bi-diamond-fill");
             fi.setIconSize(10);
             SemanticIcon.paint(fi, bp.suspend() ? DesignTokens.ColorToken.DANGER : DesignTokens.ColorToken.INFO);
-            Tooltip.install(fi, new Tooltip(describe(bp, line)
+            org.fxt.freexmltoolkit.controls.shared.LazyTooltip.install(fi, (describe(bp, line)
                     + "\n" + org.fxt.freexmltoolkit.i18n.I18n.t("BreakpointGutter.click-remove-logpoint")));
             icon = fi;
         } else if (conditional) {
             IconifyIcon fi = new IconifyIcon("bi-question-circle-fill");
             fi.setIconSize(11);
             SemanticIcon.paint(fi, DesignTokens.ColorToken.DANGER);
-            Tooltip.install(fi, new Tooltip(describe(bp, line)
+            org.fxt.freexmltoolkit.controls.shared.LazyTooltip.install(fi, (describe(bp, line)
                     + "\n" + org.fxt.freexmltoolkit.i18n.I18n.t("BreakpointGutter.click-remove-edit")));
             icon = fi;
         } else if (hasBp) {
@@ -230,7 +229,7 @@ public class BreakpointGutterFactory implements IntFunction<Node> {
             if (unreached) {
                 box.getStyleClass().add(UNREACHED_STYLE_CLASS);
             }
-            Tooltip.install(fi, new Tooltip((unreached ? notReached() + "\n" : "")
+            org.fxt.freexmltoolkit.controls.shared.LazyTooltip.install(fi, ((unreached ? notReached() + "\n" : "")
                     + (hits > 0 ? org.fxt.freexmltoolkit.i18n.I18n.t("BreakpointGutter.hits", hits) + "\n" : "")
                     + org.fxt.freexmltoolkit.i18n.I18n.t("BreakpointGutter.click-remove-rules")));
             icon = fi;
@@ -240,7 +239,7 @@ public class BreakpointGutterFactory implements IntFunction<Node> {
             spacer.setMinSize(SLOT_SIZE, SLOT_SIZE);
             spacer.setMaxSize(SLOT_SIZE, SLOT_SIZE);
             if (session != null) {
-                Tooltip.install(box, new Tooltip((coverageTip == null ? "" : coverageTip + "\n")
+                org.fxt.freexmltoolkit.controls.shared.LazyTooltip.install(box, ((coverageTip == null ? "" : coverageTip + "\n")
                         + org.fxt.freexmltoolkit.i18n.I18n.t("BreakpointGutter.click-set")));
             }
             icon = spacer;

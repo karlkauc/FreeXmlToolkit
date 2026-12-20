@@ -10,7 +10,6 @@ import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
-import javafx.scene.control.Tooltip;
 import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -101,7 +100,7 @@ final class BookmarkGutter implements IntFunction<Node> {
                 SemanticIcon.paint(icon, b.orphaned() ? DesignTokens.ColorToken.WARNING : DesignTokens.ColorToken.INDIGO);
                 slot.getChildren().add(icon);
             }
-            Tooltip.install(slot, new Tooltip(tooltip(b)));
+            org.fxt.freexmltoolkit.controls.shared.LazyTooltip.install(slot, tooltip(b));
         }
         slot.addEventHandler(MouseEvent.MOUSE_PRESSED, e -> {
             if (e.getButton() == MouseButton.PRIMARY) {

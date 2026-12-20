@@ -12,7 +12,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.Tooltip;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -269,11 +268,13 @@ public class FoldingManagerV2 {
         // Add tooltip
         FoldingRegion region = foldingRegions.get(lineIndex);
         boolean tooLarge = !isFolded && region != null && isTooLargeToFold(region);
-        Tooltip tooltip = new Tooltip(isFolded ? org.fxt.freexmltoolkit.i18n.I18n.t("FoldingManagerV2.unfold-region")
+        String tip = isFolded ? org.fxt.freexmltoolkit.i18n.I18n.t("FoldingManagerV2.unfold-region")
                 : tooLarge ? org.fxt.freexmltoolkit.i18n.I18n.t("FoldingManagerV2.too-large-to-fold",
                         region.endLine() - region.startLine())
-                : org.fxt.freexmltoolkit.i18n.I18n.t("FoldingManagerV2.fold-region"));
-        Tooltip.install(button, tooltip);
+                : org.fxt.freexmltoolkit.i18n.I18n.t("FoldingManagerV2.fold-region");
+        // made on first hover: one Tooltip per gutter line stalled the UI (StyleManager, telemetry 22897200)
+        button.setAccessibleText(tip);
+        org.fxt.freexmltoolkit.controls.shared.LazyTooltip.install(button, tip);
 
         return button;
     }

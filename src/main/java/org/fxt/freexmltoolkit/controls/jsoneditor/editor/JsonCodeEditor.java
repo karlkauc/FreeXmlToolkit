@@ -271,11 +271,14 @@ public class JsonCodeEditor extends VBox {
                 badge.setMinSize(12, 12);
                 badge.setPrefSize(12, 12);
                 badge.getStyleClass().add("json-gutter-problem-badge");
-                javafx.scene.control.Tooltip tooltip = new javafx.scene.control.Tooltip(String.join("\n", problems));
-                tooltip.setShowDelay(javafx.util.Duration.millis(200));
-                tooltip.setWrapText(true);
-                tooltip.setMaxWidth(560);
-                badge.setTooltip(tooltip);
+                String tip = String.join("\n", problems);
+                org.fxt.freexmltoolkit.controls.shared.LazyTooltip.install(badge, tip, () -> {
+                    javafx.scene.control.Tooltip tooltip = new javafx.scene.control.Tooltip(tip);
+                    tooltip.setShowDelay(javafx.util.Duration.millis(200));
+                    tooltip.setWrapText(true);
+                    tooltip.setMaxWidth(560);
+                    return tooltip;
+                });
                 badge.setAccessibleText(String.join("; ", problems));
                 hbox.getChildren().add(badge);
             } else {

@@ -6,7 +6,6 @@ import java.util.function.IntFunction;
 import javafx.geometry.Bounds;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
-import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
@@ -58,9 +57,9 @@ public final class QuickFixGutterFactory implements IntFunction<Node> {
         StackPane pane = new StackPane(QuickFixIcons.lightbulb(14));
         pane.getStyleClass().add("quickfix-gutter-icon");
         pane.setCursor(Cursor.HAND);
-        Tooltip.install(pane, new Tooltip(fixes.size() == 1
+        org.fxt.freexmltoolkit.controls.shared.LazyTooltip.install(pane, fixes.size() == 1
                 ? "Quick fix: " + fixes.get(0).title()
-                : fixes.size() + " quick fixes available"));
+                : fixes.size() + " quick fixes available");
         pane.addEventHandler(MouseEvent.MOUSE_PRESSED, event -> {
             if (event.getButton() != MouseButton.PRIMARY) {
                 return;

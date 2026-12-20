@@ -250,8 +250,8 @@ class FoldingLargeRegionTest {
             var b = button.localToScreen(button.getBoundsInLocal());
             double centerY = (b.getMinY() + b.getMaxY()) / 2;
             if (centerY >= lineBounds.get().getMinY() && centerY <= lineBounds.get().getMaxY()) {
-                Object tooltip = button.getProperties().get("javafx.scene.control.Tooltip");
-                return tooltip instanceof javafx.scene.control.Tooltip t ? t.getText() : "arrow without tooltip";
+                String tooltip = org.fxt.freexmltoolkit.controls.shared.LazyTooltip.textOf(button);
+                return tooltip != null ? tooltip : "arrow without tooltip";
             }
         }
         return "no arrow";
