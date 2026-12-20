@@ -31,7 +31,8 @@ public final class DesktopActions {
     public static void open(File file, Consumer<Exception> onFailure) {
         run(() -> {
             if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
-                throw new UnsupportedOperationException("No desktop application to open " + file);
+                openWithSystemCommand(file.getAbsolutePath(), "No desktop application to open " + file);
+                return;
             }
             Desktop.getDesktop().open(file);
         }, onFailure);
@@ -41,7 +42,9 @@ public final class DesktopActions {
     public static void browse(URI uri, Consumer<Exception> onFailure) {
         run(() -> {
             if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
-                throw new UnsupportedOperationException("No desktop browser to open " + uri);
+                // Common on Linux (AWT finds no GNOME libraries, e.g. under KDE or Wayland).
+                openWithSystemCommand(uri.toString(), "No desktop browser to open " + uri);
+                return;
             }
             Desktop.getDesktop().browse(uri);
         }, onFailure);
@@ -51,7 +54,8 @@ public final class DesktopActions {
     public static void mail(URI uri, Consumer<Exception> onFailure) {
         run(() -> {
             if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.MAIL)) {
-                throw new UnsupportedOperationException("No mail program to write to " + uri);
+                openWithSystemCommand(uri.toString(), "No mail program to write to " + uri);
+                return;
             }
             Desktop.getDesktop().mail(uri);
         }, onFailure);
@@ -68,9 +72,12 @@ public final class DesktopActions {
                 return;
             }
             File folder = file.getAbsoluteFile().getParentFile();
-            if (folder == null || !Desktop.isDesktopSupported()
-                    || !Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
+            if (folder == null) {
                 throw new UnsupportedOperationException("No file manager to show " + file);
+            }
+            if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
+                openWithSystemCommand(folder.getAbsolutePath(), "No file manager to show " + file);
+                return;
             }
             Desktop.getDesktop().open(folder);
         }, onFailure);
@@ -96,6 +103,51 @@ public final class DesktopActions {
                     "array:string:" + file.getAbsoluteFile().toURI(), "string:");
         }
         return null;
+    }
+
+    /**
+     * @return the OS command that opens {@code target} (a path or URI) with its default application,
+     *         used where {@link Desktop} does not support the action; {@code null} if the OS has none
+     */
+    static List<String> systemOpenCommand(String osName, String target) {
+        String os = osName.toLowerCase(Locale.ROOT);
+        if (os.contains("win")) {
+            return List.of("rundll32", "url.dll,FileProtocolHandler", target);
+        }
+        if (os.contains("mac")) {
+            return List.of("open", target);
+        }
+        if (os.contains("linux") || os.contains("bsd")) {
+            return List.of("xdg-open", target);
+        }
+        return null;
+    }
+
+    private static void openWithSystemCommand(String target, String failure) {
+        List<String> command = systemOpenCommand(System.getProperty("os.name", ""), target);
+        if (command == null || !launches(command)) {
+            throw new UnsupportedOperationException(failure);
+        }
+    }
+
+    /**
+     * Starts {@code command} and waits briefly: a non-zero exit within that time means it failed, a
+     * process still running (xdg-open waiting for the application) counts as launched.
+     */
+    private static boolean launches(List<String> command) {
+        try {
+            Process process = new ProcessBuilder(command).redirectErrorStream(true)
+                    .redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+            if (!process.waitFor(5, TimeUnit.SECONDS)) {
+                return true;
+            }
+            return process.exitValue() == 0;
+        } catch (IOException e) {
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
     }
 
     private static boolean runsSuccessfully(List<String> command) {

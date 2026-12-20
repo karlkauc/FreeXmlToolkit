@@ -204,9 +204,13 @@ public class UpdateNotificationDialog extends Dialog<UpdateNotificationDialog.Up
             url = "https://github.com/karlkauc/FreeXmlToolkit/releases";
         }
 
+        String pageUrl = url;
         try {
+            // No browser to start is a property of the desktop, not an application error:
+            // give the user the address to open by hand.
             org.fxt.freexmltoolkit.util.DesktopActions.browse(new URI(url),
-                    e -> logger.error("Failed to open download page", e));
+                    e -> org.fxt.freexmltoolkit.util.DialogHelper.showInformation("Download Page",
+                            "No web browser could be started.", "Open this page in your browser:\n" + pageUrl));
             logger.info("Opening download page: {}", url);
         } catch (Exception e) {
             logger.error("Failed to open download page", e);
