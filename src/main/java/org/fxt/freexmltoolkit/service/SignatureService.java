@@ -449,16 +449,11 @@ public class SignatureService {
 
             DOMValidateContext valContext = new DOMValidateContext(new X509KeySelector(), signatureNode);
 
-            // ENVELOPING signatures reference their ds:Object by #Id. After re-parsing
-            // from a file, DOM no longer knows that 'Id' is an XML ID attribute, so the
-            // same-document dereferencer would fail - register it explicitly.
-            NodeList objectNodes = doc.getElementsByTagNameNS(XMLSignature.XMLNS, "Object");
-            for (int i = 0; i < objectNodes.getLength(); i++) {
-                if (objectNodes.item(i) instanceof org.w3c.dom.Element objectElement
-                        && objectElement.hasAttribute("Id")) {
-                    valContext.setIdAttributeNS(objectElement, null, "Id");
-                }
-            }
+            // Same-document references ("#foo") point at an element by its Id attribute
+            // (ds:Object of ENVELOPING signatures, XAdES SignedProperties, a signed record
+            // ...). After parsing from a file without a DTD/schema, DOM does not know these
+            // are ID attributes, so the default dereferencer would fail - register them.
+            registerIdAttributes(doc.getDocumentElement(), valContext);
 
             XMLSignatureFactory fac = XMLSignatureFactory.getInstance("DOM");
             // DETACHED signatures reference the signed file by a relative URI. The JDK's
@@ -537,10 +532,68 @@ public class SignatureService {
                 return new ValidationOutcome(ValidationStatus.ERROR,
                         "Validation forbidden by security policy: " + e.getCause().getMessage(), e);
             }
+            if (hasCause(e, javax.xml.crypto.URIReferenceException.class)) {
+                // A dangling reference is a property of the document, not an application error.
+                logger.warn("Signature reference cannot be resolved: {}", rootCauseOf(e).getMessage());
+                return new ValidationOutcome(ValidationStatus.ERROR,
+                        "A reference of the signature cannot be resolved: the document has no element "
+                                + "with that unique Id, or the referenced file is missing ("
+                                + rootCauseOf(e).getMessage() + ")", e);
+            }
             logger.error("Failed to validate the signature.", e);
             return new ValidationOutcome(ValidationStatus.ERROR,
                     "Failed to validate the signature: " + e.getMessage(), e);
         }
+    }
+
+    /** Attribute names that same-document signature references commonly use as IDs. */
+    private static final List<String> ID_ATTRIBUTE_NAMES = List.of("Id", "ID", "id");
+
+    /**
+     * Registers the {@code Id} / {@code ID} / {@code id} attributes (no namespace) of every
+     * element under {@code root} as XML ID attributes for {@code context}. A value that occurs
+     * more than once is not registered: which element it names would be ambiguous (and a
+     * signature-wrapping vector), so such a reference fails to resolve instead.
+     */
+    static void registerIdAttributes(Element root, DOMValidateContext context) {
+        if (root == null) {
+            return;
+        }
+        java.util.Map<String, Element> byValue = new java.util.HashMap<>();
+        java.util.Map<String, String> attributeOf = new java.util.HashMap<>();
+        java.util.Set<String> duplicates = new java.util.HashSet<>();
+        NodeList all = root.getElementsByTagName("*");
+        List<Element> elements = new java.util.ArrayList<>(all.getLength() + 1);
+        elements.add(root);
+        for (int i = 0; i < all.getLength(); i++) {
+            elements.add((Element) all.item(i));
+        }
+        for (Element element : elements) {
+            for (String name : ID_ATTRIBUTE_NAMES) {
+                if (element.hasAttributeNS(null, name)) {
+                    String value = element.getAttributeNS(null, name);
+                    if (byValue.putIfAbsent(value, element) != null) {
+                        duplicates.add(value);
+                    } else {
+                        attributeOf.put(value, name);
+                    }
+                }
+            }
+        }
+        byValue.forEach((value, element) -> {
+            if (!duplicates.contains(value)) {
+                context.setIdAttributeNS(element, null, attributeOf.get(value));
+            }
+        });
+    }
+
+    private static boolean hasCause(Throwable t, Class<? extends Throwable> type) {
+        for (Throwable c = t; c != null; c = c.getCause() == c ? null : c.getCause()) {
+            if (type.isInstance(c)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** @return the deepest non-null cause of {@code t} (or {@code t} itself). */
