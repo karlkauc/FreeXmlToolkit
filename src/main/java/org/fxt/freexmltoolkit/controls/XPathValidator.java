@@ -7,7 +7,6 @@ import java.util.regex.Pattern;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-
 import org.fxt.freexmltoolkit.service.xmledit.FormatPreservingMerge;
 
 import net.sf.saxon.s9api.Processor;

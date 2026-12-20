@@ -7,6 +7,62 @@ description: "Release notes of FreeXmlToolkit 3.x: what is new in every 3.x vers
 Release highlights of the 3.x versions, the current release first. What the next release brings is on
 [What's new](whats-new.md).
 
+## 3.12.0 (2026-12-20)
+
+### Split editor and XSLT Workbench
+
+- **Two or three files side by side.** The editor area splits into up to three editor groups, next to each other
+  or one above the other, each with its own tabs: Ctrl+\ splits right (Ctrl+Shift+\ down), a tab's menu
+  **Editor Groups** moves it to another group, and tabs can be dragged between groups. Every view works in a
+  group - text, tree, grid, schema diagram, Settings. [More](../get-started/workspace-tour.md#split-editor)
+- **XSLT Workbench.** XML input, stylesheet and the transformation output side by side, with a live preview that
+  runs again whenever one of the two documents changes. Open it from the Transform panel, Tools → XSLT Workbench
+  or a tab's menu. [More](../guides/transform-query/xslt-workbench.md)
+- **Output beside the editor.** View → Editor Layout → Output Beside the Editor shows the transformation output
+  as a column of the editor area instead of the bottom panel.
+
+### Filter row in grid tables
+
+- **One filter per column.** Ctrl+Shift+L (or Filter Row in a table's menu) shows an input under the column
+  headers of a table in the grid. Plain text finds cells that contain it; `*` and `?` are wildcards, `> 10`,
+  `>= 01.01.2026` or `10..20` compare numbers and dates, `a | b` means either, `/regex/` a regular expression and
+  `!` negates. Filters of several columns combine, the table's corner shows how many rows are left and clears them
+  all. [More](../guides/edit-xml/grid.md#filter-row-filters-per-column)
+
+### Key figures of selected grid cells
+
+- **Sum, average, min and max in the status bar.** Select cells of a table in the grid (Graphic view) of an
+  XML or JSON document, e.g. a column of prices, and the status bar shows their count, sum, average, minimum
+  and maximum - for dates the earliest and latest date and the span, for text the distinct values. Sums are
+  exact, values of another kind are counted apart.
+- **Ctrl+click as in Excel.** Ctrl+click adds single cells to the selection or takes them out again,
+  Ctrl+click on a column header adds the whole column; Ctrl+C copies the values of all ranges, Delete clears
+  them in one undo step.
+- **Copy and export the figures.** A click on the figures opens all of them (total and per column, with the
+  median): copy them for a spreadsheet, copy the selected values, or export both as Excel workbook or CSV.
+  Reports written to Excel now store numbers as number cells.
+  [More](../guides/edit-xml/grid.md#key-figures-of-selected-cells)
+
+### Smaller improvements
+
+- **Memory slider warns from 32 GB.** Settings → Memory now says when a limit of 32 GB or more makes the
+  start slower and holds no more than 31 GB would. [More](settings.md#memory)
+- **Signatures that point at an element by its Id verify.** Signatures from other tools often sign one part of
+  the document (`URI="#r1"`); checking them failed with an error unless the part was a `ds:Object`. Now every
+  element with an `Id`, `ID` or `id` attribute can be referenced; an Id used twice is never accepted (it could
+  hide a forged part), and a reference that cannot be found is reported in plain words.
+- **No more pauses in long documents with folding or markers.** The editor's margin built a tooltip for every fold
+  arrow, bookmark, lightbulb and breakpoint in advance; in long documents that held the window for up to 10 s. The
+  tooltip is now made the first time the mouse rests on a marker. Publishing validation results also no longer
+  redraws the margin when the quick-fix lightbulbs stay the same.
+- **Schematron: no false XPath errors.** Tests with escaped comparisons (`&lt; 10`) and calls of `current()`,
+  `key()` or the schema's own functions were reported as XPath errors; every example schema now checks clean.
+- **FinDatEx: XSLT stylesheets are no longer taken for EET files.**
+- **The spreadsheet converter opens without a pause for large documents.** It read the whole document while the
+  window waited (2.5 s for 133 MB); it now reads it in the background.
+- **The startup cache works on Windows and in portable ZIPs.** The Windows packages of 3.11.0 shipped without it,
+  and a portable ZIP unpacked outside the UTC time zone skipped it on the first start; both now start with it.
+
 ## 3.11.0 (2026-12-18)
 
 - **Faster start, and a picture at once.** The packages bring a startup cache: Java classes come pre-loaded, so the
