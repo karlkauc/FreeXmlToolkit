@@ -4188,6 +4188,67 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
+  <a href="#3120-2026-12-20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.12.0 (2026-12-20)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.12.0 (2026-12-20)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#split-editor-and-xslt-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Split editor and XSLT Workbench
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#filter-row-in-grid-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Filter row in grid tables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#key-figures-of-selected-grid-cells" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key figures of selected grid cells
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#smaller-improvements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Smaller improvements
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#3110-2026-12-18" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4728,6 +4789,67 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
+  <a href="#3120-2026-12-20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.12.0 (2026-12-20)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.12.0 (2026-12-20)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#split-editor-and-xslt-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Split editor and XSLT Workbench
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#filter-row-in-grid-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Filter row in grid tables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#key-figures-of-selected-grid-cells" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key figures of selected grid cells
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#smaller-improvements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Smaller improvements
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#3110-2026-12-18" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4904,6 +5026,61 @@
 <h1 id="whats-new-3x">What's new: 3.x<a class="headerlink" href="#whats-new-3x" title="Permanent link">¶</a></h1>
 <p>Release highlights of the 3.x versions, the current release first. What the next release brings is on
 <a href="../whats-new/">What's new</a>.</p>
+<h2 id="3120-2026-12-20">3.12.0 (2026-12-20)<a class="headerlink" href="#3120-2026-12-20" title="Permanent link">¶</a></h2>
+<h3 id="split-editor-and-xslt-workbench">Split editor and XSLT Workbench<a class="headerlink" href="#split-editor-and-xslt-workbench" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Two or three files side by side.</strong> The editor area splits into up to three editor groups, next to each other
+  or one above the other, each with its own tabs: Ctrl+\ splits right (Ctrl+Shift+\ down), a tab's menu
+  <strong>Editor Groups</strong> moves it to another group, and tabs can be dragged between groups. Every view works in a
+  group - text, tree, grid, schema diagram, Settings. <a href="../../get-started/workspace-tour/#split-editor">More</a></li>
+<li><strong>XSLT Workbench.</strong> XML input, stylesheet and the transformation output side by side, with a live preview that
+  runs again whenever one of the two documents changes. Open it from the Transform panel, Tools → XSLT Workbench
+  or a tab's menu. <a href="../../guides/transform-query/xslt-workbench/">More</a></li>
+<li><strong>Output beside the editor.</strong> View → Editor Layout → Output Beside the Editor shows the transformation output
+  as a column of the editor area instead of the bottom panel.</li>
+</ul>
+<h3 id="filter-row-in-grid-tables">Filter row in grid tables<a class="headerlink" href="#filter-row-in-grid-tables" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>One filter per column.</strong> Ctrl+Shift+L (or Filter Row in a table's menu) shows an input under the column
+  headers of a table in the grid. Plain text finds cells that contain it; <code>*</code> and <code>?</code> are wildcards, <code>&gt; 10</code>,
+  <code>&gt;= 01.01.2026</code> or <code>10..20</code> compare numbers and dates, <code>a | b</code> means either, <code>/regex/</code> a regular expression and
+  <code>!</code> negates. Filters of several columns combine, the table's corner shows how many rows are left and clears them
+  all. <a href="../../guides/edit-xml/grid/#filter-row-filters-per-column">More</a></li>
+</ul>
+<h3 id="key-figures-of-selected-grid-cells">Key figures of selected grid cells<a class="headerlink" href="#key-figures-of-selected-grid-cells" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Sum, average, min and max in the status bar.</strong> Select cells of a table in the grid (Graphic view) of an
+  XML or JSON document, e.g. a column of prices, and the status bar shows their count, sum, average, minimum
+  and maximum - for dates the earliest and latest date and the span, for text the distinct values. Sums are
+  exact, values of another kind are counted apart.</li>
+<li><strong>Ctrl+click as in Excel.</strong> Ctrl+click adds single cells to the selection or takes them out again,
+  Ctrl+click on a column header adds the whole column; Ctrl+C copies the values of all ranges, Delete clears
+  them in one undo step.</li>
+<li><strong>Copy and export the figures.</strong> A click on the figures opens all of them (total and per column, with the
+  median): copy them for a spreadsheet, copy the selected values, or export both as Excel workbook or CSV.
+  Reports written to Excel now store numbers as number cells.
+  <a href="../../guides/edit-xml/grid/#key-figures-of-selected-cells">More</a></li>
+</ul>
+<h3 id="smaller-improvements">Smaller improvements<a class="headerlink" href="#smaller-improvements" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Memory slider warns from 32 GB.</strong> Settings → Memory now says when a limit of 32 GB or more makes the
+  start slower and holds no more than 31 GB would. <a href="../settings/#memory">More</a></li>
+<li><strong>Signatures that point at an element by its Id verify.</strong> Signatures from other tools often sign one part of
+  the document (<code>URI="#r1"</code>); checking them failed with an error unless the part was a <code>ds:Object</code>. Now every
+  element with an <code>Id</code>, <code>ID</code> or <code>id</code> attribute can be referenced; an Id used twice is never accepted (it could
+  hide a forged part), and a reference that cannot be found is reported in plain words.</li>
+<li><strong>No more pauses in long documents with folding or markers.</strong> The editor's margin built a tooltip for every fold
+  arrow, bookmark, lightbulb and breakpoint in advance; in long documents that held the window for up to 10 s. The
+  tooltip is now made the first time the mouse rests on a marker. Publishing validation results also no longer
+  redraws the margin when the quick-fix lightbulbs stay the same.</li>
+<li><strong>Schematron: no false XPath errors.</strong> Tests with escaped comparisons (<code>&amp;lt; 10</code>) and calls of <code>current()</code>,
+  <code>key()</code> or the schema's own functions were reported as XPath errors; every example schema now checks clean.</li>
+<li><strong>FinDatEx: XSLT stylesheets are no longer taken for EET files.</strong></li>
+<li><strong>The spreadsheet converter opens without a pause for large documents.</strong> It read the whole document while the
+  window waited (2.5 s for 133 MB); it now reads it in the background.</li>
+<li><strong>The startup cache works on Windows and in portable ZIPs.</strong> The Windows packages of 3.11.0 shipped without it,
+  and a portable ZIP unpacked outside the UTC time zone skipped it on the first start; both now start with it.</li>
+</ul>
 <h2 id="3110-2026-12-18">3.11.0 (2026-12-18)<a class="headerlink" href="#3110-2026-12-18" title="Permanent link">¶</a></h2>
 <ul>
 <li>
