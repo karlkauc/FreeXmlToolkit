@@ -482,6 +482,15 @@ public class AutoUpdateServiceImpl implements AutoUpdateService {
      */
     private void extractZip(Path zipFile, Path targetDir) throws IOException {
         logger.info("Extracting {} to {}", zipFile, targetDir);
+        // The modes stored in the ZIP: the name heuristic alone missed lib/runtime/lib/jspawnhelper
+        Set<String> executables = Set.of();
+        if (!isWindows()) {
+            try {
+                executables = org.fxt.freexmltoolkit.service.update.PosixUpdate.executableEntries(zipFile);
+            } catch (IOException | RuntimeException e) {
+                logger.warn("Could not read file modes from {}", zipFile, e);
+            }
+        }
 
         try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(
                 Files.newInputStream(zipFile)))) {
@@ -515,7 +524,7 @@ public class AutoUpdateServiceImpl implements AutoUpdateService {
                     }
 
                     // Preserve executable permission on Unix
-                    if (!isWindows() && isExecutable(entry.getName())) {
+                    if (!isWindows() && (executables.contains(entry.getName()) || isExecutable(entry.getName()))) {
                         setExecutable(entryPath);
                     }
                 }
@@ -791,17 +800,29 @@ public class AutoUpdateServiceImpl implements AutoUpdateService {
                 return false;
             }
 
-            writeDebugLog(debugLog, "POSIX in-process copy: " + source + " -> " + appDir);
-            copyTreeReplaceExisting(source, appDir);
-
-            writeDebugLog(debugLog, "Launching new app: " + launcher);
+            // The restart is started now and released after the copy: once the runtime on disk is the new one,
+            // this JVM can no longer start processes (its jspawnhelper refuses another Java build).
+            Path marker = extractedDir.resolve(".relaunch");
             // This instance is still running: tell the new one to wait for it instead of
             // forwarding to it as a single-instance secondary (and exiting).
-            ProcessBuilder relaunch = new ProcessBuilder(launcher.toString())
+            ProcessBuilder relaunch = new ProcessBuilder(
+                    org.fxt.freexmltoolkit.service.update.PosixUpdate.relaunchCommand(marker, launcher))
                 .redirectOutput(ProcessBuilder.Redirect.DISCARD)
                 .redirectError(ProcessBuilder.Redirect.DISCARD);
             relaunch.environment().put(org.fxt.freexmltoolkit.app.SingleInstance.RELAUNCH_ENV, "1");
             relaunch.start();
+            writeDebugLog(debugLog, "Relaunch helper waiting for " + marker);
+
+            writeDebugLog(debugLog, "POSIX in-process copy: " + source + " -> " + appDir);
+            try {
+                copyTreeReplaceExisting(source, appDir);
+            } catch (IOException | RuntimeException e) {
+                org.fxt.freexmltoolkit.service.update.PosixUpdate.signal(marker, "abort");
+                throw e;
+            }
+
+            writeDebugLog(debugLog, "Launching new app: " + launcher);
+            org.fxt.freexmltoolkit.service.update.PosixUpdate.signal(marker, "go");
             return true;
 
         } catch (IOException e) {

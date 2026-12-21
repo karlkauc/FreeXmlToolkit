@@ -472,6 +472,11 @@ public class FxtGui extends Application {
                 executorService.submit(() -> org.fxt.freexmltoolkit.service.telemetry.LaunchContext.rememberAotRepair(
                         getPropertiesService(),
                         org.fxt.freexmltoolkit.app.AotCacheStamps.repairForNextStart(aotCacheUsed)));
+                if (System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("linux")) {
+                    // a self-update up to 3.12.0 left jspawnhelper without its executable bit: no process starts
+                    executorService.submit(() -> org.fxt.freexmltoolkit.service.update.PosixUpdate
+                            .repairRuntimeExecutables(java.nio.file.Path.of(System.getProperty("java.home"))));
+                }
 
                 org.fxt.freexmltoolkit.controls.shell.ShellBootstrap.getInstance().scheduleStartupTasks();
                 debugFailOn(System.getProperty("fxt.debug.failOn"));

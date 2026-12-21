@@ -46,8 +46,14 @@ updater dispatch:
   Dock drop the cached icon, `open -n`) or `.abort`; only when it
   cannot start does the old in-process `open` run, and its failure says "installed".
 - **Linux:** No separate helper — `AutoUpdateServiceImpl` performs
-  in-process recursive copy then exec's the new launcher (POSIX inode
-  semantics allow overwriting files of running processes).
+  in-process recursive copy (POSIX inode semantics allow overwriting files of running processes).
+  Same rule as macOS: **no process from the JVM after the copy** (the runtime on disk is then the new
+  one, `jspawnhelper` refuses another build), so a `/bin/sh` relaunch helper
+  (`service/update/PosixUpdate.RELAUNCH_SCRIPT`) is started before the copy and released by
+  `<extracted>/.relaunch.go` (`.abort` on a failed copy). Executable bits come from the ZIP's Unix modes
+  (`PosixUpdate.executableEntries`, JDK zipfs), not only from the name heuristic — up to 3.12.0 the
+  extraction lost `lib/runtime/lib/jspawnhelper`'s bit and every Linux self-update ended in
+  `launch_failed`; `PosixUpdate.repairRuntimeExecutables` (Linux start, `FxtGui`) mends such installs.
 
 ## Package-manager installs (no self-update)
 
