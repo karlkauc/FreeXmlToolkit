@@ -365,11 +365,8 @@ public class FxtGui extends Application {
         org.fxt.freexmltoolkit.controls.shell.DialogTheming.installGlobally();
         if (singleInstance != null) {
             // A later launch forwarded its files (opened via StartupFileOpener): show this window.
-            singleInstance.setActivationHandler(() -> Platform.runLater(() -> {
-                primaryStage.setIconified(false);
-                primaryStage.toFront();
-                primaryStage.requestFocus();
-            }));
+            singleInstance.setActivationHandler(() -> Platform.runLater(
+                    () -> org.fxt.freexmltoolkit.app.WindowActivation.activate(primaryStage)));
         }
 
         SplashScreen splash = new SplashScreen();
