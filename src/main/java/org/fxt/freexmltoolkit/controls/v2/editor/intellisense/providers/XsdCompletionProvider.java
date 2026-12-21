@@ -216,7 +216,7 @@ public class XsdCompletionProvider implements CompletionProvider {
         }
 
         // Add XSD documentation if available
-        String xsdDoc = elementInfo.getDocumentationAsHtml();
+        String xsdDoc = elementInfo.getDocumentationAsText(); // no Markdown rendering per candidate
         if (xsdDoc != null && !xsdDoc.trim().isEmpty()) {
             // Strip HTML tags for plain text display
             String plainDoc = stripHtmlTags(xsdDoc);
@@ -299,7 +299,7 @@ public class XsdCompletionProvider implements CompletionProvider {
             if (attribute.isMandatory()) {
                 description.append(" [required]");
             }
-            String doc = stripHtmlTags(attribute.getDocumentationAsHtml());
+            String doc = stripHtmlTags(attribute.getDocumentationAsText());
             if (!doc.isEmpty()) {
                 description.append("\n").append(doc);
             }

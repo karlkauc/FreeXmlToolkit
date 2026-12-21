@@ -319,6 +319,23 @@ public class XsdExtendedElement implements Serializable {
     }
 
     /**
+     * Retrieves all documentation content as a single string, as written in the schema (no
+     * Markdown rendering). For plain-text uses such as completion tooltips: rendering Markdown
+     * there for every candidate froze the UI for 10 s (telemetry 27b03e3b).
+     *
+     * @return the raw documentation text, or an empty string
+     */
+    public String getDocumentationAsText() {
+        if (documentations == null || documentations.isEmpty()) {
+            return "";
+        }
+        return documentations.stream()
+                .map(DocumentationInfo::content)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.joining("\n\n"));
+    }
+
+    /**
      * Retrieves all documentation content as a single string, rendered as HTML if enabled.
      *
      * @return The documentation string, potentially as HTML.

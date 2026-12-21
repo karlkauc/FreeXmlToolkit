@@ -219,4 +219,16 @@ class XsdExtendedElementLanguageTest {
         assertFalse(result.containsKey("EN"));
         assertFalse(result.containsKey("DE"));
     }
+
+    @Test
+    @DisplayName("Documentation as text is the raw content, never rendered Markdown")
+    void documentationAsTextSkipsMarkdown() {
+        element.setUseMarkdownRenderer(true);
+        element.addDocumentation(new XsdExtendedElement.DocumentationInfo("en", "**Bold** text"));
+        element.addDocumentation(new XsdExtendedElement.DocumentationInfo("de", "Zweiter Absatz"));
+
+        assertEquals("**Bold** text\n\nZweiter Absatz", element.getDocumentationAsText());
+        assertTrue(element.getDocumentationAsHtml().contains("<strong>Bold</strong>"));
+        assertEquals("", new XsdExtendedElement().getDocumentationAsText());
+    }
 }
