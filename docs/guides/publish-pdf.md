@@ -319,6 +319,8 @@ policy, or hand out a processor list with `fop.processors` - see [Administration
 ## Tips
 
 - **Validate first** - Ensure your XML and XSL-FO files are valid before generating
+- **Any encoding** - XML, stylesheet and FO files are read in the encoding they declare (UTF-8, UTF-16,
+  ISO-8859-1, …)
 - **Check error messages** - If generation fails, read the error details
 - **Use the preview** - Review the PDF in the built-in viewer
 - **Save to favorites** - Quick access to frequently used files
@@ -333,7 +335,8 @@ policy, or hand out a processor list with `fop.processors` - see [Administration
 |---------|----------|
 | No output | Check the INPUT section shows both the XML and the XSL-FO stylesheet |
 | Font issues (PDF/A) | Use embeddable system fonts in the stylesheet - see the PDF/A-1b note above |
-| Image not showing | Check image path is correct and accessible |
+| Image not showing | Relative paths (`fo:external-graphic src="logo.png"`, background images) are looked up next to the FO file, then next to the XML input, then next to the stylesheet. Images from `http(s)://` are blocked for security - copy them next to your files. **Messages & events** names an image that was not found |
+| Text missing (`&nbsp;` and other entities) | An entity declared only in the FO's external DTD (`<!DOCTYPE … SYSTEM "…">`) is not read for security reasons and is left out - **Messages & events** names it. Use a character reference (`&#160;`) or declare the entity in the internal DTD subset |
 | Generation fails | The status shows a short reason; the OUTPUT panel has the stylesheet error with its line, or FOP's reason. **Show intermediate FO** tells you whether the FO itself is what you expect |
 | PDF looks wrong (fonts, overflow) | Open **Messages & events** - FOP reports substituted fonts and overflowing content there |
 | External processor: "program not found" | Set **Program** to the full path, or use **Find on PATH**; on Windows choose the `.exe` or `.bat` |

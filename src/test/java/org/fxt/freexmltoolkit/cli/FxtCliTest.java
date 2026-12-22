@@ -1037,6 +1037,13 @@ class FxtCliTest {
             Path pdf = dir.resolve("out/hello.pdf");
             assertEquals(ExitCodes.OK, run("fop", "--fo", fo, "-o", pdf), err);
             assertTrue(Files.size(pdf) > 100);
+            Path latin1 = dir.resolve("latin1.fo");
+            Files.writeString(latin1, "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\n"
+                    + Files.readString(fo).replace("<fo:flow flow-name=\"xsl-region-body\">",
+                            "<fo:flow flow-name=\"xsl-region-body\"><fo:block>Grüße</fo:block>"),
+                    StandardCharsets.ISO_8859_1);
+            assertEquals(ExitCodes.OK, run("fop", "--fo", latin1, "-o", dir.resolve("out/latin1.pdf")),
+                    "an FO file in ISO-8859-1 is read in its declared encoding: " + err);
             assertEquals(ExitCodes.USAGE, run("fop", "--fo", fo, "-i", valid, "-o", pdf));
             assertEquals(ExitCodes.USAGE, run("fop", "--fo", fo), "the PDF is required unless listing processors");
 

@@ -120,7 +120,7 @@ final class FopCommand implements Callable<Integer> {
         FopRunner.PdfOptions options = new FopRunner.PdfOptions(title, author, subject, pdfA, pageSize, orientation,
                 chosen).withXsltProcessor(xsltProcessor);
         FopRunner.FopResult result = fromFo
-                ? FopRunner.renderFo(CliSupport.read(fo), output.toFile(), options,
+                ? FopRunner.renderFo(org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer.load(fo).text(), output.toFile(), options,
                         new FopRunner.RenderContext(null, null, fo.toAbsolutePath()))
                 : FopRunner.generateResult(input.toFile(), stylesheet.toFile(), output.toFile(), options);
 

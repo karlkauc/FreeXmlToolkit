@@ -61,6 +61,21 @@ public final class FopRunner {
         public static RenderContext none() {
             return new RenderContext(null, null, null);
         }
+
+        /**
+         * The folders relative references in the FO resolve against, most specific first: the FO file's folder,
+         * then the XML input's (as FOP's command line does), then the stylesheet's. Empty = working directory.
+         */
+        public List<Path> baseFolders() {
+            List<Path> folders = new java.util.ArrayList<>();
+            for (Path file : new Path[] {foFile, xml, xsl}) {
+                Path parent = file == null ? null : file.toAbsolutePath().getParent();
+                if (parent != null && !folders.contains(parent)) {
+                    folders.add(parent);
+                }
+            }
+            return folders;
+        }
     }
 
     /** @return whether the id / name stands for the bundled Apache FOP */
@@ -259,7 +274,7 @@ public final class FopRunner {
         }
         try {
             List<FopEvent> events = service.renderFo(foXml, pdfOutput, opts.toSettings(),
-                    opts.subject(), opts.pdfACompliant(), null);
+                    opts.subject(), opts.pdfACompliant(), null, context.baseFolders());
             return new FopResult(true, pdfOutput, foXml, messages, events, null, STAGE_RENDER, null);
         } catch (Exception e) {
             return new FopResult(false, null, foXml, messages, List.of(), e.getMessage(),

@@ -130,8 +130,10 @@ public class FOPService {
         String xml;
         String xsl;
         try {
-            xml = Files.readString(xmlFile.toPath(), java.nio.charset.StandardCharsets.UTF_8);
-            xsl = Files.readString(xslFile.toPath(), java.nio.charset.StandardCharsets.UTF_8);
+            // In the encoding the file declares (BOM, XML declaration), not always UTF-8: an ISO-8859-1 input
+            // with umlauts failed with a MalformedInputException.
+            xml = org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer.load(xmlFile.toPath()).text();
+            xsl = org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer.load(xslFile.toPath()).text();
         } catch (IOException e) {
             throw new FOPServiceException("I/O error while reading the inputs: " + e.getMessage(), e);
         }
@@ -171,15 +173,30 @@ public class FOPService {
     public java.util.List<FopEvent> renderFo(String foXml, File pdfOutput, PDFSettings pdfSettings,
                                              String subject, boolean pdfACompliant,
                                              java.util.function.Consumer<FopEvent> events) throws FOPServiceException {
+        return renderFo(foXml, pdfOutput, pdfSettings, subject, pdfACompliant, events, java.util.List.of());
+    }
+
+    /**
+     * As {@link #renderFo(String, File, PDFSettings, String, boolean, java.util.function.Consumer)}, resolving
+     * relative references of the FO ({@code fo:external-graphic}, background images, SVG, fonts) against
+     * {@code baseFolders}: the first folder is the base URI; a relative reference that does not exist there is
+     * looked up in the following folders in order (an FO from an XSLT run refers to images next to the XML
+     * input or next to the stylesheet). Without folders the working directory is the base.
+     *
+     * @param baseFolders folders to resolve relative references against, most specific first; may be empty
+     */
+    public java.util.List<FopEvent> renderFo(String foXml, File pdfOutput, PDFSettings pdfSettings,
+                                             String subject, boolean pdfACompliant,
+                                             java.util.function.Consumer<FopEvent> events,
+                                             java.util.List<java.nio.file.Path> baseFolders) throws FOPServiceException {
         java.util.List<FopEvent> collected = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        java.util.List<URI> bases = baseUris(baseFolders);
+        boolean opened = false;
+        boolean written = false;
         try {
-            final FopFactory fopFactory = createSecureFopFactory(new File(".").toURI(), pdfACompliant);
+            final FopFactory fopFactory = createSecureFopFactory(bases, pdfACompliant);
             FOUserAgent foUserAgent = fopFactory.newFOUserAgent();
-            foUserAgent.getEventBroadcaster().addEventListener(event -> {
-                FopEvent fopEvent = new FopEvent(
-                        event.getSeverity() == null ? "INFO" : event.getSeverity().getName(),
-                        event.getEventID(),
-                        org.apache.fop.events.EventFormatter.format(event));
+            java.util.function.Consumer<FopEvent> sink = fopEvent -> {
                 collected.add(fopEvent);
                 if (events != null) {
                     try {
@@ -188,7 +205,11 @@ public class FOPService {
                         logger.debug("FOP event sink failed: {}", e.getMessage());
                     }
                 }
-            });
+            };
+            foUserAgent.getEventBroadcaster().addEventListener(event -> sink.accept(new FopEvent(
+                    event.getSeverity() == null ? "INFO" : event.getSeverity().getName(),
+                    event.getEventID(),
+                    org.apache.fop.events.EventFormatter.format(event))));
             if (pdfSettings != null) {
                 if (!pdfSettings.producer().isEmpty()) {
                     foUserAgent.setProducer(pdfSettings.producer());
@@ -218,16 +239,20 @@ public class FOPService {
             Files.createDirectories(pdfOutput.toPath().toAbsolutePath().getParent());
 
             // Use try-with-resources to ensure OutputStream is always closed
+            opened = true;
             try (OutputStream out = new BufferedOutputStream(new FileOutputStream(pdfOutput))) {
                 Fop fop = fopFactory.newFop(MimeConstants.MIME_PDF, foUserAgent, out);
                 // Feed the FO document straight to FOP's SAX handler. The secure parser skips an external DTD
                 // (an FO stylesheet's xsl:output doctype-system): the secure identity transformation refused it
                 // ("lookupUri (access denied)", a relative one failed with a NullPointerException), so no PDF.
-                org.xml.sax.XMLReader reader = org.fxt.freexmltoolkit.util.SecureXmlFactory.createSecureSAXParser()
-                        .getXMLReader();
+                // An entity declared only in that DTD is then skipped by the parser (no error): report it, or the
+                // text would silently lose it (a&nbsp;b → "ab").
+                org.xml.sax.XMLReader reader = new SkippedEntityReporter(
+                        org.fxt.freexmltoolkit.util.SecureXmlFactory.createSecureSAXParser().getXMLReader(), sink);
                 reader.setContentHandler(fop.getDefaultHandler());
                 reader.parse(new org.xml.sax.InputSource(new java.io.StringReader(foXml == null ? "" : foXml)));
             } // OutputStream is automatically closed here, even if exception occurs
+            written = true;
 
             logger.debug("PDF generation completed successfully: {}", pdfOutput);
         } catch (org.apache.fop.apps.FOPException e) {
@@ -242,8 +267,94 @@ public class FOPService {
         } catch (Exception e) {
             logger.error("Unexpected error during PDF generation", e);
             throw new FOPServiceException("Unexpected error during PDF generation: " + e.getMessage(), e);
+        } finally {
+            if (opened && !written) {
+                // A failed run leaves a truncated PDF behind; do not let it pass for the requested output.
+                try {
+                    Files.deleteIfExists(pdfOutput.toPath());
+                } catch (IOException e) {
+                    logger.debug("Could not remove the incomplete PDF {}: {}", pdfOutput, e.getMessage());
+                }
+            }
         }
         return new java.util.ArrayList<>(collected);
+    }
+
+    /** Event id of a general entity the parser skipped because its declaration is in the unread external DTD. */
+    public static final String SKIPPED_ENTITY_EVENT_ID = "org.fxt.freexmltoolkit.fo.skippedEntity";
+
+    /**
+     * Passes the parse through and reports every general entity the parser skipped (once per name) as a
+     * warning: its declaration is in the external DTD, which is not read for security reasons.
+     */
+    private static final class SkippedEntityReporter extends org.xml.sax.helpers.XMLFilterImpl {
+        private final java.util.function.Consumer<FopEvent> sink;
+        private final java.util.Set<String> reported = new java.util.HashSet<>();
+        private org.xml.sax.Locator locator;
+
+        SkippedEntityReporter(org.xml.sax.XMLReader parent, java.util.function.Consumer<FopEvent> sink) {
+            super(parent);
+            this.sink = sink;
+        }
+
+        @Override
+        public void setDocumentLocator(org.xml.sax.Locator locator) {
+            this.locator = locator;
+            super.setDocumentLocator(locator);
+        }
+
+        @Override
+        public void skippedEntity(String name) throws org.xml.sax.SAXException {
+            if (!name.startsWith("%") && !"[dtd]".equals(name) && reported.add(name)) {
+                sink.accept(new FopEvent("WARN", SKIPPED_ENTITY_EVENT_ID, org.fxt.freexmltoolkit.i18n.I18n.t(
+                        "FOPService.skipped-entity", name, locator != null ? locator.getLineNumber() : 0)));
+            }
+            super.skippedEntity(name);
+        }
+    }
+
+    /** The folders as directory URIs (trailing slash), duplicates removed; the working directory if none. */
+    private static java.util.List<URI> baseUris(java.util.List<java.nio.file.Path> folders) {
+        java.util.LinkedHashSet<URI> uris = new java.util.LinkedHashSet<>();
+        if (folders != null) {
+            for (java.nio.file.Path folder : folders) {
+                if (folder != null) {
+                    uris.add(folder.toAbsolutePath().normalize().toUri());
+                }
+            }
+        }
+        if (uris.isEmpty()) {
+            uris.add(new File(".").getAbsoluteFile().toPath().normalize().toUri());
+        }
+        return java.util.List.copyOf(uris);
+    }
+
+    /**
+     * Where a reference FOP resolved against the first base folder points to in another one: the same path
+     * relative to that folder, if the file is missing where FOP looked and exists there.
+     */
+    static URI relocate(URI resolved, java.util.List<URI> bases) {
+        if (resolved == null || bases.size() < 2 || !"file".equalsIgnoreCase(resolved.getScheme())) {
+            return resolved;
+        }
+        try {
+            java.nio.file.Path target = java.nio.file.Path.of(resolved);
+            if (Files.exists(target)) {
+                return resolved;
+            }
+            // The reference as written, relative to the first folder (may start with "..": a stylesheet's
+            // "../img/logo.png" resolved against the XML's folder points outside it).
+            java.nio.file.Path relative = java.nio.file.Path.of(bases.getFirst()).relativize(target.normalize());
+            for (URI base : bases.subList(1, bases.size())) {
+                java.nio.file.Path candidate = java.nio.file.Path.of(base).resolve(relative).normalize();
+                if (Files.exists(candidate)) {
+                    return candidate.toUri();
+                }
+            }
+        } catch (IllegalArgumentException | java.nio.file.FileSystemNotFoundException e) {
+            logger.debug("Cannot relocate {}: {}", resolved, e.getMessage());
+        }
+        return resolved;
     }
 
     /** FOP wraps its own exceptions into the SAX/Transformer failure; prefer the innermost text. */
@@ -270,10 +381,11 @@ public class FOPService {
      * FOP's default resolver. SVG is rendered by FOP's static Batik bridge, which does not execute
      * ECMAScript, and its external references are subject to the same resolver.
      *
-     * @param baseUri the base URI used to resolve relative resource references
+     * @param bases the base URI used to resolve relative resource references, then the fallback folders
      * @return a hardened FopFactory
      */
-    private FopFactory createSecureFopFactory(URI baseUri, boolean autoDetectFonts) {
+    private FopFactory createSecureFopFactory(java.util.List<URI> bases, boolean autoDetectFonts) {
+        URI baseUri = bases.getFirst();
         final ResourceResolver defaultResolver = ResourceResolverFactory.createDefaultResourceResolver();
         ResourceResolver restrictedResolver = new ResourceResolver() {
             @Override
@@ -282,7 +394,7 @@ public class FOPService {
                     logger.warn("SECURITY: blocked remote resource reference in FO/SVG: {}", uri);
                     throw new IOException("Blocked remote resource reference: " + uri);
                 }
-                return defaultResolver.getResource(uri);
+                return defaultResolver.getResource(relocate(uri, bases));
             }
 
             @Override
