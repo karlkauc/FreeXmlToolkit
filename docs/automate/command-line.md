@@ -98,6 +98,11 @@ administrator policy disables it (`ai.mcp.allowed=false` or `ai.allowed=false`).
 - **Standard output** carries only results and reports, so it can be piped or redirected.
   Messages, progress (`Wrote …`) and log output go to **standard error**. `-q` / `--quiet`
   leaves only problems and requested reports; `--verbose` adds the processing log.
+- **Encodings**: input files and standard input are read in the encoding they declare (byte order mark,
+  then `encoding="…"` of the XML declaration, else UTF-8; an undeclared Latin-1 file is recognised).
+  Output files are written in the encoding their XML declaration names (for example ISO-8859-1 for a merge
+  of ISO-8859-1 files or `xsl:output encoding="ISO-8859-1"`), everything else as UTF-8. Text the declared
+  encoding cannot hold (such as `€` in ISO-8859-1) is refused with a message instead of being written wrongly.
 - **Settings** are read from the same file as the application (`~/.freeXmlToolkit/FreeXmlToolkit.properties`,
   or `-Dfxt.properties.file`): the proxy, the Schema Library and its catalogs, and the XSD
   validator (Xerces or Saxon; XSD 1.1 schemas always use Xerces).

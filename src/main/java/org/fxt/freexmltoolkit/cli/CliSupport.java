@@ -2,6 +2,7 @@ package org.fxt.freexmltoolkit.cli;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer;
 import org.fxt.freexmltoolkit.di.ServiceRegistry;
 
 import picocli.CommandLine;
@@ -113,17 +115,41 @@ final class CliSupport {
         }
     }
 
+    /**
+     * Reads a text file in the encoding it declares: byte order mark, then the {@code encoding} of an XML
+     * declaration, else UTF-8; bytes that are not valid there although nothing declared them are read as
+     * windows-1252 / ISO-8859-1 ({@link EncodingSniffer}). A BOM is not part of the text.
+     */
     static String read(Path file) throws IOException {
-        return Files.readString(file, StandardCharsets.UTF_8);
+        return EncodingSniffer.load(file).text();
     }
 
-    /** Writes text as UTF-8, creating missing parent folders. */
+    /** Decodes bytes (e.g. standard input) the way {@link #read(Path)} decodes a file. */
+    static String decode(byte[] bytes) {
+        return EncodingSniffer.decode(bytes).text();
+    }
+
+    /**
+     * Writes text in the encoding its XML declaration names (UTF-16 with a byte order mark), else as UTF-8,
+     * creating missing parent folders. A merged or transformed document that declares
+     * {@code encoding="ISO-8859-1"} is thus written in ISO-8859-1, not as UTF-8 that contradicts its declaration.
+     *
+     * @throws IOException also when the text has characters the declared encoding cannot represent
+     */
     static void write(Path file, String text) throws IOException {
         Path parent = file.toAbsolutePath().getParent();
         if (parent != null) {
             Files.createDirectories(parent);
         }
-        Files.writeString(file, text, StandardCharsets.UTF_8);
+        Charset charset = EncodingSniffer.declaredEncoding(text);
+        if (charset == null) {
+            charset = StandardCharsets.UTF_8;
+        }
+        if (!charset.newEncoder().canEncode(text)) {
+            throw new IOException("the text has characters that cannot be written in " + charset.name()
+                    + ", the encoding its XML declaration names; change the declaration (e.g. to UTF-8)");
+        }
+        Files.writeString(file, text, charset);
     }
 
     /** The file name without its extension. */

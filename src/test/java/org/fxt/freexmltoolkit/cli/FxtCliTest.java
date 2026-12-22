@@ -694,6 +694,93 @@ class FxtCliTest {
     }
 
     @Nested
+    @DisplayName("encodings")
+    class Encodings {
+
+        private static final String LATIN1_DECL = "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\n";
+
+        private Path writeIn(String name, String text, java.nio.charset.Charset charset) throws Exception {
+            Path file = dir.resolve(name);
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, text, charset);
+            return file;
+        }
+
+        @Test
+        @DisplayName("an ISO-8859-1 file is read in its declared encoding (query)")
+        void latin1Query() throws Exception {
+            Path file = writeIn("l1.xml", LATIN1_DECL + "<r><t>Grüße</t></r>", StandardCharsets.ISO_8859_1);
+            assertEquals(ExitCodes.OK, run("query", "-e", "//t/string()", file), err);
+            assertEquals("Grüße\n", out);
+        }
+
+        @Test
+        @DisplayName("UTF-16 with BOM and an undeclared Latin-1 file are read too")
+        void utf16AndUndeclaredLatin1() throws Exception {
+            Path utf16 = writeIn("u16.xml", "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\n<r><t>Zürich</t></r>",
+                    StandardCharsets.UTF_16);
+            assertEquals(ExitCodes.OK, run("query", "-e", "//t/string()", utf16), err);
+            assertEquals("Zürich\n", out);
+
+            Path undeclared = writeIn("nodecl.xml", "<r><t>Maß</t></r>", StandardCharsets.ISO_8859_1);
+            assertEquals(ExitCodes.OK, run("query", "-e", "//t/string()", undeclared), err);
+            assertEquals("Maß\n", out);
+        }
+
+        @Test
+        @DisplayName("standard input in ISO-8859-1 is decoded like a file")
+        void latin1Stdin() throws Exception {
+            byte[] bytes = (LATIN1_DECL + "<r><t>Öl</t></r>").getBytes(StandardCharsets.ISO_8859_1);
+            QueryCommand.stdin = () -> new ByteArrayInputStream(bytes);
+            try {
+                assertEquals(ExitCodes.OK, run("query", "-e", "//t/string()", "-"), err);
+                assertEquals("Öl\n", out);
+            } finally {
+                QueryCommand.stdin = () -> System.in;
+            }
+        }
+
+        @Test
+        @DisplayName("merge of ISO-8859-1 files writes ISO-8859-1, as the declaration says")
+        void latin1Merge() throws Exception {
+            String head = LATIN1_DECL + "<a>\n  <x>Größe</x>\n";
+            Path base = writeIn("m/base.xml", head + "  <y>1</y>\n</a>\n", StandardCharsets.ISO_8859_1);
+            Path mine = writeIn("m/mine.xml", head + "  <y>2</y>\n</a>\n", StandardCharsets.ISO_8859_1);
+            Path theirs = writeIn("m/theirs.xml", head + "  <y>1</y>\n</a>\n", StandardCharsets.ISO_8859_1);
+            Path merged = dir.resolve("m/merged.xml");
+
+            assertEquals(ExitCodes.OK, run("merge", base, mine, theirs, "-o", merged), err);
+            assertEquals(head + "  <y>2</y>\n</a>\n", Files.readString(merged, StandardCharsets.ISO_8859_1));
+        }
+
+        @Test
+        @DisplayName("transform output declaring ISO-8859-1 is written in ISO-8859-1")
+        void transformOutputEncoding() throws Exception {
+            Path xsl = writeIn("t/latin1.xsl", """
+                    <xsl:stylesheet version="3.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+                      <xsl:output method="xml" encoding="ISO-8859-1"/>
+                      <xsl:template match="/"><out>Bücher</out></xsl:template>
+                    </xsl:stylesheet>
+                    """, StandardCharsets.UTF_8);
+            Path target = dir.resolve("t/out.xml");
+
+            assertEquals(ExitCodes.OK, run("transform", "-s", xsl, "-o", target, valid), err);
+            String text = Files.readString(target, StandardCharsets.ISO_8859_1);
+            assertTrue(text.contains("ISO-8859-1") && text.contains("<out>Bücher</out>"), text);
+        }
+
+        @Test
+        @DisplayName("text the declared encoding cannot hold is refused with a clear message")
+        void unencodableText() {
+            Path target = dir.resolve("x/out.xml");
+            var e = org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class,
+                    () -> CliSupport.write(target, LATIN1_DECL + "<r>€ 10</r>"));
+            assertTrue(e.getMessage().contains("ISO-8859-1"), e.getMessage());
+            assertFalse(Files.exists(target));
+        }
+    }
+
+    @Nested
     @DisplayName("merge")
     class Merge {
 

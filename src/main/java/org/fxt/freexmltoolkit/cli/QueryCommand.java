@@ -196,7 +196,7 @@ final class QueryCommand implements Callable<Integer> {
             String content;
             try {
                 content = source == null ? "" : source.file() == STDIN
-                        ? new String(stdin.get().readAllBytes(), StandardCharsets.UTF_8) : CliSupport.read(source.file());
+                        ? CliSupport.decode(stdin.get().readAllBytes()) : CliSupport.read(source.file());
             } catch (IOException e) {
                 commandLine.getErr().println(name + ": error: cannot read: " + e.getMessage());
                 failed = true;
