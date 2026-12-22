@@ -47,10 +47,11 @@ favorite type with a lock icon (see [Favorites](../edit-xml/favorites.md)):
   shows a green status; a document without a signature shows a red hint suggesting you sign
   it first; an invalid signature opens an error dialog that explains the document was
   modified after signing and names what failed (the signature value or a specific
-  reference); a signature whose certificate cannot be used (not embedded, only referenced,
-  or an unsupported algorithm) opens a dialog telling you to ask the sender for a signature
-  that embeds an RSA X.509 certificate - or use **Validate (Details)**; signatures using
-  the weak SHA-1 algorithm are rejected for security (re-sign with SHA-256 or SHA-512).
+  reference); a signature without a usable key (neither an embedded certificate nor a `KeyValue`,
+  only a reference, or an unsupported key format) opens a dialog telling you to ask the sender
+  for a signature that embeds its X.509 certificate - or use **Validate (Details)**; signatures
+  using SHA-1 or MD5 or an RSA key below 1024 bits are rejected for security (re-sign with
+  SHA-256 or SHA-512).
   Any other error shows a dialog with collapsible technical details.
 - **Create Certificate** - Creates a self-signed certificate / keystore from the DN fields,
   using the alias and passwords from the KEYSTORE row. The new keystore is selected

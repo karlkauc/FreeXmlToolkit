@@ -84,26 +84,82 @@ class SignatureServiceOutcomeTest {
     }
 
     @Test
-    void keyInfoWithoutCertificateYieldsUnsupportedKeyInfoOutcome() throws Exception {
-        File stripped = withoutX509Data(signTestDocument());
+    void keyValueOnlySignatureIsValidatedWithTheKeyValue() throws Exception {
+        File keyValueOnly = without(signTestDocument(), "X509Data");
+
+        ValidationOutcome outcome = signatureService.validateSignatureDetailed(keyValueOnly);
+        assertEquals(ValidationStatus.VALID, outcome.status(), outcome.message());
+    }
+
+    @Test
+    void tamperedKeyValueOnlySignatureIsInvalid() throws Exception {
+        File keyValueOnly = without(signTestDocument(), "X509Data");
+        Files.writeString(keyValueOnly.toPath(),
+                Files.readString(keyValueOnly.toPath()).replace("original", "tampered"));
+
+        ValidationOutcome outcome = signatureService.validateSignatureDetailed(keyValueOnly);
+        assertEquals(ValidationStatus.INVALID, outcome.status(), outcome.message());
+    }
+
+    @Test
+    void keyInfoWithoutCertificateAndKeyValueYieldsUnsupportedKeyInfoOutcome() throws Exception {
+        File stripped = without(without(signTestDocument(), "X509Data"), "KeyValue");
 
         ValidationOutcome outcome = signatureService.validateSignatureDetailed(stripped);
         assertEquals(ValidationStatus.UNSUPPORTED_KEY_INFO, outcome.status());
-        assertTrue(outcome.message().contains("does not embed an X.509 certificate"),
-                "the message must explain the missing certificate: " + outcome.message());
-        assertTrue(outcome.message().contains("KeyValue"),
-                "the message should name what the KeyInfo does contain: " + outcome.message());
+        assertTrue(outcome.message().contains("neither an X.509 certificate nor a KeyValue"),
+                "the message must explain the missing key: " + outcome.message());
     }
 
     @Test
     void isSignatureValidStillThrowsSpeakingExceptionForUnusableKeyInfo() throws Exception {
-        File stripped = withoutX509Data(signTestDocument());
+        File stripped = without(without(signTestDocument(), "X509Data"), "KeyValue");
 
         SignatureService.SignatureServiceException exception = assertThrows(
                 SignatureService.SignatureServiceException.class,
                 () -> signatureService.isSignatureValid(stripped));
         assertTrue(exception.getMessage().contains("X.509"),
                 "the exception must carry the speaking reason: " + exception.getMessage());
+    }
+
+    @Test
+    void anEmbeddedCertificateWinsOverTheKeyValue() throws Exception {
+        // Signed with RSA key A (its KeyValue stays), but the certificate is replaced by an EC
+        // certificate of key B, which does not fit the RSA method: the KeyValue must still not be
+        // used - otherwise a trusted certificate could vouch for a signature made with another key.
+        File signed = signTestDocument();
+        X500NameBuilder other = new X500NameBuilder(BCStyle.INSTANCE).addRDN(BCStyle.CN, "Someone Else");
+        File otherKeystore = signatureService.createNewKeystoreFile(other, "other", KEYSTORE_PASSWORD, ALIAS_PASSWORD,
+                SignatureService.KeyType.EC_P256);
+        File otherSigned = signatureService.signDocument(signed.toPath().resolveSibling("doc.xml").toFile(),
+                otherKeystore, KEYSTORE_PASSWORD, "other", ALIAS_PASSWORD,
+                tempDir.resolve("other-signed.xml").toString());
+        String foreignCertificate = certificateOf(otherSigned);
+        DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+        dbf.setNamespaceAware(true);
+        Document doc = dbf.newDocumentBuilder().parse(signed);
+        Node certificate = doc.getElementsByTagNameNS("http://www.w3.org/2000/09/xmldsig#", "X509Certificate").item(0);
+        assertNotEquals(certificate.getTextContent(), foreignCertificate, "fixture needs two different certificates");
+        certificate.setTextContent(foreignCertificate);
+        File swapped = tempDir.resolve("swapped.xml").toFile();
+        try (var fos = Files.newOutputStream(swapped.toPath())) {
+            TransformerFactory.newInstance().newTransformer().transform(new DOMSource(doc), new StreamResult(fos));
+        }
+        assertEquals(1, doc.getElementsByTagNameNS("http://www.w3.org/2000/09/xmldsig#", "KeyValue").getLength(),
+                "the KeyValue of the real signing key stays");
+
+        ValidationOutcome outcome = signatureService.validateSignatureDetailed(swapped);
+        assertEquals(ValidationStatus.UNSUPPORTED_KEY_INFO, outcome.status(), outcome.message());
+        assertTrue(outcome.message().contains("EC key"), outcome.message());
+    }
+
+    /** @return the text content of the first ds:X509Certificate of a signed file */
+    private static String certificateOf(File signed) throws Exception {
+        DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+        dbf.setNamespaceAware(true);
+        Document doc = dbf.newDocumentBuilder().parse(signed);
+        return doc.getElementsByTagNameNS("http://www.w3.org/2000/09/xmldsig#", "X509Certificate")
+                .item(0).getTextContent();
     }
 
     /** Signs a small document with a fresh test keystore (enveloped). */
@@ -118,22 +174,21 @@ class SignatureServiceOutcomeTest {
     }
 
     /**
-     * Removes the X509Data element from a signed file's KeyInfo. The enveloped
-     * signature stays cryptographically intact (KeyInfo is not covered by the
-     * reference digest), leaving only the KeyValue — the classic "cannot find
-     * validation key" shape produced by other signing tools.
+     * Removes every ds:{@code localName} element (X509Data, KeyValue) from a signed file's KeyInfo.
+     * The enveloped signature stays cryptographically intact (KeyInfo is not covered by the
+     * reference digest) - the KeyInfo shapes other signing tools produce.
      */
-    private File withoutX509Data(File signed) throws Exception {
+    private File without(File signed, String localName) throws Exception {
         DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
         dbf.setNamespaceAware(true);
         Document doc = dbf.newDocumentBuilder().parse(signed);
-        NodeList x509 = doc.getElementsByTagNameNS("http://www.w3.org/2000/09/xmldsig#", "X509Data");
-        assertTrue(x509.getLength() > 0, "fixture must contain an X509Data element");
-        for (int i = x509.getLength() - 1; i >= 0; i--) {
-            Node node = x509.item(i);
+        NodeList nodes = doc.getElementsByTagNameNS("http://www.w3.org/2000/09/xmldsig#", localName);
+        assertTrue(nodes.getLength() > 0, "fixture must contain a " + localName + " element");
+        for (int i = nodes.getLength() - 1; i >= 0; i--) {
+            Node node = nodes.item(i);
             node.getParentNode().removeChild(node);
         }
-        File stripped = tempDir.resolve("keyvalue-only.xml").toFile();
+        File stripped = tempDir.resolve("without-" + localName + "-" + signed.getName()).toFile();
         try (var fos = Files.newOutputStream(stripped.toPath())) {
             TransformerFactory.newInstance().newTransformer()
                     .transform(new DOMSource(doc), new StreamResult(fos));

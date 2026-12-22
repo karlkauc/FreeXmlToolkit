@@ -20,15 +20,17 @@
 
 | Count | Status | Verdict | Why |
 |---:|---|---|---|
-| 335 | WEAK_ALGORITHM | OK | SHA-1 / MD5 (signature or digest), or a key below the secure-validation minimum |
-| 18 | UNSUPPORTED_KEY_INFO | GAP | key given as `KeyValue` (RSAKeyValue, dsig11:ECKeyValue) - valid when the key is taken from it |
+| 18 | VALID | OK | key given as `KeyValue` (RSAKeyValue, dsig11:ECKeyValue): ECDSA P-256/384/521 and RSA with SHA-2 |
+| 341 | WEAK_ALGORITHM | OK | SHA-1 / MD5 (signature or digest), or an RSA key below 1024 bits (secure validation) |
 | 27 | UNSUPPORTED_KEY_INFO | GAP | key given as RFC 4050 `ECDSAKeyValue` (xmldsig-more namespace), which the JDK cannot read |
-| 6 | UNSUPPORTED_KEY_INFO | OK | `KeyValue` with an RSA key below 1024 bits - would be WEAK_ALGORITHM with KeyValue support |
 | 4 | UNSUPPORTED_KEY_INFO | OK | HMAC key in an `EncryptedKey` (signatures over encrypted data) |
 
-Fixed with this suite: DSA-SHA1, HMAC-SHA1/MD5, ECDSA-SHA1 and RSA-PSS-SHA1 were not recognised as weak
-and ended as an application error (`ERROR`, logged as error); a refusal by secure validation (short key)
-is now `WEAK_ALGORITHM` too.
+Fixed with this suite (2026-12-22):
+- SHA-1 and MD5 methods: before, only RSA-SHA1 and the SHA-1 digest counted as weak; DSA-SHA1, HMAC-SHA1/MD5,
+  ECDSA-SHA1 and RSA-PSS-SHA1 ended as an application error (`ERROR`, logged as error). A refusal by secure
+  validation (short key) is `WEAK_ALGORITHM` too.
+- KeyValue keys: taken only when no certificate is embedded, so a trusted certificate can never vouch for a
+  signature made with another key (`SignatureServiceOutcomeTest.anEmbeddedCertificateWinsOverTheKeyValue`).
 
 To refresh: copy the files again from Santuario and regenerate the manifest from the probe output;
 keep the verdict column by hand.

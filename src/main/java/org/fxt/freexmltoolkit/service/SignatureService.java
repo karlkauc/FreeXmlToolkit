@@ -533,6 +533,12 @@ public class SignatureService {
                 return new ValidationOutcome(ValidationStatus.ERROR,
                         "Validation forbidden by security policy: " + e.getCause().getMessage(), e);
             }
+            if (e instanceof MarshalException && e.getMessage() != null
+                    && e.getMessage().contains("KeyInfo must contain at least one")) {
+                logger.warn("Signature has an empty KeyInfo: {}", e.getMessage());
+                return new ValidationOutcome(ValidationStatus.UNSUPPORTED_KEY_INFO,
+                        "The signature's KeyInfo is empty: it embeds neither an X.509 certificate nor a KeyValue.", e);
+            }
             if (isSecureValidationRefusal(e)) {
                 // The JDK's secure validation refused a weak algorithm or a too short key
                 // (for example RSA below 1024 bits): a property of the signature, not an application error.
@@ -831,23 +837,14 @@ public class SignatureService {
     }
 
     /**
-     * A KeySelector implementation that extracts the public key from X509Data within the KeyInfo structure.
-     * This implementation trusts the key embedded in the signature. For higher security,
-     * one might want to validate the certificate against a truststore.
+     * Selects the validation key from the signature's KeyInfo: the public key of an embedded X.509
+     * certificate, else a {@code KeyValue} (RSAKeyValue, DSAKeyValue, XMLDSig 1.1 ECKeyValue), as other
+     * signing tools often write it - a KeyValue only when no certificate is embedded. Both are taken from the signature itself - this checks integrity
+     * (the document was not changed since it was signed with that key), not who signed it; the trust
+     * check of the certificate is separate ({@code SignatureTrustValidator}).
      */
     private static class X509KeySelector extends KeySelector {
-        /**
-         * Selects a public key from the KeyInfo structure for XML signature validation.
-         * This method iterates through the KeyInfo content looking for X509Data elements,
-         * then extracts the X509Certificate and returns its public key if the algorithm is compatible.
-         *
-         * @param keyInfo the KeyInfo structure from the XML signature
-         * @param purpose the key purpose (typically for signature validation)
-         * @param method  the algorithm method to validate compatibility with
-         * @param context the XML crypto context
-         * @return a KeySelectorResult containing the selected public key
-         * @throws KeySelectorException if no suitable key is found or keyInfo is null
-         */
+
         @Override
         public KeySelectorResult select(KeyInfo keyInfo, Purpose purpose, AlgorithmMethod method, XMLCryptoContext context) throws KeySelectorException {
             if (keyInfo == null) {
@@ -857,15 +854,18 @@ public class SignatureService {
 
             boolean sawX509Data = false;
             boolean sawCertificate = false;
+            boolean sawKeyValue = false;
             String rejectedKeyAlgorithm = null;
+            String unreadableKeyValue = null;
+            java.util.List<PublicKey> keyValueKeys = new java.util.ArrayList<>();
             java.util.Set<String> otherEntries = new java.util.LinkedHashSet<>();
             for (Object keyInfoEntry : keyInfo.getContent()) {
-                if (keyInfoEntry instanceof X509Data) {
+                if (keyInfoEntry instanceof X509Data x509Data) {
                     sawX509Data = true;
-                    for (Object x509DataEntry : ((X509Data) keyInfoEntry).getContent()) {
-                        if (x509DataEntry instanceof X509Certificate) {
+                    for (Object x509DataEntry : x509Data.getContent()) {
+                        if (x509DataEntry instanceof X509Certificate certificate) {
                             sawCertificate = true;
-                            final PublicKey publicKey = ((X509Certificate) x509DataEntry).getPublicKey();
+                            final PublicKey publicKey = certificate.getPublicKey();
                             // Make sure the algorithm is compatible
                             if (algEquals(method.getAlgorithm(), publicKey.getAlgorithm())) {
                                 return new SimpleKeySelectorResult(publicKey);
@@ -873,49 +873,75 @@ public class SignatureService {
                             rejectedKeyAlgorithm = publicKey.getAlgorithm();
                         }
                     }
+                } else if (keyInfoEntry instanceof javax.xml.crypto.dsig.keyinfo.KeyValue keyValue) {
+                    sawKeyValue = true;
+                    try {
+                        keyValueKeys.add(keyValue.getPublicKey());
+                    } catch (java.security.KeyException e) {
+                        // e.g. an RFC 4050 ECDSAKeyValue, which the JDK cannot read
+                        unreadableKeyValue = e.getMessage();
+                    }
                 } else {
                     otherEntries.add(switch (keyInfoEntry) {
-                        case javax.xml.crypto.dsig.keyinfo.KeyValue ignored -> "KeyValue (raw public key)";
                         case javax.xml.crypto.dsig.keyinfo.KeyName ignored -> "KeyName";
                         case javax.xml.crypto.dsig.keyinfo.RetrievalMethod ignored -> "RetrievalMethod";
                         case javax.xml.crypto.dsig.keyinfo.PGPData ignored -> "PGPData";
+                        case javax.xml.crypto.dom.DOMStructure structure -> describe(structure);
                         default -> keyInfoEntry.getClass().getSimpleName();
                     });
                 }
             }
+            // Only without an embedded certificate: the key of a KeyValue. With a certificate its key is
+            // the only one - else a signature could carry a trusted certificate but be made with another
+            // key, and the trust check (which looks at the certificate) would vouch for it.
+            for (PublicKey publicKey : sawCertificate ? java.util.List.<PublicKey>of() : keyValueKeys) {
+                if (algEquals(method.getAlgorithm(), publicKey.getAlgorithm())) {
+                    return new SimpleKeySelectorResult(publicKey);
+                }
+                rejectedKeyAlgorithm = publicKey.getAlgorithm();
+            }
             // Explain precisely why no key was usable, so the UI can tell the user.
             String reason;
-            if (!sawX509Data) {
-                reason = "The signature's KeyInfo does not embed an X.509 certificate"
-                        + (otherEntries.isEmpty() ? "." : " (it only contains: "
-                        + String.join(", ", otherEntries) + ").");
-            } else if (!sawCertificate) {
+            if (rejectedKeyAlgorithm != null) {
+                reason = "The signature's key is a " + rejectedKeyAlgorithm + " key, which does not fit "
+                        + "the signature method '" + method.getAlgorithm() + "'.";
+            } else if (sawKeyValue && unreadableKeyValue != null) {
+                reason = "The signature's KeyValue cannot be read (" + unreadableKeyValue + "); "
+                        + "a key in the RFC 4050 ECDSAKeyValue format is not supported.";
+            } else if (sawX509Data && !sawCertificate) {
                 reason = "The signature's X509Data only references the certificate "
                         + "(issuer/serial, subject name or key identifier) instead of embedding it.";
             } else {
-                reason = "The embedded certificate uses a " + rejectedKeyAlgorithm + " key, which is "
-                        + "not supported for signature method '" + method.getAlgorithm()
-                        + "' — only RSA with SHA-256 or SHA-512 is accepted.";
+                reason = "The signature's KeyInfo embeds neither an X.509 certificate nor a KeyValue"
+                        + (otherEntries.isEmpty() ? "." : " (it only contains: "
+                        + String.join(", ", otherEntries) + ").");
             }
             throw new KeySelectorException(reason);
         }
 
+        /** @return the element name of a KeyInfo entry the JSR 105 API does not model */
+        private static String describe(javax.xml.crypto.dom.DOMStructure structure) {
+            return structure.getNode() instanceof Element element && element.getLocalName() != null
+                    ? element.getLocalName() : "unknown element";
+        }
+
         /**
-         * Checks if the signature algorithm is compatible with the key algorithm.
-         * This method validates that RSA keys can be used with RSA-SHA256 or RSA-SHA512 signatures.
-         * Support for the insecure RSA-SHA1 algorithm has been intentionally removed.
-         *
-         * @param sigAlg the signature algorithm URI from the XML signature
-         * @param keyAlg the key algorithm name (e.g., "RSA")
-         * @return true if the algorithms are compatible, false otherwise
+         * Checks if the signature algorithm fits the key algorithm: RSA keys for RSA-SHA2 and RSA-PSS,
+         * EC keys for ECDSA-SHA2, DSA keys for DSA-SHA256, EdDSA keys for Ed25519/Ed448. SHA-1 and MD5
+         * methods were refused before (weakAlgorithmUsed).
          */
         private boolean algEquals(String sigAlg, String keyAlg) {
-            // RSA keys: RSA-SHA2 and RSA-PSS; EC keys: ECDSA-SHA2 (SHA-1 methods are rejected earlier)
             boolean rsa = sigAlg.startsWith("http://www.w3.org/2001/04/xmldsig-more#rsa-sha")
                     || sigAlg.startsWith("http://www.w3.org/2007/05/xmldsig-more#sha") && sigAlg.endsWith("-rsa-MGF1");
-            boolean ecdsa = sigAlg.startsWith("http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha")
-                    && !sigAlg.endsWith("sha1");
-            return rsa && keyAlg.equalsIgnoreCase("RSA") || ecdsa && keyAlg.equalsIgnoreCase("EC");
+            boolean ecdsa = sigAlg.startsWith("http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha");
+            boolean dsa = sigAlg.startsWith("http://www.w3.org/2009/xmldsig11#dsa-sha");
+            boolean eddsa = sigAlg.startsWith("http://www.w3.org/2021/04/xmldsig-more#eddsa-ed");
+            return rsa && keyAlg.equalsIgnoreCase("RSA")
+                    || rsa && keyAlg.equalsIgnoreCase("RSASSA-PSS") && sigAlg.endsWith("-rsa-MGF1")
+                    || ecdsa && keyAlg.equalsIgnoreCase("EC")
+                    || dsa && keyAlg.equalsIgnoreCase("DSA")
+                    || eddsa && (keyAlg.equalsIgnoreCase("EdDSA") || keyAlg.equalsIgnoreCase("Ed25519")
+                    || keyAlg.equalsIgnoreCase("Ed448"));
         }
     }
 

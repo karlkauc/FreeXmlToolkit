@@ -226,9 +226,11 @@ Each validation outcome explains in plain language what happened and what to do 
 | **Valid** (green status) | The signature is authentic and the document is unchanged |
 | **No signature found** (red hint) | The document doesn't contain a signature - sign it first |
 | **Invalid signature** (error dialog) | The document was modified after signing. The dialog names what failed: the signature value itself or a specific reference |
-| **Certificate cannot be used** (dialog) | The signature does not embed an X.509 certificate, only references it, or uses an unsupported algorithm. Ask the sender for a signature that embeds an RSA X.509 certificate, or use **Validate (Details)** |
-| **Weak algorithm** (rejected) | The signature uses SHA-1, which is rejected for security reasons. Re-sign the document with SHA-256 or SHA-512 |
+| **Certificate cannot be used** (dialog) | The signature carries no usable key: neither an embedded X.509 certificate nor a `KeyValue` (only a reference to the certificate, or a key format such as RFC 4050 `ECDSAKeyValue`), or the key does not fit the signature method. Ask the sender for a signature that embeds its certificate, or use **Validate (Details)** |
+| **Weak algorithm** (rejected) | The signature uses SHA-1 or MD5 (RSA, DSA, ECDSA, HMAC) or an RSA key below 1024 bits, which is rejected for security reasons. Re-sign the document with SHA-256 or SHA-512 |
 | **Error** (dialog) | Something else went wrong - the dialog includes collapsible technical details |
+
+The key for the check comes from the signature itself: its embedded X.509 certificate, or - only when no certificate is embedded - its `KeyValue` (RSA, EC, DSA). This shows the document was not changed since it was signed with that key; who signed it is shown by the certificate's trust check.
 
 ### What the Verification Checks
 
@@ -346,8 +348,8 @@ useful ones here:
 | A field is highlighted in red | The input is missing - select a keystore or fill in the alias/password; the highlight clears while you type |
 | Key not found | Verify the key alias exists in the keystore |
 | Validation fails | The error dialog names what changed - the document was modified after signing |
-| "Certificate cannot be used" | The signature doesn't embed an RSA X.509 certificate - ask the sender to re-sign with the certificate embedded, or use **Validate (Details)** |
-| "Weak algorithm" (SHA-1) | SHA-1 signatures are rejected for security - re-sign the document with SHA-256 or SHA-512 |
+| "Certificate cannot be used" | The signature has neither an embedded X.509 certificate nor a readable `KeyValue` - ask the sender to re-sign with the certificate embedded, or use **Validate (Details)** |
+| "Weak algorithm" (SHA-1, MD5, short key) | Such signatures are rejected for security - re-sign the document with SHA-256 or SHA-512 |
 | Certificate expired | Create a new certificate with the **Create Certificate** action (certificates are valid for one year) |
 | Valid but "not trusted" | The certificate is self-signed or its issuer is not in the trust store - pick a trust store that contains it in **Expert Mode** |
 | Detached signature does not verify | The `.sig.xml` references the original by file name - keep both files in the same folder |
