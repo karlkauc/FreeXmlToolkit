@@ -723,7 +723,37 @@ final class EditorFileSync {
                 && head.charAt(head.length() - 1 - suffix) == updated.charAt(updated.length() - 1 - suffix)) {
             suffix++;
         }
-        area.replaceText(prefix, head.length() - suffix, updated.substring(prefix, updated.length() - suffix));
+        int from = prefix;
+        int to = head.length() - suffix;
+        String replacement = updated.substring(prefix, updated.length() - suffix);
+        // Telemetry 5404913d: with a selection, RichTextFX recomputed the paragraphs' selection ranges in
+        // the middle of the replace from a half-updated selection and threw (IndexRange start > end), so
+        // Save / Save As failed. An empty selection takes the safe path; the selection is put back after.
+        int anchor = area.getAnchor();
+        int caret = area.getCaretPosition();
+        boolean selected = anchor != caret;
+        if (selected) {
+            area.deselect();
+        }
+        area.replaceText(from, to, replacement);
+        if (selected) {
+            area.selectRange(shiftedPosition(anchor, from, to, replacement.length()),
+                    shiftedPosition(caret, from, to, replacement.length()));
+        }
+    }
+
+    /**
+     * Where a text position ends up after {@code [from, to)} was replaced by {@code length} characters: before
+     * the edit unchanged, after it moved by the size difference, inside it at the end of the replacement.
+     */
+    static int shiftedPosition(int position, int from, int to, int length) {
+        if (position <= from) {
+            return position;
+        }
+        if (position >= to) {
+            return position + length - (to - from);
+        }
+        return from + length;
     }
 
     /**

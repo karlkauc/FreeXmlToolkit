@@ -67,6 +67,40 @@ class EditorHostEditedWithCommentTest {
         assertTrue(again.contains("<a>3</a>"), again);
     }
 
+    /** Telemetry 5404913d: the comment edit with a multi-line selection threw from RichTextFX's selection. */
+    @Test
+    void savingWithASelectionKeepsTheSelectedText(@TempDir Path tmp) throws Exception {
+        Path file = tmp.resolve("s.xml");
+        String text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<a>\n  <b>1</b>\n  <c>2</c>\n</a>\n";
+        Files.writeString(file, text);
+        open(file);
+        edit(text.replace("1", "9"));
+        int[][] selections = {{0, 30}, {10, 50}, {45, 20}, {0, text.length() - 1}, {text.length() - 1, 3}};
+        for (int[] sel : selections) {
+            String before = WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                var area = host.activeEditorView().getCodeArea();
+                area.selectRange(sel[0], sel[1]);
+                return area.getSelectedText();
+            });
+            save();
+            String after = WaitForAsyncUtils.waitForAsyncFx(2000,
+                    () -> host.activeEditorView().getCodeArea().getSelectedText());
+            assertTrue(Files.readString(file).contains("Edited with FreeXmlToolkit"));
+            if (sel[0] > 40 && sel[1] > 40) {
+                assertEquals(before, after, "a selection after the comment moves with its text");
+            }
+            edit(WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.getActiveText().orElse("")) + " ");
+        }
+    }
+
+    @Test
+    void positionsFollowTheReplacedSpan() {
+        assertEquals(3, EditorFileSync.shiftedPosition(3, 5, 5, 10), "before the edit");
+        assertEquals(5, EditorFileSync.shiftedPosition(5, 5, 5, 10), "at the insertion point");
+        assertEquals(30, EditorFileSync.shiftedPosition(20, 5, 8, 13), "after the edit");
+        assertEquals(15, EditorFileSync.shiftedPosition(6, 5, 8, 10), "inside the replaced span");
+    }
+
     @Test
     void switchedOffWritesTheTextAsIs(@TempDir Path tmp) throws Exception {
         props.set(EditedWithComment.KEY, "false");
