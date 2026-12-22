@@ -33,6 +33,18 @@ class SampleXmlExpansionLimitTest {
     void clearLimits() {
         System.clearProperty(NODE_LIMIT);
         System.clearProperty(CHAR_LIMIT);
+        XsdDocumentationService.memoryNearlyFull = MemoryGuard::nearlyFull;
+    }
+
+    /** Telemetry c8f3c9a6: the memory guard answers with a comment and is no application error. */
+    @Test
+    void memoryGuardAnswersWithAComment() throws Exception {
+        Path xsd = write("""
+                  <xs:element name="huge" type="L0"/>
+                %s""".formatted(binaryTree(16)));
+        XsdDocumentationService.memoryNearlyFull = () -> true;
+        String sample = service(xsd).generateSampleXml("huge", false, 2);
+        assertTrue(sample.startsWith("<!--") && sample.contains("fit into memory"), sample);
     }
 
     @Test

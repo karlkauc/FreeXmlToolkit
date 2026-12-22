@@ -2345,6 +2345,10 @@ public class XsdDocumentationService {
                 expandForSample(rootElementName, mandatoryOnly, MarkdownMode.OFF);
             } catch (SampleXmlLimits.LimitExceededException e) {
                 return e.toXmlComment();
+            } catch (SchemaTooLargeException e) {
+                // A guard that stopped before memory ran out, not an application error (telemetry c8f3c9a6)
+                logger.warn("No sample XML for {}: {}", rootElementName, e.getMessage());
+                return "<!-- Error processing XSD: " + e.getMessage() + " -->";
             } catch (IllegalArgumentException e) {
                 throw e;
             } catch (Exception e) {
@@ -2430,6 +2434,9 @@ public class XsdDocumentationService {
         try {
             loadSchema(MarkdownMode.OFF);
             return null;
+        } catch (SchemaTooLargeException e) {
+            logger.warn("No sample XML: {}", e.getMessage());
+            return "<!-- Error processing XSD: " + e.getMessage() + " -->";
         } catch (Exception e) {
             logger.error("Failed to process XSD for sample XML generation.", e);
             return "<!-- Error processing XSD: " + e.getMessage() + " -->";
