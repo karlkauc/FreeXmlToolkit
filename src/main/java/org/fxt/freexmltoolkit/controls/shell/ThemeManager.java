@@ -77,6 +77,10 @@ public final class ThemeManager {
     /** The scene the theme was last applied to with {@link #apply} (the main window), for system-theme changes. */
     private static WeakReference<Scene> mainScene = new WeakReference<>(null);
     private static boolean systemListenerInstalled;
+    /** Whether new windows get their colour scheme pinned ({@link #installWindowWatch}). */
+    private static boolean windowWatchInstalled;
+    /** The scheme pinned on every scene: the theme shown, not the operating system's. */
+    private static volatile boolean pinnedDark;
     /** The appearance stylesheet for the current accent, or null for the design's own colours. */
     private static volatile String appearanceSheet;
     private static volatile boolean accentLoaded;
@@ -143,12 +147,14 @@ public final class ThemeManager {
         if (mode == Mode.SYSTEM) {
             installSystemListener();
         }
+        installWindowWatch();
         switchTo(scene, resolve(mode));
     }
 
     /** Applies the resolved theme to the scene and tells every listener. */
     private static void switchTo(Scene scene, boolean dark) {
         applyTo(scene, dark);
+        pinColorSchemeEverywhere(dark);
         DesignTokens.Theme theme = dark ? DesignTokens.Theme.DARK : DesignTokens.Theme.LIGHT;
         DesignTokens.publishTheme(theme);
         for (Consumer<DesignTokens.Theme> listener : LISTENERS) {
@@ -186,6 +192,54 @@ public final class ThemeManager {
         }
         ensureAccentLoaded();
         syncAppearanceSheet(scene);
+        pinColorScheme(scene, dark);
+    }
+
+    // ------------------------------------------------------------------ scene colour scheme
+
+    /**
+     * Pins the scene's colour scheme to the theme shown. Since JavaFX 24 every showing scene follows
+     * {@code Platform.Preferences.colorScheme} and re-applies the CSS of its whole node tree when the
+     * operating system switches between light and dark (media queries) - also with a fixed {@code light} or
+     * {@code dark} theme, where nothing visible changes (telemetry: 3.5-15 s UI stalls on macOS and Windows
+     * around the automatic evening/morning switch, via {@code handlePreferencesChanged}). A scene with its own
+     * value ignores the platform's; the app's stylesheets use no media queries.
+     */
+    static void pinColorScheme(Scene scene, boolean dark) {
+        if (scene == null) {
+            return;
+        }
+        try {
+            // re-applies the CSS only if the effective value changes
+            scene.getPreferences().setColorScheme(dark
+                    ? javafx.application.ColorScheme.DARK : javafx.application.ColorScheme.LIGHT);
+        } catch (RuntimeException e) {
+            // scene preferences unavailable: the scene keeps following the platform
+        }
+    }
+
+    private static void pinColorSchemeEverywhere(boolean dark) {
+        pinnedDark = dark;
+        for (Window window : List.copyOf(Window.getWindows())) {
+            pinColorScheme(window.getScene(), dark);
+        }
+    }
+
+    /** Pins the colour scheme of every window opened later (dialogs, popups, menus, tooltips). */
+    private static void installWindowWatch() {
+        if (windowWatchInstalled) {
+            return;
+        }
+        windowWatchInstalled = true;
+        Window.getWindows().addListener((javafx.collections.ListChangeListener<Window>) change -> {
+            while (change.next()) {
+                for (Window window : change.getAddedSubList()) {
+                    pinColorScheme(window.getScene(), pinnedDark);
+                    window.sceneProperty().addListener((obs, oldScene, newScene) ->
+                            pinColorScheme(newScene, pinnedDark));
+                }
+            }
+        });
     }
 
     /**

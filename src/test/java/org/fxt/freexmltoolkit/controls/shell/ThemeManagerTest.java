@@ -56,6 +56,49 @@ class ThemeManagerTest {
     }
 
     /**
+     * Since JavaFX 24 a scene follows the platform's colour scheme and re-applies the CSS of its whole tree when the
+     * operating system switches light/dark (telemetry: multi-second UI stalls with a fixed theme). Every window's
+     * scene carries the scheme of the theme shown instead, also windows opened later.
+     */
+    @Test
+    void everySceneCarriesTheSchemeOfTheThemeShown() {
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            ThemeManager.applyMode(scene, ThemeManager.Mode.LIGHT);
+            return null;
+        });
+        Stage later = WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            Stage stage = new Stage();
+            stage.setScene(new Scene(new StackPane(), 50, 50));
+            stage.show();
+            return stage;
+        });
+        try {
+            assertEquals(javafx.application.ColorScheme.LIGHT, scene.getPreferences().getColorScheme());
+            assertEquals(javafx.application.ColorScheme.LIGHT, later.getScene().getPreferences().getColorScheme());
+
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                ThemeManager.applyMode(scene, ThemeManager.Mode.DARK);
+                return null;
+            });
+            assertEquals(javafx.application.ColorScheme.DARK, scene.getPreferences().getColorScheme());
+            assertEquals(javafx.application.ColorScheme.DARK, later.getScene().getPreferences().getColorScheme());
+
+            Scene replaced = WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                Scene next = new Scene(new StackPane(), 50, 50);
+                later.setScene(next);
+                return next;
+            });
+            assertEquals(javafx.application.ColorScheme.DARK, replaced.getPreferences().getColorScheme());
+        } finally {
+            WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                later.close();
+                ThemeManager.applyMode(scene, ThemeManager.Mode.LIGHT);
+                return null;
+            });
+        }
+    }
+
+    /**
      * The shell's base sheets are PARENT stylesheets, which outrank scene stylesheets.
      * The theme sheet must therefore be inserted into every parent list declaring
      * unified-shell.css — immediately before it, so unified-shell.css keeps winning ties.

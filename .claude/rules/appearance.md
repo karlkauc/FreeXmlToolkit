@@ -18,7 +18,7 @@ paths:
 
 `controls/shell/ThemeManager`: `ui.theme` = `light|dark|system` (`Mode`; `applyMode` stores the mode,
 `currentIsDark()` resolves `SYSTEM` via `Platform.getPreferences().getColorScheme()` and follows OS changes —
-store the mode, never its resolution). `ui.accent` = preset id of `controls/theme/AccentPalette` or `#rrggbb`:
+store the mode, never its resolution). Every window's scene gets the shown scheme pinned (`Scene.getPreferences().setColorScheme`, `pinColorScheme`, also windows opened later via a `Window.getWindows()` listener): an unpinned JavaFX 24+ scene re-applies its whole CSS when the OS switches light/dark (multi-second stalls with a fixed theme); our sheets use no `@media`. `ui.accent` = preset id of `controls/theme/AccentPalette` or `#rrggbb`:
 `AccentPalette.light/dark` derive the primary family (`-fxt-primary`, `-primary-text`, `-primary-fill`,
 `-primary-strong`, `-bg-subtle`, `-tool-primary-*`) with WCAG adjustment; Java gets them through
 `DesignTokens.setOverrides` (`ColorToken.color` = override or `defaultColor`), CSS through a `data:` "appearance"
