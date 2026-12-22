@@ -5623,6 +5623,8 @@ policy, or hand out a processor list with <code>fop.processors</code> - see <a h
 <h2 id="tips">Tips<a class="headerlink" href="#tips" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>Validate first</strong> - Ensure your XML and XSL-FO files are valid before generating</li>
+<li><strong>Any encoding</strong> - XML, stylesheet and FO files are read in the encoding they declare (UTF-8, UTF-16,
+  ISO-8859-1, …)</li>
 <li><strong>Check error messages</strong> - If generation fails, read the error details</li>
 <li><strong>Use the preview</strong> - Review the PDF in the built-in viewer</li>
 <li><strong>Save to favorites</strong> - Quick access to frequently used files</li>
@@ -5649,7 +5651,11 @@ policy, or hand out a processor list with <code>fop.processors</code> - see <a h
 </tr>
 <tr>
 <td>Image not showing</td>
-<td>Check image path is correct and accessible</td>
+<td>Relative paths (<code>fo:external-graphic src="logo.png"</code>, background images) are looked up next to the FO file, then next to the XML input, then next to the stylesheet. Images from <code>http(s)://</code> are blocked for security - copy them next to your files. <strong>Messages &amp; events</strong> names an image that was not found</td>
+</tr>
+<tr>
+<td>Text missing (<code>&amp;nbsp;</code> and other entities)</td>
+<td>An entity declared only in the FO's external DTD (<code>&lt;!DOCTYPE … SYSTEM "…"&gt;</code>) is not read for security reasons and is left out - <strong>Messages &amp; events</strong> names it. Use a character reference (<code>&amp;#160;</code>) or declare the entity in the internal DTD subset</td>
 </tr>
 <tr>
 <td>Generation fails</td>
