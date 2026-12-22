@@ -5831,7 +5831,7 @@ The highlight disappears as soon as you start typing.</p>
 </tr>
 </tbody>
 </table>
-<p>The key for the check comes from the signature itself: its embedded X.509 certificate, or - only when no certificate is embedded - its <code>KeyValue</code> (RSA, EC, DSA). This shows the document was not changed since it was signed with that key; who signed it is shown by the certificate's trust check.</p>
+<p>The key for the check comes from the signature itself: its embedded X.509 certificate, or - only when no certificate is embedded - its <code>KeyValue</code> (RSA, EC). Legacy signatures (SHA-1, MD5, DSA, RFC 4050 <code>ECDSAKeyValue</code>) are not supported. This shows the document was not changed since it was signed with that key; who signed it is shown by the certificate's trust check.</p>
 <h3 id="what-the-verification-checks">What the Verification Checks<a class="headerlink" href="#what-the-verification-checks" title="Permanent link">¶</a></h3>
 <table>
 <thead>
