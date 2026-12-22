@@ -441,10 +441,11 @@ public class SignatureService {
 
             // Strict check for weak algorithms.
             // If a weak algorithm is detected, validation is immediately aborted.
-            if (isWeakAlgorithmUsed(signatureNode)) {
+            String weakAlgorithm = weakAlgorithmUsed(signatureNode);
+            if (weakAlgorithm != null) {
                 return new ValidationOutcome(ValidationStatus.WEAK_ALGORITHM,
-                        "Weak algorithm detected. Validation aborted for security reasons.",
-                        new SecurityException("Usage of SHA1 is forbidden."));
+                        "Weak algorithm detected (" + weakAlgorithm + "). Validation aborted for security reasons.",
+                        new SecurityException("Usage of " + weakAlgorithm + " is forbidden."));
             }
 
             DOMValidateContext valContext = new DOMValidateContext(new X509KeySelector(), signatureNode);
@@ -532,6 +533,14 @@ public class SignatureService {
                 return new ValidationOutcome(ValidationStatus.ERROR,
                         "Validation forbidden by security policy: " + e.getCause().getMessage(), e);
             }
+            if (isSecureValidationRefusal(e)) {
+                // The JDK's secure validation refused a weak algorithm or a too short key
+                // (for example RSA below 1024 bits): a property of the signature, not an application error.
+                logger.warn("Signature refused by secure validation: {}", rootCauseOf(e).getMessage());
+                return new ValidationOutcome(ValidationStatus.WEAK_ALGORITHM,
+                        "The signature uses an algorithm or key that is too weak: "
+                                + rootCauseOf(e).getMessage(), e);
+            }
             if (hasCause(e, javax.xml.crypto.URIReferenceException.class)) {
                 // A dangling reference is a property of the document, not an application error.
                 logger.warn("Signature reference cannot be resolved: {}", rootCauseOf(e).getMessage());
@@ -606,32 +615,47 @@ public class SignatureService {
     }
 
     /**
-     * Inspects the DOM signature node to check for weak signature or digest algorithms.
-     * This method checks for the presence of SHA-1 based algorithms which are considered
-     * cryptographically weak and should not be used for XML signatures.
+     * Finds a weak signature or digest algorithm anywhere in the signature (SignedInfo and
+     * Manifests): every SHA-1 variant (RSA, DSA, ECDSA, HMAC, RSA-PSS with SHA-1) and MD5.
+     * Up to 3.12.0 only RSA-SHA1 and the SHA-1 digest were caught; DSA-SHA1 or HMAC-MD5 ended as
+     * an application error (found with the XMLDSig conformance vectors).
      *
-     * @param signatureNode the Signature element from the XML DOM to inspect
-     * @return true if a weak algorithm (such as RSA-SHA1 or SHA1 digest) is detected, false otherwise
+     * @return the weak algorithm URI, or {@code null} when every algorithm is acceptable
      */
-    private boolean isWeakAlgorithmUsed(Node signatureNode) {
-        if (signatureNode instanceof Element) {
-            // Check SignatureMethod
-            NodeList signatureMethodNodes = ((Element) signatureNode).getElementsByTagNameNS(XMLSignature.XMLNS, "SignatureMethod");
-            if (signatureMethodNodes.getLength() > 0) {
-                String sigMethodAlg = ((Element) signatureMethodNodes.item(0)).getAttribute("Algorithm");
-                if (SignatureMethod.RSA_SHA1.equals(sigMethodAlg)) {
-                    logger.error("Weak signature algorithm found: {}", sigMethodAlg);
-                    return true;
+    static String weakAlgorithmUsed(Node signatureNode) {
+        if (!(signatureNode instanceof Element signature)) {
+            return null;
+        }
+        for (String method : List.of("SignatureMethod", "DigestMethod")) {
+            NodeList nodes = signature.getElementsByTagNameNS(XMLSignature.XMLNS, method);
+            for (int i = 0; i < nodes.getLength(); i++) {
+                String algorithm = ((Element) nodes.item(i)).getAttribute("Algorithm");
+                if (isWeakAlgorithm(algorithm)) {
+                    logger.warn("Weak {} found: {}", method, algorithm);
+                    return algorithm;
                 }
             }
-            // Check DigestMethod within Reference
-            NodeList digestMethodNodes = ((Element) signatureNode).getElementsByTagNameNS(XMLSignature.XMLNS, "DigestMethod");
-            for (int i = 0; i < digestMethodNodes.getLength(); i++) {
-                String digestMethodAlg = ((Element) digestMethodNodes.item(i)).getAttribute("Algorithm");
-                if (DigestMethod.SHA1.equals(digestMethodAlg)) {
-                    logger.error("Weak digest algorithm found: {}", digestMethodAlg);
-                    return true;
-                }
+        }
+        return null;
+    }
+
+    /** @return whether {@code algorithmUri} is a SHA-1 or MD5 based signature or digest method */
+    static boolean isWeakAlgorithm(String algorithmUri) {
+        if (algorithmUri == null || algorithmUri.isEmpty()) {
+            return false;
+        }
+        String name = algorithmUri.substring(Math.max(algorithmUri.lastIndexOf('#'), algorithmUri.lastIndexOf('/')) + 1)
+                .toLowerCase(java.util.Locale.ROOT);
+        return name.matches(".*(^|-)sha1($|-).*") || name.contains("md5");
+    }
+
+    /** @return whether the JDK's secure validation refused an algorithm or key of the signature */
+    private static boolean isSecureValidationRefusal(Throwable t) {
+        for (Throwable c = t; c != null; c = c.getCause() == c ? null : c.getCause()) {
+            String message = c.getMessage();
+            if (message != null && message.contains("secure validation")
+                    && (message.contains("forbidden") || message.contains("not allowed"))) {
+                return true;
             }
         }
         return false;

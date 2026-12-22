@@ -1,0 +1,392 @@
+# XMLDSig conformance vectors from Apache Santuario (see README.md).
+# file<TAB>expected SignatureService status<TAB>verdict (OK = intended, GAP = should become VALID)<TAB>note
+com/phaos/phaos-xmldsig-three/signature-big.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-dsa-detached.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+com/phaos/phaos-xmldsig-three/signature-dsa-enveloped.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+com/phaos/phaos-xmldsig-three/signature-dsa-enveloping.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+com/phaos/phaos-xmldsig-three/signature-dsa-manifest.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+com/phaos/phaos-xmldsig-three/signature-hmac-md5-c14n-enveloping.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-md5
+com/phaos/phaos-xmldsig-three/signature-hmac-sha1-40-c14n-comments-detached.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+com/phaos/phaos-xmldsig-three/signature-hmac-sha1-40-exclusive-c14n-comments-detached.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+com/phaos/phaos-xmldsig-three/signature-hmac-sha1-exclusive-c14n-comments-detached.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+com/phaos/phaos-xmldsig-three/signature-hmac-sha1-exclusive-c14n-enveloped.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-detached-b64-transform.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-detached-xpath-transform.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-detached-xslt-transform-bad-retrieval-method.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-detached-xslt-transform-retrieval-method.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-detached-xslt-transform.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-detached.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-enveloped-bad-digest-val.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-enveloped-bad-sig.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-enveloped.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-enveloping.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-manifest-x509-data-cert-chain.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-manifest-x509-data-cert.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-manifest-x509-data-issuer-serial.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-manifest-x509-data-ski.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-manifest-x509-data-subject-name.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-manifest-x509-data.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-manifest.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/phaos/phaos-xmldsig-three/signature-rsa-xpath-transform-enveloped.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/rsasecurity/bdournaee/certj201_enveloped.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+com/rsasecurity/bdournaee/certj201_enveloping.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+ie/baltimore/merlin-examples/ec-merlin-iaikTests-two/signature.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-exc-c14n-one/exc-signature.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-eighteen/signature-keyname.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-eighteen/signature-retrievalmethod-rawx509crt.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-eighteen/signature-x509-crt-crl.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-eighteen/signature-x509-crt.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-eighteen/signature-x509-is.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-eighteen/signature-x509-ski.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-eighteen/signature-x509-sn.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-fifteen/signature-enveloped-dsa.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-fifteen/signature-enveloping-b64-dsa.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-fifteen/signature-enveloping-dsa.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-fifteen/signature-enveloping-hmac-sha1-40.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-fifteen/signature-enveloping-hmac-sha1.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-fifteen/signature-enveloping-rsa.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-fifteen/signature-external-b64-dsa.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-fifteen/signature-external-dsa.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-filter2-one/sign-xfdl.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-filter2-one/signature.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-sixteen/bad-signature.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-sixteen/signature.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-twenty-three/signature-enveloped-dsa.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-twenty-three/signature-enveloping-b64-dsa.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-twenty-three/signature-enveloping-dsa.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-twenty-three/signature-enveloping-hmac-sha1-40.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-twenty-three/signature-enveloping-hmac-sha1.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-twenty-three/signature-enveloping-rsa.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-twenty-three/signature-external-b64-dsa.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-twenty-three/signature-external-dsa.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-twenty-three/signature-keyname.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-twenty-three/signature-retrievalmethod-rawx509crt.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-twenty-three/signature-x509-crt-crl.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-twenty-three/signature-x509-crt.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-twenty-three/signature-x509-is.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-twenty-three/signature-x509-ski.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-twenty-three/signature-x509-sn.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmldsig-twenty-three/signature.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmlenc-five/decryption-transform-except.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmlenc-five/decryption-transform.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+ie/baltimore/merlin-examples/merlin-xmlenc-five/encsig-hmac-sha256-dh.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+ie/baltimore/merlin-examples/merlin-xmlenc-five/encsig-hmac-sha256-kw-tripledes-dh.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+ie/baltimore/merlin-examples/merlin-xmlenc-five/encsig-hmac-sha256-rsa-1_5.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+ie/baltimore/merlin-examples/merlin-xmlenc-five/encsig-hmac-sha256-rsa-oaep-mgf1p.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+ie/baltimore/merlin-examples/merlin-xmlenc-five/encsig-ripemd160-hmac-ripemd160-kw-tripledes.xml	UNSUPPORTED_KEY_INFO	OK	HMAC key in an EncryptedKey (not supported)
+ie/baltimore/merlin-examples/merlin-xmlenc-five/encsig-sha256-hmac-sha256-kw-aes128.xml	UNSUPPORTED_KEY_INFO	OK	HMAC key in an EncryptedKey (not supported)
+ie/baltimore/merlin-examples/merlin-xmlenc-five/encsig-sha384-hmac-sha384-kw-aes192.xml	UNSUPPORTED_KEY_INFO	OK	HMAC key in an EncryptedKey (not supported)
+ie/baltimore/merlin-examples/merlin-xmlenc-five/encsig-sha512-hmac-sha512-kw-aes256.xml	UNSUPPORTED_KEY_INFO	OK	HMAC key in an EncryptedKey (not supported)
+interop/c14n/Y1/exc-signature.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+interop/c14n/Y2/signature-joseph-exc.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+interop/c14n/Y3/signature.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+interop/c14n/Y4/signature-manifest.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+interop/c14n/Y4/signature.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+interop/c14n/Y4/signatureStripped.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+interop/c14n/Y5/signature.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+interop/c14n/Y5/signatureCommented.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+interop/xfilter2/merlin-xpath-filter2-three/sign-spec.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+interop/xfilter2/merlin-xpath-filter2-three/sign-xfdl.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec-102-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec-102-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec-102-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec-102-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec-102-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec-102-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec2-102-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec2-102-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec2-102-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec2-102-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec2-102-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec3-103-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec3-103-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec3-103-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec3-103-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec3-103-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-c14n11spec3-103-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-1-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-1-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-1-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-1-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-1-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-1-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-2-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-2-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-2-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-2-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-2-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-2-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-3-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-3-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-3-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-3-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-3-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-3-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-4-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-4-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-4-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-4-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-4-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-4-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-5-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-5-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-5-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-5-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-5-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-5-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-6-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-6-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-6-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-6-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-6-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-6-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-7-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-7-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-7-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-7-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-7-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlbase-prop-7-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlid-1-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlid-1-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlid-1-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlid-1-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlid-1-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlid-1-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlid-2-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlid-2-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlid-2-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlid-2-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlid-2-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlid-2-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-1-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-1-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-1-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-1-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-1-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-1-positive.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-1-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-2-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-2-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-2-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-2-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-2-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-2-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-3-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-3-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-3-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-3-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-3-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-3-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-4-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-4-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-4-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-4-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-4-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmllang-4-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-1-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-1-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-1-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-1-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-1-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-1-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-2-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-2-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-2-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-2-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-2-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-2-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-3-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-3-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-3-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-3-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-3-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-3-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-4-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-4-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-4-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-4-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-4-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/c14n11/xmlspace-4-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/defCan-1-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/defCan-1-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/defCan-1-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/defCan-1-signature.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/defCan-1-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/defCan-2-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/defCan-2-signature.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/defCan-2-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/defCan-3-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/defCan-3-signature.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/defCan-3-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-1-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-1-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-1-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-1-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-1-template.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-1a-template.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-2-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-2-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-2-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-2-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-2-template.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-3-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-3-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-3-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-3-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-3-template.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-4-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-4-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-4-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-4-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-4-template.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-5-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-5-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-5-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-5-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-5-template.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-6-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-7-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/diffRFCs-8-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/dnString-4-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/dnString-4-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/dnString-4-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/dnString-4-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/dnString-4-template.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/dnString-6-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/dnString-6-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/dnString-6-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/dnString-6-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/dnString-6-template.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/dnString-8-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/dnString-8-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/dnString-8-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/dnString-8-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/dname/dnString-8-template.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-1-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-1-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-1-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-1-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-1-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-1-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-2-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-2-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-2-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-2-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-2-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-2-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-3-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-3-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-3-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-3-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-3-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-3-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-4-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-4-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-4-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-4-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-4-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-4-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-5-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-5-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-5-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-5-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-5-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-5-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-6-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-6-IBM.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-6-ORCL.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-6-SUN.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-6-UPC.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointer-6-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointerscheme-1-IAIK.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointerscheme-1-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig/xpointer/xpointerscheme-2-negative-template.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig11/microsoft/dsa_1024_sha1_c14n.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig11/microsoft/dsa_1024_sha1_exc-c14n.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha1_c14n.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha1_exc-c14n.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha256_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha256_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha384_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha384_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha512_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha512_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha1_c14n.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha1_exc-c14n.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha256_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha256_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha384_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha384_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha512_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha512_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha1_c14n.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha1_exc-c14n.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha256_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha256_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha384_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha384_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha512_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha512_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/hmac_sha1_exc-c14n.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
+org/w3c/www/interop/xmldsig11/microsoft/hmac_sha256_exc-c14n.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/microsoft/hmac_sha384_exc-c14n.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/microsoft/hmac_sha512_exc-c14n.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/microsoft/rsa2048_sha1_c14n.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+org/w3c/www/interop/xmldsig11/microsoft/rsa2048_sha1_exc-c14n.xml	WEAK_ALGORITHM	OK	weak algorithm rsa-sha1
+org/w3c/www/interop/xmldsig11/microsoft/rsa2048_sha256_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/microsoft/rsa2048_sha256_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/microsoft/rsa2048_sha384_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/microsoft/rsa2048_sha384_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/microsoft/rsa2048_sha512_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/microsoft/rsa2048_sha512_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-hmac-sha256.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-hmac-sha384.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-hmac-sha512.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha1.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha1_4050.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha256.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha256_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha384.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha384_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha512.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha512_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha1.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha1_4050.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha256.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha256_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha384.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha384_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha512.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha512_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha1.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha1_4050.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha256.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha256_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha384.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha384_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha512.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha512_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-rsa-sha256.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-rsa_sha384.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-rsa_sha512.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-sha256-rsa-sha256.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-sha384-rsa_sha256.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-sha512-rsa_sha256.xml	UNSUPPORTED_KEY_INFO	GAP	KeyValue key (valid with KeyValue support)
+org/w3c/www/interop/xmldsig11/sun/c14n10-signature-enveloping-hmac-sha256.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/sun/c14n10-signature-enveloping-hmac-sha384.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/sun/c14n10-signature-enveloping-hmac-sha512.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/sun/c14n10-signature-enveloping-rsa-sha256.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/sun/c14n10-signature-enveloping-rsa_sha384.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/sun/c14n10-signature-enveloping-rsa_sha512.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/sun/c14n10-signature-enveloping-sha256-rsa-sha256.xml	UNSUPPORTED_KEY_INFO	OK	KeyValue key, RSA below 1024 bits (would be WEAK_ALGORITHM)
+org/w3c/www/interop/xmldsig11/sun/c14n10-signature-enveloping-sha384-rsa_sha256.xml	UNSUPPORTED_KEY_INFO	OK	KeyValue key, RSA below 1024 bits (would be WEAK_ALGORITHM)
+org/w3c/www/interop/xmldsig11/sun/c14n10-signature-enveloping-sha512-rsa_sha256.xml	UNSUPPORTED_KEY_INFO	OK	KeyValue key, RSA below 1024 bits (would be WEAK_ALGORITHM)
+org/w3c/www/interop/xmldsig11/sun/signature-enveloping-hmac-sha256.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/sun/signature-enveloping-hmac-sha384.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/sun/signature-enveloping-hmac-sha512.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/sun/signature-enveloping-rsa-sha256.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/sun/signature-enveloping-rsa_sha384.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/sun/signature-enveloping-rsa_sha512.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
+org/w3c/www/interop/xmldsig11/sun/signature-enveloping-sha256-rsa-sha256.xml	UNSUPPORTED_KEY_INFO	OK	KeyValue key, RSA below 1024 bits (would be WEAK_ALGORITHM)
+org/w3c/www/interop/xmldsig11/sun/signature-enveloping-sha384-rsa_sha256.xml	UNSUPPORTED_KEY_INFO	OK	KeyValue key, RSA below 1024 bits (would be WEAK_ALGORITHM)
+org/w3c/www/interop/xmldsig11/sun/signature-enveloping-sha512-rsa_sha256.xml	UNSUPPORTED_KEY_INFO	OK	KeyValue key, RSA below 1024 bits (would be WEAK_ALGORITHM)
