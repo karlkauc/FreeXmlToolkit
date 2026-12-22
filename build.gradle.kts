@@ -299,6 +299,8 @@ tasks {
 
     withType<Test> {
         jvmArgs("--enable-preview", "--enable-native-access=ALL-UNNAMED", "--enable-native-access=javafx.graphics", "--enable-native-access=javafx.web")
+        // the packages run with compact object headers (guiJavaOptions): test with them too
+        jvmArgs("-XX:+UseCompactObjectHeaders")
 
         // Isolate the app's properties file: PropertiesServiceImpl resolves
         // FreeXmlToolkit.properties relative to the working directory (= the repo root
@@ -347,6 +349,8 @@ tasks {
     withType<JavaExec> {
         jvmArgs(
             "--enable-preview",
+            // as the packages (guiJavaOptions)
+            "-XX:+UseCompactObjectHeaders",
             "--enable-native-access=ALL-UNNAMED",
             "--enable-native-access=javafx.graphics",
             "--enable-native-access=javafx.web",
@@ -1016,6 +1020,10 @@ val guiJavaOptions = listOf(
     "--add-exports=javafx.graphics/com.sun.glass.ui=ALL-UNNAMED",
     "-Xms512m",
     "-XX:MaxRAMPercentage=50",
+    // 8- instead of 12-byte object headers (JEP 519): about 10 % less live heap with large XML/XSD
+    // models, start time unchanged. The startup cache must be trained with it (else "Unable to map shared
+    // spaces"), which it is, being one of these options.
+    "-XX:+UseCompactObjectHeaders",
     // From 32 GB of heap the JVM drops compressed oops, and with them the startup cache: the automatic
     // heap (50 % of the RAM) stays below on machines with 64 GB and more. A heap set in Settings > Memory wins.
     "-XX:+UseCompressedOops",
@@ -1755,7 +1763,7 @@ https://www.freexmltoolkit.org
                 "main-class=org.fxt.freexmltoolkit.cli.FxtCli\n" +
                 "description=FreeXmlToolkit command line\n" +
                 "java-options=--enable-preview --enable-native-access=ALL-UNNAMED,javafx.graphics " +
-                "-Djava.awt.headless=true -XX:+UseG1GC -XX:MaxRAMPercentage=50 " +
+                "-Djava.awt.headless=true -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:MaxRAMPercentage=50 " +
                 "-Djava.library.path=${'$'}ROOTDIR/runtime/bin\n" +
                 cliPlatformProps)
             val cliLauncherArg = "--add-launcher\nfxt-cli=${cliLauncherFile.absolutePath}"

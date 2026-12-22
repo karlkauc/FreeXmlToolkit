@@ -59,6 +59,9 @@ adding steps makes the start a little slower and the first use of those features
 - A virus scanner checks freshly written JARs at the first open: `cp_open` 7–8 s at the first start after copying
   an image, 0.17 s after (hence `fxt-cli warm-up` in the installer).
 - From 32 GB heap the JVM drops compressed oops and the cache: `-XX:+UseCompressedOops -XX:ErgoHeapSizeLimit=31g`.
+- `-XX:+UseCompactObjectHeaders` (JEP 519) is in `guiJavaOptions`, the CLI launcher, `run` and the tests: a
+  cache trained without it is refused ("Unable to map shared spaces"). Measured 2026-12-22: live heap −10 %
+  (10 MB XML, 20 MB XSD), start time and CLI unchanged, cache 106 → 111 MB.
 - `-Xlog:aot*=off`: a cache that does not fit would otherwise print errors on stdout.
 - Classes from the cache have a `CodeSource` **without location**: never `getProtectionDomain().getCodeSource()
   .getLocation()`, use `util/CodeLocation.of(Class)` (falls back to the class file's `jar:` URL). It broke the
