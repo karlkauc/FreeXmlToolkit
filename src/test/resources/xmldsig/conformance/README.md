@@ -16,13 +16,16 @@
 `santuario.tsv` pins what `SignatureService.validateSignatureDetailed` answers for each file
 (`XmlDsigConformanceTest`). Verdict `OK` = intended, `GAP` = a valid signature the service cannot check yet.
 
+Legacy signatures are deliberately not supported: SHA-1, MD5, DSA, RSA below 1024 bits and RFC 4050
+`ECDSAKeyValue`. Their vectors are pinned as refusals with verdict `OK`; no `GAP` is open.
+
 ## Findings (2026-12-22)
 
 | Count | Status | Verdict | Why |
 |---:|---|---|---|
 | 18 | VALID | OK | key given as `KeyValue` (RSAKeyValue, dsig11:ECKeyValue): ECDSA P-256/384/521 and RSA with SHA-2 |
 | 341 | WEAK_ALGORITHM | OK | SHA-1 / MD5 (signature or digest), or an RSA key below 1024 bits (secure validation) |
-| 27 | UNSUPPORTED_KEY_INFO | GAP | key given as RFC 4050 `ECDSAKeyValue` (xmldsig-more namespace), which the JDK cannot read |
+| 27 | UNSUPPORTED_KEY_INFO | OK | key given as RFC 4050 `ECDSAKeyValue` (xmldsig-more namespace): legacy, not supported |
 | 4 | UNSUPPORTED_KEY_INFO | OK | HMAC key in an `EncryptedKey` (signatures over encrypted data) |
 
 Fixed with this suite (2026-12-22):

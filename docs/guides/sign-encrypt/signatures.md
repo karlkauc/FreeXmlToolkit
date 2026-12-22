@@ -230,7 +230,7 @@ Each validation outcome explains in plain language what happened and what to do 
 | **Weak algorithm** (rejected) | The signature uses SHA-1 or MD5 (RSA, DSA, ECDSA, HMAC) or an RSA key below 1024 bits, which is rejected for security reasons. Re-sign the document with SHA-256 or SHA-512 |
 | **Error** (dialog) | Something else went wrong - the dialog includes collapsible technical details |
 
-The key for the check comes from the signature itself: its embedded X.509 certificate, or - only when no certificate is embedded - its `KeyValue` (RSA, EC, DSA). This shows the document was not changed since it was signed with that key; who signed it is shown by the certificate's trust check.
+The key for the check comes from the signature itself: its embedded X.509 certificate, or - only when no certificate is embedded - its `KeyValue` (RSA, EC). Legacy signatures (SHA-1, MD5, DSA, RFC 4050 `ECDSAKeyValue`) are not supported. This shows the document was not changed since it was signed with that key; who signed it is shown by the certificate's trust check.
 
 ### What the Verification Checks
 

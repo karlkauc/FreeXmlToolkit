@@ -305,28 +305,28 @@ org/w3c/www/interop/xmldsig11/microsoft/dsa_1024_sha1_c14n.xml	WEAK_ALGORITHM	OK
 org/w3c/www/interop/xmldsig11/microsoft/dsa_1024_sha1_exc-c14n.xml	WEAK_ALGORITHM	OK	weak algorithm dsa-sha1
 org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha1_c14n.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
 org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha1_exc-c14n.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha256_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha256_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha384_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha384_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha512_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha512_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha256_c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha256_exc-c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha384_c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha384_exc-c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha512_c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p256_sha512_exc-c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
 org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha1_c14n.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
 org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha1_exc-c14n.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha256_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha256_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha384_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha384_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha512_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha512_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha256_c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha256_exc-c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha384_c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha384_exc-c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha512_c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p384_sha512_exc-c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
 org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha1_c14n.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
 org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha1_exc-c14n.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha256_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha256_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha384_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha384_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha512_c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
-org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha512_exc-c14n.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha256_c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha256_exc-c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha384_c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha384_exc-c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha512_c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
+org/w3c/www/interop/xmldsig11/microsoft/ecc_p521_sha512_exc-c14n.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
 org/w3c/www/interop/xmldsig11/microsoft/hmac_sha1_exc-c14n.xml	WEAK_ALGORITHM	OK	weak algorithm hmac-sha1
 org/w3c/www/interop/xmldsig11/microsoft/hmac_sha256_exc-c14n.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
 org/w3c/www/interop/xmldsig11/microsoft/hmac_sha384_exc-c14n.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
@@ -345,27 +345,27 @@ org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-hmac-sha512.xml	WEAK_A
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha1.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha1_4050.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha256.xml	VALID	OK	KeyValue key (RSAKeyValue / dsig11:ECKeyValue)
-org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha256_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha256_4050.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha384.xml	VALID	OK	KeyValue key (RSAKeyValue / dsig11:ECKeyValue)
-org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha384_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha384_4050.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha512.xml	VALID	OK	KeyValue key (RSAKeyValue / dsig11:ECKeyValue)
-org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha512_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p256_sha512_4050.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha1.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha1_4050.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha256.xml	VALID	OK	KeyValue key (RSAKeyValue / dsig11:ECKeyValue)
-org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha256_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha256_4050.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha384.xml	VALID	OK	KeyValue key (RSAKeyValue / dsig11:ECKeyValue)
-org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha384_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha384_4050.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha512.xml	VALID	OK	KeyValue key (RSAKeyValue / dsig11:ECKeyValue)
-org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha512_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p384_sha512_4050.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha1.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha1_4050.xml	WEAK_ALGORITHM	OK	weak algorithm ecdsa-sha1
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha256.xml	VALID	OK	KeyValue key (RSAKeyValue / dsig11:ECKeyValue)
-org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha256_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha256_4050.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha384.xml	VALID	OK	KeyValue key (RSAKeyValue / dsig11:ECKeyValue)
-org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha384_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha384_4050.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha512.xml	VALID	OK	KeyValue key (RSAKeyValue / dsig11:ECKeyValue)
-org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha512_4050.xml	UNSUPPORTED_KEY_INFO	GAP	RFC 4050 ECDSAKeyValue key
+org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-p521_sha512_4050.xml	UNSUPPORTED_KEY_INFO	OK	RFC 4050 ECDSAKeyValue key (legacy, not supported)
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-rsa-sha256.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-rsa_sha384.xml	WEAK_ALGORITHM	OK	weak algorithm sha1
 org/w3c/www/interop/xmldsig11/oracle/signature-enveloping-rsa_sha512.xml	WEAK_ALGORITHM	OK	weak algorithm sha1

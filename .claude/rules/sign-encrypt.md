@@ -31,9 +31,9 @@ UI: `SignatureView` (activity "Sign & Encrypt") actions ENCRYPT/DECRYPT/INSPECT,
 `docs/guides/sign-encrypt/encryption.md`. The Decryption Transform for signatures is not supported.
 
 **Signature validation keys** (`SignatureService.X509KeySelector`): the embedded X.509 certificate, else - only
-when no certificate is embedded - a `KeyValue` (RSA, DSA, XMLDSig 1.1 ECKeyValue). Never fall back to the KeyValue
+when no certificate is embedded - a `KeyValue` (RSA, XMLDSig 1.1 ECKeyValue). Never fall back to the KeyValue
 when a certificate is present: the trust check (`SignatureTrustValidator`) looks at the certificate, so a foreign
 key would be vouched for (`SignatureServiceOutcomeTest.anEmbeddedCertificateWinsOverTheKeyValue`). Weak = every
 SHA-1 / MD5 method (`isWeakAlgorithm`) or a secure-validation refusal (short key). Conformance vectors:
-`src/test/resources/xmldsig/conformance/` (`XmlDsigConformanceTest`, `santuario.tsv` + README with the open gaps:
-RFC 4050 ECDSAKeyValue, X509 references without a truststore).
+`src/test/resources/xmldsig/conformance/` (`XmlDsigConformanceTest`, `santuario.tsv` + README). **Legacy signatures are not supported (user decision 2026-12-22):** no SHA-1 / MD5
+mode, no DSA, no RFC 4050 ECDSAKeyValue - their vectors are pinned as intended refusals (verdict OK).

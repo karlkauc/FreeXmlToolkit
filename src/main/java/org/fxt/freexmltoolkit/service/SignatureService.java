@@ -838,7 +838,7 @@ public class SignatureService {
 
     /**
      * Selects the validation key from the signature's KeyInfo: the public key of an embedded X.509
-     * certificate, else a {@code KeyValue} (RSAKeyValue, DSAKeyValue, XMLDSig 1.1 ECKeyValue), as other
+     * certificate, else a {@code KeyValue} (RSAKeyValue, XMLDSig 1.1 ECKeyValue), as other
      * signing tools often write it - a KeyValue only when no certificate is embedded. Both are taken from the signature itself - this checks integrity
      * (the document was not changed since it was signed with that key), not who signed it; the trust
      * check of the certificate is separate ({@code SignatureTrustValidator}).
@@ -927,19 +927,17 @@ public class SignatureService {
 
         /**
          * Checks if the signature algorithm fits the key algorithm: RSA keys for RSA-SHA2 and RSA-PSS,
-         * EC keys for ECDSA-SHA2, DSA keys for DSA-SHA256, EdDSA keys for Ed25519/Ed448. SHA-1 and MD5
-         * methods were refused before (weakAlgorithmUsed).
+         * EC keys for ECDSA-SHA2, EdDSA keys for Ed25519/Ed448. Legacy signatures are not supported: SHA-1
+         * and MD5 methods were refused before (weakAlgorithmUsed), DSA and RFC 4050 ECDSAKeyValue keys here.
          */
         private boolean algEquals(String sigAlg, String keyAlg) {
             boolean rsa = sigAlg.startsWith("http://www.w3.org/2001/04/xmldsig-more#rsa-sha")
                     || sigAlg.startsWith("http://www.w3.org/2007/05/xmldsig-more#sha") && sigAlg.endsWith("-rsa-MGF1");
             boolean ecdsa = sigAlg.startsWith("http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha");
-            boolean dsa = sigAlg.startsWith("http://www.w3.org/2009/xmldsig11#dsa-sha");
             boolean eddsa = sigAlg.startsWith("http://www.w3.org/2021/04/xmldsig-more#eddsa-ed");
             return rsa && keyAlg.equalsIgnoreCase("RSA")
                     || rsa && keyAlg.equalsIgnoreCase("RSASSA-PSS") && sigAlg.endsWith("-rsa-MGF1")
                     || ecdsa && keyAlg.equalsIgnoreCase("EC")
-                    || dsa && keyAlg.equalsIgnoreCase("DSA")
                     || eddsa && (keyAlg.equalsIgnoreCase("EdDSA") || keyAlg.equalsIgnoreCase("Ed25519")
                     || keyAlg.equalsIgnoreCase("Ed448"));
         }
