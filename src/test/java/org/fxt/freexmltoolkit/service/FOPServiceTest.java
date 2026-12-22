@@ -796,6 +796,34 @@ class FOPServiceTest {
     }
 
     @Test
+    @DisplayName("renderFo skips an external DTD of the FO document instead of failing (telemetry 2e006949)")
+    void testRenderFoIgnoresExternalDtd() throws Exception {
+        String body = """
+                <fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+                  <fo:layout-master-set>
+                    <fo:simple-page-master master-name="p" page-height="297mm" page-width="210mm">
+                      <fo:region-body/>
+                    </fo:simple-page-master>
+                  </fo:layout-master-set>
+                  <fo:page-sequence master-reference="p">
+                    <fo:flow flow-name="xsl-region-body"><fo:block>Hello</fo:block></fo:flow>
+                  </fo:page-sequence>
+                </fo:root>
+                """;
+        PDFSettings settings = new PDFSettings(new HashMap<>(), "", "", "", "", "", "");
+        String[] doctypes = {
+                "<!DOCTYPE fo:root SYSTEM \"http://example.invalid/fo.dtd\">",
+                "<!DOCTYPE fo:root SYSTEM \"fo.dtd\">",
+                "<!DOCTYPE fo:root PUBLIC \"-//Example//DTD FO//EN\" \"file:///does/not/exist/fo.dtd\">"
+        };
+        for (int i = 0; i < doctypes.length; i++) {
+            File pdf = tempDir.resolve("dtd" + i + ".pdf").toFile();
+            fopService.renderFo(doctypes[i] + "\n" + body, pdf, settings, null, false, null);
+            assertTrue(pdf.exists() && pdf.length() > 0, doctypes[i]);
+        }
+    }
+
+    @Test
     @DisplayName("A stylesheet error is reported in the FO result with its location, not thrown")
     void testTransformToFoReportsStylesheetErrors() throws Exception {
         Path xmlFile = tempDir.resolve("e.xml");

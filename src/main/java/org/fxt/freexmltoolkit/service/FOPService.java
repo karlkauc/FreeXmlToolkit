@@ -29,13 +29,6 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
-import javax.xml.transform.Result;
-import javax.xml.transform.Source;
-import javax.xml.transform.Transformer;
-import javax.xml.transform.TransformerFactory;
-import javax.xml.transform.sax.SAXResult;
-import javax.xml.transform.stream.StreamSource;
-
 import org.apache.fop.apps.FOUserAgent;
 import org.apache.fop.apps.Fop;
 import org.apache.fop.apps.FopFactory;
@@ -227,21 +220,22 @@ public class FOPService {
             // Use try-with-resources to ensure OutputStream is always closed
             try (OutputStream out = new BufferedOutputStream(new FileOutputStream(pdfOutput))) {
                 Fop fop = fopFactory.newFop(MimeConstants.MIME_PDF, foUserAgent, out);
-                // Feed the FO document to FOP's SAX handler through an identity transformation.
-                TransformerFactory factory = org.fxt.freexmltoolkit.util.SecureXmlFactory.createSecureTransformerFactory();
-                Transformer identity = factory.newTransformer();
-                Source src = new StreamSource(new java.io.StringReader(foXml == null ? "" : foXml));
-                Result res = new SAXResult(fop.getDefaultHandler());
-                identity.transform(src, res);
+                // Feed the FO document straight to FOP's SAX handler. The secure parser skips an external DTD
+                // (an FO stylesheet's xsl:output doctype-system): the secure identity transformation refused it
+                // ("lookupUri (access denied)", a relative one failed with a NullPointerException), so no PDF.
+                org.xml.sax.XMLReader reader = org.fxt.freexmltoolkit.util.SecureXmlFactory.createSecureSAXParser()
+                        .getXMLReader();
+                reader.setContentHandler(fop.getDefaultHandler());
+                reader.parse(new org.xml.sax.InputSource(new java.io.StringReader(foXml == null ? "" : foXml)));
             } // OutputStream is automatically closed here, even if exception occurs
 
             logger.debug("PDF generation completed successfully: {}", pdfOutput);
-        } catch (javax.xml.transform.TransformerException e) {
-            logger.error("FO processing failed", e);
-            throw new FOPServiceException("FOP processing error: " + rootMessage(e), e);
         } catch (org.apache.fop.apps.FOPException e) {
             logger.error("FOP processing failed", e);
             throw new FOPServiceException("FOP processing error: " + e.getMessage(), e);
+        } catch (org.xml.sax.SAXException e) {
+            logger.error("FO processing failed", e);
+            throw new FOPServiceException("FOP processing error: " + rootMessage(e), e);
         } catch (java.io.IOException e) {
             logger.error("I/O error during PDF generation", e);
             throw new FOPServiceException("I/O error while creating PDF: " + e.getMessage(), e);
