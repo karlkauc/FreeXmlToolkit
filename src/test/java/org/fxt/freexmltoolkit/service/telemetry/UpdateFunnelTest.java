@@ -250,7 +250,6 @@ class UpdateFunnelTest {
             service.setUpdateStore(props);
             service.trackAppStart();
             service.awaitIdle();
-            service.awaitIdle(); // the report enqueues from the worker itself
             List<TelemetryEvent> events = queue.snapshot().stream().map(TelemetryQueue.QueuedEvent::event).toList();
             assertEquals(List.of("app_start", "update_installed"), events.stream().map(TelemetryEvent::eventType).toList());
             assertEquals(TelemetryEvent.Status.OK, events.get(1).status());
@@ -273,7 +272,6 @@ class UpdateFunnelTest {
             stored.put(UpdateFunnel.PROP_TO, "2.6.0");
             service.setUpdateStore(props);
             service.trackAppStart();
-            service.awaitIdle();
             service.awaitIdle();
             assertTrue(queue.snapshot().isEmpty());
             assertTrue(stored.get(UpdateFunnel.PROP_TO).isBlank());

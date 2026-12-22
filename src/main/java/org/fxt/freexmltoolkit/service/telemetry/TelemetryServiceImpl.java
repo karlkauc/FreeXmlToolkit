@@ -22,6 +22,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 import org.apache.logging.log4j.LogManager;
@@ -88,6 +89,8 @@ public class TelemetryServiceImpl implements TelemetryService {
     private final boolean killed;
     private final TelemetrySender sender;
     private final ExecutorService executor;
+    /** Background tasks handed to {@link #executor}, so {@link #awaitIdle} sees tasks queued by tasks. */
+    private final AtomicLong backgroundTasks = new AtomicLong();
     private final Clock clock;
 
     private final String sessionId = UUID.randomUUID().toString();
@@ -769,16 +772,26 @@ public class TelemetryServiceImpl implements TelemetryService {
         }
     }
 
-    /** Waits until all previously submitted background work is done (tests). */
+    /**
+     * Waits until all background work is done, including work that background tasks queued themselves (an event
+     * tracked from the worker enqueues after a single wait task) (tests).
+     */
     void awaitIdle() {
         try {
-            executor.submit(() -> { }).get(10, TimeUnit.SECONDS);
+            for (int round = 0; round < 20; round++) {
+                long before = backgroundTasks.get();
+                executor.submit(() -> { }).get(10, TimeUnit.SECONDS);
+                if (backgroundTasks.get() == before) {
+                    return;
+                }
+            }
         } catch (Exception ignored) {
             // best effort
         }
     }
 
     private void runInBackground(Runnable r) {
+        backgroundTasks.incrementAndGet();
         try {
             executor.execute(() -> {
                 try {

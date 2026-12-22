@@ -184,7 +184,7 @@ public final class PkTaxonomy {
             }
             rulesChecked.add(version);
         } catch (IOException e) {
-            logger.warn("Could not install the PK rules into taxonomy {}: {}", version, e.getMessage());
+            logger.warn("Could not install the PK rules into taxonomy {}", version, e);
         }
     }
 

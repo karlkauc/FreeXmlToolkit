@@ -535,7 +535,8 @@ public class SignatureService {
             }
             if (e instanceof MarshalException && e.getMessage() != null
                     && e.getMessage().contains("KeyInfo must contain at least one")) {
-                logger.warn("Signature has an empty KeyInfo: {}", e.getMessage());
+                // the signed document's own content, not an application error: no telemetry
+                logger.info("Signature has an empty KeyInfo: {}", e.getMessage());
                 return new ValidationOutcome(ValidationStatus.UNSUPPORTED_KEY_INFO,
                         "The signature's KeyInfo is empty: it embeds neither an X.509 certificate nor a KeyValue.", e);
             }

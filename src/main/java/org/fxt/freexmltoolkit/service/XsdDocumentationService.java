@@ -2347,7 +2347,7 @@ public class XsdDocumentationService {
                 return e.toXmlComment();
             } catch (SchemaTooLargeException e) {
                 // A guard that stopped before memory ran out, not an application error (telemetry c8f3c9a6)
-                logger.warn("No sample XML for {}: {}", rootElementName, e.getMessage());
+                logger.info("No sample XML for {}: {}", rootElementName, e.getMessage());
                 return "<!-- Error processing XSD: " + e.getMessage() + " -->";
             } catch (IllegalArgumentException e) {
                 throw e;
@@ -2435,7 +2435,8 @@ public class XsdDocumentationService {
             loadSchema(MarkdownMode.OFF);
             return null;
         } catch (SchemaTooLargeException e) {
-            logger.warn("No sample XML: {}", e.getMessage());
+            // a guard that stopped before memory ran out, not an application error: no telemetry
+            logger.info("No sample XML: {}", e.getMessage());
             return "<!-- Error processing XSD: " + e.getMessage() + " -->";
         } catch (Exception e) {
             logger.error("Failed to process XSD for sample XML generation.", e);
