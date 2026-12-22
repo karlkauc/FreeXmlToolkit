@@ -5819,11 +5819,11 @@ The highlight disappears as soon as you start typing.</p>
 </tr>
 <tr>
 <td><strong>Certificate cannot be used</strong> (dialog)</td>
-<td>The signature does not embed an X.509 certificate, only references it, or uses an unsupported algorithm. Ask the sender for a signature that embeds an RSA X.509 certificate, or use <strong>Validate (Details)</strong></td>
+<td>The signature carries no usable key: neither an embedded X.509 certificate nor a <code>KeyValue</code> (only a reference to the certificate, or a key format such as RFC 4050 <code>ECDSAKeyValue</code>), or the key does not fit the signature method. Ask the sender for a signature that embeds its certificate, or use <strong>Validate (Details)</strong></td>
 </tr>
 <tr>
 <td><strong>Weak algorithm</strong> (rejected)</td>
-<td>The signature uses SHA-1, which is rejected for security reasons. Re-sign the document with SHA-256 or SHA-512</td>
+<td>The signature uses SHA-1 or MD5 (RSA, DSA, ECDSA, HMAC) or an RSA key below 1024 bits, which is rejected for security reasons. Re-sign the document with SHA-256 or SHA-512</td>
 </tr>
 <tr>
 <td><strong>Error</strong> (dialog)</td>
@@ -5831,6 +5831,7 @@ The highlight disappears as soon as you start typing.</p>
 </tr>
 </tbody>
 </table>
+<p>The key for the check comes from the signature itself: its embedded X.509 certificate, or - only when no certificate is embedded - its <code>KeyValue</code> (RSA, EC, DSA). This shows the document was not changed since it was signed with that key; who signed it is shown by the certificate's trust check.</p>
 <h3 id="what-the-verification-checks">What the Verification Checks<a class="headerlink" href="#what-the-verification-checks" title="Permanent link">¶</a></h3>
 <table>
 <thead>
@@ -6020,11 +6021,11 @@ useful ones here:</p>
 </tr>
 <tr>
 <td>"Certificate cannot be used"</td>
-<td>The signature doesn't embed an RSA X.509 certificate - ask the sender to re-sign with the certificate embedded, or use <strong>Validate (Details)</strong></td>
+<td>The signature has neither an embedded X.509 certificate nor a readable <code>KeyValue</code> - ask the sender to re-sign with the certificate embedded, or use <strong>Validate (Details)</strong></td>
 </tr>
 <tr>
-<td>"Weak algorithm" (SHA-1)</td>
-<td>SHA-1 signatures are rejected for security - re-sign the document with SHA-256 or SHA-512</td>
+<td>"Weak algorithm" (SHA-1, MD5, short key)</td>
+<td>Such signatures are rejected for security - re-sign the document with SHA-256 or SHA-512</td>
 </tr>
 <tr>
 <td>Certificate expired</td>
