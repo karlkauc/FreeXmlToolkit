@@ -4910,6 +4910,11 @@ administrator policy disables it (<code>ai.mcp.allowed=false</code> or <code>ai.
 <li><strong>Standard output</strong> carries only results and reports, so it can be piped or redirected.
   Messages, progress (<code>Wrote …</code>) and log output go to <strong>standard error</strong>. <code>-q</code> / <code>--quiet</code>
   leaves only problems and requested reports; <code>--verbose</code> adds the processing log.</li>
+<li><strong>Encodings</strong>: input files and standard input are read in the encoding they declare (byte order mark,
+  then <code>encoding="…"</code> of the XML declaration, else UTF-8; an undeclared Latin-1 file is recognised).
+  Output files are written in the encoding their XML declaration names (for example ISO-8859-1 for a merge
+  of ISO-8859-1 files or <code>xsl:output encoding="ISO-8859-1"</code>), everything else as UTF-8. Text the declared
+  encoding cannot hold (such as <code>€</code> in ISO-8859-1) is refused with a message instead of being written wrongly.</li>
 <li><strong>Settings</strong> are read from the same file as the application (<code>~/.freeXmlToolkit/FreeXmlToolkit.properties</code>,
   or <code>-Dfxt.properties.file</code>): the proxy, the Schema Library and its catalogs, and the XSD
   validator (Xerces or Saxon; XSD 1.1 schemas always use Xerces).</li>
