@@ -1,3 +1,4 @@
+mod aot;
 mod cleanup;
 mod config;
 mod copy;
@@ -91,6 +92,9 @@ fn run(config_path: &std::path::Path) -> Result<()> {
             e
         )),
     }
+    // The startup cache needs the trained JAR times; also after a partly failed copy.
+    aot::stamp_install(&config.install_dir, &log);
+
     // Before the restart: the new process may read the log as soon as it runs.
     log_result(&log, copy_result.as_ref().err(), &config);
 

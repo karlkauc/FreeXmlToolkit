@@ -32,6 +32,8 @@ updater dispatch:
   After the copy the helper calls `SHChangeNotify(SHCNE_ASSOCCHANGED)` and starts `ie4uinit.exe -show`
   (`src/icons.rs`, best effort) so pins, Start menu and associated files show a changed icon at once;
   `WindowsAssociationStrategy` does the same after registering / removing file types.
+  Before the restart the helper sets the class-path JARs to the startup cache's training time
+  (`src/aot.rs`, same rule as `AotCacheStamps`) - also after an update started by an older version.
 - **macOS:** `service/update/MacBundleUpdater` — the update ZIP holds the signed
   `FreeXmlToolkit.app` plus an extras folder `FreeXmlToolkit/`. Extracted with `ditto`
   (ZipInputStream loses the runtime's symlinks), the new bundle is staged next to the

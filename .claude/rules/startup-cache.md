@@ -41,7 +41,9 @@ adding steps makes the start a little slower and the first use of those features
 - jpackage gives every copied file the current time (also `--app-image`), so all JARs are trained at 2000-01-01
   (`AotCacheStamps.JAR_TIME` = `AOT_JAR_MTIME_MS`, pinned by `AotCacheStampsTest`) and set back after install:
   app image (doLast), Windows MSI/EXE (`fxt-cli warm-up`, LocalSystem), deb/rpm (postinst / `%post` built from
-  jpackage's templates, `prepareLinuxPackageResources`), updates (`AutoUpdateServiceImpl` after extraction), else
+  jpackage's templates, `prepareLinuxPackageResources`), updates (`AutoUpdateServiceImpl` after extraction; on Windows also the Rust helper after the copy,
+  `update-helper/src/aot.rs`: it runs from the new payload, so updates started by a version before 3.12.0 and
+  JARs skipped as identical get the time too), else
   the app itself at a start without the cache (`AotCacheStamps.repairForNextStart`, only where writable).
 - Portable ZIPs (Windows/Linux, Gradle `Zip`): a ZIP's DOS time is a local time without a zone, read back in the
   user's zone, so outside UTC the JARs came out hours off and the first start ran without the cache.
