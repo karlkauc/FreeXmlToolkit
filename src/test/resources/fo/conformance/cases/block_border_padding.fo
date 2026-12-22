@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block_border_padding.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block border="solid 5pt blue" background-color="silver" margin="0pt">
+            <fo:block border="solid 5pt red" background-color="white" margin="0pt" text-align="justify" text-align-last="justify">no gap between red and blue border!</fo:block>
+          </fo:block>
+          <fo:block border="solid 5pt blue" background-color="silver" margin="0pt" padding="5pt">
+            <fo:block border="solid 5pt red" background-color="white" margin="0pt" text-align="justify" text-align-last="justify">padding="5pt" on outer block, gap between borders!</fo:block>
+          </fo:block>
+          <fo:block border="solid 5pt blue" background-color="silver" margin="5pt">
+            <fo:block border="solid 5pt red" background-color="white" margin="0pt" text-align="justify" text-align-last="justify">margin="5pt" on outer block</fo:block>
+          </fo:block>
+          <fo:block border="solid 5pt blue" background-color="silver" margin="0pt">
+            <fo:block border="solid 5pt red" background-color="white" margin="5pt" text-align="justify" text-align-last="justify">margin="5pt" on inner block</fo:block>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

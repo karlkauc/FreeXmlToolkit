@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/leader_alignment-baseline.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="dots" alignment-baseline="baseline" background-color="yellow"/>
+               dots baseline
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="solid" alignment-baseline="baseline" background-color="yellow"/>
+               rule solid baseline
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="double" alignment-baseline="baseline" background-color="yellow"/>
+               rule double baseline
+          </fo:block>
+          <fo:block>
+          <!-- use content currently causes a ClassCastException
+            <fo:leader leader-length="36pt" leader-pattern="use-content" alignment-baseline="baseline" background-color="yellow">x</fo:leader>
+               use-content x baseline
+          -->
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="dots" alignment-baseline="before-edge" background-color="yellow"/>
+               dots before-edge
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="solid" alignment-baseline="before-edge" background-color="yellow"/>
+               rule solid before-edge
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="double" alignment-baseline="before-edge" background-color="yellow"/>
+               rule double before-edge
+          </fo:block>
+          <fo:block>
+          <!-- use content currently causes a ClassCastException
+            <fo:leader leader-length="36pt" leader-pattern="use-content" alignment-baseline="before-edge" background-color="yellow">x</fo:leader>
+               use-content x before-edge
+          -->
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="dots" alignment-baseline="middle" background-color="yellow"/>
+               dots middle
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="solid" alignment-baseline="middle" background-color="yellow"/>
+               rule solid middle
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="double" alignment-baseline="middle" background-color="yellow"/>
+               rule double middle
+          </fo:block>
+          <fo:block>
+          <!-- use content currently causes a ClassCastException
+            <fo:leader leader-length="36pt" leader-pattern="use-content" alignment-baseline="middle" background-color="yellow">x</fo:leader>
+               use-content x middle
+          -->
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="dots" alignment-baseline="after-edge" background-color="yellow"/>
+               dots after-edge
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="solid" alignment-baseline="after-edge" background-color="yellow"/>
+               rule solid after-edge
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="double" alignment-baseline="after-edge" background-color="yellow"/>
+               rule double after-edge
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern-width="10pt" leader-pattern="rule" rule-style="double" alignment-baseline="after-edge" background-color="yellow"/>
+               rule double after-edge
+          </fo:block>
+          <fo:block>
+          <!-- use content currently causes a ClassCastException
+            <fo:leader leader-length="36pt" leader-pattern="use-content" alignment-baseline="after-edge" background-color="yellow">x</fo:leader>
+               use-content x after-edge
+          -->
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

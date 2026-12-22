@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block_shy_linebreaking.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg" language="en">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="2.5in" page-height="10in" margin="5pt">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body" font-size="10pt">
+          <fo:block background-color="silver" font-size="8pt" margin="3pt 0pt 0pt 0pt">
+            BA -- Break Opportunity After (A) - Conditional Hyphen
+          </fo:block>
+          <fo:block background-color="yellow" margin="0pt 0pt 3pt 0pt">
+            &#x00ad;Very&#x00ad;Long&#x00ad;Word&#x00ad;With&#x00ad;Lots&#x00ad;&#x00ad;&#x00ad;Of&#x00ad;&#x00ad;&#x00ad;Soft&#x00ad;&#x00ad;&#x00ad;Hyphens&#x00ad;&#x00ad;&#x00ad;Put&#x00ad;&#x00ad;&#x00ad;In&#x00ad;Between&#x00ad;And&#x00ad;Around&#x00ad;
+          </fo:block>
+          <fo:block background-color="silver" font-size="8pt" margin="3pt 0pt 0pt 0pt">
+            BA -- Break Opportunity After (A) - Conditional Hyphen with letter spacing
+          </fo:block>
+          <fo:block background-color="yellow" margin="0pt 0pt 3pt 0pt" letter-spacing="2pt">
+            &#x00ad;Very&#x00ad;Long&#x00ad;Word&#x00ad;With&#x00ad;Lots&#x00ad;Of&#x00ad;Soft&#x00ad;Hyphens&#x00ad;Put&#x00ad;In&#x00ad;Between&#x00ad;And&#x00ad;Around&#x00ad;
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

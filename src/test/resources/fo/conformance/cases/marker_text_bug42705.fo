@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/marker_text_bug42705.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo='http://www.w3.org/1999/XSL/Format'>
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name='Page' page-height='15.5cm' page-width='20cm' margin='1.0cm' >
+          <fo:region-body margin-top="3cm" background-color='lightyellow'/>
+          <fo:region-before extent='3cm'  region-name='RB' background-color='lightseagreen'/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      
+      <fo:page-sequence master-reference='Page' >
+        <fo:static-content flow-name="RB">
+          <fo:block>
+            Marker1 :
+            <fo:retrieve-marker retrieve-class-name="M"/>
+          </fo:block>
+        </fo:static-content>
+        <fo:flow flow-name='xsl-region-body'>
+          <fo:block>Beginning of Page-sequence</fo:block>
+          <fo:block>
+            <fo:marker marker-class-name="M">
+            AAAA <fo:inline font-size="8pt">123456789</fo:inline>  - numbers with a lower font-size : Missing first four letter of marker 'AAAA' ????
+            </fo:marker>
+            Text with marker A
+          </fo:block>
+          <fo:block>End of Page-sequence</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    
+    </fo:root>

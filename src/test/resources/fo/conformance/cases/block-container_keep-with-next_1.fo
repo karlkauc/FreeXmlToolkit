@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block-container_keep-with-next_1.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" widows="0" orphans="0">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="12 * 14.4pt">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block-container keep-with-next.within-column="always">
+            <fo:block>block1</fo:block>
+            <fo:block>block2</fo:block>
+          </fo:block-container>
+          <fo:block-container keep-with-next.within-column="1">
+            <fo:block>block3</fo:block>
+            <fo:block>block4</fo:block>
+          </fo:block-container>
+          <fo:block-container>
+            <fo:block>block5</fo:block>
+          </fo:block-container>
+          <fo:block-container>
+            <fo:block>block6</fo:block>
+            <fo:block keep-with-next.within-column="1">block7</fo:block>
+          </fo:block-container>
+          <fo:block keep-with-next.within-column="always">block8</fo:block>
+          <fo:block-container keep-with-next.within-column="1">
+            <fo:block>block9</fo:block>
+            <fo:block keep-with-next.within-column="always">block10</fo:block>
+          </fo:block-container>
+          <fo:block>block11</fo:block>
+          <fo:block-container keep-with-next.within-column="always">
+            <fo:block>block12</fo:block>
+            <fo:block keep-with-next.within-column="1">block13</fo:block>
+          </fo:block-container>
+          <fo:block>block14</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

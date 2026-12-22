@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/page-height_indefinite_simple.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="auto" page-height="indefinite">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block line-height="24pt">page1 - block1</fo:block>
+          <fo:block line-height="24pt">page1 - block2</fo:block>
+          <fo:block line-height="24pt">page1 - block3</fo:block>
+          <fo:block break-before="page" line-height="30pt">page2 - block1</fo:block>
+          <fo:block line-height="30pt">page2 - block2</fo:block>
+          <fo:block line-height="30pt">page2 - block3</fo:block>
+          <fo:block break-before="page" line-height="60pt">page3 - block3</fo:block>
+          <fo:block line-height="60pt">page3 - block2</fo:block>
+          <fo:block line-height="60pt">page3 - block3</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

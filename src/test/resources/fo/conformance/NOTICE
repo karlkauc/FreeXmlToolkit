@@ -1,0 +1,14 @@
+The files in this folder come from Apache FOP 2.12 (https://archive.apache.org/dist/xmlgraphics/fop/source/fop-2.12-src.tar.gz, sha512
+d4c7b27d9c6f5856b7766126dca021e22c23b8d0ba2fea24261be5544df0736309f5ad6866b8e97f8941eb23327315deca7d46205757287efc2ed5e0ce8e9a1d):
+
+  cases/*.fo          the <fo> part of fop/test/layoutengine/standard-testcases/*.xml
+                      (layout checks removed, ##variables substituted)
+  resources/images/*  fop/test/resources/images/* (only the files the cases reference)
+
+Apache FOP
+Copyright 1999-2026 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (http://www.apache.org/).
+
+Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0

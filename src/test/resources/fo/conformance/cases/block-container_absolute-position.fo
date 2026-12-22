@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block-container_absolute-position.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block-container left="10pt" top="10pt" width="3in" height="20pt" absolute-position="absolute" background-color="orange">
+            <fo:block background-color="yellow">absolutely positioned width/height</fo:block>
+          </fo:block-container>
+          <fo:block-container left="10pt" top="40pt" right="10pt" bottom="10pt" absolute-position="absolute" background-color="orange">
+            <fo:block background-color="yellow">absolutely positioned right/bottom</fo:block>
+          </fo:block-container>
+          <fo:block color="lightgrey">
+            This is some background-text. 
+            This is some background-text. 
+            This is some background-text. 
+            This is some background-text. 
+            This is some background-text. 
+            This is some background-text. 
+            <fo:block-container left="100pt" top="100pt" right="100pt" bottom="100pt" absolute-position="absolute" background-color="orange" color="black">
+              <fo:block background-color="yellow">absolutely positioned right/bottom (inside a block)</fo:block>
+            </fo:block-container>
+            This is some background-text. 
+            This is some background-text. 
+            This is some background-text.
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

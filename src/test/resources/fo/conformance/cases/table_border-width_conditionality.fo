@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table_border-width_conditionality.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+			<fo:layout-master-set>
+				<fo:simple-page-master master-name="a4" page-width="210mm" page-height="297mm">
+					<fo:region-body margin-top="100mm" margin-bottom="100mm"/>
+				</fo:simple-page-master>
+			</fo:layout-master-set>
+			<fo:page-sequence master-reference="a4">
+				<fo:flow flow-name="xsl-region-body">
+					<fo:block>
+						<fo:block>Following Table has border-width.conditionality="discard"</fo:block>
+						<fo:table border-style="solid" border-width="1pt" border-color="black" border-collapse="separate" border-before-width.conditionality="discard" border-after-width.conditionality="discard">
+							<fo:table-column column-width="50%"/>
+							<fo:table-column column-width="50%"/>
+							<fo:table-body>
+								<fo:table-row height="20mm">
+									<fo:table-cell>
+										<fo:block>1-1</fo:block>
+									</fo:table-cell>
+									<fo:table-cell>
+										<fo:block>1-2</fo:block>
+									</fo:table-cell>
+								</fo:table-row>
+								<fo:table-row height="20mm">
+									<fo:table-cell>
+										<fo:block>2-1</fo:block>
+									</fo:table-cell>
+									<fo:table-cell>
+										<fo:block>2-2</fo:block>
+									</fo:table-cell>
+								</fo:table-row>
+								<fo:table-row height="20mm">
+									<fo:table-cell>
+										<fo:block>3-1</fo:block>
+									</fo:table-cell>
+									<fo:table-cell>
+										<fo:block>3-2</fo:block>
+									</fo:table-cell>
+								</fo:table-row>
+								<fo:table-row height="20mm">
+									<fo:table-cell>
+										<fo:block>4-1</fo:block>
+									</fo:table-cell>
+									<fo:table-cell>
+										<fo:block>4-2</fo:block>
+									</fo:table-cell>
+								</fo:table-row>
+								<fo:table-row height="20mm">
+									<fo:table-cell>
+										<fo:block>5-1</fo:block>
+									</fo:table-cell>
+									<fo:table-cell>
+										<fo:block>5-2</fo:block>
+									</fo:table-cell>
+								</fo:table-row>
+								<fo:table-row height="20mm">
+									<fo:table-cell>
+										<fo:block>6-1</fo:block>
+									</fo:table-cell>
+									<fo:table-cell>
+										<fo:block>6-2</fo:block>
+									</fo:table-cell>
+								</fo:table-row>
+								<fo:table-row height="20mm">
+									<fo:table-cell>
+										<fo:block>7-1</fo:block>
+									</fo:table-cell>
+									<fo:table-cell>
+										<fo:block>7-2</fo:block>
+									</fo:table-cell>
+								</fo:table-row>
+								<fo:table-row height="20mm">
+									<fo:table-cell>
+										<fo:block>8-1</fo:block>
+									</fo:table-cell>
+									<fo:table-cell>
+										<fo:block>8-2</fo:block>
+									</fo:table-cell>
+								</fo:table-row>
+							</fo:table-body>
+						</fo:table>
+						<fo:block>Next Table has border.conditionality="retain"</fo:block>
+						<fo:table border-style="solid" border-width="1pt" border-color="black" border-collapse="separate" border-before-width.conditionality="retain" border-after-width.conditionality="retain">
+							<fo:table-column column-width="50%"/>
+							<fo:table-column column-width="50%"/>
+							<fo:table-body>
+								<fo:table-row height="20mm">
+									<fo:table-cell>
+										<fo:block>1-1</fo:block>
+									</fo:table-cell>
+									<fo:table-cell>
+										<fo:block>1-2</fo:block>
+									</fo:table-cell>
+								</fo:table-row>
+								<fo:table-row height="20mm">
+									<fo:table-cell>
+										<fo:block>2-1</fo:block>
+									</fo:table-cell>
+									<fo:table-cell>
+										<fo:block>2-2</fo:block>
+									</fo:table-cell>
+								</fo:table-row>
+								<fo:table-row height="20mm">
+									<fo:table-cell>
+										<fo:block>3-1</fo:block>
+									</fo:table-cell>
+									<fo:table-cell>
+										<fo:block>3-2</fo:block>
+									</fo:table-cell>
+								</fo:table-row>
+								<fo:table-row height="20mm">
+									<fo:table-cell>
+										<fo:block>4-1</fo:block>
+									</fo:table-cell>
+									<fo:table-cell>
+										<fo:block>4-2</fo:block>
+									</fo:table-cell>
+								</fo:table-row>
+								<fo:table-row height="20mm">
+									<fo:table-cell>
+										<fo:block>5-1</fo:block>
+									</fo:table-cell>
+									<fo:table-cell>
+										<fo:block>5-2</fo:block>
+									</fo:table-cell>
+								</fo:table-row>
+								<fo:table-row height="20mm">
+									<fo:table-cell>
+										<fo:block>6-1</fo:block>
+									</fo:table-cell>
+									<fo:table-cell>
+										<fo:block>6-2</fo:block>
+									</fo:table-cell>
+								</fo:table-row>
+								<fo:table-row height="20mm">
+									<fo:table-cell>
+										<fo:block>7-1</fo:block>
+									</fo:table-cell>
+									<fo:table-cell>
+										<fo:block>7-2</fo:block>
+									</fo:table-cell>
+								</fo:table-row>
+								<fo:table-row height="20mm">
+									<fo:table-cell>
+										<fo:block>8-1</fo:block>
+									</fo:table-cell>
+									<fo:table-cell>
+										<fo:block>8-2</fo:block>
+									</fo:table-cell>
+								</fo:table-row>
+							</fo:table-body>
+						</fo:table>
+					</fo:block>
+				</fo:flow>
+			</fo:page-sequence>
+		</fo:root>

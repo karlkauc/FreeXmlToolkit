@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/flow_changing-ipd_break-before-table2.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master page-width="216mm" page-height="303mm" master-name="Page1">
+          <fo:region-body region-name="PageBody"/>
+        </fo:simple-page-master>
+        <fo:simple-page-master page-width="210mm" page-height="297mm" master-name="Page3">
+          <fo:region-body region-name="PageBody" />
+        </fo:simple-page-master>
+        <fo:page-sequence-master master-name="StatementPages">
+          <fo:repeatable-page-master-alternatives>
+            <fo:conditional-page-master-reference master-reference="Page1" page-position="first"/>
+            <fo:conditional-page-master-reference master-reference="Page3" page-position="last"/>
+            <fo:conditional-page-master-reference master-reference="Page3" page-position="rest"/>
+          </fo:repeatable-page-master-alternatives>
+        </fo:page-sequence-master>
+      </fo:layout-master-set>
+      <fo:page-sequence format="1" id="th_default_sequence1" initial-page-number="auto" master-reference="StatementPages">
+        <fo:flow flow-name="PageBody">
+          <fo:block>Before the table</fo:block>
+          <fo:table table-layout="fixed" page-break-before="always" border-collapse="collapse">
+            <fo:table-column />
+            <fo:table-body>
+              <fo:table-row display-align="center" space-before="7pt" vertical-align="middle" height="1cm">
+                <fo:table-cell background-color="#E6E6E6" border-bottom-color="silver" border-bottom-style="solid" border-bottom-width="1pt">
+                  <fo:block>
+                    <fo:block color="rgb-icc(0, 161, 222, #CMYK, 0.85, 0.19, 0, 0) " font-family="TheSansB7" font-size="12pt" font-style="normal" font-weight="normal" line-height="14pt" text-align="right">Investment details</fo:block>
+                  </fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+
+            </fo:table-body>
+          </fo:table>
+          <fo:block break-before="page"/>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

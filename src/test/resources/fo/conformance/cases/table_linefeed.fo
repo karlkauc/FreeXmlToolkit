@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table_linefeed.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+  <fo:layout-master-set>
+    <fo:simple-page-master master-name="ref" page-height="297.0mm" page-width="210.0mm">
+      <fo:region-body region-name="xsl-region-body" />
+    </fo:simple-page-master>
+    <fo:page-sequence-master master-name="master">
+      <fo:repeatable-page-master-reference master-reference="ref" maximum-repeats="99999" />
+    </fo:page-sequence-master>
+  </fo:layout-master-set>
+  <fo:page-sequence master-reference="master">
+    <fo:flow flow-name="xsl-region-body" linefeed-treatment="preserve">
+      <fo:block>
+        <fo:table table-layout="fixed" >
+          <fo:table-column column-width="226pt" />          
+          <fo:table-body >
+            <fo:table-row>
+              <fo:table-cell >
+                <fo:wrapper>
+                </fo:wrapper>
+              </fo:table-cell>
+            </fo:table-row>
+          </fo:table-body>
+        </fo:table>
+      </fo:block>
+    </fo:flow>
+  </fo:page-sequence>
+</fo:root>

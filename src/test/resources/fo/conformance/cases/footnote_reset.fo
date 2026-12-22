@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/footnote_reset.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="page"
+          page-height="55pt" page-width="200pt">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="page">
+        <fo:flow flow-name="xsl-region-body" font-size="8pt" line-height="10pt">
+          <fo:block>Line 1</fo:block>
+          <fo:block>Line 2</fo:block>
+          <fo:block>Line 3<fo:footnote>
+              <fo:inline>*</fo:inline>
+              <fo:footnote-body>
+                <fo:block>Footnote line 1 of 3</fo:block>
+                <fo:block>Footnote line 2 of 3</fo:block>
+                <fo:block>Footnote line 3 of 3</fo:block>
+              </fo:footnote-body>
+          </fo:footnote></fo:block>
+          <fo:block>Line 4</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

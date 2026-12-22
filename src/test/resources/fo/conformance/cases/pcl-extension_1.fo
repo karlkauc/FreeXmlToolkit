@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/pcl-extension_1.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format"
+        xmlns:pcl="http://xmlgraphics.apache.org/fop/extensions/pcl">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="first"
+              page-width="148mm" page-height="210mm" margin="20mm"
+              pcl:paper-source="2" pcl:duplex-mode="1">
+          <fo:region-body/>
+        </fo:simple-page-master>
+        <fo:simple-page-master master-name="second"
+          page-width="148mm" page-height="210mm" margin="20mm"
+          pcl:paper-source="1">
+          <fo:region-body/>
+        </fo:simple-page-master>
+        <fo:page-sequence-master master-name="complex">
+          <fo:repeatable-page-master-reference master-reference="first" maximum-repeats="1"/>
+          <fo:repeatable-page-master-reference master-reference="second"/>
+        </fo:page-sequence-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="complex">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>Text on page <fo:page-number/>.</fo:block>
+          <fo:block break-before="page">Text on page <fo:page-number/>.</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table_row-delay_fixed-row-height.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="page" page-height="10cm" page-width="15cm" margin="1cm">
+          <fo:region-body background-color="#F0F0F0"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+
+      <fo:page-sequence master-reference="page">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block break-before="page"
+            space-after.minimum="138pt"
+            space-after.optimum="143pt"
+            space-after.maximum="148pt">Before the table.</fo:block>
+          <fo:table width="100%" table-layout="fixed"
+            font-size="14pt">
+            <fo:table-column number-columns-repeated="3" column-width="proportional-column-width(1)"/>
+            <fo:table-body>
+              <fo:table-row
+                block-progression-dimension.minimum="30pt"
+                block-progression-dimension.optimum="30pt"
+                block-progression-dimension.maximum="40pt">
+                <fo:table-cell border="2pt solid black" number-rows-spanned="2"
+                  border-before-width.length="2pt" border-before-width.conditionality="retain"
+                  border-after-width.length="2pt" border-after-width.conditionality="retain">
+                  <fo:block>Cell 1.1 Line 1</fo:block>
+                  <fo:block>Cell 1.1 Line 2</fo:block>
+                  <fo:block>Cell 1.1 Line 3</fo:block>
+                  <fo:block>Cell 1.1 Line 4</fo:block>
+                  <fo:block>Cell 1.1 Line 5</fo:block>
+                  <fo:block>Cell 1.1 Line 6</fo:block>
+                </fo:table-cell>
+                <fo:table-cell border="2pt solid blue" font-size="25pt">
+                  <fo:block>Cell 1.2</fo:block>
+                </fo:table-cell>
+                <fo:table-cell border="2pt solid black" number-rows-spanned="2"
+                  border-before-width.length="2pt" border-before-width.conditionality="retain"
+                  border-after-width.length="2pt" border-after-width.conditionality="retain">
+                  <fo:block>Cell 1.3 Line 1</fo:block>
+                  <fo:block>Cell 1.3 Line 2</fo:block>
+                  <fo:block>Cell 1.3 Line 3</fo:block>
+                  <fo:block>Cell 1.3 Line 4</fo:block>
+                  <fo:block>Cell 1.3 Line 5</fo:block>
+                  <fo:block>Cell 1.3 Line 6</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell border="8pt solid red" font-size="25pt"
+                  border-before-width.length="8pt" border-before-width.conditionality="retain"
+                  border-after-width.length="8pt" border-after-width.conditionality="retain">
+                  <fo:block>Cell 2.2</fo:block>
+                  <fo:block>Cell 2.2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+            </fo:table-body>
+          </fo:table>
+        </fo:flow>
+      </fo:page-sequence>
+
+    </fo:root>

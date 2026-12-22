@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/page-number_initial-page-number_2.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="master1" page-width="5in" page-height="1in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="master1" white-space-collapse="true" initial-page-number="9">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block><fo:inline>9</fo:inline> <fo:inline>10</fo:inline></fo:block>
+          <fo:block>page: -&gt;<fo:page-number color="red"/>&lt;-</fo:block>
+          <fo:block>page: -&gt;<fo:page-number color="red"/>&lt;-</fo:block>
+          <fo:block>page: -&gt;<fo:page-number color="red"/>&lt;-</fo:block>
+          <fo:block>page: -&gt;<fo:page-number color="red"/>&lt;-</fo:block>
+          <fo:block>page: -&gt;<fo:page-number color="red"/>&lt;-</fo:block>
+          <fo:block>page: -&gt;<fo:page-number color="red"/>&lt;-</fo:block>
+          <fo:block>page: -&gt;<fo:page-number color="red"/>&lt;-</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

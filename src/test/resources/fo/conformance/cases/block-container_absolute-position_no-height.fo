@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block-container_absolute-position_no-height.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block-container left="10pt" top="10pt" width="3in" absolute-position="absolute" 
+              background-color="orange">
+            <fo:block background-color="yellow">absolutely positioned width, no height specified</fo:block>
+          </fo:block-container>
+          <fo:block-container left="10pt" top="100pt" width="3in" position="absolute" 
+              background-color="orange" 
+              border-bottom-width="2pt" border-bottom-style="solid" border-bottom-color="red">
+            <fo:block background-color="yellow">absolutely positioned width, no height specified, plus border</fo:block>
+          </fo:block-container>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

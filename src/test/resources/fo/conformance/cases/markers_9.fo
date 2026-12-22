@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/markers_9.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="main" page-width="8.5in" page-height="11in">
+          <fo:region-body margin-top="2in" margin-bottom="2in"/>
+          <fo:region-before extent="2in"/>
+          <fo:region-after extent="2in"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="main">
+        <fo:static-content flow-name="xsl-region-before">
+          <fo:block-container height="2in" width="8.5in" position="absolute">
+            <fo:block>
+              <fo:retrieve-marker retrieve-class-name="message"/>
+            </fo:block>
+          </fo:block-container>
+        </fo:static-content>
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>
+            <fo:marker marker-class-name="message">
+              <fo:block>
+                <fo:list-block>
+                  <fo:list-item>
+                    <fo:list-item-label>
+                      <fo:block>A</fo:block>
+                    </fo:list-item-label>
+                    <fo:list-item-body start-indent="1.0in">
+                      <fo:block>BODY A</fo:block>
+                    </fo:list-item-body>
+                  </fo:list-item>
+                  <fo:list-item>
+                    <fo:list-item-label>
+                      <fo:block>B</fo:block>
+                    </fo:list-item-label>
+                    <fo:list-item-body start-indent="1.0in">
+                      <fo:block>BODY B</fo:block>
+                    </fo:list-item-body>
+                  </fo:list-item>
+                </fo:list-block>
+              </fo:block>
+            </fo:marker>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

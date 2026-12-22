@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/external-graphic_content-height_content-width_2.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" font-size="0" line-height="1">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>
+            <fo:external-graphic id="img1" src="../resources/images/bgimg72dpi.jpg"/>
+          </fo:block>
+          <fo:block>
+            <fo:external-graphic id="img2" src="../resources/images/bgimg72dpi.jpg"
+              inline-progression-dimension="250pt" block-progression-dimension="250pt"
+              content-height="scale-to-fit" content-width="scale-to-fit"/>
+          </fo:block>
+          <fo:block>
+            <fo:external-graphic id="img3" src="../resources/images/bgimg72dpi.jpg"
+              inline-progression-dimension="250pt" block-progression-dimension="250pt"
+              content-height="scale-down-to-fit" content-width="scale-down-to-fit"/>
+          </fo:block>
+          <fo:block>
+            <fo:external-graphic id="img4" src="../resources/images/bgimg72dpi.jpg"
+              inline-progression-dimension="250pt" block-progression-dimension="250pt"
+              content-height="scale-up-to-fit" content-width="scale-up-to-fit"/>
+          </fo:block>
+          <fo:block>
+            <fo:external-graphic id="img5" src="../resources/images/bgimg300dpi.jpg"
+              inline-progression-dimension="250pt" block-progression-dimension="250pt"
+              content-height="scale-down-to-fit" content-width="scale-down-to-fit"/>
+          </fo:block>
+          <fo:block>
+            <fo:external-graphic id="img6" src="../resources/images/bgimg300dpi.jpg"
+              inline-progression-dimension="250pt" block-progression-dimension="250pt"
+              content-height="scale-up-to-fit" content-width="scale-up-to-fit"/>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table_markers_in_nested_table.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master page-width="8.5in" page-height="11in" master-name="Page">
+          <fo:region-body region-name="Body"/>
+        </fo:simple-page-master>
+        <fo:page-sequence-master master-name="PageSequence">
+          <fo:repeatable-page-master-reference master-reference="Page"/>
+        </fo:page-sequence-master>
+      </fo:layout-master-set>
+      <fo:page-sequence format="1" id="TH_LastPage" initial-page-number="auto" force-page-count="auto" master-reference="PageSequence">
+        <fo:flow flow-name="Body">
+          <fo:block>
+            <fo:table width="100%" table-layout="fixed" border-collapse="separate">
+              <fo:table-column column-number="1" column-width="proportional-column-width(100)"/>
+              <fo:table-body>
+                <fo:table-row>
+                  <fo:table-cell>
+                    <fo:table width="100%" table-layout="fixed" border-collapse="separate">
+                      <fo:table-column column-number="1" column-width="proportional-column-width(100)"/>
+                      <fo:table-header>
+                        <fo:table-row>
+                          <fo:table-cell>
+                            <fo:block>Example <fo:retrieve-table-marker retrieve-class-name="header2Marker" retrieve-position-within-table="first-starting" retrieve-boundary-within-table="table"/>
+                            </fo:block>
+                          </fo:table-cell>
+                        </fo:table-row>
+                      </fo:table-header>
+                      <fo:table-footer>
+                        <fo:table-row>
+                          <fo:table-cell>
+                            <fo:block>
+                              <fo:retrieve-table-marker retrieve-class-name="footer2Marker" retrieve-position-within-table="last-ending" retrieve-boundary-within-table="table"/>
+                            </fo:block>
+                          </fo:table-cell>
+                        </fo:table-row>
+                      </fo:table-footer>
+                      <fo:table-body>
+                        <fo:table-row>
+                          <fo:table-cell>
+                            <fo:block line-height="0pt">
+                              <fo:marker marker-class-name="header2Marker">Continued</fo:marker>
+                            </fo:block>
+                            <fo:block line-height="0pt">
+                              <fo:marker marker-class-name="footer2Marker">Continued on Next Page</fo:marker>
+                            </fo:block>
+                          </fo:table-cell>
+                        </fo:table-row>
+                        <fo:table-row>
+                          <fo:table-cell>
+                            <fo:block>Line 1</fo:block>
+                          </fo:table-cell>
+                        </fo:table-row>
+                      </fo:table-body>
+                    </fo:table>
+                  </fo:table-cell>
+                </fo:table-row>
+              </fo:table-body>
+            </fo:table>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

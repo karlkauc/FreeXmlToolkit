@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block_word-spacing_text-align_justify.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="6in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>Next block has no word-spacing property:</fo:block>
+          <fo:block text-align="justify">Default space between words is defined to be the inline-progression-dimension
+          of the glyph-area obtained by formatting the current fo:character whose
+          treat-as-word-space trait has the value "true".</fo:block>
+          <fo:block>Next block has word-spacing="normal":</fo:block>
+          <fo:block text-align="justify" word-spacing="normal">Default space between words is defined to be the inline-progression-dimension
+          of the glyph-area obtained by formatting the current fo:character whose
+          treat-as-word-space trait has the value "true".</fo:block>
+          <fo:block>Next block has word-spacing="0pt":</fo:block>
+          <fo:block text-align="justify" word-spacing="0pt">Default space between words is defined to be the inline-progression-dimension
+          of the glyph-area obtained by formatting the current fo:character whose
+          treat-as-word-space trait has the value "true".</fo:block>
+          <fo:block>Next block has word-spacing="-2pt":</fo:block>
+          <fo:block text-align="justify" word-spacing="-2pt">Default space between words is defined to be the inline-progression-dimension
+          of the glyph-area obtained by formatting the current fo:character whose
+          treat-as-word-space trait has the value "true".</fo:block>
+          <fo:block>Next block has word-spacing.optimum="6pt" word-spacing.minimum="3pt" word-spacing.maximum="12pt":</fo:block>
+          <fo:block text-align="justify" word-spacing.optimum="6pt" word-spacing.minimum="3pt" word-spacing.maximum="12pt">Default space between words is defined to be the inline-progression-dimension
+          of the glyph-area obtained by formatting the current fo:character whose
+          treat-as-word-space trait has the value "true".</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

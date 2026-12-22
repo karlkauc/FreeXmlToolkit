@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table-border-row-span-rl.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master margin="20mm" master-name="odd" page-height="148mm" page-width="210mm">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+
+      <fo:page-sequence id="lastpagesequence" master-reference="odd" writing-mode="rl-tb">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:table border-collapse="collapse" table-layout="fixed" width="100%">
+            <fo:table-column column-width="60%"/>
+            <fo:table-column column-width="40%"/>
+            <fo:table-body>
+              <fo:table-row height="8px">
+                <fo:table-cell background-color="#DCDDDE" border-collapse="collapse" border-color="black" border-style="solid" border-width="1px">
+                  <fo:block>A1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell background-color="#DCDDDE" border-collapse="collapse" border-color="black" border-style="solid" border-width="1px" number-rows-spanned="2">
+                  <fo:block>B1,B2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row height="8px">
+                <fo:table-cell background-color="#DCDDDE" border-collapse="collapse" border-color="black" border-style="solid" border-width="1px">
+                  <fo:block>A2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row height="8px">
+                <fo:table-cell border-collapse="collapse" border-color="black" border-style="solid" border-width="1px">
+                  <fo:block>A3</fo:block>
+                </fo:table-cell>
+                <fo:table-cell border-collapse="collapse" border-color="black" border-style="solid" border-width="1px">
+                  <fo:block>B3</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+            </fo:table-body>
+          </fo:table>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

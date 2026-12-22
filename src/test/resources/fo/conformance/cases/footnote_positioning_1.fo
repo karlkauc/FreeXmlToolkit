@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/footnote_positioning_1.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="simple"
+                                page-height="841.9pt"
+                                page-width="595.3pt"
+                                margin-top="112.42pt"
+                                margin-bottom="69.48pt"
+                                margin-left="99.88pt"
+                                margin-right="99.88pt">
+          <fo:region-body margin-top="120pt"
+                          margin-bottom="140pt"
+                          background-color="lightgrey"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="simple">
+        <fo:flow flow-name="xsl-region-body" font-family="Courier">
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 1.  There are two footnote citation in the last</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 2.  content line of this page.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 3.  The first footnote body does not fit in the</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 4.  remaining space so it is broken, the second</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 5.  one is deferred to the next page.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 6.  ---------+---------+---------+---------+------</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 7.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 8.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 9.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 10.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 11.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 12.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 13.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 14.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 15.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 16.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 17.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 18.
+            <fo:footnote>
+              <fo:inline font-size="50%" vertical-align="top">1</fo:inline>
+              <fo:footnote-body>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height"><fo:inline font-size="50%" vertical-align="top">1</fo:inline> footnote line 1/3.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 2/3.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 3/3.</fo:block>
+              </fo:footnote-body>
+            </fo:footnote>
+            <fo:footnote>
+              <fo:inline font-size="50%" vertical-align="top">2</fo:inline>
+              <fo:footnote-body>
+                <fo:block background-color="lightgreen" line-height="20pt" line-stacking-strategy="font-height"><fo:inline font-size="50%" vertical-align="top">2</fo:inline> footnote line 1/2.</fo:block>
+                <fo:block background-color="lightgreen" line-height="20pt" line-stacking-strategy="font-height">footnote line 2/2.</fo:block>
+              </fo:footnote-body>
+            </fo:footnote>
+          </fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 19.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 20.</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

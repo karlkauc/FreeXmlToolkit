@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/footnote_footnote-separator.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="3in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:static-content flow-name="xsl-footnote-separator">
+          <fo:block font-size="6pt" background-color="orange" border="solid 0.1pt">I'm a block serving as a footnote separator. I'm on page <fo:page-number/>.</fo:block>
+        </fo:static-content>
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>This is a block with a footnote<fo:footnote><fo:inline font-size="50%" vertical-align="top">1</fo:inline><fo:footnote-body><fo:block><fo:inline font-size="50%" vertical-align="top">1</fo:inline>I'm a footnote!</fo:block></fo:footnote-body></fo:footnote> in it.</fo:block>
+          <fo:block>This is a block with another footnote<fo:footnote><fo:inline font-size="50%" vertical-align="top">2</fo:inline><fo:footnote-body><fo:block><fo:inline font-size="50%" vertical-align="top">2</fo:inline>I'm another footnote!</fo:block></fo:footnote-body></fo:footnote>.</fo:block>
+          <fo:block>filling 1...</fo:block>
+          <fo:block background-color="yellow">filling 2...</fo:block>
+          <fo:block>filling 3...</fo:block>
+          <fo:block background-color="yellow">filling 4...</fo:block>
+          <fo:block>filling 5...</fo:block>
+          <fo:block background-color="yellow">filling 6...</fo:block>
+          <fo:block>filling 7...</fo:block>
+          <fo:block background-color="yellow">filling 8...</fo:block>
+          <fo:block>filling 9...</fo:block>
+          <fo:block background-color="yellow">filling 10...</fo:block>
+          <fo:block>filling 11...</fo:block>
+          <fo:block background-color="yellow">filling 12...</fo:block>
+          <fo:block>filling 13...</fo:block>
+          <fo:block background-color="yellow">filling 14...</fo:block>
+          <fo:block>filling 15...</fo:block>
+          <fo:block background-color="yellow" break-before="page">filling 16...</fo:block>
+          <fo:block>filling 17...</fo:block>
+          <fo:block background-color="yellow">filling 18...</fo:block>
+          <fo:block>filling 19...</fo:block>
+          <fo:block background-color="yellow">filling 20...</fo:block>
+          <fo:block>filling 21...</fo:block>
+          <fo:block background-color="yellow">filling 22...</fo:block>
+          <fo:block>filling 23...</fo:block>
+          <fo:block><fo:footnote><fo:inline/><fo:footnote-body><fo:block>I come from an empty block at the end of the flow!</fo:block></fo:footnote-body></fo:footnote></fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

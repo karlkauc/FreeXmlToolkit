@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/knuth_element-null_position.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:fox="http://xmlgraphics.apache.org/fop/extensions" hyphenate="true" language="de">
+	  <fo:layout-master-set>
+		<fo:simple-page-master master-name="A4" page-height="29.7cm" page-width="21cm" margin="2cm">
+		  <fo:region-body/>
+		</fo:simple-page-master>
+	  </fo:layout-master-set>
+
+	  <fo:page-sequence master-reference="A4">
+
+		<fo:flow flow-name="xsl-region-body">
+		  <fo:block><fo:inline padding-left="1cm"><fo:basic-link internal-destination="N1003F">Abluftanlage</fo:basic-link></fo:inline></fo:block>
+		  <fo:block id="N1003F"/>
+		</fo:flow>
+	  </fo:page-sequence>
+	</fo:root>

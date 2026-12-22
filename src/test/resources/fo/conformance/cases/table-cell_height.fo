@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table-cell_height.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:table table-layout="fixed">
+            <fo:table-column column-width="2in"/>
+            <fo:table-column column-width="3in"/>
+            <fo:table-body>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>cell1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block>cell2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>cell3</fo:block>
+                </fo:table-cell>
+                <fo:table-cell height="20pt" background-color="yellow">
+                  <fo:block>cell4</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>cell5</fo:block>
+                </fo:table-cell>
+                <fo:table-cell block-progression-dimension="20pt" background-color="orange">
+                  <fo:block>cell6</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>cell7</fo:block>
+                </fo:table-cell>
+                <fo:table-cell block-progression-dimension.minimum="20pt" block-progression-dimension.optimum="30pt" background-color="yellow">
+                  <fo:block line-height="8pt" font-size="8pt">
+                    <fo:block>cell8a</fo:block>
+                    <fo:block>cell8b</fo:block>
+                    <fo:block>cell8c</fo:block>
+                  </fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>cell9</fo:block>
+                </fo:table-cell>
+                <fo:table-cell block-progression-dimension.minimum="30pt" background-color="yellow">
+                  <fo:block line-height="8pt" font-size="8pt">
+                    <fo:block>cell10a</fo:block>
+                    <fo:block>cell10b</fo:block>
+                    <fo:block>cell10c</fo:block>
+                  </fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>cell11</fo:block>
+                </fo:table-cell>
+                <fo:table-cell block-progression-dimension.minimum="10pt" block-progression-dimension.optimum="20pt" background-color="orange">
+                  <fo:block line-height="8pt" font-size="8pt">
+                    <fo:block>cell12a</fo:block>
+                    <fo:block>cell12b</fo:block>
+                    <fo:block>cell12c</fo:block>
+                  </fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>cell13</fo:block>
+                </fo:table-cell>
+                <fo:table-cell block-progression-dimension.maximum="20pt" background-color="yellow">
+                  <fo:block line-height="8pt" font-size="8pt">
+                    <fo:block>cell14a</fo:block>
+                    <fo:block>cell14b</fo:block>
+                    <fo:block>cell14c</fo:block>
+                  </fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>cell15</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block>cell16</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+            </fo:table-body>
+          </fo:table>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

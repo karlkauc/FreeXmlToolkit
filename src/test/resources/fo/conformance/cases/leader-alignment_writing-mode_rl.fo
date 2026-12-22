@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/leader-alignment_writing-mode_rl.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="6in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true" writing-mode="rl">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block margin="0pt" padding-start="10mm">
+            <fo:bidi-override unicode-bidi="embed" direction="ltr">margin="0pt" padding-start="10mm"</fo:bidi-override>
+          </fo:block>
+          <fo:block padding-start="10mm">
+            <fo:bidi-override unicode-bidi="embed" direction="ltr">padding-start="10mm"</fo:bidi-override>
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length.minimum="12pt"
+              leader-length.optimum="80pt"
+              leader-length.maximum="100%" leader-pattern="dots" leader-alignment="page"/>
+            <fo:bidi-override unicode-bidi="embed" direction="ltr">leader-alignment="page"</fo:bidi-override>
+          </fo:block>
+          <fo:block margin="0pt" padding-start="10mm">
+            <fo:leader leader-length.minimum="12pt"
+              leader-length.optimum="80pt"
+              leader-length.maximum="100%" leader-pattern="dots" leader-alignment="page"/>
+            <fo:bidi-override unicode-bidi="embed" direction="ltr">leader-alignment="page"</fo:bidi-override>
+          </fo:block>
+          <fo:block margin="0pt" padding-start="5mm">
+            <fo:bidi-override unicode-bidi="embed" direction="rtl">
+              <fo:leader leader-length.minimum="12pt" leader-length.optimum="80pt" leader-length.maximum="100%" leader-pattern="dots" leader-alignment="reference-area"/>
+              <fo:bidi-override unicode-bidi="embed" direction="ltr">leader-alignment="reference-area"</fo:bidi-override>
+            </fo:bidi-override>
+            <fo:bidi-override unicode-bidi="embed" direction="rtl">
+              <fo:leader leader-length.minimum="12pt" leader-length.optimum="80pt" leader-length.maximum="100%" leader-pattern="dots" leader-alignment="reference-area"/>
+              <fo:bidi-override unicode-bidi="embed" direction="ltr">leader-alignment="reference-area" Leader-pattern is aligned as if it began on the current reference-area's content-rectangle start-edge.</fo:bidi-override>
+            </fo:bidi-override>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

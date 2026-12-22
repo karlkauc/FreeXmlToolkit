@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block_white-space_5.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>
+            <fo:block border="0.2pt solid red">block1</fo:block>
+            <fo:block border="0.2pt solid red">block2</fo:block>
+          </fo:block>
+          <fo:block space-before="1em">
+            <fo:block-container border="0.2pt solid blue">
+              <fo:block>block1</fo:block>
+            </fo:block-container>
+            <fo:block-container border="0.2pt solid blue">
+              <fo:block>block2</fo:block>
+            </fo:block-container>
+          </fo:block>
+          <fo:block space-before="1em">
+            <fo:table table-layout="fixed" width="100%" border="0.2pt solid green" border-collapse="separate">
+              <fo:table-column column-width="proportional-column-width(1)"/>
+              <fo:table-body>
+                <fo:table-row>
+                  <fo:table-cell>
+                    <fo:block>Table 1 Cell</fo:block>
+                  </fo:table-cell>
+                </fo:table-row>
+              </fo:table-body>
+            </fo:table>
+            <fo:table table-layout="fixed" width="100%" border="0.2pt solid green" border-collapse="separate">
+              <fo:table-column column-width="proportional-column-width(1)"/>
+              <fo:table-body>
+                <fo:table-row>
+                  <fo:table-cell>
+                    <fo:block>Table 2 Cell</fo:block>
+                  </fo:table-cell>
+                </fo:table-row>
+              </fo:table-body>
+            </fo:table>
+          </fo:block>
+          <fo:block space-before="1em">
+            <fo:list-block border="0.2pt solid orange">
+              <fo:list-item>
+                <fo:list-item-label>
+                  <fo:block>x</fo:block>
+                </fo:list-item-label>
+                <fo:list-item-body>
+                  <fo:block>block1</fo:block>
+                </fo:list-item-body>
+              </fo:list-item>
+            </fo:list-block>
+            <fo:list-block border="0.2pt solid orange">
+              <fo:list-item>
+                <fo:list-item-label>
+                  <fo:block>x</fo:block>
+                </fo:list-item-label>
+                <fo:list-item-body>
+                  <fo:block>block2</fo:block>
+                </fo:list-item-body>
+              </fo:list-item>
+            </fo:list-block>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

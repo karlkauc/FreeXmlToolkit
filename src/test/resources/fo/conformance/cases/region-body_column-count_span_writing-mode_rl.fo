@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/region-body_column-count_span_writing-mode_rl.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root 
+  xmlns:fo="http://www.w3.org/1999/XSL/Format" writing-mode="rl-tb">
+      <fo:layout-master-set>
+        <fo:simple-page-master margin="20mm" master-name="odd" page-height="148mm" page-width="210mm">
+          <fo:region-body column-count="3"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="odd" writing-mode="rl-tb">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block span="all">Spanned Block</fo:block>
+          <fo:block>Col1</fo:block>
+          <fo:block break-before="column">Col2</fo:block>
+          <fo:block break-before="column">Col3</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

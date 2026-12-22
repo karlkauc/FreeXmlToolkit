@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/page-number-citation_complex_2.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="20in" 
+              margin="20pt">
+          <fo:region-body background-color="yellow"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence id="page-sequence1" master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>text<fo:inline id="inline1">inline</fo:inline>text</fo:block>
+          <fo:block>text<fo:wrapper id="wrapper1">wrapper</fo:wrapper>text</fo:block>
+          <fo:block>text<!--fo:inline-container id="inline-container1"><fo:block>inline-container</fo:block></fo:inline-container-->text</fo:block>
+          <fo:block>text<fo:page-number id="page-number1"/>text</fo:block>
+          <fo:block>text<fo:page-number-citation id="page-number-citation1" ref-id="inline1"/>text</fo:block>
+          <fo:block>text<fo:leader id="leader1" leader-pattern="dots" leader-length="2cm"/>text</fo:block>
+          <fo:block>text<fo:character id="char1" character="X"/>text</fo:block>
+          <fo:block>text<!--fo:bidi-override id="bidi1" direction="ltr">bidi-override</fo:bidi-override-->text</fo:block>
+          <fo:block>text<fo:basic-link id="link1" internal-destination="page-number1">link</fo:basic-link>text</fo:block>
+          <fo:block>text<fo:instream-foreign-object id="ifo1" content-height="12pt">
+            <svg:svg viewBox="0 0 20 20">
+              <svg:g style="fill:red; stroke:#000000">
+                <svg:rect x="0" y="0" width="15" height="15"/>
+                <svg:rect x="5" y="5" width="15" height="15"/>
+              </svg:g>
+            </svg:svg>
+          </fo:instream-foreign-object>text</fo:block>
+          <fo:block>text<fo:external-graphic id="eg1" src="../resources/images/bgimg72dpi.jpg" content-height="12pt"/>text</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+      <fo:page-sequence master-reference="normal">
+        <fo:flow flow-name="xsl-region-body" font-size="8pt">
+          <fo:block><fo:page-number-citation ref-id="inline1"/></fo:block>
+          <fo:block><fo:page-number-citation ref-id="wrapper1"/></fo:block>
+          <fo:block><fo:page-number-citation ref-id="inline-container1"/></fo:block>
+          <fo:block><fo:page-number-citation ref-id="page-number1"/></fo:block>
+          <fo:block><fo:page-number-citation ref-id="page-number-citation1"/></fo:block>
+          <fo:block><fo:page-number-citation ref-id="leader1"/></fo:block>
+          <fo:block><fo:page-number-citation ref-id="char1"/></fo:block>
+          <fo:block><fo:page-number-citation ref-id="bidi1"/></fo:block>
+          <fo:block><fo:page-number-citation ref-id="link1"/></fo:block>
+          <fo:block><fo:page-number-citation ref-id="ifo1"/></fo:block>
+          <fo:block><fo:page-number-citation ref-id="eg1"/></fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

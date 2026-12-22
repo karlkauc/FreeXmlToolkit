@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/markers_inline-level.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="page" page-height="5in" page-width="6in" margin-top=".5in" margin-bottom=".5in" margin-left=".9in" margin-right=".9in">
+          <fo:region-body margin-bottom=".5in" margin-top="2.5in" />
+          <fo:region-before region-name="header" extent="2.5in" />
+          <fo:region-after region-name="footer" extent=".5in" />
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="page">
+        <fo:static-content flow-name="header">
+          <fo:block font-size="6pt">
+            <fo:block>
+              H1 (boundary="document", position="first-including-carryover"): <fo:retrieve-marker retrieve-class-name="H1" retrieve-position="first-including-carryover" retrieve-boundary="document"/>
+            </fo:block>
+            <fo:block>
+              H1 (boundary="document", position="first-starting-within-page"): <fo:retrieve-marker retrieve-class-name="H1" retrieve-position="first-starting-within-page" retrieve-boundary="document"/>
+            </fo:block>
+            <fo:block>
+              H1 (boundary="document", position="last-ending-within-page"): <fo:retrieve-marker retrieve-class-name="H1" retrieve-position="last-ending-within-page" retrieve-boundary="document"/>
+            </fo:block>
+          </fo:block>
+        </fo:static-content>
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>
+            BLOCK TEXT 
+            <fo:inline font-weight="bold">
+              <fo:marker marker-class-name="H1">H1.1</fo:marker>
+              INLINE TEXT WITH MARKER H1.1
+            </fo:inline>
+            BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT 
+            BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT 
+            BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT 
+            <fo:inline font-weight="bold">
+              <fo:marker marker-class-name="H1">H1.2</fo:marker>
+              INLINE TEXT WITH MARKER H1.2
+            </fo:inline>
+            TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT
+            <fo:inline font-weight="bold" id="m13">
+              <fo:marker marker-class-name="H1">H1.3</fo:marker>
+              INLINE TEXT WITH MARKER H1.3 AND A NESTED BLOCK WITH MORE INLINES
+              <fo:block break-after="page">
+                BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT 
+                BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT 
+                BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT 
+              </fo:block>
+              <fo:block>
+                BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT 
+                <fo:inline id="m13a"><fo:marker marker-class-name="H1">H1.3a</fo:marker></fo:inline>
+                BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT 
+                BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT 
+              </fo:block>
+            </fo:inline>
+            BLOCK TEXT BLOCK TEXT BLOCK TEXT BLOCK TEXT 
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

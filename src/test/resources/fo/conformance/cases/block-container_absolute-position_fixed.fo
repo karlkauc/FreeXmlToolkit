@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block-container_absolute-position_fixed.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in" margin="20pt">
+          <fo:region-body margin="0pt" background-color="lightgreen"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block-container left="30pt" top="30pt" width="200pt" height="100pt" absolute-position="fixed" background-color="orange">
+            <fo:block background-color="yellow">absolute-position="fixed"</fo:block>
+          </fo:block-container>
+          <fo:block-container left="30pt" top="30pt" width="200pt" height="100pt" absolute-position="absolute" background-color="orange">
+            <fo:block background-color="yellow">absolute-position="absolute"</fo:block>
+          </fo:block-container>
+          <fo:block-container left="1in" top="3in" width="2in" height="1in" absolute-position="absolute" background-color="lightblue">
+            <fo:block background-color="lightgray" margin="5pt" text-align="end" color="blue">abs-bc blue</fo:block>
+            <fo:block-container left="20pt + 1in" top="20pt + 3in" width="1in" height="40pt" absolute-position="fixed" background-color="blue">
+              <fo:block background-color="yellow" margin="5pt">fixed-bc in abs-bc</fo:block>
+            </fo:block-container>
+            <fo:block background-color="lightgray" margin="5pt" text-align="end" color="red">abs-bc 2 red</fo:block>
+          </fo:block-container>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

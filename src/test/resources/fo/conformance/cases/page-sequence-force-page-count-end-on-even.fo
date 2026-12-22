@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/page-sequence-force-page-count-end-on-even.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+    <fo:layout-master-set>
+        <fo:simple-page-master margin="2cm" master-name="last" page-height="297mm"
+        page-width="210mm">
+            <fo:region-body/>
+            <fo:region-after extent="22.5mm" region-name="after-last"/>
+        </fo:simple-page-master>
+        <fo:simple-page-master margin="2cm" master-name="any" page-height="297mm" 
+        page-width="210mm">
+            <fo:region-body/>
+        </fo:simple-page-master>
+        <fo:page-sequence-master master-name="master">
+            <fo:repeatable-page-master-alternatives>
+                <fo:conditional-page-master-reference master-reference="last" odd-or-even="any"
+                page-position="last"/>
+                <fo:conditional-page-master-reference master-reference="any" odd-or-even="any"
+                page-position="any"/>
+            </fo:repeatable-page-master-alternatives>
+        </fo:page-sequence-master>
+    </fo:layout-master-set>
+    <fo:page-sequence force-page-count="end-on-odd" master-reference="master">
+        <fo:static-content flow-name="after-last">
+            <fo:block-container background-color="rgb(209,211,212)" height="22.5mm">
+                <fo:block>Last-Page-3</fo:block>
+            </fo:block-container>
+        </fo:static-content>
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>Page 1</fo:block>
+          <fo:block break-before="page">Page 2</fo:block>
+        </fo:flow>
+    </fo:page-sequence>
+    <fo:page-sequence force-page-count="end-on-odd" master-reference="master">
+        <fo:static-content flow-name="after-last">
+            <fo:block-container background-color="rgb(209,211,212)" height="22.5mm">
+                <fo:block>Last-Page-5</fo:block>
+            </fo:block-container>
+        </fo:static-content>
+         <fo:flow flow-name="xsl-region-body">
+          <fo:block>Page-4</fo:block>
+        </fo:flow>
+    </fo:page-sequence>
+</fo:root>

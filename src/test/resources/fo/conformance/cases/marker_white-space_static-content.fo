@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/marker_white-space_static-content.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="8.5in" page-height="14in" margin="36pt">
+          <fo:region-body margin-top="18pt" margin-bottom="0pt"/>
+          <fo:region-before extent="11in"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal">
+        <fo:static-content flow-name="xsl-region-before">
+          <fo:retrieve-marker retrieve-class-name="header" retrieve-position="first-including-carryover" retrieve-boundary="page"/>
+        </fo:static-content>
+        <fo:flow flow-name="xsl-region-body">
+          <fo:marker marker-class-name="header">
+            <fo:block>x</fo:block>
+          </fo:marker>
+          <fo:block>Blah blah</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

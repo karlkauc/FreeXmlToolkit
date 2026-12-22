@@ -22,3 +22,14 @@ folder, exit 0 + written output = success, timeout kills descendants, output →
 `FoProcessorDialog` (Test renders `resources/fo/processor-test.fo`), FopPanel processor combo; CLI
 `fop --processor / --list-processors`; `Scenario.processor` (a name, never a command line). Tests start
 `FakeFoProcessor` with the running JVM (`FakeProcessors`). Docs: `docs/guides/publish-pdf.md`.
+
+**Built-in render path** (`FOPService.renderFo`): relative references resolve against
+`RenderContext.baseFolders()` = FO file's folder → XML's → stylesheet's (base URI = first; a missing file is
+looked up in the others via `FOPService.relocate`); none = working directory. Inputs are read with
+`EncodingSniffer.load` (never `readString(UTF_8)`). The FO is parsed by the secure SAX parser (external DTD not
+read); an entity the parser skips for that is reported as WARN event `SKIPPED_ENTITY_EVENT_ID`. A run that fails
+after opening the output deletes the truncated PDF. **Conformance corpus:** `src/test/resources/fo/conformance/`
+= all 780 FO documents of FOP 2.12's layout-engine suite (`scripts/fo-corpus-extract.py`, `NOTICE`, `CORPUS.md`);
+`FoConformanceCorpusTest` renders each with plain FOP and with `FopRunner.renderFo` and requires the same outcome
+(page count, no extra WARN/ERROR events; ~70 s); `-Dfxt.fo.corpus=<folder>` for another folder.
+`FoRenderPathTest` covers what the corpus does not (encodings, base folders, DTD/entities, XXE, truncated PDF).

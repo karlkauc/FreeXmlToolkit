@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table-border-span-rl.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root 
+      xmlns:fo="http://www.w3.org/1999/XSL/Format" font-size="10pt">
+      <fo:layout-master-set>
+        <fo:simple-page-master margin="20mm" master-name="A4" page-height="210mm" page-width="297mm">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="A4">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block-container writing-mode="rl-tb">
+            <fo:table border-collapse="collapse" table-layout="fixed" width="100%">
+              <fo:table-column column-width="50%"/>
+              <fo:table-column column-width="30%"/>
+              <fo:table-column column-width="20%"/>
+              <fo:table-body>
+                <fo:table-row height="10pt" keep-together.within-page="auto">
+                  <fo:table-cell border-color="#000000" border-style="solid" border-width="1pt" number-columns-spanned="3">
+                    <fo:block>A1,B1,C1</fo:block>
+                  </fo:table-cell>
+                </fo:table-row>
+                <fo:table-row>
+                  <fo:table-cell border-color="#000000" border-style="solid">
+                    <fo:block>A2</fo:block>
+                  </fo:table-cell>
+                  <fo:table-cell border-color="#000000" border-style="solid">
+                    <fo:block>B2</fo:block>
+                  </fo:table-cell>
+                  <fo:table-cell border-color="#000000" border-style="solid">
+                    <fo:block>C2</fo:block>
+                  </fo:table-cell>
+                </fo:table-row>
+                <fo:table-row>
+                  <fo:table-cell border-color="#000000" border-style="solid" number-columns-spanned="2">
+                    <fo:block>A2,B2</fo:block>
+                  </fo:table-cell>
+                  <fo:table-cell border-color="#000000" border-style="solid">
+                    <fo:block>C2</fo:block>
+                  </fo:table-cell>
+                </fo:table-row>
+                <fo:table-row>
+                  <fo:table-cell border-color="#000000" border-style="solid">
+                    <fo:block>A3</fo:block>
+                  </fo:table-cell>
+                  <fo:table-cell border-color="#000000" border-style="solid" number-columns-spanned="2">
+                    <fo:block>B3,C3</fo:block>
+                  </fo:table-cell>
+                </fo:table-row>
+              </fo:table-body>
+            </fo:table>
+          </fo:block-container>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

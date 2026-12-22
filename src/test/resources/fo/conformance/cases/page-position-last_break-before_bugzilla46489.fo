@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/page-position-last_break-before_bugzilla46489.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="FrontPage"
+          page-width="210mm" page-height="297mm" margin="12.7mm">
+          <fo:region-body/>
+        </fo:simple-page-master>
+        <fo:simple-page-master master-name="Following"
+          page-width="210mm" page-height="297mm" margin="12.7mm">
+          <fo:region-body/>
+        </fo:simple-page-master>
+        <fo:page-sequence-master master-name="pages">
+          <fo:repeatable-page-master-alternatives>
+            <fo:conditional-page-master-reference page-position="first" 
+              master-reference="FrontPage"/>
+            <fo:conditional-page-master-reference page-position="rest" 
+              master-reference="Following"/>
+            <fo:conditional-page-master-reference page-position="last" 
+              master-reference="Following"/>				
+          </fo:repeatable-page-master-alternatives>
+        </fo:page-sequence-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="pages">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>
+            <fo:table table-layout="fixed" width="100%">
+              <fo:table-column column-width="proportional-column-width(30)"/>
+              <fo:table-column column-width="proportional-column-width(70)"/>
+              <fo:table-body>
+                <fo:table-row>
+                  <fo:table-cell padding="4pt">
+                    <fo:block color="#6D6E71">Some text</fo:block>
+                  </fo:table-cell>
+                  <fo:table-cell padding="4pt">
+                    <fo:block>More text before break. More text before break. More text before 
+                      break.</fo:block>
+                  </fo:table-cell>
+                </fo:table-row>
+              </fo:table-body>
+            </fo:table>
+            <fo:table table-layout="fixed" width="100%">
+              <fo:table-body>
+                <fo:table-row>
+                  <fo:table-cell padding="4pt">
+                    <fo:block id="the-block" color="#6D6E71" page-break-before="always">TEXT AFTER 
+                      BREAK</fo:block>
+                  </fo:table-cell>
+                </fo:table-row>
+              </fo:table-body>
+            </fo:table>
+            <fo:table table-layout="fixed" width="100%">
+              <fo:table-body>
+                <fo:table-row>
+                  <fo:table-cell padding="4pt">
+                    <fo:block>blah blah blah</fo:block>
+                    <fo:block>blah blah blah</fo:block>
+                  </fo:table-cell>
+                </fo:table-row>
+              </fo:table-body>
+            </fo:table>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

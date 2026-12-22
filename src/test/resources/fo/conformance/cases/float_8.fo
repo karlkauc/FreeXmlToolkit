@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/float_8.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:fox="http://xmlgraphics.apache.org/fop/extensions">
+  <fo:layout-master-set>
+    <fo:simple-page-master master-name="Page" page-height="11in" page-width="8.5in" margin="1in">
+      <fo:region-body region-name="Body"/>      
+    </fo:simple-page-master>
+    <fo:page-sequence-master master-name="PageSequence">
+      <fo:repeatable-page-master-reference master-reference="Page"/>
+    </fo:page-sequence-master>
+  </fo:layout-master-set>
+  <fo:page-sequence format="1" force-page-count="auto" initial-page-number="auto" master-reference="PageSequence" id="TH_LastPage">
+    <fo:flow flow-name="Body">
+      <fo:block>
+        <fo:float float="right">
+          <fo:block id="infloat">
+            <fo:table table-layout="fixed" width="3.25in" id="table">
+              <fo:table-column column-width="1in" column-number="1"/>
+              <fo:table-column column-width="2.25in" column-number="2"/>
+              <fo:table-body>
+                <fo:table-row>
+                  <fo:table-cell number-columns-spanned="2" border-style="solid">        
+                      <fo:block>YOUR POLICY INFORMATION</fo:block>       
+                  </fo:table-cell>
+                </fo:table-row>      
+              </fo:table-body>
+            </fo:table>
+          </fo:block>
+        </fo:float>
+      </fo:block>
+      <fo:block id="outfloat">
+        <fo:inline font-size="12pt">
+          <fo:inline>Your bank has declined your payment</fo:inline>
+        </fo:inline>
+      </fo:block>  
+    </fo:flow>
+  </fo:page-sequence>
+</fo:root>

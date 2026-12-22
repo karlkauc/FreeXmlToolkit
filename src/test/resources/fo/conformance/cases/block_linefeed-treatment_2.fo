@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block_linefeed-treatment_2.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="master"
+          page-height="845pt"
+          page-width="598pt">
+          <fo:region-body margin-left="50pt"
+            margin-top="50pt"
+            margin-bottom="50pt"
+            margin-right="50pt"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="master">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block background-color="silver"
+                    linefeed-treatment="preserve" text-align="center"
+                    margin-top="10pt" margin-bottom="10pt">
+            <fo:inline font-weight="bold">Leasing a ...</fo:inline>
+
+            <fo:inline>Contrat Nr.: W-113283...</fo:inline>
+          </fo:block>
+          <fo:block background-color="yellow"
+                    linefeed-treatment="preserve" text-align="center"
+                    margin-top="10pt" margin-bottom="10pt">
+            <fo:inline font-weight="bold">Leasing a ...</fo:inline>
+            <fo:inline>&#10;Contrat Nr.: W-113283...</fo:inline>
+          </fo:block>
+          <fo:block background-color="silver"
+                    linefeed-treatment="preserve"
+                    margin-top="10pt" margin-bottom="10pt">
+            <fo:inline font-weight="bold">Leasing a ...</fo:inline>
+
+            <fo:inline>Contrat Nr.: W-113283...</fo:inline>
+          </fo:block>
+          <fo:block background-color="yellow"
+                    linefeed-treatment="preserve"
+                    margin-top="10pt" margin-bottom="10pt">
+            <fo:inline font-weight="bold">Leasing a ...</fo:inline>
+            <fo:inline>&#10;Contrat Nr.: W-113283...</fo:inline>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/inline_border_padding_block_nested_2.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in" margin="5pt">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true" language="en">
+        <fo:flow flow-name="xsl-region-body" font-size="10pt">
+          <fo:block background-color="silver" margin="3pt 0pt 3pt 0pt">
+            Before inline
+            <fo:inline 
+              border="solid 1pt red" 
+              border-start-width.length="1pt" 
+              border-start-width.conditionality="retain" 
+              border-end-width.length="1pt" 
+              border-end-width.conditionality="retain" 
+              padding="2pt"
+              padding-start.length="2pt" 
+              padding-start.conditionality="retain" 
+              padding-end.length="2pt" 
+              padding-end.conditionality="retain" 
+              background-color="yellow"><fo:block>starting with a block</fo:block>
+              after block</fo:inline>
+            After inline with conditionality="retain"
+          </fo:block>
+          <fo:block background-color="silver" margin="3pt 0pt 3pt 0pt">
+            Before inline
+            <fo:inline 
+              border="solid 1pt red" 
+              border-start-width.length="1pt" 
+              border-start-width.conditionality="retain" 
+              border-end-width.length="1pt" 
+              border-end-width.conditionality="retain" 
+              padding="2pt"
+              padding-start.length="2pt" 
+              padding-start.conditionality="retain" 
+              padding-end.length="2pt" 
+              padding-end.conditionality="retain" 
+              background-color="yellow">before block
+              <fo:block>having a block at the end of an inline</fo:block></fo:inline>
+            After inline with conditionality="retain"
+          </fo:block>
+          <fo:block background-color="silver" margin="3pt 0pt 3pt 0pt">
+            Before inline
+            <fo:inline 
+              border="solid 1pt red"
+              border-start-width.length="1pt" 
+              border-start-width.conditionality="retain" 
+              border-end-width.length="1pt" 
+              border-end-width.conditionality="retain" 
+              padding="2pt"
+              padding-start.length="2pt" 
+              padding-start.conditionality="retain" 
+              padding-end.length="2pt" 
+              padding-end.conditionality="retain" 
+              background-color="yellow">before block
+              <fo:block>As far as the laws of mathematics refer to reality, they are not certain,
+            and as far as they are certain, they do not refer to reality - Albert Einstein</fo:block>
+            after block</fo:inline>
+            After inline with conditionality="retain"
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

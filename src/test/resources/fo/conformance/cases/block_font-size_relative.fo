@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block_font-size_relative.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="210mm" page-height="500mm">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block font-size="36pt">font-size="36pt"
+            <fo:block font-size="smaller">font-size="smaller"
+              <fo:block font-size="smaller">font-size="smaller"
+                <fo:block font-size="larger">font-size="larger"
+                  <fo:block font-size="larger">font-size="larger"
+                  </fo:block>
+                </fo:block>
+              </fo:block>
+            </fo:block>
+          </fo:block>
+          <fo:block font-size="24pt">font-size="24pt"
+            <fo:block font-size="smaller">font-size="smaller"
+              <fo:block font-size="smaller">font-size="smaller"
+                <fo:block font-size="larger">font-size="larger"
+                  <fo:block font-size="larger">font-size="larger"
+                  </fo:block>
+                </fo:block>
+              </fo:block>
+            </fo:block>
+          </fo:block>
+          <fo:block font-size="12pt">font-size="12pt"
+            <fo:block font-size="smaller">font-size="smaller"
+              <fo:block font-size="smaller">font-size="smaller"
+                <fo:block font-size="larger">font-size="larger"
+                  <fo:block font-size="larger">font-size="larger"
+                  </fo:block>
+                </fo:block>
+              </fo:block>
+            </fo:block>
+          </fo:block>
+          <fo:block font-size="6pt">font-size="6pt"
+            <fo:block font-size="smaller">font-size="smaller"
+              <fo:block font-size="smaller">font-size="smaller"
+                <fo:block font-size="larger">font-size="larger"
+                  <fo:block font-size="larger">font-size="larger"
+                  </fo:block>
+                </fo:block>
+              </fo:block>
+            </fo:block>
+          </fo:block>
+          <fo:block font-size="6pt">font-size="6pt"
+            <fo:block font-size="larger">font-size="larger"
+              <fo:block font-size="larger">font-size="larger"
+                <fo:block font-size="smaller">font-size="smaller"
+                  <fo:block font-size="smaller">font-size="smaller"
+                  </fo:block>
+                </fo:block>
+              </fo:block>
+            </fo:block>
+          </fo:block>
+          <fo:block font-size="12pt">font-size="12pt"
+            <fo:block font-size="larger">font-size="larger"
+              <fo:block font-size="larger">font-size="larger"
+                <fo:block font-size="smaller">font-size="smaller"
+                  <fo:block font-size="smaller">font-size="smaller"
+                  </fo:block>
+                </fo:block>
+              </fo:block>
+            </fo:block>
+          </fo:block>
+          <fo:block font-size="24pt">font-size="24pt"
+            <fo:block font-size="larger">font-size="larger"
+              <fo:block font-size="larger">font-size="larger"
+                <fo:block font-size="smaller">font-size="smaller"
+                  <fo:block font-size="smaller">font-size="smaller"
+                  </fo:block>
+                </fo:block>
+              </fo:block>
+            </fo:block>
+          </fo:block>
+          <fo:block font-size="36pt">font-size="36pt"
+            <fo:block font-size="larger">font-size="larger"
+              <fo:block font-size="larger">font-size="larger"
+                <fo:block font-size="smaller">font-size="smaller"
+                  <fo:block font-size="smaller">font-size="smaller"
+                  </fo:block>
+                </fo:block>
+              </fo:block>
+            </fo:block>
+          </fo:block>
+          <fo:block font-size="larger">font-size="larger"
+            <fo:block font-size="larger">font-size="larger"
+              <fo:block font-size="smaller">font-size="smaller"
+                <fo:block font-size="smaller">font-size="smaller"
+                </fo:block>
+              </fo:block>
+            </fo:block>
+          </fo:block>
+          <fo:block font-size="36pt">font-size="36pt"
+            <fo:block font-size="0.5em">font-size="0.5em"
+              <fo:block font-size="0.5em">font-size="0.5em"
+                <fo:block font-size="2em">font-size="2em"
+                  <fo:block font-size="2em">font-size="2em"
+                  </fo:block>
+                </fo:block>
+              </fo:block>
+            </fo:block>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

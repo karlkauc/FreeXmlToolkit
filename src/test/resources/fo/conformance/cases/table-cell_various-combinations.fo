@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table-cell_various-combinations.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:table table-layout="fixed" border-collapse="separate">
+            <fo:table-column column-width="100%"/>
+            <fo:table-body>
+              <fo:table-cell starts-row="true" ends-row="true">
+                <fo:block>plain block</fo:block>
+              </fo:table-cell>
+              <fo:table-cell starts-row="true" border="solid 5pt" background-color="yellow" ends-row="true">
+                <fo:block>cell with border</fo:block>
+              </fo:table-cell>
+              <fo:table-cell starts-row="true" padding="5pt" ends-row="true">
+                <fo:block background-color="orange">cell with padding</fo:block>
+              </fo:table-cell>
+              <fo:table-cell starts-row="true" border="solid 5pt" padding="5pt" background-color="yellow" ends-row="true">
+                <fo:block background-color="orange">cell with border and padding</fo:block>
+              </fo:table-cell>
+              <fo:table-cell starts-row="true" border="solid 5pt" height="30pt" display-align="center" ends-row="true">
+                <fo:block>cell with border and height</fo:block>
+              </fo:table-cell>
+              <fo:table-cell starts-row="true" padding="5pt" height="30pt" display-align="center" background-color="yellow" ends-row="true">
+                <fo:block background-color="orange">cell with padding and height</fo:block>
+              </fo:table-cell>
+            </fo:table-body>
+          </fo:table>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

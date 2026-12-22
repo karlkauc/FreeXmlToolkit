@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table-column_column-progression-rl_3.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root   xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="first" page-height="29.7cm" page-width="21cm" margin-top="1cm" margin-bottom="2cm" margin-left="1cm" margin-right="1cm">
+          <fo:region-body margin-top="3cm"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="first">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:table table-layout="fixed" width="125mm" writing-mode="rl-tb">
+	    <fo:table-header>
+	      <fo:table-row>
+	        <fo:table-cell number-columns-spanned="2" border="solid 1px black">
+	          <fo:block>header-R1;C1-span2</fo:block>
+	        </fo:table-cell>
+	        <fo:table-cell border="solid 1px black">
+	          <fo:block>header-R1;C2</fo:block>
+	        </fo:table-cell>
+	        <fo:table-cell border="solid 1px black">
+	          <fo:block>header-R1;C3</fo:block>
+	        </fo:table-cell>
+	      </fo:table-row>
+	    </fo:table-header>
+	    <fo:table-body>
+	      <fo:table-row>
+	        <fo:table-cell border="solid 1px black">
+	          <fo:block>body-R2;C1</fo:block>
+	        </fo:table-cell>
+	        <fo:table-cell number-columns-spanned="2" border="solid 1px black">
+	          <fo:block>body-R2;C2</fo:block>
+	        </fo:table-cell>
+	        <fo:table-cell border="solid 1px black">
+	          <fo:block>body-R2;C3</fo:block>
+	        </fo:table-cell>
+	      </fo:table-row>
+	      <fo:table-row>
+	        <fo:table-cell number-columns-spanned="3" border="solid 1px black">
+	          <fo:block>body-R3;C1-span3</fo:block>
+	        </fo:table-cell>
+	        <fo:table-cell border="solid 1px black">
+	          <fo:block>body-R3;C2</fo:block>
+	        </fo:table-cell>
+	      </fo:table-row>
+	    </fo:table-body>
+          </fo:table>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

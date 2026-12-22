@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/page-sequence_force-page-count_auto.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal"
+         page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>onpage001</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+      <fo:page-sequence master-reference="normal"
+       initial-page-number="auto-even">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>onpage002</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+      <fo:page-sequence master-reference="normal" 
+       initial-page-number="auto-even">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>onpage004</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+      <fo:page-sequence master-reference="normal" 
+       initial-page-number="auto-odd">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>onpage005</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+      <fo:page-sequence master-reference="normal" 
+       initial-page-number="auto-odd">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>onpage007</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+      <fo:page-sequence master-reference="normal" 
+       initial-page-number="100">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>onpage100</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+      <fo:page-sequence master-reference="normal" 
+       initial-page-number="104">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>onpage104</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+      <fo:page-sequence master-reference="normal" 
+       initial-page-number="111">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>onpage111</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+      <fo:page-sequence master-reference="normal" 
+       initial-page-number="115">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>onpage115</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

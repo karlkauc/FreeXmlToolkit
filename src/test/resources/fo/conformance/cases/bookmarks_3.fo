@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/bookmarks_3.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:fox="http://xmlgraphics.apache.org/fop/extensions">
+  <fo:layout-master-set>
+    <fo:simple-page-master master-name="simple" page-height="27.9cm" page-width="21.6cm">
+      <fo:region-body />
+    </fo:simple-page-master>
+  </fo:layout-master-set>
+  <fo:bookmark-tree>
+    <fo:bookmark internal-destination="B1">
+      <fo:bookmark-title>Welcome</fo:bookmark-title>
+    </fo:bookmark>
+  </fo:bookmark-tree>
+  <fo:declarations>
+    <pdf:info xmlns:pdf="http://xmlgraphics.apache.org/fop/extensions/pdf">
+      <pdf:name key="MyProperty">MyValue</pdf:name>
+      <pdf:name key="MyOtherProperty">MyOtherValue</pdf:name>
+    </pdf:info>
+  </fo:declarations>
+  <fo:page-sequence master-reference="simple">
+    <fo:flow flow-name="xsl-region-body">
+      <fo:block>test1</fo:block>
+      <fo:block id="B1" break-before="page">test2</fo:block>
+    </fo:flow>
+  </fo:page-sequence>
+</fo:root>

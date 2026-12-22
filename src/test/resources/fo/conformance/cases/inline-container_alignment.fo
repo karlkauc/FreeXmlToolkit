@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/inline-container_alignment.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="page"
+          page-height="320pt" page-width="220pt" margin="10pt">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="page">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>By default the alignment is with the baseline of the first descendant 
+            line-area.</fo:block>
+          <fo:block>The line before. The line before. Before: <fo:inline-container width="100pt">
+              <fo:block font-size="20pt">Inside the inline-container.</fo:block>
+            </fo:inline-container> After the inline-container.</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+
+      <fo:page-sequence master-reference="page">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>The line before. The line before. Before: <fo:inline-container width="100pt">
+              <fo:block space-before="20pt" space-before.conditionality="retain">
+                <fo:block-container space-before="10pt" space-before.conditionality="retain" 
+                  border="4pt solid" padding="2pt" start-indent="6pt" end-indent="6pt">
+                  <fo:block font-size="20pt" start-indent="0" end-indent="0">Inside the 
+                    inline-container.</fo:block>
+                </fo:block-container>
+              </fo:block>
+            </fo:inline-container> After the inline-container.</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+
+      <fo:page-sequence master-reference="page">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>This inline-container has no line-area descendant. The after edge of its 
+            allocation rectangle should be aligned with the baseline.</fo:block>
+          <fo:block>The line before. The line before. Before: <fo:inline-container width="100pt">
+              <fo:block border="6pt solid" padding="2pt" start-indent="8pt" end-indent="8pt"/>
+            </fo:inline-container> After the inline-container.</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+
+      <fo:page-sequence master-reference="page">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>The first line-area descendant is in fo:list-item-body.</fo:block>
+          <fo:block>The line before. The line before. Before: <fo:inline-container width="100pt">
+              <fo:list-block provisional-distance-between-starts="10pt" 
+                provisional-label-separation="5pt">
+                <fo:list-item>
+                  <fo:list-item-label end-indent="label-end()">
+                    <fo:block/>
+                  </fo:list-item-label>
+                  <fo:list-item-body start-indent="body-start()">
+                    <fo:block>
+                      <fo:block font-size="8pt">List item</fo:block>
+                    </fo:block>
+                  </fo:list-item-body>
+                </fo:list-item>
+              </fo:list-block>
+            </fo:inline-container> After the inline-container.</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+
+      <fo:page-sequence master-reference="page">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>This inline-container contains a block that contains an inline that contains a 
+            block.</fo:block>
+          <fo:block>The line before. The line before. Before: <fo:inline-container width="100pt">
+              <fo:block><fo:inline><fo:block>inline</fo:block></fo:inline></fo:block>
+            </fo:inline-container> After the inline-container.</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

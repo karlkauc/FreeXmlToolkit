@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table_in_footnote.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal">
+        <fo:flow flow-name="xsl-region-body">
+        <fo:block font-size="14pt" line-height="17pt">
+          A table within a 
+          <fo:footnote>
+            <fo:inline>footnote</fo:inline>
+            <fo:footnote-body>
+              <fo:block>
+                <fo:table table-layout="fixed">
+                  <fo:table-column column-width="100pt"/>
+                  <fo:table-body>
+                    <fo:table-row>
+                      <fo:table-cell>
+                        <fo:block>
+                          One cell shouldn't be too hard to render.
+                        </fo:block>
+                      </fo:table-cell>
+                    </fo:table-row>
+                  </fo:table-body>
+                </fo:table>
+              </fo:block>
+            </fo:footnote-body>
+          </fo:footnote>
+          shouldn't be a problem.
+        </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

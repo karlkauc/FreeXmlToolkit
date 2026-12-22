@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/page-number-citation-last_basic.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="master1" page-width="5in" page-height="1in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="master1" id="ps1" white-space-collapse="true" force-page-count="no-force">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>page: <fo:page-number/> of <fo:page-number-citation-last ref-id="eof1"/></fo:block>
+          <fo:block>bof3's last area is on page <fo:page-number-citation-last ref-id="long-block"/></fo:block>
+          <fo:block linefeed-treatment="preserve" id="long-block">test
+          test
+          test
+          test
+          test
+          test
+          test
+          </fo:block>
+          <fo:block break-before="page">page: <fo:page-number/></fo:block>
+          <fo:block>bof3's last area is on page <fo:page-number-citation-last ref-id="long-block"/></fo:block>
+          <fo:block>page eof1: <fo:page-number/> of <fo:page-number-citation-last ref-id="eof1"/></fo:block>
+          <fo:block>page eof2: <fo:page-number/> of <fo:page-number-citation-last ref-id="eof2"/></fo:block>
+          <fo:block id="eof1"/>
+        </fo:flow>
+      </fo:page-sequence>
+      <fo:page-sequence master-reference="master1" id="ps2" white-space-collapse="true" initial-page-number="11" force-page-count="no-force">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>page: <fo:page-number/> of <fo:page-number-citation-last ref-id="eof2"/></fo:block>
+          <fo:block>bof3's last area is on page <fo:page-number-citation-last ref-id="long-block"/></fo:block>
+          <fo:block break-before="page">page: <fo:page-number/></fo:block>
+          <fo:block break-before="page">page: <fo:page-number/></fo:block>
+          <fo:block>page eof1: <fo:page-number/> of <fo:page-number-citation-last ref-id="eof1"/></fo:block>
+          <fo:block>page eof2: <fo:page-number/> of <fo:page-number-citation-last ref-id="eof2"/></fo:block>
+          <fo:block id="eof2"/>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

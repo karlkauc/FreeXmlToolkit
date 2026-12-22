@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table-cell_empty_area_with_marker.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body margin-top="0.5in"/>
+          <fo:region-before extent="0.5in"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" font-size="20pt">
+        <fo:static-content flow-name="xsl-region-before">
+          <fo:block text-align="end" background-color="yellow">
+            Marker: <fo:retrieve-marker retrieve-class-name="somemarker" retrieve-boundary="page" retrieve-position="last-ending-within-page"/>
+          </fo:block>
+        </fo:static-content>
+        <fo:flow flow-name="xsl-region-body">
+          <fo:table table-layout="fixed" width="100%">
+            <fo:table-column column-width="2in" number-columns-repeated="3"/>
+            <fo:table-body>
+              <fo:table-row>
+                <fo:table-cell background-color="orange">
+                  <!-- This marker caused a NPE in AreaAdditionUtil while painting the empty cell on the second page. -->
+                  <fo:marker marker-class-name="somemarker">Blah!</fo:marker>
+                  <fo:block>cell1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block>cell2</fo:block>
+                  <fo:block>cell2</fo:block>
+                  <fo:block>cell2</fo:block>
+                  <fo:block>cell2</fo:block>
+                  <fo:block>cell2</fo:block>
+                  <fo:block>cell2</fo:block>
+                  <fo:block>cell2</fo:block>
+                  <fo:block>cell2</fo:block>
+                  <fo:block>cell2</fo:block>
+                  <fo:block>cell2</fo:block>
+                  <fo:block>cell2</fo:block>
+                  <fo:block>cell2</fo:block>
+                  <fo:block>cell2</fo:block>
+                  <fo:block>cell2</fo:block>
+                  <fo:block>cell2</fo:block>
+                  <fo:block>cell2</fo:block>
+                  <fo:block>cell2</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block>cell3</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+            </fo:table-body>
+          </fo:table>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table_writing-mode_rl.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="first" page-height="29.7cm" page-width="21cm" margin-top="1cm" margin-bottom="2cm" margin-left="2.5cm" margin-right="2.5cm">
+          <fo:region-body margin-top="3cm"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="first">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block-container  writing-mode="rl-tb">
+            <fo:table table-layout="fixed" width="100%" border-collapse="collapse">
+              <fo:table-header>
+                <fo:table-row>
+                  <fo:table-cell border="solid 1px black">
+                    <fo:block>HEADER ROW</fo:block>
+                  </fo:table-cell>
+                  <fo:table-cell border="solid 1px black">
+                    <fo:block><fo:bidi-override unicode-bidi="bidi-override" direction="rtl">ABC</fo:bidi-override></fo:block>
+                  </fo:table-cell>
+                  <fo:table-cell border="solid 1px black">
+                    <fo:block><fo:bidi-override unicode-bidi="bidi-override" direction="rtl">DEF</fo:bidi-override></fo:block>
+                  </fo:table-cell>
+                </fo:table-row>
+              </fo:table-header>
+              <fo:table-footer>
+                <fo:table-row>
+                  <fo:table-cell border="solid 1px black">
+                    <fo:block>FOOTER ROW</fo:block>
+                  </fo:table-cell>
+                  <fo:table-cell border="solid 1px black">
+                    <fo:block><fo:bidi-override unicode-bidi="bidi-override" direction="rtl">ABC</fo:bidi-override></fo:block>
+                  </fo:table-cell>
+                  <fo:table-cell border="solid 1px black">
+                    <fo:block><fo:bidi-override unicode-bidi="bidi-override" direction="rtl">DEF</fo:bidi-override></fo:block>
+                  </fo:table-cell>
+                </fo:table-row>
+              </fo:table-footer>
+              <fo:table-body>
+                <fo:table-row>
+                  <fo:table-cell border="solid 1px black">
+                    <fo:block>BODY ROW</fo:block>
+                  </fo:table-cell>
+                  <fo:table-cell border="solid 1px black">
+                    <fo:block><fo:bidi-override unicode-bidi="bidi-override" direction="rtl">ABC</fo:bidi-override></fo:block>
+                  </fo:table-cell>
+                  <fo:table-cell border="solid 1px black">
+                    <fo:block><fo:bidi-override unicode-bidi="bidi-override" direction="rtl">DEF</fo:bidi-override></fo:block>
+                  </fo:table-cell>
+                </fo:table-row>
+              </fo:table-body>
+            </fo:table>
+          </fo:block-container>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

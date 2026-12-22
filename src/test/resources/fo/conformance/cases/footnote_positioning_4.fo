@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/footnote_positioning_4.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="simple"
+                                page-height="841.9pt"
+                                page-width="595.3pt"
+                                margin-top="112.42pt"
+                                margin-bottom="69.48pt"
+                                margin-left="99.88pt"
+                                margin-right="99.88pt">
+          <fo:region-body margin-top="120pt"
+                          margin-bottom="140pt"
+                          background-color="lightgrey"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="simple">
+        <fo:flow flow-name="xsl-region-body" font-family="Courier">
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 1.  The last content line in this page has a</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 2.  reference to a huge footnote; the footnote</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 3.  is broken, part of it will be placed in the</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 4.  second page, together with a content line,</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 5.  and the last part will be placed in page three</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 6.  together with the remaining content and .</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 7.  footnote lines.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 8.  ---------+---------+---------+---------+------</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 9.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 10.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 11.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 12.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 13.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 14.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 15.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 16.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 17.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 18.
+            <fo:footnote>
+              <fo:inline font-size="50%" vertical-align="top">1</fo:inline>
+              <fo:footnote-body>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height"><fo:inline font-size="50%" vertical-align="top">1</fo:inline> footnote line 1/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 2/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 3/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 4/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 5/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 6/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 7/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 8/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 9/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 10/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 11/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 12/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 13/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 14/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 15/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 16/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 17/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 18/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 19/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 20/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 21/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 22/23.</fo:block>
+                <fo:block background-color="pink" line-height="20pt" line-stacking-strategy="font-height">footnote line 23/23.</fo:block>
+              </fo:footnote-body>
+            </fo:footnote>
+          </fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 19.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 20.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 21.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 22.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 23.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 24.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 25.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 26.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 27.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 28.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 29.</fo:block>
+          <fo:block background-color="white" line-height="20pt" line-stacking-strategy="font-height">line 30.</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

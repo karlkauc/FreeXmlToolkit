@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/markers_1.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body margin="0.5in 0"/>
+          <fo:region-before extent="0.5in"/>
+          <fo:region-after extent="0.5in"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:static-content flow-name="xsl-region-before">
+          <fo:block>
+            page <fo:page-number/>
+          </fo:block>
+          <fo:block background-color="yellow">
+            <fo:retrieve-marker retrieve-class-name="test" retrieve-boundary="page" retrieve-position="first-starting-within-page"/>
+          </fo:block>
+        </fo:static-content>
+        <fo:static-content flow-name="xsl-region-after">
+          <fo:block text-align="end" background-color="yellow">
+            <fo:retrieve-marker retrieve-class-name="test" retrieve-boundary="page" retrieve-position="last-starting-within-page"/>
+          </fo:block>
+          <fo:block text-align="end" background-color="yellow">
+            <fo:retrieve-marker retrieve-class-name="test" retrieve-boundary="page" retrieve-position="last-ending-within-page"/>
+          </fo:block>
+        </fo:static-content>
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block-container height="1in">
+            <fo:block>
+              <fo:marker marker-class-name="test">block1</fo:marker>block1</fo:block>
+          </fo:block-container>
+          <fo:block-container height="1in">
+            <fo:block>
+              <fo:marker marker-class-name="test">block2</fo:marker>block2</fo:block>
+          </fo:block-container>
+          <fo:block-container height="1in">
+            <fo:block>
+              <fo:marker marker-class-name="test">block3</fo:marker>block3</fo:block>
+          </fo:block-container>
+          <fo:block-container height="1in">
+            <fo:block>
+              <fo:marker marker-class-name="test">block4</fo:marker>block4</fo:block>
+          </fo:block-container>
+          <fo:block-container height="1in">
+            <fo:block>
+              <fo:marker marker-class-name="test">block5</fo:marker>block5</fo:block>
+          </fo:block-container>
+          <fo:block-container height="1in">
+            <fo:block>
+              <fo:marker marker-class-name="test">block6</fo:marker>block6</fo:block>
+          </fo:block-container>
+          <fo:block-container height="1in">
+            <fo:block>
+              <fo:marker marker-class-name="test">block7</fo:marker>block7</fo:block>
+          </fo:block-container>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

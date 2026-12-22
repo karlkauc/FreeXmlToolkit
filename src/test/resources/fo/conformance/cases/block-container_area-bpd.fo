@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block-container_area-bpd.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>Testing area BPDs...</fo:block>
+          <fo:block-container id="bc1" absolute-position="absolute" top="0.15cm" left="0.25cm">
+            <fo:block>                        
+              <fo:inline background-color="grey">bc1</fo:inline>                            
+            </fo:block>
+          </fo:block-container> 
+          <fo:block background-color="orange">
+            <fo:block color="red" background-color="yellow">Below
+              <fo:block-container id="bc2" absolute-position="absolute" top="0.35cm" left="0.25cm">
+                <fo:block>                        
+                  <fo:inline background-color="grey">Above</fo:inline>                            
+                </fo:block>
+              </fo:block-container> 
+            </fo:block>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

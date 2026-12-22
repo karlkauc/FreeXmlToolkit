@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/empty_table.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+            <fo:layout-master-set>
+                <fo:simple-page-master master-name="A4-main">
+                    <fo:region-body/>
+                    <fo:region-before extent="10mm" region-name="main-reg-before"/>
+                </fo:simple-page-master>
+                <fo:page-sequence-master master-name="basic">
+                    <fo:repeatable-page-master-alternatives>
+                        <fo:conditional-page-master-reference master-reference="A4-main"/>
+                    </fo:repeatable-page-master-alternatives>
+                </fo:page-sequence-master>
+            </fo:layout-master-set>
+            <fo:page-sequence master-reference="basic">
+                <fo:static-content flow-name="main-reg-before">
+                    <fo:block>test</fo:block>
+                </fo:static-content>
+                <fo:flow flow-name="xsl-region-body">
+                    <fo:block-container>
+                        <fo:block-container>
+                            <fo:table>
+                                <fo:table-body/>
+                            </fo:table>
+                            <fo:table>
+                                <fo:table-header/>
+                                <fo:table-body/>
+                            </fo:table>
+                            <fo:table>
+                                <fo:table-footer/>
+                                <fo:table-body/>
+                            </fo:table>
+                            <fo:table>
+                                <fo:table-header/>
+                                <fo:table-footer/>
+                                <fo:table-body/>
+                            </fo:table>
+                        </fo:block-container>
+                    </fo:block-container>
+                </fo:flow>
+            </fo:page-sequence>
+        </fo:root>

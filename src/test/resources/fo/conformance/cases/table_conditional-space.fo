@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table_conditional-space.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="page" page-height="120pt" page-width="220pt">
+          <fo:region-body margin="10pt" background-color="#F0F0F0"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="page" font-size="8pt" line-height="10pt">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:table width="100%" table-layout="fixed" id="surrounding">
+            <fo:table-body>
+              <fo:table-row>
+                <fo:table-cell background-color="blue">
+                  <fo:block padding-after="20pt" background-color="yellow">Cell 1 Line 1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block background-color="pink">
+                    <fo:block space-after="7pt">Cell 2 Line 1</fo:block>
+                  </fo:block>
+                  <fo:block background-color="orange">
+                    <fo:block>Cell 2 Line 2</fo:block>
+                    <fo:block>Cell 2 Line 3</fo:block>
+                  </fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+            </fo:table-body>
+          </fo:table>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

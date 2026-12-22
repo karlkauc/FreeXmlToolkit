@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/inline_block_nested_ipd_relayout.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+            <fo:layout-master-set>
+                <fo:simple-page-master master-name="first" page-width="595pt" page-height="842pt" margin="72pt">
+                    <fo:region-body/>
+                </fo:simple-page-master>
+                <fo:simple-page-master master-name="rest" page-width="595pt" page-height="842pt" margin="72pt" margin-left="172pt">
+                    <fo:region-body/>
+                </fo:simple-page-master>
+                <fo:page-sequence-master master-name="pages">
+                    <fo:single-page-master-reference master-reference="first"/>
+                    <fo:repeatable-page-master-reference master-reference="rest"/>
+                </fo:page-sequence-master>
+            </fo:layout-master-set>
+            <fo:page-sequence master-reference="pages">
+                <fo:flow flow-name="xsl-region-body">
+                    <fo:block>0. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>1. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>2. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>3. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>4. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>5. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>6. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>7. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>8. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>9. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>10. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>11. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>12. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>13. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>14. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>15. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>16. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>17. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>18. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>19. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>20. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>21. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>22. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>23. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>24. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>25. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>26. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>27. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>28. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>29. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>30. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>31. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>32. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>33. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>34. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>35. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>36. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>37. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>38. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>39. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>40. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>41. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>42. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>43. The quick brown fox jumps over the lazy dog, and then it runs back across the field again before the evening comes.</fo:block>
+                    <fo:block>Before <fo:inline>the run<fo:block linefeed-treatment="preserve">&#x2028;</fo:block>after the break and on, and on, and on to the end of the paragraph.</fo:inline> Closing words.</fo:block>
+                    <fo:block>Last block.</fo:block>
+                </fo:flow>
+            </fo:page-sequence>
+        </fo:root>

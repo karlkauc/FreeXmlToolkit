@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/balanced-columns_3.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" >
+        <fo:layout-master-set>
+            <fo:simple-page-master master-name="simple" page-height="5in" page-width="5in">
+                <fo:region-body region-name="PageBody" column-count="3"/>
+            </fo:simple-page-master>
+        </fo:layout-master-set>
+        <fo:page-sequence master-reference="simple">
+            <fo:flow flow-name="PageBody">
+                <fo:block>
+            <fo:table table-layout="fixed" >
+              <fo:table-header font-weight="bold">
+                  <fo:table-cell>
+                      <fo:block>T1 H1</fo:block>
+                  </fo:table-cell>
+                  <fo:table-cell>
+                      <fo:block>T1 H2</fo:block>
+                  </fo:table-cell>
+              </fo:table-header>
+              <fo:table-body>
+                <fo:table-row>
+                    <fo:table-cell>
+                        <fo:block>T1 C1</fo:block>
+                    </fo:table-cell>
+                    <fo:table-cell>
+                        <fo:block>T1 C2</fo:block>
+                    </fo:table-cell>
+                </fo:table-row>
+              </fo:table-body>
+            </fo:table>
+            <fo:table table-layout="fixed" >
+              <fo:table-header font-weight="bold">
+                  <fo:table-cell>
+                      <fo:block>T2 H1</fo:block>
+                  </fo:table-cell>
+                  <fo:table-cell>
+                      <fo:block>T2 H2</fo:block>
+                  </fo:table-cell>
+              </fo:table-header>
+              <fo:table-footer font-weight="bold">
+                  <fo:table-cell>
+                      <fo:block>T2 F1</fo:block>
+                  </fo:table-cell>
+                  <fo:table-cell>
+                      <fo:block>T2 F2</fo:block>
+                  </fo:table-cell>
+              </fo:table-footer>
+              <fo:table-body>
+                <fo:table-row>
+                    <fo:table-cell>
+                        <fo:block>T2 C1</fo:block>
+                    </fo:table-cell>
+                    <fo:table-cell>
+                        <fo:block>T2 C2</fo:block>
+                    </fo:table-cell>
+                </fo:table-row>
+                <fo:table-row>
+                    <fo:table-cell>
+                        <fo:block>T2 C1</fo:block>
+                    </fo:table-cell>
+                    <fo:table-cell>
+                        <fo:block>T2 C2</fo:block>
+                    </fo:table-cell>
+                </fo:table-row>
+                <fo:table-row>
+                    <fo:table-cell>
+                        <fo:block>T2 C1</fo:block>
+                    </fo:table-cell>
+                    <fo:table-cell>
+                        <fo:block>T2 C2</fo:block>
+                    </fo:table-cell>
+                </fo:table-row>
+                <fo:table-row>
+                    <fo:table-cell>
+                        <fo:block>T2 C1</fo:block>
+                    </fo:table-cell>
+                    <fo:table-cell>
+                        <fo:block>T2 C2</fo:block>
+                    </fo:table-cell>
+                </fo:table-row>
+                <fo:table-row>
+                    <fo:table-cell>
+                        <fo:block>T2 C1</fo:block>
+                    </fo:table-cell>
+                    <fo:table-cell>
+                        <fo:block>T2 C2</fo:block>
+                    </fo:table-cell>
+                </fo:table-row>
+                <fo:table-row>
+                    <fo:table-cell>
+                        <fo:block>T2 C1</fo:block>
+                    </fo:table-cell>
+                    <fo:table-cell>
+                        <fo:block>T2 C2</fo:block>
+                    </fo:table-cell>
+                </fo:table-row>
+              </fo:table-body>
+            </fo:table>
+            <fo:table table-layout="fixed" >
+              <fo:table-header font-weight="bold">
+                  <fo:table-cell>
+                      <fo:block>T3 H1</fo:block>
+                  </fo:table-cell>
+                  <fo:table-cell>
+                      <fo:block>T3 H2</fo:block>
+                  </fo:table-cell>
+              </fo:table-header>
+              <fo:table-body>
+                <fo:table-row>
+                    <fo:table-cell>
+                        <fo:block>T3 C1</fo:block>
+                    </fo:table-cell>
+                    <fo:table-cell>
+                        <fo:block>T3 C2</fo:block>
+                    </fo:table-cell>
+                </fo:table-row>
+                <fo:table-row>
+                    <fo:table-cell>
+                        <fo:block>T3 C1</fo:block>
+                    </fo:table-cell>
+                    <fo:table-cell>
+                        <fo:block>T3 C2</fo:block>
+                    </fo:table-cell>
+                </fo:table-row>
+              </fo:table-body>
+            </fo:table>
+                </fo:block>
+                <fo:block span="all">SUMMARY</fo:block>
+            </fo:flow>
+        </fo:page-sequence>
+     </fo:root>

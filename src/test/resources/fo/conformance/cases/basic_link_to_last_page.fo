@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/basic_link_to_last_page.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master margin="2cm" master-name="odd" page-height="297mm" page-width="210mm">
+          <fo:region-body column-count="2" column-gap="28pt"/>
+        </fo:simple-page-master>
+        <fo:simple-page-master margin="2cm" master-name="even" page-height="297mm" page-width="210mm">
+          <fo:region-body column-count="2" column-gap="28pt"/>
+        </fo:simple-page-master>
+        <fo:simple-page-master margin="2cm" master-name="last" page-height="297mm" page-width="210mm">
+          <fo:region-body column-count="2" column-gap="28pt"/>
+        </fo:simple-page-master>
+        <fo:page-sequence-master master-name="basicPSM">
+          <fo:repeatable-page-master-alternatives>
+            <fo:conditional-page-master-reference master-reference="last" odd-or-even="any" page-position="last"/>
+            <fo:conditional-page-master-reference master-reference="odd" odd-or-even="odd" page-position="any"/>
+            <fo:conditional-page-master-reference master-reference="even" odd-or-even="even" page-position="any"/>
+          </fo:repeatable-page-master-alternatives>
+        </fo:page-sequence-master>
+      </fo:layout-master-set>
+      <fo:bookmark-tree>
+        <fo:bookmark internal-destination="title" starting-state="show">
+          <fo:bookmark-title>title</fo:bookmark-title>
+        </fo:bookmark>
+      </fo:bookmark-tree>
+      <fo:page-sequence id="lastpagesequence" master-reference="basicPSM">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block id="par" break-after="page">par</fo:block>
+          <fo:block id="par2" break-after="page">par2</fo:block>
+          <fo:block id="par3" break-after="page">par3</fo:block>
+          <fo:block>before-title</fo:block>
+          <fo:block id="title" keep-with-next="always">title</fo:block>
+          <fo:block>
+            <fo:basic-link internal-destination="par2">
+              siehe  <fo:inline keep-together="always">
+                Seite <fo:page-number-citation ref-id="par2"/>
+              </fo:inline>
+            </fo:basic-link>
+          </fo:block>
+          <fo:block break-before="column">title2</fo:block>
+          <fo:block>
+            <fo:basic-link internal-destination="par3">
+              siehe  <fo:inline keep-together="always">
+                Seite <fo:page-number-citation ref-id="par3"/>
+              </fo:inline>
+            </fo:basic-link>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

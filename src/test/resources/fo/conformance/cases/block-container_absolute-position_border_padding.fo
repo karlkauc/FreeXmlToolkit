@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block-container_absolute-position_border_padding.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block-container left="20pt" top="10pt" right="20pt" height="50pt" absolute-position="absolute" background-color="orange" border="solid 5pt" padding="5pt">
+            <fo:block background-color="yellow">absolutely positioned right/width plus border &amp; padding</fo:block>
+          </fo:block-container>
+          <fo:block-container left="20pt" top="90pt" right="20pt" height="50pt" absolute-position="absolute" background-color="orange" margin="0pt" border-right="solid 45pt" border="solid 5pt" padding="5pt">
+            <fo:block background-color="yellow">absolutely positioned right/width plus border &amp; padding, margin=0pt</fo:block>
+          </fo:block-container>
+          <fo:block-container left="20pt" top="170pt" right="20pt" height="50pt" absolute-position="absolute" background-color="orange" margin="0pt" border-right="solid 45pt" border="solid 5pt" padding="5pt">
+            <fo:block background-color="yellow" start-indent="0pt" end-indent="0pt">absolutely positioned right/width plus border &amp; padding, margin=0pt, start|end-indent=0pt</fo:block>
+          </fo:block-container>
+          <fo:block-container left="20pt" top="250pt" right="20pt" height="50pt" absolute-position="absolute" background-color="orange" margin="5pt" border-right="solid 45pt" border="solid 5pt" padding="5pt">
+            <fo:block background-color="yellow" start-indent="0pt" end-indent="0pt">absolutely positioned right/width plus border &amp; padding, margin=5pt, start|end-indent=0pt</fo:block>
+          </fo:block-container>
+          <fo:block color="lightgrey">
+            This is some background-text. 
+            This is some background-text. 
+            This is some background-text. 
+            This is some background-text. 
+            This is some background-text. 
+            This is some background-text. 
+            This is some background-text. 
+            This is some background-text. 
+            This is some background-text.
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

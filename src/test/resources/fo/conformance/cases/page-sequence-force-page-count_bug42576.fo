@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/page-sequence-force-page-count_bug42576.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="first" page-height="297mm" page-width="210mm" margin-top="20mm" margin-bottom="20mm" margin-left="25mm" margin-right="25mm">
+          <fo:region-body margin-bottom="20mm"/>
+          <fo:region-before region-name="header-first" extent="10mm"/>
+        </fo:simple-page-master>
+        <fo:simple-page-master master-name="normal" page-height="297mm" page-width="210mm" margin-top="20mm" margin-bottom="20mm" margin-left="25mm" margin-right="25mm">
+          <fo:region-body margin-bottom="20mm"/>
+          <fo:region-before region-name="header-normal" extent="10mm"/>
+          <fo:region-after region-name="footer-normal" extent="10mm"/>
+        </fo:simple-page-master>
+        <fo:simple-page-master master-name="blank" page-height="297mm" page-width="210mm" margin-top="20mm" margin-bottom="20mm" margin-left="25mm" margin-right="25mm">
+          <fo:region-body/>
+          <fo:region-before region-name="header-blank" extent="297mm"/>
+        </fo:simple-page-master>
+        <fo:page-sequence-master master-name="document">
+          <fo:single-page-master-reference master-reference="first"/>
+          <fo:repeatable-page-master-alternatives>
+            <fo:conditional-page-master-reference blank-or-not-blank="not-blank" master-reference="normal"/>
+            <fo:conditional-page-master-reference blank-or-not-blank="blank" master-reference="blank"/>
+          </fo:repeatable-page-master-alternatives>
+        </fo:page-sequence-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="document" force-page-count="end-on-even">
+        <fo:static-content flow-name="footer-normal">
+          <fo:block text-align="center">Normal footer</fo:block>
+        </fo:static-content>
+        <fo:static-content flow-name="header-first">
+          <fo:block text-align="center">FIRST PAGE OF SEQUENCE</fo:block>
+        </fo:static-content>
+        <fo:static-content flow-name="header-normal">
+          <fo:block text-align="center">Normal Non-blank page</fo:block>
+        </fo:static-content>
+        <fo:static-content flow-name="header-blank">
+          <fo:block space-before="100mm" text-align-last="center">
+       Intentionally left blank.</fo:block>
+        </fo:static-content>
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block break-after="page">
+       TEST PAGE 1
+     </fo:block>
+          <fo:block break-after="page">
+       TEST PAGE 2
+     </fo:block>
+          <fo:block>
+       TEST PAGE 3
+     </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+      <fo:page-sequence master-reference="document" force-page-count="end-on-even">
+        <fo:static-content flow-name="footer-normal">
+          <fo:block text-align="center">Normal footer</fo:block>
+        </fo:static-content>
+        <fo:static-content flow-name="header-first">
+          <fo:block text-align="center">FIRST PAGE OF SEQUENCE</fo:block>
+        </fo:static-content>
+        <fo:static-content flow-name="header-normal">
+          <fo:block text-align="center">Normal Non-blank page</fo:block>
+        </fo:static-content>
+        <fo:static-content flow-name="header-blank">
+          <fo:block space-before="100mm" text-align-last="center">
+       Intentionally left blank.</fo:block>
+        </fo:static-content>
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block break-after="page">
+       TEST PAGE 1
+     </fo:block>
+          <fo:block break-after="page">
+       TEST PAGE 2
+     </fo:block>
+          <fo:block>
+       TEST PAGE 3
+     </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+      <fo:page-sequence master-reference="document" force-page-count="end-on-even">
+        <fo:static-content flow-name="footer-normal">
+          <fo:block text-align="center">Normal footer</fo:block>
+        </fo:static-content>
+        <fo:static-content flow-name="header-first">
+          <fo:block text-align="center">FIRST PAGE OF SEQUENCE</fo:block>
+        </fo:static-content>
+        <fo:static-content flow-name="header-normal">
+          <fo:block text-align="center">Normal Non-blank page</fo:block>
+        </fo:static-content>
+        <fo:static-content flow-name="header-blank">
+          <fo:block space-before="100mm" text-align-last="center">
+       Intentionally left blank.</fo:block>
+        </fo:static-content>
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block break-after="page">
+       TEST PAGE 1
+     </fo:block>
+          <fo:block break-after="page">
+       TEST PAGE 2
+     </fo:block>
+          <fo:block>
+       TEST PAGE 3
+     </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

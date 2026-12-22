@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/region-body_column-count_bug37468.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="320pt" page-height="1.5in">
+          <fo:region-body column-count="3" column-gap="10pt"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:table table-layout="fixed" width="100%" border-collapse="separate">
+            <fo:table-column column-width="proportional-column-width(1)"/>
+            <fo:table-column column-width="proportional-column-width(1)"/>
+            <fo:table-body>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>r1 c1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block>r1 c2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>r2 c1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block>r2 c2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>r3 c1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block>r3 c2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>r4 c1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block>r4 c2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>r5 c1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block>r5 c2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>r6 c1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block>r6 c2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>r7 c1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block>r7 c2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>r8 c1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block>r8 c2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>r9 c1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block>r9 c2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell>
+                  <fo:block>r10 c1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block>r10 c2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+            </fo:table-body>
+          </fo:table>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

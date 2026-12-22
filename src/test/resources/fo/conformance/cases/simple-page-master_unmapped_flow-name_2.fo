@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/simple-page-master_unmapped_flow-name_2.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:fox="http://xmlgraphics.apache.org/fop/extensions">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="CoverFront" page-width="8.5in" page-height="11in">
+          <fo:region-body region-name="CoverPageBody"/>
+        </fo:simple-page-master>
+        <fo:simple-page-master master-name="CoverBack" page-width="8.5in" page-height="11in">
+          <fo:region-body region-name="CoverPageBody"/>
+        </fo:simple-page-master>
+        <fo:simple-page-master master-name="Invoice_First_Page" page-width="8.5in" page-height="11in">
+          <fo:region-body region-name="PageBody"/>
+        </fo:simple-page-master>
+        <fo:page-sequence-master master-name="Cover">
+          <fo:repeatable-page-master-reference maximum-repeats="1" master-reference="CoverFront"/>
+          <fo:repeatable-page-master-reference maximum-repeats="1" master-reference="CoverBack"/>
+          <fo:repeatable-page-master-reference maximum-repeats="1" master-reference="Invoice_First_Page"/>
+        </fo:page-sequence-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="Cover">
+        <fo:flow flow-name="PageBody">
+          <fo:block>test</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

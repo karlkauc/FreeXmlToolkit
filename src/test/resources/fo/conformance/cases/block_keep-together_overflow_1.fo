@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block_keep-together_overflow_1.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" widows="0" orphans="0">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="4.5 * 14.4pt">
+          <fo:region-body overflow="hidden"/>
+        </fo:simple-page-master>
+        <fo:simple-page-master master-name="longer" page-width="5in" page-height="5.5 * 14.4pt">
+          <fo:region-body overflow="hidden"/>
+        </fo:simple-page-master>
+        <fo:page-sequence-master master-name="mix">
+          <fo:repeatable-page-master-reference master-reference="normal" maximum-repeats="2"/>
+          <fo:repeatable-page-master-reference master-reference="longer" maximum-repeats="1"/>
+          <fo:repeatable-page-master-reference master-reference="normal"/>
+        </fo:page-sequence-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="mix">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>block1</fo:block>
+          <fo:block>block2</fo:block>
+          <fo:block keep-together.within-page="always" color="blue">
+            <fo:block>block3</fo:block>
+            <fo:block>block4</fo:block>
+            <fo:block>block5</fo:block>
+            <fo:block>block6</fo:block>
+            <fo:block>block7</fo:block>
+          </fo:block>
+          <fo:block>block8</fo:block>
+          <fo:block>block9</fo:block>
+          <fo:block keep-together.within-page="always" color="green">
+            <fo:block>block10</fo:block>
+            <fo:block>block11</fo:block>
+            <fo:block>block12</fo:block>
+            <fo:block>block13</fo:block>
+            <fo:block>block14</fo:block>
+          </fo:block>
+          <fo:block>block15</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

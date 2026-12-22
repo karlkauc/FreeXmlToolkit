@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block_break-before_bug46240.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master page-height="841.8898pt" page-width="595.27563pt" master-name="page">
+          <fo:region-body margin-right="49.6063pt" margin-left="29.763779pt" margin-bottom="46.771652pt" margin-top="36.850395pt" column-count="2"/>
+        </fo:simple-page-master>
+        <fo:page-sequence-master master-name="contents">
+          <fo:single-page-master-reference master-reference="page"/>
+        </fo:page-sequence-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="contents" initial-page-number="2">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block id="block-1" span="all" break-before="odd-page" break-after="even-page">
+            <fo:inline font-size="16.0pt">xxx xxx xxx xxx xxx xxx xxx xxx xxx xxx xxx xxx </fo:inline>
+          </fo:block>
+          <fo:block />
+        </fo:flow>
+      </fo:page-sequence>
+      <fo:page-sequence master-reference="contents">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block id="block-2" span="all" break-before="even-page">
+            <fo:inline font-size="16.0pt">xxx xxx xxx xxx xxx xxx xxx xxx xxx xxx xxx xxx </fo:inline>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

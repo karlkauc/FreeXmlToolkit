@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/pdf-dictionary-extension_1.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:pdf="http://xmlgraphics.apache.org/fop/extensions/pdf">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="simple">
+          <fo:region-body/>
+          <fo:region-before/>
+          <fo:region-after/>
+          <pdf:page page-numbers="*">
+            <pdf:number key="Dur">5</pdf:number>
+          </pdf:page>
+          <pdf:page page-numbers="1">
+            <pdf:dictionary key="Trans">
+              <pdf:name key="Type">Trans</pdf:name>
+              <pdf:number key="D">1</pdf:number>
+              <pdf:name key="S">Glitter</pdf:name>
+              <pdf:number key="Di">0</pdf:number>
+            </pdf:dictionary>
+          </pdf:page>
+          <pdf:page page-numbers="2">
+            <pdf:dictionary key="Trans">
+              <pdf:name key="Type">Trans</pdf:name>
+              <pdf:number key="D">1</pdf:number>
+              <pdf:name key="S">Push</pdf:name>
+              <pdf:number key="Di">180</pdf:number>
+            </pdf:dictionary>
+          </pdf:page>
+          <pdf:page page-numbers="3">
+            <pdf:dictionary key="Trans">
+              <pdf:name key="Type">Trans</pdf:name>
+              <pdf:number key="D">1</pdf:number>
+              <pdf:name key="S">Cover</pdf:name>
+              <pdf:number key="Di">270</pdf:number>
+            </pdf:dictionary>
+          </pdf:page>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:declarations>
+        <pdf:catalog>
+          <pdf:name key="Foo">Bar</pdf:name>
+        </pdf:catalog>
+      </fo:declarations>
+      <fo:page-sequence master-reference="simple">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block page-break-before="always">SLIDE 1</fo:block>
+          <fo:block page-break-before="always">SLIDE 2</fo:block>
+          <fo:block page-break-before="always">SLIDE 3</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

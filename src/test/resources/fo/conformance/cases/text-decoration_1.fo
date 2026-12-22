@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/text-decoration_1.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <!-- single text-decoration value -->
+          <fo:block id="someid">underline: normal <fo:inline text-decoration="underline">underline</fo:inline> normal</fo:block>
+          <fo:block>overline: normal <fo:inline text-decoration="overline">overline</fo:inline> normal</fo:block>
+          <fo:block>line-through: normal <fo:inline text-decoration="line-through">line-through</fo:inline> normal</fo:block>
+          <fo:block>blink: normal <fo:inline text-decoration="blink">blink</fo:inline> normal</fo:block>
+          <!-- combinations -->
+          <fo:block>overline/underline: normal <fo:inline text-decoration="overline underline">over/under</fo:inline> normal</fo:block>
+          <fo:block>overline/underline/line-through: normal <fo:inline text-decoration="overline underline line-through">over/under/through</fo:inline> normal</fo:block>
+          <!-- on different elements -->
+          <fo:block text-decoration="underline">full block underlined</fo:block>
+          <fo:block>underlining a single character: <fo:character character="x" text-decoration="underline"/></fo:block>
+          <fo:block>page-number and citation: <fo:page-number text-decoration="underline"/> <fo:page-number-citation ref-id="someid" text-decoration="underline"/></fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

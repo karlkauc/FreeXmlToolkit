@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table_backgrounds.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="page" page-height="10in" page-width="5in" margin="0.5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+
+      <fo:page-sequence master-reference="page" font-size="8pt" line-height="10pt">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block space-after="10pt">Before the table.</fo:block>
+          <fo:table width="100%" table-layout="fixed"
+            border-collapse="separate" border-separation="4pt" padding="2pt"
+            background-color="#F0F0F0" background-image="../resources/images/fop-logo-gray-8bit.png" background-repeat="no-repeat"
+            background-position-horizontal="center" background-position-vertical="center"
+            border="4pt solid black">
+            <fo:table-column column-width="proportional-column-width(1)"
+              background-color="yellow" background-image="../resources/images/bgimg72dpi.jpg" background-repeat="no-repeat"
+              background-position-horizontal="center" background-position-vertical="center"/>
+            <fo:table-column column-width="proportional-column-width(1)"
+              background-image="../resources/images/bgimg72dpi.jpg" background-repeat="no-repeat"
+              background-position-horizontal="center" background-position-vertical="center"/>
+            <fo:table-header background-image="../../examples/fo/graphics/asf-logo.png" background-repeat="no-repeat"
+              background-position-horizontal="center" background-position-vertical="center">
+              <fo:table-cell border="2pt solid blue">
+                <fo:block>Header 1.1</fo:block>
+                <fo:block>Header 1.1</fo:block>
+                <fo:block>Header 1.1</fo:block>
+                <fo:block>Header 1.1</fo:block>
+                <fo:block>Header 1.1</fo:block>
+              </fo:table-cell>
+              <fo:table-cell border="2pt solid blue" background-color="yellow"
+                background-image="../resources/images/box1.png" background-repeat="no-repeat"
+                background-position-horizontal="center" background-position-vertical="center">
+                <fo:block>Header 1.2</fo:block>
+                <fo:block>Header 1.2</fo:block>
+                <fo:block>Header 1.2</fo:block>
+                <fo:block>Header 1.2</fo:block>
+                <fo:block>Header 1.2</fo:block>
+              </fo:table-cell>
+            </fo:table-header>
+            <fo:table-footer background-image="../../examples/fo/graphics/asf-logo.png" background-repeat="no-repeat"
+              background-position-horizontal="center" background-position-vertical="center">
+              <fo:table-cell border="2pt solid blue">
+                <fo:block>Footer 1.1</fo:block>
+                <fo:block>Footer 1.1</fo:block>
+              </fo:table-cell>
+              <fo:table-cell border="2pt solid blue">
+                <fo:block>Footer 1.2</fo:block>
+                <fo:block>Footer 1.2</fo:block>
+              </fo:table-cell>
+            </fo:table-footer>
+            <fo:table-body>
+              <fo:table-row background-image="../../examples/fo/graphics/asf-logo.png" background-repeat="no-repeat"
+                background-position-horizontal="center" background-position-vertical="center">
+                <fo:table-cell border="2pt solid red" number-rows-spanned="2">
+                  <fo:block>Cell 1.1</fo:block>
+                  <fo:block>Cell 1.1</fo:block>
+                  <fo:block>Cell 1.1</fo:block>
+                  <fo:block>Cell 1.1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell color="orange">
+                  <fo:block>Cell 1.2</fo:block>
+                  <fo:block>Cell 1.2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row background-image="../../examples/fo/graphics/asf-logo.png" background-repeat="no-repeat"
+                background-position-horizontal="center" background-position-vertical="center">
+                <fo:table-cell border="2pt solid red" color="orange">
+                  <fo:block>Cell 2.2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row background-image="../../examples/fo/graphics/asf-logo.png" background-repeat="no-repeat"
+                background-position-horizontal="center" background-position-vertical="center">
+                <fo:table-cell border="2pt solid red" number-columns-spanned="2">
+                  <fo:block>Cell 3.1</fo:block>
+                  <fo:block>Cell 3.1</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row background-image="../../examples/fo/graphics/asf-logo.png" background-repeat="no-repeat"
+                background-position-horizontal="center" background-position-vertical="center">
+                <fo:table-cell border="2pt solid red">
+                  <fo:block>Cell 4.1</fo:block>
+                  <fo:block>Cell 4.1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell color="orange">
+                  <fo:block>Cell 4.2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+            </fo:table-body>
+            <fo:table-body background-image="../resources/images/fop-logo-color-24bit.png" background-repeat="no-repeat"
+              background-position-horizontal="center" background-position-vertical="center">
+              <fo:table-row>
+                <fo:table-cell border="2pt solid red" number-rows-spanned="2">
+                  <fo:block>Cell 5.1</fo:block>
+                  <fo:block>Cell 5.1</fo:block>
+                  <fo:block>Cell 5.1</fo:block>
+                  <fo:block>Cell 5.1</fo:block>
+                  <fo:block>Cell 5.1 Line 5</fo:block>
+                  <fo:block>Cell 5.1</fo:block>
+                  <fo:block>Cell 5.1</fo:block>
+                  <fo:block>Cell 5.1</fo:block>
+                  <fo:block>Cell 5.1</fo:block>
+                  <fo:block>Cell 5.1 Line 10</fo:block>
+                  <fo:block>Cell 5.1</fo:block>
+                </fo:table-cell>
+                <fo:table-cell color="orange">
+                  <fo:block>Cell 5.2</fo:block>
+                  <fo:block>Cell 5.2</fo:block>
+                  <fo:block>Cell 5.2</fo:block>
+                  <fo:block>Cell 5.2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row>
+                <fo:table-cell border="2pt solid red" color="orange">
+                  <fo:block>Cell 6.2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+            </fo:table-body>
+          </fo:table>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

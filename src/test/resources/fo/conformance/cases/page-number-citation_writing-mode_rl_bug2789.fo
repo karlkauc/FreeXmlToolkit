@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/page-number-citation_writing-mode_rl_bug2789.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" font-family="Arial" writing-mode="rl-tb">
+      <fo:layout-master-set>
+        <fo:simple-page-master margin="20mm" master-name="odd" page-height="297mm" page-width="210mm">
+          <fo:region-body/>
+            </fo:simple-page-master>
+        </fo:layout-master-set>
+        <fo:page-sequence master-reference="odd" writing-mode="rl-tb">
+          <fo:flow flow-name="xsl-region-body">
+            <fo:block>AASDFASDFASDFASDF</fo:block>
+            <fo:block break-before="page">B</fo:block>
+            <fo:block break-before="page">B</fo:block>
+            <fo:block break-before="page">A</fo:block>
+            <fo:block break-before="page">A</fo:block>
+            <fo:block break-before="page">A</fo:block>
+            <fo:block break-before="page">A</fo:block>
+            <fo:block break-before="page">A</fo:block>
+            <fo:block break-before="page">A</fo:block>
+            <fo:block break-before="page">A</fo:block>
+            <fo:block break-before="page">A</fo:block>
+            <fo:block break-before="page">A</fo:block>
+            <fo:block id="b1">A</fo:block>
+            <fo:block id="b3" break-before="page">
+              البيانات <fo:page-number-citation ref-id="b1"/>.
+            </fo:block>
+          </fo:flow>
+        </fo:page-sequence>
+    </fo:root>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table_row-height_break.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="page" page-height="4in" page-width="5in" margin="0.5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="page">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>The first row of the following table has a fixed height, and a forced break
+            occurs before this height is reached.</fo:block>
+          <fo:table width="100%" table-layout="fixed"
+            border-collapse="separate" border="4pt solid black">
+            <fo:table-body>
+              <fo:table-row block-progression-dimension.minimum="40pt">
+                <fo:table-cell border="4pt solid red">
+                  <fo:block>Cell 1</fo:block>
+                  <fo:block break-before="page">Should be on a new page</fo:block>
+                </fo:table-cell>
+                <fo:table-cell border="4pt solid blue">
+                  <fo:block>Cell 2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row block-progression-dimension.minimum="50pt">
+                <fo:table-cell border="4pt solid blue">
+                  <fo:block>Cell 3</fo:block>
+                </fo:table-cell>
+                <fo:table-cell border="4pt solid blue">
+                  <fo:block>Cell 4</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+            </fo:table-body>
+          </fo:table>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

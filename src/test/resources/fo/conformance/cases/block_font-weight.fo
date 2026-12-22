@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block_font-weight.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="210mm" page-height="297mm">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>font-weight not specified</fo:block>
+          <fo:block font-weight="normal">font-weight="normal"</fo:block>
+          <fo:block font-weight="bold">font-weight="bold"</fo:block>
+          <fo:block font-weight="100">font-weight="100"</fo:block>
+          <fo:block font-weight="200">font-weight="200"</fo:block>
+          <fo:block font-weight="300">font-weight="300"</fo:block>
+          <fo:block font-weight="400">font-weight="400"</fo:block>
+          <fo:block font-weight="500">font-weight="500"</fo:block>
+          <fo:block font-weight="600">font-weight="600"</fo:block>
+          <fo:block font-weight="700">font-weight="700"</fo:block>
+          <fo:block font-weight="800">font-weight="800"</fo:block>
+          <fo:block font-weight="900">font-weight="900"
+            <fo:block font-weight="lighter">font-weight="lighter"
+              <fo:block font-weight="lighter">font-weight="lighter"
+                <fo:block font-weight="lighter">font-weight="lighter"
+                  <fo:block font-weight="lighter">font-weight="lighter"
+                    <fo:block font-weight="lighter">font-weight="lighter"
+                      <fo:block font-weight="lighter">font-weight="lighter"
+                        <fo:block font-weight="lighter">font-weight="lighter"
+                          <fo:block font-weight="lighter">font-weight="lighter"
+                            <fo:block font-weight="lighter">font-weight="lighter"
+                            </fo:block>
+                          </fo:block>
+                        </fo:block>
+                      </fo:block>
+                    </fo:block>
+                  </fo:block>
+                </fo:block>
+              </fo:block>
+            </fo:block>
+          </fo:block>
+          <fo:block font-weight="100">font-weight="100"
+            <fo:block font-weight="bolder">font-weight="bolder"
+              <fo:block font-weight="bolder">font-weight="bolder"
+                <fo:block font-weight="bolder">font-weight="bolder"
+                  <fo:block font-weight="bolder">font-weight="bolder"
+                    <fo:block font-weight="bolder">font-weight="bolder"
+                      <fo:block font-weight="bolder">font-weight="bolder"
+                        <fo:block font-weight="bolder">font-weight="bolder"
+                          <fo:block font-weight="bolder">font-weight="bolder"
+                            <fo:block font-weight="bolder">font-weight="bolder"
+                            </fo:block>
+                          </fo:block>
+                        </fo:block>
+                      </fo:block>
+                    </fo:block>
+                  </fo:block>
+                </fo:block>
+              </fo:block>
+            </fo:block>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

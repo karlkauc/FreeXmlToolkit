@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table-header_in_list_bug.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="3in" page-height="1in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:list-block>
+            <fo:list-item>
+              <fo:list-item-label end-indent="label-end()">
+                <fo:block>1.</fo:block>
+              </fo:list-item-label>
+              <fo:list-item-body start-indent="body-start()">
+                <fo:table table-layout="fixed" width="100%" border-collapse="separate" id="table">
+                  <fo:table-column column-width="100pt" text-align="right"/>
+                  <fo:table-header>
+                    <fo:table-row>
+                      <fo:table-cell padding-left="3pt" padding-top="1pt" border-style="solid" border-width="thin" padding-right="0.25cm" id="header-cell">
+                        <fo:block text-align="center">Header</fo:block>
+                      </fo:table-cell>
+                    </fo:table-row>
+                  </fo:table-header>
+                  <fo:table-body>
+                    <fo:table-row>
+                      <fo:table-cell padding-left="3pt" padding-top="1pt" border-style="solid" border-width="thin" padding-right="0.25cm">
+                        <fo:block text-align="right">1</fo:block>
+                      </fo:table-cell>
+                    </fo:table-row>
+                    <fo:table-row>
+                      <fo:table-cell padding-left="3pt" padding-top="1pt" border-style="solid" border-width="thin" padding-right="0.25cm">
+                        <fo:block text-align="right">2</fo:block>
+                      </fo:table-cell>
+                    </fo:table-row>
+                    <fo:table-row>
+                      <fo:table-cell padding-left="3pt" padding-top="1pt" border-style="solid" border-width="thin" padding-right="0.25cm">
+                        <fo:block text-align="right">3</fo:block>
+                      </fo:table-cell>
+                    </fo:table-row>
+                    <fo:table-row>
+                      <fo:table-cell padding-left="3pt" padding-top="1pt" border-style="solid" border-width="thin" padding-right="0.25cm">
+                        <fo:block text-align="right">4</fo:block>
+                      </fo:table-cell>
+                    </fo:table-row>
+                    <fo:table-row>
+                      <fo:table-cell padding-left="3pt" padding-top="1pt" border-style="solid" border-width="thin" padding-right="0.25cm">
+                        <fo:block text-align="right">5</fo:block>
+                      </fo:table-cell>
+                    </fo:table-row>
+                    <fo:table-row>
+                      <fo:table-cell padding-left="3pt" padding-top="1pt" border-style="solid" border-width="thin" padding-right="0.25cm">
+                        <fo:block text-align="right">6</fo:block>
+                      </fo:table-cell>
+                    </fo:table-row>
+                    <fo:table-row>
+                      <fo:table-cell padding-left="3pt" padding-top="1pt" border-style="solid" border-width="thin" padding-right="0.25cm">
+                        <fo:block text-align="right">7</fo:block>
+                      </fo:table-cell>
+                    </fo:table-row>
+                    <fo:table-row>
+                      <fo:table-cell padding-left="3pt" padding-top="1pt" border-style="solid" border-width="thin" padding-right="0.25cm">
+                        <fo:block text-align="right">8</fo:block>
+                      </fo:table-cell>
+                    </fo:table-row>
+                  </fo:table-body>
+                </fo:table>
+              </fo:list-item-body>
+            </fo:list-item>
+          </fo:list-block>
+          <fo:block font-size="8pt">
+            <fo:block>trailing text...</fo:block>
+            <fo:block>trailing text...</fo:block>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

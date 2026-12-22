@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/inline_dominant-baseline_3.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block background-color="silver" margin="1pt 0pt 1pt 0pt" font-size="16pt">
+            Before
+            <fo:inline font-size="50%" 
+                dominant-baseline="central" 
+                background-color="yellow">central
+                <fo:inline font-size="50%"
+                    background-color="red">Baseline changed</fo:inline>                  
+            </fo:inline>
+            After
+          </fo:block>
+          <fo:block background-color="silver" margin="1pt 0pt 1pt 0pt" font-size="16pt">
+            Before
+            <fo:inline font-size="50%" 
+                dominant-baseline="text-before-edge" 
+                background-color="yellow">text-before-edge
+                <fo:inline font-size="50%"
+                    background-color="red">Baseline changed</fo:inline>                  
+            </fo:inline>
+            After
+          </fo:block>
+          <fo:block background-color="silver" margin="1pt 0pt 1pt 0pt" font-size="16pt">
+            Before
+            <fo:inline font-size="50%" 
+                dominant-baseline="text-after-edge" 
+                background-color="yellow">text-after-edge
+                <fo:inline font-size="150%"
+                    background-color="red">Baseline changed</fo:inline>                  
+            </fo:inline>
+            After
+          </fo:block>
+          <fo:block background-color="silver" margin="1pt 0pt 1pt 0pt" font-size="16pt">
+            Before
+            <fo:inline font-size="50%" 
+                dominant-baseline="middle" 
+                background-color="yellow">middle
+                <fo:inline font-size="150%"
+                    dominant-baseline="hanging" 
+                    background-color="red">hanging
+                  <fo:inline font-size="75%"
+                      background-color="green">Baseline changed
+                  </fo:inline>                  
+                </fo:inline>                  
+            </fo:inline>
+            After
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

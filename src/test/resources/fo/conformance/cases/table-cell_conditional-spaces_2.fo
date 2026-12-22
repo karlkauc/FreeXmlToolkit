@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/table-cell_conditional-spaces_2.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="page" page-height="7cm" page-width="10cm" margin="1cm">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="page" font-family="serif" font-size="14pt">
+        <fo:flow flow-name="xsl-region-body">
+
+          <fo:block break-before="page">1. Unbroken table:</fo:block>
+          <fo:table width="100%" table-layout="fixed"
+            border-collapse="separate" border="4pt solid black">
+            <fo:table-column number-columns-repeated="2"
+              column-width="proportional-column-width(1)"/>
+            <fo:table-body>
+              <fo:table-row background-color="yellow">
+                <fo:table-cell number-rows-spanned="2">
+                  <fo:block space-after="20pt"
+                    space-after.conditionality="discard">Cell 1.1 Line 1</fo:block>
+                  <fo:block space-before="10pt"
+                    space-before.conditionality="retain">Cell 1.1 Line 2</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block space-after="15pt"
+                    space-after.conditionality="retain">Cell 1.2 Line 1</fo:block>
+                  <fo:block space-before="10pt"
+                    space-before.conditionality="retain">Cell 1.2 Line 2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row background-color="grey">
+                <fo:table-cell>
+                  <fo:block space-after="5pt"
+                    space-after.conditionality="retain">Cell 2.2 Line 1</fo:block>
+                  <fo:block space-before="10pt"
+                    space-before.conditionality="retain">Cell 2.2 Line 2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+            </fo:table-body>
+          </fo:table>
+
+          <fo:block break-before="page" space-after="2.7cm">2. Cells 1.1 and 1.2 split:</fo:block>
+          <fo:table width="100%" table-layout="fixed"
+            border-collapse="separate" border="4pt solid black">
+            <fo:table-column number-columns-repeated="2"
+              column-width="proportional-column-width(1)"/>
+            <fo:table-body>
+              <fo:table-row background-color="yellow">
+                <fo:table-cell number-rows-spanned="2">
+                  <fo:block space-after="20pt"
+                    space-after.conditionality="discard">Cell 1.1 Line 1</fo:block>
+                  <fo:block space-before="10pt"
+                    space-before.conditionality="retain">Cell 1.1 Line 2</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block space-after="15pt"
+                    space-after.conditionality="retain">Cell 1.2 Line 1</fo:block>
+                  <fo:block space-before="10pt"
+                    space-before.conditionality="discard">Cell 1.2 Line 2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row background-color="grey">
+                <fo:table-cell>
+                  <fo:block space-after="5pt"
+                    space-after.conditionality="retain">Cell 2.2 Line 1</fo:block>
+                  <fo:block space-before="10pt"
+                    space-before.conditionality="retain">Cell 2.2 Line 2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+            </fo:table-body>
+          </fo:table>
+
+          <fo:block break-before="page" space-after="2.5cm">3. Cell 1.1 split, cell 1.2
+            not:</fo:block>
+          <fo:table width="100%" table-layout="fixed"
+            border-collapse="separate" border="4pt solid black">
+            <fo:table-column number-columns-repeated="2"
+              column-width="proportional-column-width(1)"/>
+            <fo:table-body>
+              <fo:table-row background-color="yellow">
+                <fo:table-cell number-rows-spanned="2">
+                  <fo:block space-after="20pt"
+                    space-after.conditionality="discard">Cell 1.1 Line 1</fo:block>
+                  <fo:block space-before="10pt"
+                    space-before.conditionality="retain">Cell 1.1 Line 2</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block space-after="15pt"
+                    space-after.conditionality="retain">Cell 1.2 Line 1</fo:block>
+                  <fo:block space-before="10pt"
+                    space-before.conditionality="discard">Cell 1.2 Line 2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row background-color="grey">
+                <fo:table-cell>
+                  <fo:block space-after="5pt"
+                    space-after.conditionality="retain">Cell 2.2 Line 1</fo:block>
+                  <fo:block space-before="10pt"
+                    space-before.conditionality="retain">Cell 2.2 Line 2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+            </fo:table-body>
+          </fo:table>
+
+          <fo:block break-before="page" space-after="1.5cm">4. Cell 2.2 split:</fo:block>
+          <fo:table width="100%" table-layout="fixed"
+            border-collapse="separate" border="4pt solid black">
+            <fo:table-column number-columns-repeated="2"
+              column-width="proportional-column-width(1)"/>
+            <fo:table-body>
+              <fo:table-row background-color="yellow">
+                <fo:table-cell number-rows-spanned="2">
+                  <fo:block space-after="20pt"
+                    space-after.conditionality="discard">Cell 1.1 Line 1</fo:block>
+                  <fo:block space-before="10pt"
+                    space-before.conditionality="retain">Cell 1.1 Line 2</fo:block>
+                </fo:table-cell>
+                <fo:table-cell>
+                  <fo:block space-after="15pt"
+                    space-after.conditionality="retain">Cell 1.2 Line 1</fo:block>
+                  <fo:block space-before="10pt"
+                    space-before.conditionality="discard">Cell 1.2 Line 2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+              <fo:table-row background-color="grey">
+                <fo:table-cell>
+                  <fo:block space-after="5pt"
+                    space-after.conditionality="discard">Cell 2.2 Line 1</fo:block>
+                  <fo:block space-before="10pt"
+                    space-before.conditionality="retain">Cell 2.2 Line 2</fo:block>
+                </fo:table-cell>
+              </fo:table-row>
+            </fo:table-body>
+          </fo:table>
+
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

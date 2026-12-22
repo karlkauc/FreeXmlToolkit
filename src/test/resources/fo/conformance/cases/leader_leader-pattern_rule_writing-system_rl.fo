@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/leader_leader-pattern_rule_writing-system_rl.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true" writing-mode="rl">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" background-color="yellow"/>
+               <fo:bidi-override unicode-bidi="embed" direction="ltr">No rule-style given</fo:bidi-override>
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="none" background-color="yellow"/>
+               <fo:bidi-override unicode-bidi="embed" direction="ltr">rule-style="none"</fo:bidi-override>
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="dotted" background-color="yellow"/>
+               <fo:bidi-override unicode-bidi="embed" direction="ltr">rule-style="dotted"</fo:bidi-override>
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="dashed" background-color="yellow"/>
+               <fo:bidi-override unicode-bidi="embed" direction="ltr">rule-style="dashed"</fo:bidi-override>
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="solid" background-color="yellow"/>
+               <fo:bidi-override unicode-bidi="embed" direction="ltr">rule-style="solid"</fo:bidi-override>
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="double" background-color="yellow"/>
+               <fo:bidi-override unicode-bidi="embed" direction="ltr">rule-style="double"</fo:bidi-override>
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="groove" background-color="yellow"/>
+               <fo:bidi-override unicode-bidi="embed" direction="ltr">rule-style="groove"</fo:bidi-override>
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="ridge" background-color="yellow"/>
+               <fo:bidi-override unicode-bidi="embed" direction="ltr">rule-style="ridge"</fo:bidi-override>
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="dotted" rule-thickness="3pt" background-color="yellow"/>
+               <fo:bidi-override unicode-bidi="embed" direction="ltr">rule-style="dotted" rule-thickness="3pt"</fo:bidi-override>
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="dashed" rule-thickness="3pt" background-color="yellow"/>
+               <fo:bidi-override unicode-bidi="embed" direction="ltr">rule-style="dashed" rule-thickness="3pt"</fo:bidi-override>
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="solid" rule-thickness="3pt" background-color="yellow"/>
+               <fo:bidi-override unicode-bidi="embed" direction="ltr">rule-style="solid" rule-thickness="3pt"</fo:bidi-override>
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="double" rule-thickness="3pt" background-color="yellow"/>
+               <fo:bidi-override unicode-bidi="embed" direction="ltr">rule-style="double" rule-thickness="3pt"</fo:bidi-override>
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="groove" rule-thickness="3pt" background-color="yellow"/>
+               <fo:bidi-override unicode-bidi="embed" direction="ltr">rule-style="groove" rule-thickness="3pt"</fo:bidi-override>
+          </fo:block>
+          <fo:block>
+            <fo:leader leader-length="36pt" leader-pattern="rule" rule-style="ridge" rule-thickness="3pt" background-color="yellow"/>
+               <fo:bidi-override unicode-bidi="embed" direction="ltr">rule-style="ridge" rule-thickness="3pt"</fo:bidi-override>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

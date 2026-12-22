@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block-container_reference-orientation_bug36391.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body column-count="2"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+            <fo:block>Reference orientation : 0</fo:block>
+            <fo:block-container border="dotted 1pt" width="90pt" height="60pt">
+                <fo:block-container  border="solid 1pt" width="30pt" reference-orientation="0">
+                    <fo:block>ABC</fo:block>
+                </fo:block-container>
+            </fo:block-container>
+            <fo:block>Reference orientation : 90</fo:block>
+            <fo:block-container border="dotted 1pt" width="90pt" height="60pt">
+                <fo:block-container  border="solid 1pt" width="30pt" reference-orientation="90">
+                    <fo:block>ABC</fo:block>
+                </fo:block-container>
+            </fo:block-container>
+            <fo:block>Reference orientation : -270</fo:block>
+            <fo:block-container border="dotted 1pt" width="90pt" height="60pt">
+                <fo:block-container width="30pt" border="solid 1pt" reference-orientation="-270">
+                    <fo:block>ABC</fo:block>
+                </fo:block-container>
+            </fo:block-container>
+            <fo:block break-before="column">Reference orientation : 180</fo:block>
+            <fo:block-container border="dotted 1pt" width="90pt" height="60pt">
+                <fo:block-container width="30pt" border="solid 1pt" reference-orientation="180">
+                    <fo:block>ABC</fo:block>
+                </fo:block-container>
+            </fo:block-container>
+            <fo:block>Reference orientation : -180</fo:block>
+            <fo:block-container border="dotted 1pt" width="90pt" height="60pt">
+                <fo:block-container width="30pt" border="solid 1pt" reference-orientation="-180">
+                    <fo:block>ABC</fo:block>
+                </fo:block-container>
+            </fo:block-container>
+            <fo:block>Reference orientation : 270</fo:block>
+            <fo:block-container border="dotted 1pt" width="90pt" height="60pt">
+                <fo:block-container width="30pt" border="solid 1pt" reference-orientation="270">
+                    <fo:block>ABC</fo:block>
+                </fo:block-container>
+            </fo:block-container>
+            <fo:block>Reference orientation : -90</fo:block>
+            <fo:block-container border="dotted 1pt" width="90pt" height="60pt">
+                <fo:block-container width="30pt" border="solid 1pt" reference-orientation="-90">
+                    <fo:block>ABC</fo:block>
+                </fo:block-container>
+            </fo:block-container>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

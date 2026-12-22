@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block-container_background-image_background-repeat.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block-container left="10pt" top="10pt" width="100pt" height="50pt" border="solid 5pt" padding="5pt" absolute-position="absolute" background-color="blue" background-repeat="repeat-x" background-image="../resources/images/bgimg300dpi.jpg">
+            <fo:block margin="0pt">repeat-x</fo:block>
+          </fo:block-container>
+          <fo:block-container left="150pt" top="10pt" width="100pt" height="50pt" border="solid 5pt" padding="5pt" absolute-position="absolute" background-color="blue" background-repeat="repeat-y" background-image="../resources/images/bgimg300dpi.jpg">
+            <fo:block margin="0pt">repeat-y</fo:block>
+          </fo:block-container>
+          <fo:block-container left="10pt" top="110pt" width="100pt" height="50pt" border="solid 5pt" padding="5pt" absolute-position="absolute" background-color="blue" background-repeat="repeat" background-image="../resources/images/bgimg300dpi.jpg">
+            <fo:block margin="0pt">repeat</fo:block>
+          </fo:block-container>
+          <fo:block-container left="150pt" top="110pt" width="100pt" height="50pt" border="solid 5pt" padding="5pt" absolute-position="absolute" background-color="blue" background-repeat="no-repeat" background-image="../resources/images/bgimg300dpi.jpg">
+            <fo:block margin="0pt">no-repeat</fo:block>
+          </fo:block-container>
+          <fo:block-container left="10pt" top="210pt" width="100pt" height="50pt" border="solid 5pt" padding="5pt" absolute-position="absolute" background-position-vertical="75%" background-color="blue" background-repeat="repeat-x" background-image="../resources/images/bgimg300dpi.jpg">
+            <fo:block margin="0pt">repeat-x and vertical: 75%</fo:block>
+          </fo:block-container>
+          <fo:block-container left="150pt" top="210pt" width="100pt" height="50pt" border="solid 5pt" padding="5pt" absolute-position="absolute" background-position-horizontal="75%" background-color="blue" background-repeat="repeat-y" background-image="../resources/images/bgimg300dpi.jpg">
+            <fo:block margin="0pt">repeat-y and horizontal: 75%</fo:block>
+          </fo:block-container>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

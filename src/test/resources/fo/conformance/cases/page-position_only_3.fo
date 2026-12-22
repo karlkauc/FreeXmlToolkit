@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/page-position_only_3.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:fox="http://xmlgraphics.apache.org/fop/extensions">
+  <fo:layout-master-set>
+    <fo:simple-page-master master-name="SinglePage" page-width="210mm" page-height="297mm">      
+      <fo:region-body margin-top="100mm"  region-name="Body"/>      
+    </fo:simple-page-master>
+    <fo:simple-page-master master-name="Page_Rest_Even" page-width="210mm" page-height="297mm" >      
+      <fo:region-body region-name="Body"  background-color="orange"/>      
+    </fo:simple-page-master>
+    <fo:page-sequence-master master-name="CertificatePagesMaster">
+      <fo:repeatable-page-master-alternatives>
+        <fo:conditional-page-master-reference master-reference="SinglePage" page-position="only"/>
+        <fo:conditional-page-master-reference page-position="first" master-reference="Page_Rest_Even"/>
+        <fo:conditional-page-master-reference page-position="rest" master-reference="Page_Rest_Even"/>
+        <fo:conditional-page-master-reference page-position="last" master-reference="Page_Rest_Even"/>        
+      </fo:repeatable-page-master-alternatives>
+    </fo:page-sequence-master>
+  </fo:layout-master-set>  
+  <fo:page-sequence master-reference="CertificatePagesMaster">  
+    <fo:flow flow-name="Body">    
+    <fo:block font-size="80pt">test test test test test test test test test test test test test test test test test test test test test test test test test test </fo:block>      
+    </fo:flow>
+  </fo:page-sequence>
+</fo:root>

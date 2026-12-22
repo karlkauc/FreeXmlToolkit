@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/region-body_display-align.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body column-count="4" column-gap="5pt" display-align="auto"/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block>
+            <fo:block-container width="100%" height="88pt" background-color="yellow" space-before.minimum="0.5em" space-before.optimum="1em" space-before.maximum="4em">
+              <fo:block>block-container</fo:block>
+            </fo:block-container>
+            <fo:block-container width="100%" height="88pt" background-color="yellow" space-before.minimum="0.5em" space-before.optimum="1em" space-before.maximum="4em">
+              <fo:block>block-container</fo:block>
+            </fo:block-container>
+            <fo:block-container width="100%" height="88pt" background-color="yellow" space-before.minimum="0.5em" space-before.optimum="1em" space-before.maximum="4em">
+              <fo:block>block-container</fo:block>
+            </fo:block-container>
+            <fo:block-container width="100%" height="88pt" background-color="yellow" space-before.minimum="0.5em" space-before.optimum="1em" space-before.maximum="4em">
+              <fo:block>block-container</fo:block>
+            </fo:block-container>
+            <fo:block-container width="100%" height="88pt" background-color="yellow" space-before.minimum="0.5em" space-before.optimum="1em" space-before.maximum="4em">
+              <fo:block>block-container</fo:block>
+            </fo:block-container>
+            <fo:block-container width="100%" height="88pt" background-color="yellow" space-before.minimum="0.5em" space-before.optimum="1em" space-before.maximum="4em">
+              <fo:block>block-container</fo:block>
+            </fo:block-container>
+          </fo:block>
+          
+          <fo:block break-before="column">
+            <fo:block-container width="100%" height="88pt" background-color="orange" space-before="1em">
+              <fo:block>block-container</fo:block>
+            </fo:block-container>
+            <fo:block-container width="100%" height="88pt" background-color="orange" space-before="1em">
+              <fo:block>block-container</fo:block>
+            </fo:block-container>
+            <fo:block-container width="100%" height="88pt" background-color="orange" space-before="1em">
+              <fo:block>block-container</fo:block>
+            </fo:block-container>
+            <fo:block-container width="100%" height="88pt" background-color="orange" space-before="1em">
+              <fo:block>block-container</fo:block>
+            </fo:block-container>
+            <fo:block-container width="100%" height="88pt" background-color="orange" space-before="1em">
+              <fo:block>block-container</fo:block>
+            </fo:block-container>
+            <fo:block-container width="100%" height="88pt" background-color="orange" space-before="1em">
+              <fo:block>block-container</fo:block>
+            </fo:block-container>
+          </fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

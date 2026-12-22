@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block_border_shorthands.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <!-- border shorthand -->
+          <fo:block margin="0pt" border-left="solid 5pt">left</fo:block>
+          <fo:block margin="0pt" border-right="solid 5pt">right</fo:block>
+          <fo:block margin="0pt" border-top="solid 5pt">top</fo:block>
+          <fo:block margin="0pt" border-bottom="solid 5pt">bottom</fo:block>
+          <fo:block margin="0pt" border="solid 5pt">all</fo:block>
+          <fo:block margin="0pt" border-style="solid" border-width="5pt">all</fo:block>
+          <fo:block margin="0pt" border-style="solid" border-width="0pt 5pt">leftright</fo:block>
+          <fo:block margin="0pt" border-style="solid" border-width="5pt 0pt">topbottom</fo:block>
+          <fo:block margin="0pt" border-style="solid" border-width="1pt 2pt 3pt">three values</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>

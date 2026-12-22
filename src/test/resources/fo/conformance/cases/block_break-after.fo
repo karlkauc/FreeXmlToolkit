@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  From Apache FOP 2.12, fop/test/layoutengine/standard-testcases/block_break-after.xml
+  (only the <fo> part; the layout checks are left out).
+  Licensed to the Apache Software Foundation (ASF) under the Apache License, Version 2.0:
+  http://www.apache.org/licenses/LICENSE-2.0
+-->
+<fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:svg="http://www.w3.org/2000/svg">
+      <fo:layout-master-set>
+        <fo:simple-page-master master-name="normal" page-width="5in" page-height="5in">
+          <fo:region-body/>
+        </fo:simple-page-master>
+      </fo:layout-master-set>
+      <fo:page-sequence master-reference="normal" white-space-collapse="true">
+        <fo:flow flow-name="xsl-region-body">
+          <fo:block break-after="column">line1</fo:block>
+          <fo:block>line2, last block had break-after="column"</fo:block>
+          <fo:block break-after="page">line3</fo:block>
+          <fo:block>line4, last block had break-after="page"</fo:block>
+          <fo:block break-after="even-page">line5</fo:block>
+          <fo:block>line6, last block had break-after="even-page"</fo:block>
+          <fo:block break-after="even-page">line7</fo:block>
+          <fo:block>line8, last block had break-after="even-page"</fo:block>
+          <fo:block break-after="odd-page">line9</fo:block>
+          <fo:block>line10, last block had break-after="odd-page"</fo:block>
+          <fo:block break-after="odd-page">line11</fo:block>
+          <fo:block>line12, last block had break-after="odd-page"</fo:block>
+          <fo:block>line13</fo:block>
+        </fo:flow>
+      </fo:page-sequence>
+    </fo:root>
