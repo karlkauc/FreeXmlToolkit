@@ -201,7 +201,10 @@ final class ScenarioCommand implements Callable<Integer> {
     }
 
     /** {@code --check} / {@code --accept}: the regression check of the chosen scenarios. */
-    private int checkScenarios(CommandLine commandLine, FxtProject project, java.io.PrintWriter out) {
+    private int checkScenarios(CommandLine commandLine, FxtProject project, java.io.PrintWriter console) {
+        // the text report is what the console shows
+        java.io.StringWriter text = new java.io.StringWriter();
+        var out = new java.io.PrintWriter(new org.apache.commons.io.output.TeeWriter(console, text)); // NOPMD - console is picocli's
         List<Job> jobs = new ArrayList<>();
         int exit = ExitCodes.OK;
         if (!inputs.isEmpty()) {
@@ -320,9 +323,13 @@ final class ScenarioCommand implements Callable<Integer> {
         }
         out.println(passed + " passed, " + failed + " failed, " + missing + " without expected result");
         out.flush();
-        if (reportFormat != ReportFormat.text) {
-            String report = reportFormat == ReportFormat.junit ? junit.toXml()
-                    : new com.google.gson.GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(json) + "\n";
+        if (reportFormat != ReportFormat.text || reportFile != null) {
+            String report = switch (reportFormat) {
+                case text -> text.toString();
+                case junit -> junit.toXml();
+                case json -> new com.google.gson.GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
+                        .toJson(json) + "\n";
+            };
             try {
                 if (reportFile != null) {
                     CliSupport.write(reportFile, report);

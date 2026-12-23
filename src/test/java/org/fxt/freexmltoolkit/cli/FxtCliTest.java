@@ -527,6 +527,12 @@ class FxtCliTest {
             String junit = Files.readString(report);
             assertTrue(junit.contains("failures=\"1\"") && junit.contains("<failure message=\"1 difference\""), junit);
 
+            Path text = dir.resolve("reports/check.txt");
+            assertEquals(ExitCodes.FAILED, run("scenario", file, "--check", "-r", text), err + out);
+            assertTrue(out.contains("FAILED   sum") && out.contains("0 passed, 1 failed"), out);
+            assertEquals(out.replace("\r\n", "\n"), Files.readString(text).replace("\r\n", "\n"),
+                    "the text report holds what the console shows");
+
             write("orders/b.xml", "<order><item price=\"4\"/></order>");
             assertEquals(ExitCodes.FAILED, run("scenario", file, "--check", "-f", "json"), err + out);
             assertTrue(out.contains("\"status\": \"no_expected\"") && out.contains("\"status\": \"failed\""), out);

@@ -48,6 +48,7 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ### Command line
 
+- **`fxt-cli scenario --check --report FILE`** writes the report in the text format, too.
 - **`fxt-cli` reads and writes files in the encoding they declare.** ISO-8859-1 files with umlauts no longer stop with
   *Input length = 1*. [More](../automate/command-line.md)
 
@@ -61,6 +62,10 @@ Below: what the next release brings. The released versions are on [What's new in
 - **Updates:** on Linux the application restarts after an update, and on Windows an updated installation uses the
   startup cache from the first start.
 - **Save As with selected text** no longer fails when the *edited with* comment is added.
+- **Files in other encodings** such as ISO-8859-1 no longer fail when a folder is validated or transformed, as the
+  input file of a query, when debugging an XSL-FO stylesheet, decrypting or running XSpec again.
+- **The favorites star** of a file row works as soon as you add the first favorite; it stayed greyed out until the panel
+  was opened anew.
 - **Links open on more Linux desktops,** such as KDE and Wayland.
 - **A file opened from the file manager while a dialog is open** no longer blocks the window on Windows.
 
