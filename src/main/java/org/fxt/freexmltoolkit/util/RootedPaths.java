@@ -55,6 +55,11 @@ public final class RootedPaths {
      * @param realRoots roots that are already real paths ({@link Path#toRealPath})
      */
     public static Optional<Path> within(Path path, List<Path> realRoots) {
+        // \\\\host\\share: resolving it would already contact the host
+        if (!LocalUris.isLocalPath(path.toString())
+                && realRoots.stream().noneMatch(root -> path.getRoot() != null && path.getRoot().equals(root.getRoot()))) {
+            return Optional.empty();
+        }
         return realPath(path).filter(real -> realRoots.stream().anyMatch(real::startsWith));
     }
 

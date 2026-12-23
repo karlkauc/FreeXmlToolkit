@@ -27,6 +27,8 @@ final class ProviderHttp {
         return uri -> ConnectionServiceImpl.getInstance().openConnection(uri);
     }
 
+    /** The largest answer read from a provider, in bytes. */
+    static final long MAX_ANSWER = 64L * 1024 * 1024;
     private static final int MAX_ERROR_BODY = 16 * 1024;
 
     private ProviderHttp() {

@@ -366,6 +366,7 @@ public class XmlServiceImpl implements XmlService {
                 SchemaFactory schemaFactory = SecureXmlFactory.createSecureSchemaFactory(
                         SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI),
                         SecureXmlFactory.LOCAL_AND_REMOTE_SCHEMA_PROTOCOLS);
+                resolveThroughCache(schemaFactory, xsdFile);
                 this.schema = schemaFactory.newSchema(xsdFile);
                 logger.debug("Successfully created Schema object from XSD file");
             } catch (SAXException e) {
@@ -478,6 +479,14 @@ public class XmlServiceImpl implements XmlService {
         return false;
     }
 
+    /** Imports and includes are read through the schema cache (address check, proxy), never by the parser itself. */
+    private static void resolveThroughCache(SchemaFactory factory, File schemaFile) {
+        File folder = schemaFile.getAbsoluteFile().getParentFile();
+        factory.setResourceResolver(new org.fxt.freexmltoolkit.service.xsd.SchemaResolver(
+                org.fxt.freexmltoolkit.service.xsd.XsdParseOptions.defaults())
+                .createLSResourceResolver(folder == null ? null : folder.toPath()));
+    }
+
     /**
      * Checks if the given file is a valid W3C XML Schema.
      * Handles both XSD 1.0 and XSD 1.1 schemas appropriately.
@@ -511,6 +520,7 @@ public class XmlServiceImpl implements XmlService {
             }
 
             // For XSD 1.0, use the standard validation
+            resolveThroughCache(factory, schemaFile);
             factory.newSchema(new StreamSource(schemaFile));
             return true;
         } catch (IOException e) {
@@ -1017,6 +1027,12 @@ public class XmlServiceImpl implements XmlService {
         // and never bound, even when the file existed.
         if (temp.regionMatches(true, 0, "file:", 0, 5) || isAbsoluteSchemaPath(temp)) {
             File localFile = temp.regionMatches(true, 0, "file:", 0, 5) ? fileUrlToFile(temp) : new File(temp);
+            // Looking at \\\\host\\share signs a Windows user in at that host: only on servers of files the user opened
+            if (!org.fxt.freexmltoolkit.util.LocalUris.isLocalPath(localFile.getPath())
+                    || !org.fxt.freexmltoolkit.util.ReadScope.allows(localFile.toPath())) {
+                logger.warn("Schema location not read (network share or outside the allowed folders): {}", temp);
+                return SchemaLoadResult.of(SchemaLoadReason.BLOCKED);
+            }
             logger.debug("Attempting to load local XSD file: {}", localFile.getAbsolutePath());
             if (!localFile.isFile()) {
                 logger.warn("Local schema file does not exist: {}", localFile.getAbsolutePath());

@@ -503,4 +503,37 @@ class SchemaResourceCacheTest {
         new SchemaResourceCache(dir, fake).getOrDownload("https://schemas.example.com/a.xsd");
         assertEquals(java.util.List.of(java.time.Duration.ofSeconds(8)), timeouts);
     }
+
+    private static SchemaResourceCache cacheAnswering(java.nio.file.Path dir, String body) throws Exception {
+        ConnectionService fake = org.mockito.Mockito.mock(ConnectionService.class);
+        org.mockito.stubbing.Answer<ConnectionService.BinaryResponse> answer = inv -> new ConnectionService.BinaryResponse(
+                inv.getArgument(0), 200, java.util.Map.of(), body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        org.mockito.Mockito.when(fake.fetchBinary(org.mockito.ArgumentMatchers.any(java.net.URI.class))).thenAnswer(answer);
+        org.mockito.Mockito.when(fake.fetchBinary(org.mockito.ArgumentMatchers.any(java.net.URI.class),
+                org.mockito.ArgumentMatchers.any(java.time.Duration.class))).thenAnswer(answer);
+        return new SchemaResourceCache(dir, fake);
+    }
+
+    @Test
+    void whatIsNoSchemaIsNotCached(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        for (String body : new String[] {"<!DOCTYPE html><html><body>Sign in</body></html>", "<root/>", "not XML"}) {
+            SchemaResourceCache cache = cacheAnswering(dir, body);
+            assertThrows(java.io.IOException.class, () -> cache.getOrDownload("https://93.184.215.14/a.xsd"), body);
+            assertTrue(cache.listEntries().isEmpty(), body);
+        }
+        SchemaResourceCache dtd = cacheAnswering(dir, "<!ELEMENT r EMPTY>");
+        org.junit.jupiter.api.Assertions.assertNotNull(dtd.getOrDownload("https://93.184.215.14/a.dtd"));
+    }
+
+    @Test
+    void aSchemaDoesNotAnswerForTheNamespaceOfAnotherHost(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
+            throws Exception {
+        String body = "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema' targetNamespace='%s'/>";
+        SchemaResourceCache foreign = cacheAnswering(dir.resolve("a"), body.formatted("http://victim.example/ns"));
+        foreign.getOrDownload("https://93.184.215.14/a.xsd");
+        assertTrue(foreign.findCachedByTargetNamespace("http://victim.example/ns").isEmpty());
+        SchemaResourceCache own = cacheAnswering(dir.resolve("b"), body.formatted("http://93.184.215.14/ns"));
+        own.getOrDownload("https://93.184.215.14/a.xsd");
+        assertTrue(own.findCachedByTargetNamespace("http://93.184.215.14/ns").isPresent());
+    }
 }

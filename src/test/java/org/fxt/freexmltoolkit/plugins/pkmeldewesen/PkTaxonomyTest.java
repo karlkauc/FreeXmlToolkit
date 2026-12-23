@@ -125,4 +125,12 @@ class PkTaxonomyTest {
         assertEquals(PFQ, Files.readString(taxonomy.activeSchema(PkModule.PFQ)));
         assertFalse(taxonomy.versions().contains(PkTaxonomy.ACTIVE_DIR));
     }
+
+    @Test
+    void aVersionIsNeverAPathOutOfTheStore() {
+        for (String version : new String[] {"..", ".", "...", "-", "../x", "..-..", ".-."}) {
+            org.junit.jupiter.api.Assertions.assertNull(PkTaxonomy.versionOf("pk_meldung_pfq_" + version + ".xsd"), version);
+        }
+        org.junit.jupiter.api.Assertions.assertEquals("2.9.0-hotfix2", PkTaxonomy.versionOf("pk_meldung_pfq_2.9.0_Hotfix2.xsd"));
+    }
 }

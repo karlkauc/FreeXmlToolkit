@@ -433,6 +433,7 @@ public class JsonService {
             return null;
         }
         return () -> {
+            requirePublic(iri.toString());
             ConnectionService connection = ServiceRegistry.get(ConnectionService.class);
             ConnectionService.BinaryResponse response = connection.fetchBinary(URI.create(iri.toString()));
             if (response.status() < 200 || response.status() >= 300) {
@@ -589,6 +590,13 @@ public class JsonService {
         }
     }
 
+    /** A document names the address, so it must not lead into the internal network (as for XSD). */
+    private static void requirePublic(String url) throws IOException {
+        if (!org.fxt.freexmltoolkit.util.PathValidator.isUrlSafeToAccess(url)) {
+            throw new IOException("JSON Schema not downloaded (private or loopback address): " + url);
+        }
+    }
+
     private File downloadSchemaToCache(String url) {
         try {
             String md5Hex = DigestUtils.md5Hex(url.toLowerCase()).toUpperCase();
@@ -601,6 +609,7 @@ public class JsonService {
             if (Files.exists(cached) && Files.size(cached) > 1) {
                 return cached.toFile();
             }
+            requirePublic(url);
             String content = ServiceRegistry.get(ConnectionService.class).getTextContentFromURL(URI.create(url));
             // Pre-save gate: keep HTML error pages and other garbage out of the cache.
             if (!isValidJson(content)) {

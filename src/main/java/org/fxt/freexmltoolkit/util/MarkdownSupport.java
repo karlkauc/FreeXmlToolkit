@@ -20,6 +20,9 @@ package org.fxt.freexmltoolkit.util;
 import java.util.Arrays;
 
 import org.fxt.freexmltoolkit.controls.v2.model.XsdAppInfo;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.safety.Safelist;
 import org.w3c.dom.Node;
 
 import com.vladsch.flexmark.ext.gfm.strikethrough.StrikethroughExtension;
@@ -62,8 +65,21 @@ public final class MarkdownSupport {
      * @return the rendered HTML
      */
     public static String render(String markdown) {
-        return RENDERER.render(PARSER.parse(markdown));
+        String html = RENDERER.render(PARSER.parse(markdown));
+        // Only markup in the source, links and images can carry something active; most texts have none of them
+        return markdown.indexOf('<') >= 0 || html.contains("<a ") || html.contains("<img ") ? sanitize(html) : html;
     }
+
+    /** Drops scripts, event handlers, styles, forms and every link that is not http(s), mailto or relative. */
+    private static String sanitize(String html) {
+        return Jsoup.clean(html, "http://relative.invalid/", ALLOWED,
+                new Document.OutputSettings().prettyPrint(false).syntax(Document.OutputSettings.Syntax.xml)
+                        .charset(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private static final Safelist ALLOWED = Safelist.relaxed().addTags("del", "hr", "s", "kbd", "samp", "var", "mark")
+            .addAttributes("th", "align").addAttributes("td", "align").addProtocols("a", "href", "#")
+            .preserveRelativeLinks(true);
 
     /**
      * Renders {@code text} as Markdown, or HTML-escapes it when Markdown is off.

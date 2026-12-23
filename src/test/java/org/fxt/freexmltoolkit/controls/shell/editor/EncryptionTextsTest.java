@@ -97,7 +97,7 @@ class EncryptionTextsTest {
                 "No symmetric key named 'k1' given", "Invalid XPath '/a[': unexpected end",
                 "CipherReference 'x.bin' needs the document's file location",
                 "AES-256-GCM needs a 256-bit key, this one has 128 bits",
-                "Decryption failed (wrong key or damaged data): pad block corrupted",
+                "Decryption failed (wrong key or damaged data)",
                 "Something nobody translated")) {
             assertEquals(message, EncryptionTexts.message(message));
         }
@@ -118,8 +118,8 @@ class EncryptionTextsTest {
                 EncryptionTexts.message("The document holds no EncryptedData"));
         assertEquals("Kein symmetrischer Schlüssel namens „k1“ angegeben",
                 EncryptionTexts.message("No symmetric key named 'k1' given"));
-        assertEquals("Entschlüsselung fehlgeschlagen (falscher Schlüssel oder beschädigte Daten): pad",
-                EncryptionTexts.message("Decryption failed (wrong key or damaged data): pad"));
+        assertEquals("Entschlüsselung fehlgeschlagen (falscher Schlüssel oder beschädigte Daten)",
+                EncryptionTexts.message("Decryption failed (wrong key or damaged data)"));
         assertTrue(EncryptionTexts.legacyWarning(Algorithm.RSA_1_5).contains("veraltet"));
 
         String report = EncryptionTexts.report(sampleReport());

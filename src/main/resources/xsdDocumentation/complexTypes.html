@@ -88,7 +88,7 @@
             <!-- NEU: Iteriert über eine Liste von DOM-Knoten -->
             <li th:each="complexTypeNode : ${xsdComplexTypes}" class="hover:bg-slate-50 transition-colors">
                 <!-- NEU: Link wird mit Hilfsmethode generiert -->
-                <a th:href="${'complexTypes/' + this.getAttributeValue(complexTypeNode, 'name') + '.html'}"
+                <a th:href="${'complexTypes/' + this.typePageFile(this.getAttributeValue(complexTypeNode, 'name'))}"
                    class="block p-6">
                     <div class="flex items-center justify-between">
                         <!-- NEU: Name wird mit Hilfsmethode ausgelesen -->

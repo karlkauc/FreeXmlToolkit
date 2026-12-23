@@ -37,6 +37,16 @@ public final class LocalUris {
         }
     }
 
+    /** @return whether a file path can be looked at without contacting another machine (or one the user trusts) */
+    public static boolean isLocalPath(String path) {
+        return isLocalPath(path, WINDOWS, TRUSTED_HOSTS);
+    }
+
+    static boolean isLocalPath(String path, boolean windows, Set<String> trustedHosts) {
+        String host = windows ? uncHost(path) : null;
+        return host == null || trustedHosts.contains(host);
+    }
+
     /** @return whether {@code uri} (or a relative reference) can be read without contacting another machine */
     public static boolean isLocal(String uri) {
         if (uri == null) {

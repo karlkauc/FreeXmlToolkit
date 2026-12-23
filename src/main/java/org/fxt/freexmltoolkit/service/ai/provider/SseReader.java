@@ -19,7 +19,8 @@ public final class SseReader implements AutoCloseable {
     private final BufferedReader reader;
 
     public SseReader(InputStream in) {
-        this.reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+        this.reader = new BufferedReader(new InputStreamReader(
+                new org.fxt.freexmltoolkit.util.LimitedInputStream(in, ProviderHttp.MAX_ANSWER), StandardCharsets.UTF_8));
     }
 
     /** The next event, or {@code null} at the end of the stream. */

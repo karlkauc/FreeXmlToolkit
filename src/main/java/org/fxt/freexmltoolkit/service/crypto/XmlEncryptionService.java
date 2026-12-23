@@ -605,9 +605,12 @@ public final class XmlEncryptionService {
             cipher.init(XMLCipher.DECRYPT_MODE, dataKey);
             return cipher.decryptToByteArray(root);
         } catch (Exception e) {
-            throw new XmlEncryptionException("Decryption failed: " + message(e), DecryptionStatus.WRONG_KEY, e);
+            throw new XmlEncryptionException(WRONG_KEY_OR_DATA, DecryptionStatus.WRONG_KEY, e);
         }
     }
+
+    /** Always the same text: the reason (padding, tag, parse error) would help to decrypt CBC data by trial. */
+    private static final String WRONG_KEY_OR_DATA = "Decryption failed (wrong key or damaged data)";
 
     private void decryptOne(Document document, Element element, DecryptionKeys keys, List<String> warnings,
                             Set<Element> usedKeys) throws XmlEncryptionException {
@@ -620,8 +623,7 @@ public final class XmlEncryptionService {
             cipher.init(XMLCipher.DECRYPT_MODE, dataKey);
             cipher.doFinal(document, element);
         } catch (Exception e) {
-            throw new XmlEncryptionException("Decryption failed (wrong key or damaged data): " + message(e),
-                    DecryptionStatus.WRONG_KEY, e);
+            throw new XmlEncryptionException(WRONG_KEY_OR_DATA, DecryptionStatus.WRONG_KEY, e);
         }
     }
 

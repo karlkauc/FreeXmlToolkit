@@ -413,6 +413,9 @@ public class ConnectionServiceImpl implements ConnectionService {
             URI redirectUri = location.startsWith("http://") || location.startsWith("https://")
                     ? new URI(location) : finalUri.resolve(location);
             logger.debug("Following redirect {} → {} ({})", responseCode, redirectUri, redirectCount + 1);
+            // A public server must not send the request on to an address of the internal network. A request that
+            // was meant for an internal server in the first place may move on inside it.
+            requireSafeRedirect(finalUri, redirectUri);
             connection = newGet(redirectUri, properties);
             responseCode = connection.getResponseCode();
             finalUri = redirectUri;
@@ -663,5 +666,13 @@ public class ConnectionServiceImpl implements ConnectionService {
             }
         }
         return headers;
+    }
+
+    /** @throws IOException when {@code from} is a public address and {@code to} is not */
+    static void requireSafeRedirect(URI from, URI to) throws IOException {
+        if (org.fxt.freexmltoolkit.util.PathValidator.isUrlSafeToAccess(from.toString())
+                && !org.fxt.freexmltoolkit.util.PathValidator.isUrlSafeToAccess(to.toString())) {
+            throw new IOException("Refused: " + from.getHost() + " redirects to an address of the internal network");
+        }
     }
 }

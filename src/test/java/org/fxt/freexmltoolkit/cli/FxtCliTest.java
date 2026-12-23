@@ -1006,6 +1006,40 @@ class FxtCliTest {
         }
 
         @Test
+        @DisplayName("Names and texts of a schema become neither paths nor active content")
+        void untrustedSchema() throws Exception {
+            Path schema = write("hostile.xsd", """
+                    <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+                      <xs:element name="Order" type="../../planted">
+                        <xs:annotation><xs:documentation>text &lt;img src=x onerror=alert(1)&gt;
+                          [x](javascript:alert(1))</xs:documentation></xs:annotation>
+                      </xs:element>
+                      <xs:complexType name="../../planted">
+                        <xs:sequence><xs:element name="Code" type="../../planted2"/></xs:sequence>
+                      </xs:complexType>
+                      <xs:simpleType name="../../planted2"><xs:restriction base="xs:string">
+                        <xs:pattern value="&lt;script&gt;alert(1)&lt;/script&gt;"/></xs:restriction></xs:simpleType>
+                    </xs:schema>
+                    """);
+            Path site = dir.resolve("a/b/hostile-site");
+            run("xsd-doc", schema, "-o", site); // may refuse the schema; it must not write elsewhere
+            try (var files = Files.walk(dir)) {
+                assertEquals(List.of(), files.filter(p -> p.getFileName().toString().contains("planted"))
+                        .filter(p -> !p.startsWith(site)).toList());
+            }
+            if (Files.isDirectory(site)) {
+                try (var pages = Files.walk(site)) {
+                    for (Path page : pages.filter(p -> p.toString().endsWith(".html")).toList()) {
+                        var html = org.jsoup.Jsoup.parse(Files.readString(page));
+                        assertTrue(html.select("[onerror], a[href^=javascript]").isEmpty(), page.toString());
+                        assertTrue(html.select("script").stream().noneMatch(x -> x.data().strip().equals("alert(1)")),
+                                page.toString());
+                    }
+                }
+            }
+        }
+
+        @Test
         @DisplayName("HTML into a folder with other files: refused, or kept with --allow-non-empty")
         void htmlNeverDeletesOtherFiles() throws Exception {
             Path desktop = dir.resolve("desktop");

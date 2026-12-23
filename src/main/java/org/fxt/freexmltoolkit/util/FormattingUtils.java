@@ -99,6 +99,18 @@ public final class FormattingUtils {
     }
 
     /**
+     * A text cell of a report that a spreadsheet must not take for a formula: {@code '} in front of a leading
+     * {@code = + - @}, tab or line break. Numbers stay as they are. Not for data conversion, which must not change values.
+     */
+    public static String csvText(String value) {
+        if (value == null || value.isEmpty() || "=+-@\t\r\n".indexOf(value.charAt(0)) < 0
+                || value.matches("[+-]?\\d+(?:[.,]\\d+)*(?:[eE][+-]?\\d+)?\\s*%?")) {
+            return value;
+        }
+        return "'" + value;
+    }
+
+    /**
      * Escapes a value for CSV format with proper quoting.
      * Wraps the value in quotes if it contains special characters.
      *

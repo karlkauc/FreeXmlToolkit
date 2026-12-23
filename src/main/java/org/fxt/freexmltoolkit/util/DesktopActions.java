@@ -38,8 +38,30 @@ public final class DesktopActions {
         }, onFailure);
     }
 
-    /** Opens {@code uri} in the system browser. */
+    /**
+     * Whether an address may be handed to the system: web and mail addresses only. A link in a document must not start
+     * a program ({@code file:}, a protocol handler) or open a network share.
+     */
+    public static boolean isWebAddress(URI uri) {
+        String scheme = uri == null || uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+        return scheme.equals("http") || scheme.equals("https") || scheme.equals("mailto");
+    }
+
+    /** Opens a file the application itself wrote (a preview) in the system browser. */
+    public static void browseFile(File file, Consumer<Exception> onFailure) {
+        browseAny(file.toURI(), onFailure);
+    }
+
+    /** Opens a web or mail address ({@link #isWebAddress}) in the system browser. */
     public static void browse(URI uri, Consumer<Exception> onFailure) {
+        if (!isWebAddress(uri)) {
+            onFailure.accept(new IOException("Only web addresses are opened, not " + uri));
+            return;
+        }
+        browseAny(uri, onFailure);
+    }
+
+    private static void browseAny(URI uri, Consumer<Exception> onFailure) {
         run(() -> {
             if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
                 // Common on Linux (AWT finds no GNOME libraries, e.g. under KDE or Wayland).

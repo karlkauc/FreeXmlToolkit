@@ -165,4 +165,23 @@ class FxtProjectTest {
         assertFalse(Files.exists(dir.getParent().resolve("escape.txt")));
         assertFalse(Files.exists(dir.getParent().resolve("abs.txt")));
     }
+
+    @Test
+    void aLinkInTheProjectDoesNotLeadAWriteOutside(@org.junit.jupiter.api.io.TempDir Path base) throws Exception {
+        Path folder = java.nio.file.Files.createDirectory(base.resolve("project"));
+        Path outside = java.nio.file.Files.createDirectory(base.resolve("outside"));
+        Path victim = java.nio.file.Files.writeString(outside.resolve("victim.txt"), "keep");
+        try {
+            java.nio.file.Files.createSymbolicLink(folder.resolve("out"), outside);
+            java.nio.file.Files.createSymbolicLink(folder.resolve("out.txt"), victim);
+            java.nio.file.Files.createSymbolicLink(folder.resolve("dangling.txt"), outside.resolve("new.txt"));
+        } catch (UnsupportedOperationException | java.io.IOException e) {
+            org.junit.jupiter.api.Assumptions.abort("no symbolic links here");
+        }
+        FxtProject project = FxtProject.load(java.nio.file.Files.writeString(folder.resolve("p.fxtproj"), "{}"));
+        for (String target : new String[] {"out/planted.txt", "out.txt", "dangling.txt"}) {
+            org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class, () -> project.resolveWritable(target), target);
+        }
+        org.junit.jupiter.api.Assertions.assertNotNull(project.resolveWritable("new/result.xml"));
+    }
 }

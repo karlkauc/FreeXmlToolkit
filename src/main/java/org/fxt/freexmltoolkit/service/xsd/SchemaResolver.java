@@ -1059,6 +1059,13 @@ public class SchemaResolver {
             try {
                 if (!remoteSystemId) {
                     Path local = resolveLocalPath(systemId, baseURI);
+                    if (!org.fxt.freexmltoolkit.util.LocalUris.isLocalPath(systemId)
+                            || systemId.regionMatches(true, 0, "file:", 0, 5)
+                            && !org.fxt.freexmltoolkit.util.LocalUris.isLocal(systemId)
+                            || systemId.regionMatches(true, 0, "file:", 0, 5)
+                            && !org.fxt.freexmltoolkit.util.ReadScope.allows(uriToPath(systemId))) {
+                        return unavailable(systemId, publicId, normalizedBase);
+                    }
                     if (local != null && java.nio.file.Files.isRegularFile(local)) {
                         return resolveLocalForValidation(systemId, publicId, baseURI);
                     }
@@ -1104,7 +1111,8 @@ public class SchemaResolver {
             } catch (Exception e) {
                 logger.warn("Error resolving resource '{}': {}", systemId, e.getMessage());
                 org.fxt.freexmltoolkit.service.telemetry.Telemetry.reportUnlessUserInput(e, "schema.resolve");
-                return remoteSystemId ? unavailable(systemId, publicId, normalizedBase) : null;
+                return remoteSystemId || org.fxt.freexmltoolkit.util.ReadScope.isActive()
+                        ? unavailable(systemId, publicId, normalizedBase) : null;
             }
         }
 
@@ -1271,6 +1279,11 @@ public class SchemaResolver {
             try {
                 Path resolvedPath = resolveLocalPath(systemId, baseURI);
 
+                if (org.fxt.freexmltoolkit.util.ReadScope.isActive()
+                        && !org.fxt.freexmltoolkit.util.ReadScope.allows(resolvedPath)) {
+                    logger.warn("Schema '{}' is outside the allowed folders", systemId);
+                    return unavailable(systemId, publicId, normalizeBaseUri(baseURI)); // null would let Xerces open it
+                }
                 if (resolvedPath != null && java.nio.file.Files.exists(resolvedPath)) {
                     logger.debug("Resolved local schema: {} -> {}", systemId, resolvedPath);
                     return new LSInputImpl(
@@ -1302,6 +1315,9 @@ public class SchemaResolver {
 
         private Path resolveLocalPath(String systemId, String baseURI) {
             try {
+                if (!org.fxt.freexmltoolkit.util.LocalUris.isLocalPath(systemId)) {
+                    return null; // a network share the document names: not even looked at
+                }
                 // If systemId is already an absolute path
                 if (systemId.startsWith("/") || (systemId.length() > 1 && systemId.charAt(1) == ':')) {
                     Path absolutePath = Path.of(systemId);

@@ -3625,7 +3625,7 @@ final class EditorTab extends Tab {
                 file.toFile().deleteOnExit();
                 java.nio.file.Files.writeString(file, previewPage(view.getText()), java.nio.charset.StandardCharsets.UTF_8);
             }
-            org.fxt.freexmltoolkit.util.DesktopActions.browse(file.toUri(), failed);
+            org.fxt.freexmltoolkit.util.DesktopActions.browseFile(file.toFile(), failed);
         } catch (java.io.IOException | RuntimeException e) {
             failed.accept(e);
         }

@@ -231,12 +231,49 @@ public final class PathValidator {
         }
 
         try {
-            InetAddress address = InetAddress.getByName(host);
-            return isAddressSafeToAccess(address);
+            for (InetAddress address : InetAddress.getAllByName(host)) {
+                if (!isAddressSafeToAccess(address)) { // one internal answer is enough: Java may connect to any
+                    return false;
+                }
+            }
+            return true;
         } catch (UnknownHostException e) {
             // Could not resolve - might be safe, allow it but log
             logger.debug("Could not resolve host for security check: {}", host);
             return true;
+        }
+    }
+
+    /** "This network" 0/8, shared address space 100.64/10 and unique local IPv6 addresses fc00::/7. */
+    private static boolean isOtherInternalRange(byte[] b) {
+        if (b.length == 4) {
+            return b[0] == 0 || (b[0] & 0xFF) == 100 && (b[1] & 0xC0) == 64;
+        }
+        return (b[0] & 0xFE) == 0xFC;
+    }
+
+    /** The IPv4 address inside an IPv4-compatible (::a.b.c.d), NAT64 (64:ff9b::/96) or 6to4 (2002::/16) address. */
+    private static InetAddress embeddedIpv4(InetAddress address) {
+        byte[] b = address.getAddress();
+        if (b.length != 16) {
+            return null;
+        }
+        int from;
+        if ((b[0] & 0xFF) == 0x20 && b[1] == 0x02) {
+            from = 2;
+        } else {
+            boolean nat64 = b[0] == 0 && b[1] == 0x64 && (b[2] & 0xFF) == 0xFF && (b[3] & 0xFF) == 0x9B;
+            for (int i = nat64 ? 4 : 0; i < 12; i++) {
+                if (b[i] != 0) {
+                    return null;
+                }
+            }
+            from = 12;
+        }
+        try {
+            return InetAddress.getByAddress(java.util.Arrays.copyOfRange(b, from, from + 4));
+        } catch (UnknownHostException e) {
+            return null;
         }
     }
 
@@ -248,6 +285,15 @@ public final class PathValidator {
      */
     public static boolean isAddressSafeToAccess(InetAddress address) {
         if (address == null) {
+            return false;
+        }
+
+        InetAddress embedded = embeddedIpv4(address);
+        if (embedded != null && !isAddressSafeToAccess(embedded)) {
+            return false;
+        }
+        if (address.isAnyLocalAddress() || isOtherInternalRange(address.getAddress())) {
+            logger.warn("URL targets an internal address: {}", address.getHostAddress());
             return false;
         }
 

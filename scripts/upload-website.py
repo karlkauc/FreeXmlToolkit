@@ -37,6 +37,7 @@ import netrc
 import pathlib
 import subprocess
 import sys
+import ssl
 import tempfile
 
 HOST = "host10.ssl-net.net"
@@ -55,7 +56,7 @@ def connect(insecure):
         ftp.connect(HOST, PORT, timeout=30)
         ftp.login(login, password)
     else:
-        ftp = ftplib.FTP_TLS()
+        ftp = ftplib.FTP_TLS(context=ssl.create_default_context())
         ftp.connect(HOST, PORT, timeout=30)
         ftp.login(login, password)
         ftp.prot_p()

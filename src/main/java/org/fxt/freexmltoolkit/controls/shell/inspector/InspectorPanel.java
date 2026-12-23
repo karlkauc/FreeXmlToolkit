@@ -3140,7 +3140,14 @@ public class InspectorPanel extends VBox {
                     actions.add(new Link(I18n.t("InspectorPanel.text-open-file"), () -> editorHost.openFileAtLine(file, 1)));
                 } else if (file != null && java.nio.file.Files.isDirectory(file)) {
                     actions.add(new Link(I18n.t("InspectorPanel.text-open-folder"),
-                            () -> org.fxt.freexmltoolkit.util.DesktopActions.open(file.toFile(), e -> { })));
+                            () -> {
+                                if (file.toString().toLowerCase(java.util.Locale.ROOT).endsWith(".app")) {
+                                    // a macOS application is a folder: opening it would start it
+                                    org.fxt.freexmltoolkit.util.DesktopActions.reveal(file.toFile(), e -> { });
+                                } else {
+                                    org.fxt.freexmltoolkit.util.DesktopActions.open(file.toFile(), e -> { });
+                                }
+                            }));
                 } else {
                     actions.add(new Link(I18n.t("InspectorPanel.text-no-file"), null));
                 }

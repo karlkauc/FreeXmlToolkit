@@ -174,4 +174,14 @@ class QueryFailureTest {
         org.junit.jupiter.api.Assertions.assertTrue(QueryFailure.isReaderLimit("Maximum Element Depth limit (1000) Exceeded"));
         org.junit.jupiter.api.Assertions.assertFalse(QueryFailure.isReaderLimit("Unexpected close tag </a>"));
     }
+
+    @Test
+    void aCodeTheQueryMadeUpIsNotSent() {
+        for (String code : new String[] {"Q{urn:my}IBAN_AT611904300234573201", "my:secret", "AT611904300234573201"}) {
+            org.junit.jupiter.api.Assertions.assertEquals("user_defined", QueryFailure.ofCode(code).errorCode(), code);
+        }
+        for (String code : new String[] {"XPTY0004", "FORG0001", "XTMM9000", "SXCH0003", "SERE0014", "XS0010", "XD0030"}) {
+            org.junit.jupiter.api.Assertions.assertEquals(code, QueryFailure.ofCode("err:" + code).errorCode());
+        }
+    }
 }

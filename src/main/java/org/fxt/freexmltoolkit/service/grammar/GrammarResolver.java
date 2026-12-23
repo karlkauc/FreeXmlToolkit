@@ -34,7 +34,8 @@ public final class GrammarResolver {
      * then fetches a URL can send that file's contents to any server. A session therefore refuses to
      * mix the two: once it has read a local file other than the root grammar it downloads nothing,
      * and once it has downloaded something it reads no further local file. Resources mapped by an XML
-     * catalog or the Schema Library are trusted and count as neither.
+     * catalog or the Schema Library of the user are trusted and count as neither (a catalog of the open project does not
+     * make them so).
      */
     public static final class Session {
         private final URI root;
@@ -118,7 +119,10 @@ public final class GrammarResolver {
             // file://host/share: a network share, which would hand the user's credentials to that host
             throw new IOException("Grammars are not loaded from network shares: " + target);
         }
-        if (session != null && mapped.isEmpty() && !root && !session.isRoot(target)) {
+        // A project brings its own catalog, and a project comes from anywhere: its mappings are not the user's
+        boolean trusted = mapped.isPresent()
+                && !SchemaLibraryServiceImpl.shared().isMappedByProject(publicId, systemId, baseUri);
+        if (session != null && !trusted && !root && !session.isRoot(target)) {
             session.check(target, remote);
         }
         if (remote) {
@@ -128,6 +132,9 @@ public final class GrammarResolver {
         String text = file.toString();
         if (text.startsWith("\\\\") || text.startsWith("//")) {
             throw new IOException("Grammars are not loaded from network shares: " + file);
+        }
+        if (!trusted) {
+            org.fxt.freexmltoolkit.util.ReadScope.require(file);
         }
         if (!Files.isRegularFile(file)) {
             throw new IOException("Not found: " + file);

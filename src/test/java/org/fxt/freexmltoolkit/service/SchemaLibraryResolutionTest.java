@@ -244,4 +244,17 @@ class SchemaLibraryResolutionTest {
         assertTrue(svc2.materialize(remote).isEmpty());
         assertEquals(3, downloadAttempts.get());
     }
+
+    @Test
+    void aMappingOfTheProjectIsToldApartFromTheUsers() throws Exception {
+        Path cat = dir.resolve("project-catalog.xml");
+        Files.writeString(cat, ("<catalog xmlns='%s'><system systemId='urn:project' uri='local.xsd'/>"
+                + "<public publicId='-//P//Q' uri='local.xsd'/></catalog>").formatted(CATALOG_NS));
+        svc.setProjectCatalogs(java.util.List.of(cat));
+        assertTrue(svc.isMappedByProject(null, "urn:project", null));
+        assertTrue(svc.isMappedByProject("-//P//Q", "other.dtd", null));
+        assertTrue(!svc.isMappedByProject("-//X//Y", "urn:shared", null));
+        svc.setProjectCatalogs(java.util.List.of());
+        assertTrue(!svc.isMappedByProject(null, "urn:project", null));
+    }
 }

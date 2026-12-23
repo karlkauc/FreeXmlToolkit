@@ -36,18 +36,32 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * Highlights occurrences of a query in a text string.
-     * @param {string} text The text to search within.
+     * Appends a text to an element with the query highlighted. Texts come from the schema: they are added as text
+     * nodes, never as markup.
+     * @param {HTMLElement} parent The element to fill.
+     * @param {string} text The text.
      * @param {string} query The search query.
-     * @returns {string} The text with the query highlighted.
      */
-    function highlightText(text, query) {
-        if (!query || !text) {
-            return text;
+    function appendHighlighted(parent, text, query) {
+        if (!text) {
+            return;
         }
-        const safeQuery = escapeRegex(query);
-        const regex = new RegExp(safeQuery, 'gi');
-        return text.replace(regex, (match) => `<strong class="bg-sky-200 text-sky-800 font-semibold">${match}</strong>`);
+        // split() with a capturing group keeps the matches: every second part is one
+        text.split(new RegExp(`(${escapeRegex(query)})`, 'gi')).forEach((part, i) => {
+            if (i % 2 === 0) {
+                parent.append(part);
+                return;
+            }
+            const strong = document.createElement('strong');
+            strong.className = 'bg-sky-200 text-sky-800 font-semibold';
+            strong.textContent = part;
+            parent.append(strong);
+        });
+    }
+
+    /** The text of a documentation entry (it may be rendered Markdown). */
+    function plainText(html) {
+        return new DOMParser().parseFromString(html, 'text/html').body.textContent || '';
     }
 
     // The index: preloaded by search_index.js (works on file:// pages), else fetched
@@ -92,16 +106,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 resultItem.href = `${rootPath}/${item.url}`;
                 resultItem.className = 'block px-4 py-3 text-sm text-slate-700 hover:bg-sky-100 hover:text-slate-800 border-b border-slate-100 last:border-b-0';
 
-                const highlightedName = highlightText(item.name, query);
-                const highlightedXpath = highlightText(item.xpath, query);
-                const docSnippet = item.doc.length > 120 ? item.doc.substring(0, 120) + '...' : item.doc;
-                const highlightedDoc = highlightText(docSnippet, query);
-
-                resultItem.innerHTML = `
-                    <div class="font-bold truncate">${highlightedName}</div>
-                    <div class="text-xs text-slate-500 font-mono truncate">${highlightedXpath}</div>
-                    ${docSnippet ? `<div class="text-xs text-slate-500 mt-1">${highlightedDoc}</div>` : ''}
-                `;
+                const doc = plainText(item.doc);
+                const docSnippet = doc.length > 120 ? doc.substring(0, 120) + '...' : doc;
+                [[item.name, 'font-bold truncate'],
+                    [item.xpath, 'text-xs text-slate-500 font-mono truncate'],
+                    [docSnippet, 'text-xs text-slate-500 mt-1']].forEach(([text, className]) => {
+                    if (text) {
+                        const line = document.createElement('div');
+                        line.className = className;
+                        appendHighlighted(line, text, query);
+                        resultItem.appendChild(line);
+                    }
+                });
                 searchResults.appendChild(resultItem);
             });
         } else {

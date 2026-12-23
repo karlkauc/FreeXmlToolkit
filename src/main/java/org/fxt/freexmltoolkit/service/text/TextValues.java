@@ -132,6 +132,11 @@ public final class TextValues {
      *         or {@code null}
      */
     public static Path file(String value, Path baseDir) {
+        Path file = locate(value, baseDir);
+        return file == null || org.fxt.freexmltoolkit.util.LocalUris.isLocalPath(file.toString()) ? file : null;
+    }
+
+    private static Path locate(String value, Path baseDir) {
         try {
             String v = value;
             if (v.startsWith("file://")) {

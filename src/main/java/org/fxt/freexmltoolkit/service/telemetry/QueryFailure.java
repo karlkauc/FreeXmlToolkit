@@ -17,6 +17,10 @@ import net.sf.saxon.trans.XPathException;
  */
 public record QueryFailure(String errorCode, TelemetryEvent.Status status, ErrorSignature signature) {
 
+    /** The codes of the W3C specifications, Saxon and XProc. */
+    private static final java.util.regex.Pattern STANDARD_CODE =
+            java.util.regex.Pattern.compile("(?:X[A-Z]{1,3}|FO[A-Z]{2}|S[EX][A-Z]{2})\\d{4}");
+
     /** A failure about which nothing is known. */
     public static final QueryFailure UNKNOWN = new QueryFailure(null, TelemetryEvent.Status.ERROR, null);
 
@@ -109,6 +113,10 @@ public record QueryFailure(String errorCode, TelemetryEvent.Status status, Error
         String local = localPart(code);
         if (local == null) {
             return UNKNOWN;
+        }
+        if (!STANDARD_CODE.matcher(local).matches()) {
+            // error(QName(…)) and xsl:message can name any code, also one made of document values
+            return new QueryFailure("user_defined", TelemetryEvent.Status.INVALID_INPUT, null);
         }
         for (String prefix : INPUT_CODE_PREFIXES) {
             if (local.startsWith(prefix)) {

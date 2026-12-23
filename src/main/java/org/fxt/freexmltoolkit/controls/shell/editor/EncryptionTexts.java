@@ -61,7 +61,7 @@ final class EncryptionTexts {
         message("CipherReference '(.*)' is too large", "ref-too-large");
         message("Cannot read CipherReference '(.*?)': (.*)", "ref-unreadable");
         message("CipherReference transform (.*) is not supported", "ref-transform");
-        message("Decryption failed \\(wrong key or damaged data\\): (.*)", "decryption-wrong-key");
+        message("Decryption failed \\(wrong key or damaged data\\)", "decryption-wrong-key");
         message("Decryption failed: (.*)", "decryption-failed");
         message("Encryption failed: (.*)", "encryption-failed");
         // key files (KeyMaterial)

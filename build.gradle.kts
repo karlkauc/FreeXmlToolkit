@@ -217,6 +217,7 @@ dependencies {
         implementation("tools.jackson.core:jackson-databind:3.3.0") { because("CVE fix; via json-schema-validator") }
         implementation("org.jsoup:jsoup:1.24.1") { because("CVE fix; via flexmark") }
         testImplementation("org.assertj:assertj-core:3.27.7") { because("CVE fix; via TestFX") }
+        implementation("io.opentelemetry:opentelemetry-api:1.69.1") { because("CVE-2026-118259") }
         implementation("io.projectreactor:reactor-core:3.9.0") { because("MCP SDK 2.2.0 declares the release candidate 3.9.0-RC1") }
         implementation("com.fasterxml.woodstox:woodstox-core:7.3.0") { because("jackson-bom 2.23 no longer lifts it; xmlsec alone pulls 7.1.0") }
     }

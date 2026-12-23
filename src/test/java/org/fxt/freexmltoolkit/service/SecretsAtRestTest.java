@@ -88,4 +88,20 @@ class SecretsAtRestTest {
             }
         }
     }
+
+    @Test
+    void proxyCredentialsGoToTheConfiguredProxyOnly() throws Exception {
+        java.util.Properties settings = new java.util.Properties();
+        new ProxySettings(ProxySettings.Mode.MANUAL, "proxy.example", 8080, java.util.List.of(), "user", "pass", null, false,
+                1000, 1000).writeTo(settings);
+        java.net.Authenticator authenticator = ProxyAuthenticator.forSettings(ProxySettings.from(settings));
+        assertEquals("user", ask(authenticator, "proxy.example", 8080).getUserName());
+        org.junit.jupiter.api.Assertions.assertNull(ask(authenticator, "attacker.example", 8080));
+        org.junit.jupiter.api.Assertions.assertNull(ask(authenticator, "proxy.example", 3128));
+    }
+
+    private static java.net.PasswordAuthentication ask(java.net.Authenticator authenticator, String host, int port) {
+        return java.net.Authenticator.requestPasswordAuthentication(authenticator, host, null, port, "http", "", "basic",
+                null, java.net.Authenticator.RequestorType.PROXY);
+    }
 }

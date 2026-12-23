@@ -106,7 +106,8 @@ public final class OpenAiCompatibleProvider implements ChatProvider {
                 throw failure(status, ProviderHttp.errorBody(connection), connection);
             }
             try (InputStream in = connection.getInputStream()) {
-                JsonObject json = JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8))
+                JsonObject json = JsonParser.parseString(new String(
+                        new org.fxt.freexmltoolkit.util.LimitedInputStream(in, ProviderHttp.MAX_ANSWER).readAllBytes(), StandardCharsets.UTF_8))
                         .getAsJsonObject();
                 List<String> ids = new ArrayList<>();
                 if (json.has("data") && json.get("data").isJsonArray()) {
@@ -308,7 +309,8 @@ public final class OpenAiCompatibleProvider implements ChatProvider {
     private ChatResponse readWhole(InputStream in, Consumer<String> onTextDelta) throws IOException, ProviderException {
         JsonObject json;
         try {
-            json = JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+            json = JsonParser.parseString(new String(
+                        new org.fxt.freexmltoolkit.util.LimitedInputStream(in, ProviderHttp.MAX_ANSWER).readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (JsonParseException | IllegalStateException e) {
             throw new ProviderException(ProviderException.Kind.PROTOCOL, // NOPMD - the cause may quote response text; never in logs (AI rules)
                     ProviderException.describe(ProviderException.Kind.PROTOCOL));

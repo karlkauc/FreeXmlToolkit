@@ -69,7 +69,8 @@ public final class CsvReportWriter implements ReportWriter {
     }
 
     /** RFC 4180 quoting. */
-    static String escape(String value) {
+    static String escape(String text) {
+        String value = org.fxt.freexmltoolkit.util.FormattingUtils.csvText(text);
         if (value == null || value.isEmpty()) {
             return "";
         }

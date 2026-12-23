@@ -338,7 +338,8 @@ public final class ExecutionStatsService {
         return sb.toString();
     }
 
-    private static String csvField(String value) {
+    private static String csvField(String text) {
+        String value = org.fxt.freexmltoolkit.util.FormattingUtils.csvText(text);
         if (value == null || value.isEmpty()) {
             return "";
         }

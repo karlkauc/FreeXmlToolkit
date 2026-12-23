@@ -523,7 +523,7 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
             addFaviconToContext(context);
 
             final var result = templateEngine.process("complexTypes/templateComplexType", context);
-            final var outputFilePath = Paths.get(outputDirectory.getPath(), "complexTypes", complexTypeName + ".html");
+            final var outputFilePath = Paths.get(outputDirectory.getPath(), "complexTypes", typePageFile(complexTypeName));
 
             Files.writeString(outputFilePath, injectMetadataComment(result), StandardCharsets.UTF_8);
             logger.info("Written Complex Type Page: {}", outputFilePath.getFileName());
@@ -567,7 +567,7 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
             addFaviconToContext(context);
 
             final var result = templateEngine.process("simpleTypes/templateSimpleType", context);
-            final var outputFilePath = Paths.get(outputDirectory.getPath(), "simpleTypes", typeName + ".html");
+            final var outputFilePath = Paths.get(outputDirectory.getPath(), "simpleTypes", typePageFile(typeName));
 
             Files.writeString(outputFilePath, injectMetadataComment(result), StandardCharsets.UTF_8);
             logger.info("Written Simple Type Page: {}", outputFilePath.getFileName());
@@ -991,8 +991,8 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
                 .filter(name -> name != null && !name.isBlank())
                 .distinct()
                 .sorted()
-                .filter(name -> Files.isRegularFile(outputDirectory.toPath().resolve(folder).resolve(name + ".html")))
-                .map(name -> folder + "/" + name + ".html")
+                .filter(name -> Files.isRegularFile(outputDirectory.toPath().resolve(folder).resolve(typePageFile(name))))
+                .map(name -> folder + "/" + typePageFile(name))
                 .toList();
     }
 
@@ -1550,7 +1550,7 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
             return "";
         }
         String cleanTypeName = xsdDocService.stripNamespace(typeName);
-        return "../simpleTypes/" + cleanTypeName + ".html";
+        return "../simpleTypes/" + typePageFile(cleanTypeName);
     }
 
     // =================================================================================
@@ -1660,29 +1660,38 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
         boolean isSimpleType = xsdDocumentationData.getGlobalSimpleTypes().stream()
                 .anyMatch(st -> typeName.equals(getAttributeValue(st, "name")));
         if (isSimpleType) {
-            return "../simpleTypes/" + typeName + ".html";
+            return "../simpleTypes/" + typePageFile(typeName);
         }
 
         boolean isComplexType = xsdDocumentationData.getGlobalComplexTypes().stream()
                 .anyMatch(ct -> typeName.equals(getAttributeValue(ct, "name")));
         if (isComplexType) {
-            return "../complexTypes/" + typeName + ".html";
+            return "../complexTypes/" + typePageFile(typeName);
         }
 
         return "#";
     }
+
+    /** The file name of a type's page (also used by the templates). */
+    public String typePageFile(String typeName) {
+        return typeName == null ? "" : org.fxt.freexmltoolkit.util.PageFileNames.of(typeName) + ".html";
+    }
+
+    /** The text as HTML: everything escaped, <code>{&#64;link …}</code> turned into links. */
     public String parseJavadocLinks(String content) {
         if (content == null || content.isEmpty()) {
             return "";
         }
         // Regex to find {@link SomeElementName} or {@link /xpath/to/element}
         Pattern linkPattern = Pattern.compile("\\{@link\\s+([^}]+)\\}");
-        Matcher matcher = linkPattern.matcher(content);
+        Matcher matcher = linkPattern.matcher(escapeHtml(content));
 
         // Replace each found link with a proper HTML <a> tag
-        return matcher.replaceAll(matchResult -> {
-            String target = matchResult.group(1).trim();
+        return matcher.replaceAll(matchResult -> Matcher.quoteReplacement(linkTo(matchResult.group(1).trim())));
+    }
 
+    /** @param target the escaped link target */
+    private String linkTo(String target) {
             XsdExtendedElement targetElement;
 
             // Check if target is an XPath (starts with /)
@@ -1706,13 +1715,12 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
                 // If found, create a link to its detail page
                 String displayName = target.startsWith("/") ? target.substring(target.lastIndexOf('/') + 1) : target;
                 String url = targetElement.getPageName();
-                return "<a href='" + url + "' class='text-sky-600 hover:text-sky-800 hover:underline'><code>" + escapeHtml(displayName) + "</code></a>";
+                return "<a href='" + url + "' class='text-sky-600 hover:text-sky-800 hover:underline'><code>" + displayName + "</code></a>";
             } else {
                 // If the link target is not found, just return the name as plain code text.
                 String displayName = target.startsWith("/") ? target.substring(target.lastIndexOf('/') + 1) : target;
-                return "<code>" + escapeHtml(displayName) + "</code>";
+                return "<code>" + displayName + "</code>";
             }
-        });
     }
 
     /**

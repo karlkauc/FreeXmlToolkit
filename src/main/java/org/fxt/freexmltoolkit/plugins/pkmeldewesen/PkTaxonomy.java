@@ -317,7 +317,7 @@ public final class PkTaxonomy {
             return null;
         }
         String version = m.group(2).strip().toLowerCase(Locale.ROOT).replace('_', '-').replace(' ', '-');
-        return version.matches("[0-9a-z.\\-]+") ? version : null;
+        return version.matches("[0-9][0-9a-z]*(?:[.-]+[0-9a-z]+)*") ? version : null; // never "..": it names a folder
     }
 
     /**

@@ -61,6 +61,9 @@ public final class SingleInstance implements AutoCloseable {
     /** How long a refused connection is retried (see {@link #forward(Path, List, long)}). */
     private static final long FORWARD_WAIT_MILLIS = 5_000;
 
+    /** A launch hands over file names only; any program on the computer can connect to the port. */
+    private static final long MAX_REQUEST = 4L * 1024 * 1024;
+
     private final Path directory;
     private final FileChannel lockChannel;
     private final FileLock lock;
@@ -357,7 +360,8 @@ public final class SingleInstance implements AutoCloseable {
 
     private void handle(Socket socket) throws IOException {
         socket.setSoTimeout(TIMEOUT_MILLIS);
-        BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)); // NOPMD - closed with the socket by the caller
+        BufferedReader in = new BufferedReader(new InputStreamReader(
+                new org.fxt.freexmltoolkit.util.LimitedInputStream(socket.getInputStream(), MAX_REQUEST), StandardCharsets.UTF_8)); // NOPMD - closed with the socket by the caller
         String received = in.readLine();
         if (received == null || !MessageDigest.isEqual(
                 token.getBytes(StandardCharsets.UTF_8), received.getBytes(StandardCharsets.UTF_8))) {

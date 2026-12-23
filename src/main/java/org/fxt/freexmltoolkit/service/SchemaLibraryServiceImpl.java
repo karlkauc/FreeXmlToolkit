@@ -378,7 +378,7 @@ public class SchemaLibraryServiceImpl implements SchemaLibraryService {
         synchronized (lock) {
             List<SchemaCatalogRef> refs = new ArrayList<>();
             for (Path file : catalogFiles == null ? List.<Path>of() : catalogFiles) {
-                refs.add(new SchemaCatalogRef("project:" + file.toAbsolutePath(), file.toAbsolutePath().toString(), true));
+                refs.add(new SchemaCatalogRef(PROJECT_CATALOG + file.toAbsolutePath(), file.toAbsolutePath().toString(), true));
             }
             projectCatalogs = List.copyOf(refs);
             rebuildSnapshot();
@@ -521,6 +521,29 @@ public class SchemaLibraryServiceImpl implements SchemaLibraryService {
         }
         return Optional.ofNullable(bundledHit);
     }
+
+    @Override
+    public boolean isMappedByProject(String publicId, String systemId, String baseUri) {
+        URI absolute = systemId == null || systemId.isBlank() ? null : absolutize(systemId.strip(), baseUri);
+        for (LoadedCatalog lc : catalogsLoaded()) {
+            if (lc.parsed() == null || !lc.ref().id().startsWith(PROJECT_CATALOG)) {
+                continue;
+            }
+            if (publicId != null && !publicId.isBlank() && lc.parsed().matchPublic(publicId.strip()).isPresent()) {
+                return true;
+            }
+            for (String id : java.util.Arrays.asList(systemId == null ? null : systemId.strip(),
+                    absolute == null ? null : absolute.toString())) {
+                if (id != null && !id.isBlank()
+                        && (lc.parsed().matchSystem(id).isPresent() || lc.parsed().matchUri(id).isPresent())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static final String PROJECT_CATALOG = "project:";
 
     @Override public Optional<URI> resolvePublicId(String publicId) {
         if (publicId == null || publicId.isBlank()) return Optional.empty();

@@ -656,7 +656,9 @@ public class XsdNodeFactory {
             }
         } else {
             resolvedPath = baseDirectory.resolve(schemaLocation).normalize();
-            if (!Files.exists(resolvedPath)) {
+            // \\\\host\\share in a schema: not looked at unless the schema itself comes from that server
+            if (!org.fxt.freexmltoolkit.util.LocalUris.isLocalPath(resolvedPath.toString())
+                    || !Files.exists(resolvedPath)) {
                 Path fromLibrary = resolveIncludeViaLibrary(schemaLocation, baseDirectory);
                 if (fromLibrary != null) {
                     resolvedPath = org.fxt.freexmltoolkit.service.LocalSchemaCopies.localize(baseDirectory, schemaLocation, fromLibrary);
@@ -2270,7 +2272,7 @@ public class XsdNodeFactory {
                 Path candidate = base != null
                         ? base.resolve(schemaLocation).normalize()
                         : Path.of(schemaLocation).toAbsolutePath().normalize();
-                if (Files.exists(candidate)) {
+                if (org.fxt.freexmltoolkit.util.LocalUris.isLocalPath(candidate.toString()) && Files.exists(candidate)) {
                     resolvedPath = candidate;
                     canonicalKey = canonicalKeyForFile(candidate);
                 }
@@ -2559,6 +2561,11 @@ public class XsdNodeFactory {
         }
 
         if (!importContext.isRemoteDownloadsAllowed()) {
+            return null;
+        }
+        // The cache refuses internal addresses; the direct download must not make up for that
+        if (!org.fxt.freexmltoolkit.util.PathValidator.isUrlSafeToAccess(url)) {
+            logger.warn("Schema not downloaded (private or loopback address): {}", url);
             return null;
         }
 

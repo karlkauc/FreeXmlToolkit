@@ -496,7 +496,7 @@ public class TypeLibraryPanel extends VBox {
                 // The tool reads the saved file: offer to save editor changes first.
                 return editorHost.ensureSavedBeforeTool(path, title) ? path.toFile() : null;
             }
-            File tmp = File.createTempFile("fxt-schema-", ".xsd");
+            File tmp = java.nio.file.Files.createTempFile("fxt-schema-", ".xsd").toFile();
             tmp.deleteOnExit();
             java.nio.file.Files.writeString(tmp.toPath(), editorHost.getActiveText().orElse(""));
             return tmp;

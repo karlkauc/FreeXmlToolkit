@@ -62,6 +62,11 @@ public interface SchemaLibraryService {
      */
     Optional<URI> resolvePublicId(String publicId);
 
+    /** @return whether a catalog of the open project (not one the user registered) maps these identifiers */
+    default boolean isMappedByProject(String publicId, String systemId, String baseUri) {
+        return false;
+    }
+
     /**
      * Whether the library may go to the network to materialize a remote entry.
      *

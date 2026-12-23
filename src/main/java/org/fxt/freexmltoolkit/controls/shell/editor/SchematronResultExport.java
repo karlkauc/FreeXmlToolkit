@@ -52,7 +52,8 @@ public final class SchematronResultExport {
     }
 
     /** Escapes a CSV value (wrap + double inner quotes when it contains comma/quote/newline). */
-    private static String escapeCsv(String value) {
+    private static String escapeCsv(String text) {
+        String value = org.fxt.freexmltoolkit.util.FormattingUtils.csvText(text);
         if (value == null) {
             return "";
         }

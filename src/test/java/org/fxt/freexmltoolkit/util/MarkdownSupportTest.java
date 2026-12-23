@@ -107,4 +107,25 @@ class MarkdownSupportTest {
         assertEquals("", MarkdownSupport.toPlainText(null));
         assertEquals("just text", MarkdownSupport.toPlainText("just text"));
     }
+
+    @Test
+    void activeContentOfADocumentationTextIsDropped() {
+        for (String text : new String[] {"<img src=x onerror=alert(1)>", "a <script>alert(1)</script> b",
+            "[x](javascript:alert(1))", "[x](JaVaScRiPt&#58;alert(1))", "<a href='java&#115;cript:alert(1)'>x</a>",
+            "<iframe src='http://h/'></iframe>", "<div onclick='alert(1)' style='x'>t</div>", "<svg/onload=alert(1)>"}) {
+            String html = MarkdownSupport.render(text);
+            // escaped text may well say "onload": what counts is what a browser makes of it
+            for (var element : org.jsoup.Jsoup.parse(html).getAllElements()) {
+                org.junit.jupiter.api.Assertions.assertFalse(
+                        java.util.Set.of("script", "iframe", "svg").contains(element.normalName()), text + " -> " + html);
+                for (var attribute : element.attributes()) {
+                    org.junit.jupiter.api.Assertions.assertFalse(attribute.getKey().startsWith("on")
+                            || attribute.getValue().replaceAll("\\s", "").toLowerCase(java.util.Locale.ROOT)
+                                    .startsWith("javascript:"), text + " -> " + html);
+                }
+            }
+        }
+        String kept = MarkdownSupport.render("<b>bold</b> [web](https://example.org) [page](other.html#a) line\nbreak");
+        assertTrue(kept.contains("<b>bold</b>") && kept.contains("https://example.org") && kept.contains("other.html#a"), kept);
+    }
 }

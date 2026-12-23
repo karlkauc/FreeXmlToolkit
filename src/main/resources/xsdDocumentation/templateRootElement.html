@@ -249,12 +249,12 @@
     </script>
     <script id="complexTypesData" type="application/json" th:inline="none">
         <th:block th:remove="tag">
-        [<th:block th:each="xsdComplexTypeNode, iterStat : ${xsdComplexTypes}">{"name": "<th:block th:text="${this.getAttributeValue(xsdComplexTypeNode, 'name')}"/>", "url": "<th:block th:text="@{'complexTypes/' + ${this.getAttributeValue(xsdComplexTypeNode, 'name')} + '.html'}"/>"}<th:block th:unless="${iterStat.last}">,</th:block></th:block>]
+        [<th:block th:each="xsdComplexTypeNode, iterStat : ${xsdComplexTypes}">{"name": "<th:block th:text="${this.getAttributeValue(xsdComplexTypeNode, 'name')}"/>", "url": "<th:block th:text="@{'complexTypes/' + ${this.typePageFile(this.getAttributeValue(xsdComplexTypeNode, 'name'))}}"/>"}<th:block th:unless="${iterStat.last}">,</th:block></th:block>]
         </th:block>
     </script>
     <script id="simpleTypesData" type="application/json" th:inline="none">
         <th:block th:remove="tag">
-        [<th:block th:each="xsdSimpleTypeNode, iterStat : ${xsdSimpleTypes}">{"name": "<th:block th:text="${this.getAttributeValue(xsdSimpleTypeNode, 'name')}"/>", "url": "<th:block th:text="@{'simpleTypes/' + ${this.getAttributeValue(xsdSimpleTypeNode, 'name')} + '.html'}"/>"}<th:block th:unless="${iterStat.last}">,</th:block></th:block>]
+        [<th:block th:each="xsdSimpleTypeNode, iterStat : ${xsdSimpleTypes}">{"name": "<th:block th:text="${this.getAttributeValue(xsdSimpleTypeNode, 'name')}"/>", "url": "<th:block th:text="@{'simpleTypes/' + ${this.typePageFile(this.getAttributeValue(xsdSimpleTypeNode, 'name'))}}"/>"}<th:block th:unless="${iterStat.last}">,</th:block></th:block>]
         </th:block>
     </script>
 

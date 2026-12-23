@@ -110,7 +110,7 @@
             <tr th:each="simpleTypeNode : ${xsdSimpleTypes}">
                 <td class="px-6 py-4 align-top font-mono">
                     <!-- Erstellt einen Link zur Detailseite des Typs -->
-                    <a th:href="${'simpleTypes/' + this.getAttributeValue(simpleTypeNode, 'name') + '.html'}"
+                    <a th:href="${'simpleTypes/' + this.typePageFile(this.getAttributeValue(simpleTypeNode, 'name'))}"
                        th:text="${this.getAttributeValue(simpleTypeNode, 'name')}"
                        class="text-sky-600 hover:text-sky-800 hover:underline">
                         TypeName

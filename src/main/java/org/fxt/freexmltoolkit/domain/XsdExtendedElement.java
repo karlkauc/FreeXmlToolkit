@@ -357,7 +357,7 @@ public class XsdExtendedElement implements Serializable {
      * @return The page name (e.g., "elementName_hash.html").
      */
     public String getPageName() {
-        return elementName.replace("@", "attr_") + "_" + getMD5Hex(currentXpath) + ".html";
+        return org.fxt.freexmltoolkit.util.PageFileNames.of(elementName.replace("@", "attr_")) + "_" + getMD5Hex(currentXpath) + ".html";
     }
 
     public boolean hasChildren() {
@@ -379,7 +379,7 @@ public class XsdExtendedElement implements Serializable {
 
         // Add base type first if it exists
         if (restrictionInfo.base() != null && !restrictionInfo.base().isBlank()) {
-            stringWriter.append("Base: ").append(restrictionInfo.base()).append(lineBreak);
+            stringWriter.append("Base: ").append(escapeHtml(restrictionInfo.base())).append(lineBreak);
         }
 
         // Add all other facets
@@ -409,7 +409,7 @@ public class XsdExtendedElement implements Serializable {
                 stringWriter.append("<span class=\"inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border ")
                         .append(badgeClass)
                         .append("\">")
-                        .append(capitalize(value))
+                        .append(escapeHtml(capitalize(value)))
                         .append("</span>");
 
                 // Add explanation
@@ -425,7 +425,7 @@ public class XsdExtendedElement implements Serializable {
             } else {
                 // Join the list of values into a single string (e.g., "A, B, C")
                 String combinedValue = String.join(", ", values);
-                stringWriter.append(capitalize(key)).append(": ").append(combinedValue).append(lineBreak);
+                stringWriter.append(capitalize(key)).append(": ").append(escapeHtml(combinedValue)).append(lineBreak);
             }
         });
 
@@ -447,7 +447,7 @@ public class XsdExtendedElement implements Serializable {
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;")
-                .replace("'", "&apos;");
+                .replace("'", "&#39;");
     }
 
     public boolean isMandatory() {

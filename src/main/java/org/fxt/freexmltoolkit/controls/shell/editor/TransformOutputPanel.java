@@ -514,7 +514,7 @@ public class TransformOutputPanel extends VBox {
         org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
             try {
                 File file = writeHtmlPreview(html);
-                org.fxt.freexmltoolkit.util.DesktopActions.browse(file.toURI(),
+                org.fxt.freexmltoolkit.util.DesktopActions.browseFile(file,
                         e -> statusLabel.setText(I18n.t("TransformOutputPanel.browser-error", e.getMessage())));
             } catch (Exception e) {
                 javafx.application.Platform.runLater(() -> statusLabel.setText(
@@ -557,7 +557,7 @@ public class TransformOutputPanel extends VBox {
 
     /** Writes {@code html} to a temporary {@code .html} file (for the browser preview). */
     public static File writeHtmlPreview(String html) throws java.io.IOException {
-        File file = File.createTempFile("fxt-transform-", ".html");
+        File file = Files.createTempFile("fxt-transform-", ".html").toFile();
         file.deleteOnExit();
         Files.writeString(file.toPath(), html == null ? "" : html, StandardCharsets.UTF_8);
         return file;

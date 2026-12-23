@@ -28,4 +28,17 @@ class ConnectionServiceLoopbackTest {
         assertEquals(Proxy.NO_PROXY, ConnectionServiceImpl.proxyFor(settings, URI.create("http://[::1]:8080/v1")));
         assertNotEquals(Proxy.NO_PROXY, ConnectionServiceImpl.proxyFor(settings, URI.create("https://api.openai.com/v1")));
     }
+
+    @Test
+    void aPublicServerDoesNotRedirectIntoTheInternalNetwork() {
+        URI open = URI.create("http://93.184.215.14/a.xsd");
+        for (String target : new String[] {"http://127.0.0.1/", "http://169.254.169.254/latest", "http://10.0.0.1/x"}) {
+            org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class,
+                    () -> ConnectionServiceImpl.requireSafeRedirect(open, URI.create(target)), target);
+        }
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> {
+            ConnectionServiceImpl.requireSafeRedirect(open, URI.create("https://93.184.215.15/b.xsd"));
+            ConnectionServiceImpl.requireSafeRedirect(URI.create("http://10.0.0.1/a"), URI.create("http://10.0.0.2/b"));
+        });
+    }
 }

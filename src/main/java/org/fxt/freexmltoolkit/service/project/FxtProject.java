@@ -336,6 +336,11 @@ public final class FxtProject {
             throw new IOException("Refused to write " + relative + ": a project writes only to files inside its folder ("
                     + root + ").");
         }
+        // The files of a project may be links that lead elsewhere
+        if (org.fxt.freexmltoolkit.util.RootedPaths.within(target, java.util.List.of(root.toRealPath())).isEmpty()) {
+            throw new IOException("Refused to write " + relative + ": it is a link that leads out of the project folder ("
+                    + root + ").");
+        }
         return target;
     }
 

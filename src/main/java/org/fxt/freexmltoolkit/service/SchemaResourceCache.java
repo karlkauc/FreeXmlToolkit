@@ -246,6 +246,7 @@ public class SchemaResourceCache {
             }
 
             byte[] content = response.body();
+            requireSchema(url, content);
 
             // Write to cache file
             Files.write(localPath, content);
@@ -473,6 +474,53 @@ public class SchemaResourceCache {
     }
 
     /**
+     * Any schema can claim any target namespace. It answers for the namespace itself only when it comes from the
+     * namespace's own host, or was found by asking that address (the namespace is then its reference).
+     */
+    private static boolean speaksFor(SchemaCacheEntry entry, String namespace) {
+        if (entry.usage() != null && entry.usage().referencedBy() != null
+                && entry.usage().referencedBy().contains(namespace)) {
+            return true;
+        }
+        try {
+            String host = URI.create(namespace).getHost();
+            return host != null && host.equalsIgnoreCase(URI.create(entry.remoteUrl()).getHost());
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Keeps out what is no schema: an .xsd has to be an xs:schema document, and an HTML page (an error or sign-in page)
+     * is never one. DTDs and RELAX NG files go through this cache as well.
+     */
+    private static void requireSchema(String url, byte[] content) throws IOException {
+        String path = url.replaceFirst("[?#].*", "").toLowerCase(java.util.Locale.ROOT);
+        String start = new String(content, 0, Math.min(content.length, 512), java.nio.charset.StandardCharsets.ISO_8859_1)
+                .strip().toLowerCase(java.util.Locale.ROOT);
+        if (start.startsWith("<!doctype html") || start.startsWith("<html")
+                || path.endsWith(".xsd") && !isXsdDocument(content)) {
+            throw new IOException("Not a schema: " + url);
+        }
+    }
+
+    private static boolean isXsdDocument(byte[] content) {
+        try {
+            var reader = org.fxt.freexmltoolkit.util.SecureXmlFactory.createSecureXMLInputFactory()
+                    .createXMLStreamReader(new java.io.ByteArrayInputStream(content));
+            while (reader.hasNext()) {
+                if (reader.next() == javax.xml.stream.XMLStreamConstants.START_ELEMENT) {
+                    return "schema".equals(reader.getLocalName())
+                            && "http://www.w3.org/2001/XMLSchema".equals(reader.getNamespaceURI());
+                }
+            }
+        } catch (javax.xml.stream.XMLStreamException e) {
+            return false;
+        }
+        return false;
+    }
+
+    /**
      * Finds a cached schema file by its target namespace.
      *
      * <p>The cache index records the {@code targetNamespace} of every downloaded schema,
@@ -487,7 +535,8 @@ public class SchemaResourceCache {
             return Optional.empty();
         }
         for (SchemaCacheEntry entry : cacheIndex.getEntries().values()) {
-            if (entry.schema() != null && targetNamespace.equals(entry.schema().targetNamespace())) {
+            if (entry.schema() != null && targetNamespace.equals(entry.schema().targetNamespace())
+                    && speaksFor(entry, targetNamespace)) {
                 Path localPath = cacheDir.resolve(entry.localFilename());
                 if (Files.exists(localPath)) {
                     cacheHits.incrementAndGet();
@@ -603,6 +652,7 @@ public class SchemaResourceCache {
                 throw NetworkException.httpStatus(response.status(), URI.create(url), null);
             }
             byte[] content = response.body();
+            requireSchema(url, content);
             Files.createDirectories(cacheDir);
             tmp = Files.createTempFile(cacheDir, filename + ".", ".refresh");
             Files.write(tmp, content);

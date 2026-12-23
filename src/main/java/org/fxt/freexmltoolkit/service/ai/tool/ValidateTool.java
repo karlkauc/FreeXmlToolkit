@@ -98,16 +98,23 @@ public final class ValidateTool implements AiTool {
                 args.version("xsd_version", org.fxt.freexmltoolkit.service.standards.XsdVersionMode.class),
                 args.version("xml_version", org.fxt.freexmltoolkit.service.standards.XmlVersionMode.class),
                 args.version("schematron_binding", org.fxt.freexmltoolkit.service.standards.SchematronBinding.class));
+        var refused = new java.util.concurrent.atomic.AtomicBoolean();
         if (xsd == null && declared) {
             Path baseDir = xml.file().map(Path::getParent).orElse(context.files().roots().getFirst());
-            xsd = ValidationRunner.declaredSchema(xml.text(), baseDir.toFile()).orElse(null);
+            xsd = org.fxt.freexmltoolkit.util.ReadScope.within(context.files().roots(), () -> refused.set(true),
+                    () -> ValidationRunner.declaredSchema(xml.text(), baseDir.toFile()).orElse(null));
         }
         String name = xml.file().map(f -> f.getFileName().toString()).orElse("inline.xml");
-        ValidationRunner.RunResult run = ValidationRunner.runWithReport(xml.text(), xsd, schematron, name,
-                xml.file().orElse(null), declared, standards);
+        File schema = xsd;
+        ValidationRunner.RunResult run = org.fxt.freexmltoolkit.util.ReadScope.within(context.files().roots(), () -> refused.set(true),
+                () -> ValidationRunner.runWithReport(xml.text(), schema, schematron, name,
+                        xml.file().orElse(null), declared, standards));
 
         List<ValidationProblem> problems = new ArrayList<>(new LinkedHashSet<>(run.problems()));
         String notRunReason = run.failed() ? describeFailure(run) : schemaNotLoaded(problems);
+        if (notRunReason == null && xsd == null && refused.get()) {
+            notRunReason = "the schema or DTD the document declares is outside the allowed folders; give xsd_path";
+        }
         return report(problems, notRunReason, xsd, context);
     }
 

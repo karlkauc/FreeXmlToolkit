@@ -89,6 +89,10 @@ public final class WorkspaceAccess {
         if (!candidate.isAbsolute()) {
             candidate = roots.getFirst().resolve(candidate);
         }
+        if (!org.fxt.freexmltoolkit.util.LocalUris.isLocalPath(candidate.toString())
+                && RootedPaths.within(candidate, roots).isEmpty()) {
+            throw new ToolException("'" + path + "' is outside the allowed folders " + describeRoots());
+        }
         Path real = realPath(candidate.normalize(), path);
         for (Path root : roots) {
             if (real.startsWith(root)) {

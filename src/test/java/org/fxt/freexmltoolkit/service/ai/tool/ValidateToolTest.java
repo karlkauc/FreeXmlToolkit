@@ -200,4 +200,44 @@ class ValidateToolTest {
         JsonArray required = tool.inputSchema().getAsJsonArray("required");
         assertTrue(required == null || required.isEmpty());
     }
+
+    @Test
+    void aSchemaTheDocumentNamesOutsideTheFoldersIsNotRead() throws Exception {
+        Path outside = Files.writeString(temp.resolve("outside.xsd"), XSD);
+        Files.writeString(temp.resolve("outside.dtd"), "<!ELEMENT root EMPTY>");
+        String xsi = "xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation=";
+        for (String location : List.of(outside.toUri().toString(), outside.toString(), "../outside.xsd")) {
+            Files.writeString(root.resolve("d.xml"), "<root " + xsi + "'" + location + "'><n>x</n></root>");
+            assertNotEvaluated(location);
+        }
+        // the same schema through an include of a schema inside the folder
+        for (String location : List.of(outside.toUri().toString(), "../outside.xsd")) {
+            Files.writeString(root.resolve("inc.xsd"), "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>"
+                    + "<xs:include schemaLocation='" + location + "'/></xs:schema>");
+            Files.writeString(root.resolve("d.xml"), "<root " + xsi + "'inc.xsd'><n>x</n></root>");
+            assertNotEvaluated("include " + location);
+        }
+        Files.writeString(root.resolve("d.xml"), "<!DOCTYPE root SYSTEM '../outside.dtd'><root><n>1</n></root>");
+        assertNotEvaluated("dtd");
+        // inside the folder it still works
+        Files.writeString(root.resolve("d.xml"), "<root " + xsi + "'s.xsd'><n>x</n></root>");
+        assertTrue(answer().contains("'x'"), answer());
+    }
+
+    private String answer() {
+        try {
+            ToolResult result = call(args("xml_path", "d.xml"));
+            return result.text() + result.structured();
+        } catch (ToolException e) {
+            return e.getMessage();
+        }
+    }
+
+    /** The rules of the outside schema ("n" is an xs:int, "root" is empty) must not show in the answer. */
+    private void assertNotEvaluated(String what) {
+        String answer = answer();
+        assertFalse(answer.contains("integer") || answer.contains("cvc-datatype") || answer.contains("EMPTY"),
+                what + ": " + answer);
+        assertFalse(answer.contains("\"valid\":true"), what + ": " + answer);
+    }
 }

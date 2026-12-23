@@ -35,8 +35,10 @@ public final class SafeWebView {
     /** The policy of a report the application itself made: its own inline script runs, nothing loads from the network. */
     static final String REPORT_POLICY = POLICY + "; script-src 'unsafe-inline'";
 
-    private static final Pattern HEAD = Pattern.compile("<head(\\s[^>]*)?>", Pattern.CASE_INSENSITIVE);
-    private static final Pattern HTML = Pattern.compile("<html(\\s[^>]*)?>", Pattern.CASE_INSENSITIVE);
+    /** Everything up to a leading doctype: white space, an XML declaration, the doctype itself. */
+    private static final Pattern PROLOG =
+            Pattern.compile("\\A\\uFEFF?\\s*(?:<\\?[^>]*>\\s*)?<!doctype[^>]*>", Pattern.CASE_INSENSITIVE);
+    private static final Pattern META_REFRESH_HINT = Pattern.compile("http-equiv", Pattern.CASE_INSENSITIVE);
 
     private SafeWebView() {
     }
@@ -103,15 +105,29 @@ public final class SafeWebView {
     private static String withPolicy(String html, String policy) {
         String page = nullToEmpty(html);
         String meta = "<meta http-equiv=\"Content-Security-Policy\" content=\"" + policy + "\">";
-        Matcher head = HEAD.matcher(page);
-        if (head.find()) {
-            return page.substring(0, head.end()) + meta + page.substring(head.end());
+        if (META_REFRESH_HINT.matcher(page).find()) {
+            page = withoutRefresh(page);
         }
-        Matcher root = HTML.matcher(page);
-        if (root.find()) {
-            return page.substring(0, root.end()) + "<head>" + meta + "</head>" + page.substring(root.end());
+        // In front of everything the page brings: a policy further down does not apply to what the parser met before
+        // it, and a "<head>" found by searching may sit in a comment. The parser makes <html><head> around it, a later
+        // <html> or <head> tag of the page only adds its attributes.
+        Matcher prolog = PROLOG.matcher(page);
+        int at = prolog.lookingAt() ? prolog.end() : 0;
+        String doctype = at == 0 && page.toLowerCase(Locale.ROOT).contains("<!doctype") ? "<!DOCTYPE html>" : "";
+        return page.substring(0, at) + doctype + meta + page.substring(at);
+    }
+
+    /** A page that sends itself elsewhere ({@code <meta http-equiv="refresh">}) stays: the policy does not cover it. */
+    private static String withoutRefresh(String page) {
+        org.jsoup.nodes.Document document = org.jsoup.Jsoup.parse(page);
+        document.outputSettings().prettyPrint(false);
+        var refresh = document.select("meta[http-equiv]");
+        refresh.removeIf(meta -> !meta.attr("http-equiv").strip().equalsIgnoreCase("refresh"));
+        if (refresh.isEmpty()) {
+            return page;
         }
-        return "<head>" + meta + "</head>" + page;
+        refresh.remove();
+        return document.outerHtml();
     }
 
     static boolean isRemote(String location) {

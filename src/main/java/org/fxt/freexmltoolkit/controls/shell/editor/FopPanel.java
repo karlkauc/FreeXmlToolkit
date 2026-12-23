@@ -521,7 +521,7 @@ public class FopPanel extends VBox {
             return doc.get().getPath().toFile();
         }
         try {
-            File temp = File.createTempFile("fxt-fop-", ".xml");
+            File temp = Files.createTempFile("fxt-fop-", ".xml").toFile();
             temp.deleteOnExit();
             Files.writeString(temp.toPath(), editorHost.getActiveText().orElse(""), StandardCharsets.UTF_8);
             return temp;

@@ -61,6 +61,9 @@ public class ProxyAuthenticator extends Authenticator {
 
     private final String username;
     private final char[] password;
+    /** The proxy the credentials are for, or {@code null}: any (the system decides which proxy is used). */
+    private String host;
+    private int port;
 
     /**
      * Creates a new ProxyAuthenticator with the given credentials.
@@ -80,7 +83,12 @@ public class ProxyAuthenticator extends Authenticator {
      */
     public static Authenticator forSettings(ProxySettings settings) {
         if (settings != null && settings.hasCredentials()) {
-            return new ProxyAuthenticator(settings.authenticationUser(), settings.password());
+            ProxyAuthenticator authenticator = new ProxyAuthenticator(settings.authenticationUser(), settings.password());
+            if (settings.mode() == ProxySettings.Mode.MANUAL) {
+                authenticator.host = settings.host();
+                authenticator.port = settings.port();
+            }
+            return authenticator;
         }
         return new ProxyAuthenticator(null, null);
     }
@@ -99,6 +107,11 @@ public class ProxyAuthenticator extends Authenticator {
     protected PasswordAuthentication getPasswordAuthentication() {
         // Only provide credentials for proxy authentication
         if (getRequestorType() == RequestorType.PROXY && username != null) {
+            if (host != null && !(host.strip().equalsIgnoreCase(getRequestingHost()) && port == getRequestingPort())) {
+                logger.warn("Proxy {}:{} asked for the credentials of another proxy", getRequestingHost(),
+                        getRequestingPort());
+                return null;
+            }
             logger.debug("Providing proxy authentication for: {}:{}",
                     getRequestingHost(), getRequestingPort());
             // DO NOT log username or password!
