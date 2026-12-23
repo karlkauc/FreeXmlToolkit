@@ -5044,6 +5044,8 @@ home folder help with a bug report: <code>fxt-update-debug.log</code> (all platf
 <li><strong>macOS versions before 3.5</strong> - their updater cannot always restart, and on very old versions (2.x) the update
   does not complete at all. Install the current version once by hand from the
   <a href="https://www.freexmltoolkit.org/download/">download page</a>; later updates then install and restart by themselves.</li>
+<li><strong>Linux versions up to 3.12.0</strong> - their updater copies the new version but cannot restart it and reports
+  <em>Failed to launch updater script</em>. Close the application and start it again; later updates restart by themselves.</li>
 </ul>
 <h3 id="for-administrators">For administrators<a class="headerlink" href="#for-administrators" title="Permanent link">¶</a></h3>
 <table>
@@ -5363,6 +5365,8 @@ every user can read them. Use the system proxy or the Windows sign-in instead.</
         <script src="../../overrides/javascripts/download.js"></script>
       
         <script src="../../overrides/javascripts/moved-anchors.js"></script>
+      
+        <script src="../../overrides/javascripts/videos.js"></script>
       
     
   

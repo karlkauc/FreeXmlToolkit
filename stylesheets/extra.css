@@ -511,3 +511,61 @@
   font-weight: 500;
   color: var(--fxt-navy-text);
 }
+
+/* Tutorial films (scripts/mkdocs_videos.py) */
+.md-typeset .fxt-video {
+  display: block;
+  width: 100%;
+  max-width: 44rem;
+  margin: 1.2em 0;
+  border: 1px solid var(--fxt-line);
+  border-radius: 0.4rem;
+  background: var(--fxt-surface);
+  overflow: hidden;
+}
+
+.md-typeset .fxt-video video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: var(--fxt-navy-deep);
+}
+
+.md-typeset .fxt-video figcaption {
+  max-width: none;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  font-style: normal;
+  text-align: left;
+  color: var(--md-typeset-color);
+}
+
+.md-typeset .fxt-video figcaption p {
+  margin: 0;
+}
+
+.md-typeset .fxt-video details {
+  margin: 0.5rem 0;
+}
+
+.md-typeset .fxt-video ol {
+  margin: 0.4rem 0 0;
+  list-style: none;
+}
+
+.md-typeset .fxt-video ol li {
+  margin: 0;
+}
+
+.md-typeset .fxt-video ol span {
+  display: inline-block;
+  min-width: 2.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-typeset .fxt-video figcaption .fxt-video__note {
+  margin-top: 0.4rem;
+  font-size: 0.65rem;
+  color: var(--md-default-fg-color--light);
+}

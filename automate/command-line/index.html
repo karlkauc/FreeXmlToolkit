@@ -4724,6 +4724,20 @@
 <p><code>fxt-cli</code> runs FreeXmlToolkit's validators, transformation engines, XPath/XQuery/JSONPath queries, XML
 comparison and merge, schema documentation, XML/JSON/YAML conversion, PDF output, XML signatures and XML encryption without the user interface: in build pipelines, scripts and scheduled jobs. <code>fxt-cli mcp</code> offers the same engines to AI agents. It uses the
 same engines and the same security defaults as the application, and it is installed with it.</p>
+<figure class="fxt-video" id="video-command-line">
+<video controls="" preload="none" playsinline="" poster="/videos/command-line-en.webp" width="1920" height="1080" aria-label="Video: Automate with the command line fxt-cli">
+<source src="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/command-line-en.mp4" type="video/mp4">
+<track kind="subtitles" src="/videos/command-line-en.vtt" srclang="en" label="English">
+<track kind="chapters" src="/videos/command-line-en-chapters.vtt" srclang="en">
+<a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/command-line-en.mp4">Automate with the command line fxt-cli</a>
+</video>
+<figcaption>
+<p class="fxt-video__title"><strong>Video: Automate with the command line fxt-cli</strong> <span>(4:10)</span></p>
+<details><summary>Chapters</summary><ol><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/command-line-en.mp4#t=0" data-t="0"><span>0:00</span> Intro</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/command-line-en.mp4#t=15" data-t="15"><span>0:15</span> Why the command line</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/command-line-en.mp4#t=63" data-t="63"><span>1:03</span> Validating</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/command-line-en.mp4#t=116" data-t="116"><span>1:56</span> Querying and transforming</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/command-line-en.mp4#t=157" data-t="157"><span>2:37</span> Projects and CI</a></li></ol></details>
+<p class="fxt-video__note">AI-generated narration voice, text and editing · real application footage · the film is loaded from GitHub when you start it · <a href="/de/videos/#command-line" hreflang="de" lang="de">Auf Deutsch ansehen</a> · <a href="/videos/#command-line">All videos</a></p>
+</figcaption>
+</figure>
+
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>fxt-cli<span class="w"> </span>validate<span class="w"> </span>--xsd<span class="w"> </span>schema/order.xsd<span class="w"> </span>data/
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>fxt-cli<span class="w"> </span>transform<span class="w"> </span>-s<span class="w"> </span>report.xsl<span class="w"> </span>-p<span class="w"> </span><span class="nv">year</span><span class="o">=</span><span class="m">2026</span><span class="w"> </span>data/order.xml<span class="w"> </span>-o<span class="w"> </span>report.html
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>fxt-cli<span class="w"> </span>query<span class="w"> </span>-e<span class="w"> </span><span class="s1">'count(//item)'</span><span class="w"> </span>data/order.xml
@@ -4916,8 +4930,8 @@ administrator policy disables it (<code>ai.mcp.allowed=false</code> or <code>ai.
   of ISO-8859-1 files or <code>xsl:output encoding="ISO-8859-1"</code>), everything else as UTF-8. Text the declared
   encoding cannot hold (such as <code>€</code> in ISO-8859-1) is refused with a message instead of being written wrongly.</li>
 <li><strong>Settings</strong> are read from the same file as the application (<code>~/.freeXmlToolkit/FreeXmlToolkit.properties</code>,
-  or <code>-Dfxt.properties.file</code>): the proxy, the Schema Library and its catalogs, and the XSD
-  validator (Xerces or Saxon; XSD 1.1 schemas always use Xerces).</li>
+  or <code>-Dfxt.properties.file</code>): the proxy, the Schema Library and its catalogs, the XSD
+  validator (Xerces or Saxon; XSD 1.1 schemas always use Xerces), and the external XSLT and XSL-FO processors.</li>
 <li><strong>Network</strong>: only what the files ask for (declared schemas, imports); see
   <a href="../../administer/offline/">Operation without Internet</a>. The command line sends <strong>no telemetry</strong>
   and does not check for updates.</li>
@@ -5066,6 +5080,8 @@ administrator policy disables it (<code>ai.mcp.allowed=false</code> or <code>ai.
         <script src="../../overrides/javascripts/download.js"></script>
       
         <script src="../../overrides/javascripts/moved-anchors.js"></script>
+      
+        <script src="../../overrides/javascripts/videos.js"></script>
       
     
   

@@ -4579,14 +4579,29 @@ File</strong>, <strong>Validate Signature</strong>, <strong>Encrypt</strong>, <s
 Certificate</strong> and <strong>Expert Mode</strong> (the encryption actions: <a href="encryption/">XML Encryption</a>). Click one to show it on
 the page; the current action is highlighted, and the status message of the previous action is
 cleared.</p>
+<figure class="fxt-video" id="video-sign-encrypt">
+<video controls="" preload="none" playsinline="" poster="/videos/sign-encrypt-en.webp" width="1920" height="1080" aria-label="Video: Sign and encrypt XML">
+<source src="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/sign-encrypt-en.mp4" type="video/mp4">
+<track kind="subtitles" src="/videos/sign-encrypt-en.vtt" srclang="en" label="English">
+<track kind="chapters" src="/videos/sign-encrypt-en-chapters.vtt" srclang="en">
+<a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/sign-encrypt-en.mp4">Sign and encrypt XML</a>
+</video>
+<figcaption>
+<p class="fxt-video__title"><strong>Video: Sign and encrypt XML</strong> <span>(5:07)</span></p>
+<details><summary>Chapters</summary><ol><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/sign-encrypt-en.mp4#t=0" data-t="0"><span>0:00</span> Intro</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/sign-encrypt-en.mp4#t=14" data-t="14"><span>0:14</span> The page</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/sign-encrypt-en.mp4#t=33" data-t="33"><span>0:33</span> Signing</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/sign-encrypt-en.mp4#t=130" data-t="130"><span>2:10</span> Encrypting</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/sign-encrypt-en.mp4#t=244" data-t="244"><span>4:04</span> Decrypting and inspecting</a></li></ol></details>
+<p class="fxt-video__note">AI-generated narration voice, text and editing · real application footage · the film is loaded from GitHub when you start it · <a href="/de/videos/#sign-encrypt" hreflang="de" lang="de">Auf Deutsch ansehen</a> · <a href="/videos/#sign-encrypt">All videos</a></p>
+</figcaption>
+</figure>
+
 <p>The page is built the same way for every action, from top to bottom:</p>
 <ol>
 <li>A <strong>header</strong> naming the selected action.</li>
 <li><strong>DOCUMENT</strong> - the XML file to work on: the active document by default, <strong>Browse</strong> picks a
-   different file. Shown for <strong>Sign XML File</strong>, <strong>Validate Signature</strong> and <strong>Expert Mode</strong>.</li>
+   different file. Shown for every action except <strong>Create Certificate</strong>.</li>
 <li><strong>KEYSTORE</strong> - the keystore file, <strong>Keystore alias</strong>, <strong>Keystore password</strong> and <strong>Alias
-   password</strong>, entered only once and shared by the actions that need them (<strong>Sign XML File</strong> and
-   <strong>Create Certificate</strong>). The keystore slot shows the file name on its own line (full path as
+   password</strong>, entered only once and shared by the actions that need them (<strong>Sign XML File</strong>,
+   <strong>Create Certificate</strong>, <strong>Encrypt</strong>, and <strong>Decrypt</strong> with a keystore key).
+   The keystore slot shows the file name on its own line (full path as
    tooltip); while none is chosen it reads <em>"No keystore — choose or drop a .jks / .p12"</em>, and
    clicking it works like <strong>Change</strong>.</li>
 <li>The <strong>form of the action</strong> with its primary button (for example <strong>Sign Document</strong>).</li>
@@ -4598,7 +4613,7 @@ keystore files (<code>.jks</code>, <code>.p12</code>, <code>.pfx</code>, <code>.
 favorite type with a lock icon (see <a href="../edit-xml/favorites/">Favorites</a>):</p>
 <ul>
 <li><strong>Sign XML File</strong> <em>(default)</em> - The document to sign (DOCUMENT row), the keystore (KEYSTORE),
-  the signature type and algorithm (RSA-SHA256 · C14N exclusive), and a
+  the signature type, signature method, digest and canonicalization, and a
   <strong>Sign Document</strong> button. Signature types: <strong>Enveloped</strong> (the signature is inserted into the
   document, written as <code>name.signed.xml</code>), <strong>Enveloping</strong> (the content is wrapped in a
   <code>ds:Object</code> inside the signature, also <code>name.signed.xml</code>; comments and processing
@@ -4785,6 +4800,8 @@ create a certificate. The highlight disappears as soon as you start typing in th
         <script src="../../overrides/javascripts/download.js"></script>
       
         <script src="../../overrides/javascripts/moved-anchors.js"></script>
+      
+        <script src="../../overrides/javascripts/videos.js"></script>
       
     
   

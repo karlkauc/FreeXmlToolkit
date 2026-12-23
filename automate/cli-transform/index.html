@@ -4769,7 +4769,8 @@ every newer construct listed (exit code 1) before anything runs.</p>
 </tbody>
 </table>
 <p>Without <code>-o</code> and <code>-d</code> the result goes to standard output. <code>xsl:message</code> output goes to standard
-error. XSLT needs an input document; XQuery and XProc can run without one. Relative
+error. XSLT needs an input document, except with <code>--initial-template</code>; XQuery and XProc can run
+without one. Relative
 <code>xsl:import</code>, <code>xsl:include</code> and <code>doc()</code> references resolve against the stylesheet's and the
 input's folder. As in the application, stylesheets cannot call Java, and <code>doc()</code>,
 <code>document()</code> and <code>unparsed-text()</code> refuse remote URLs (see <a href="../../administer/threat-model/">Threat Model</a>);
@@ -5375,6 +5376,8 @@ exit code 1.</p>
         <script src="../../overrides/javascripts/download.js"></script>
       
         <script src="../../overrides/javascripts/moved-anchors.js"></script>
+      
+        <script src="../../overrides/javascripts/videos.js"></script>
       
     
   

@@ -4720,6 +4720,20 @@
 <p><strong>Tools → Compare with File…</strong> compares the active document (XML, XSD or any other text file)
 with another file, side by side, and lets you merge the differences. XML documents can also be
 compared by structure (<a href="#comparing-as-xml">Comparing as XML</a>).</p>
+<figure class="fxt-video" id="video-compare-merge">
+<video controls="" preload="none" playsinline="" poster="/videos/compare-merge-en.webp" width="1920" height="1080" aria-label="Video: Compare and merge">
+<source src="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/compare-merge-en.mp4" type="video/mp4">
+<track kind="subtitles" src="/videos/compare-merge-en.vtt" srclang="en" label="English">
+<track kind="chapters" src="/videos/compare-merge-en-chapters.vtt" srclang="en">
+<a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/compare-merge-en.mp4">Compare and merge</a>
+</video>
+<figcaption>
+<p class="fxt-video__title"><strong>Video: Compare and merge</strong> <span>(5:13)</span></p>
+<details><summary>Chapters</summary><ol><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/compare-merge-en.mp4#t=0" data-t="0"><span>0:00</span> Intro</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/compare-merge-en.mp4#t=13" data-t="13"><span>0:13</span> Why compare XML differently</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/compare-merge-en.mp4#t=43" data-t="43"><span>0:43</span> Comparing two files</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/compare-merge-en.mp4#t=96" data-t="96"><span>1:36</span> Comparing as XML</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/compare-merge-en.mp4#t=156" data-t="156"><span>2:36</span> Leaving out what does not matter</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/compare-merge-en.mp4#t=207" data-t="207"><span>3:27</span> Comparing folders</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/compare-merge-en.mp4#t=236" data-t="236"><span>3:56</span> Merging three versions</a></li></ol></details>
+<p class="fxt-video__note">AI-generated narration voice, text and editing · real application footage · the film is loaded from GitHub when you start it · <a href="/de/videos/#compare-merge" hreflang="de" lang="de">Auf Deutsch ansehen</a> · <a href="/videos/#compare-merge">All videos</a></p>
+</figcaption>
+</figure>
+
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../img/compare-text.png" data-desc-position="bottom"><img alt="Two price lists compared as text, with changed lines marked" src="../../img/compare-text.png"></a>
 <em>Two versions of a price list in the Text mode: changed lines and the changed parts inside them are marked</em></p>
 <ol>
@@ -4843,7 +4857,7 @@ error.</p>
 <td>Numbers in text or attribute values that differ by at most this much count as equal (0 = exact)</td>
 </tr>
 <tr>
-<td><strong>Evaluate placeholders</strong> (on)</td>
+<td><strong>Evaluate ${xmlunit.…} Placeholders (Left)</strong> (on)</td>
 <td>The left document is the expected one and may hold XMLUnit placeholders instead of values that change from run to run (see below)</td>
 </tr>
 </tbody>
@@ -4881,6 +4895,8 @@ colour, the summary counts them ("3 differences (2 similar)"), and <strong>Hide 
 of the list.</p>
 <p>The XML mode only compares. To take changes over, switch back to <strong>Text</strong> and use the arrows, or
 <strong>All →</strong> / <strong>All ←</strong>. The view opens in the mode you used last.</p>
+<p>For two JSON or YAML documents (also one of each) the button is called <strong>Data</strong> and compares their
+data, see <a href="../json-yaml/">JSON &amp; YAML</a>.</p>
 <h2 id="comparing-folders">Comparing folders<a class="headerlink" href="#comparing-folders" title="Permanent link">¶</a></h2>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../img/compare-folders.png" data-desc-position="bottom"><img alt="Folder comparison with the status of every file" src="../../img/compare-folders.png"></a>
 <em>Two folders: identical, equivalent and different files, and files that exist on one side only</em></p>
@@ -5119,6 +5135,8 @@ as in Git.</p>
         <script src="../../overrides/javascripts/download.js"></script>
       
         <script src="../../overrides/javascripts/moved-anchors.js"></script>
+      
+        <script src="../../overrides/javascripts/videos.js"></script>
       
     
   

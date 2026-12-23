@@ -4896,6 +4896,20 @@
 
 <h1 id="graphic-view">Graphic view<a class="headerlink" href="#graphic-view" title="Permanent link">¶</a></h1>
 <p>The Graphic View lets you explore and edit your schemas visually.</p>
+<figure class="fxt-video" id="video-xsd-graphic">
+<video controls="" preload="none" playsinline="" poster="/videos/xsd-graphic-en.webp" width="1920" height="1080" aria-label="Video: Edit an XSD schema graphically">
+<source src="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-graphic-en.mp4" type="video/mp4">
+<track kind="subtitles" src="/videos/xsd-graphic-en.vtt" srclang="en" label="English">
+<track kind="chapters" src="/videos/xsd-graphic-en-chapters.vtt" srclang="en">
+<a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-graphic-en.mp4">Edit an XSD schema graphically</a>
+</video>
+<figcaption>
+<p class="fxt-video__title"><strong>Video: Edit an XSD schema graphically</strong> <span>(6:51)</span></p>
+<details><summary>Chapters</summary><ol><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-graphic-en.mp4#t=0" data-t="0"><span>0:00</span> Intro</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-graphic-en.mp4#t=12" data-t="12"><span>0:12</span> Why graphically</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-graphic-en.mp4#t=36" data-t="36"><span>0:36</span> Reading the diagram</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-graphic-en.mp4#t=124" data-t="124"><span>2:04</span> Named types and the type editor</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-graphic-en.mp4#t=150" data-t="150"><span>2:30</span> Adding elements and attributes</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-graphic-en.mp4#t=241" data-t="241"><span>4:01</span> Editing properties</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-graphic-en.mp4#t=302" data-t="302"><span>5:02</span> Only valid changes</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-graphic-en.mp4#t=332" data-t="332"><span>5:32</span> Overview, export and saving</a></li></ol></details>
+<p class="fxt-video__note">AI-generated narration voice, text and editing · real application footage · the film is loaded from GitHub when you start it · <a href="/de/videos/#xsd-graphic" hreflang="de" lang="de">Auf Deutsch ansehen</a> · <a href="/videos/#xsd-graphic">All videos</a></p>
+</figcaption>
+</figure>
+
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../img/unified-shell-schema-graphic.png" data-desc-position="bottom"><img alt="XSD Graphic view" src="../../../img/unified-shell-schema-graphic.png"></a>
 <em>An XSD open in the Graphic view, with the Schema activity panel on the left</em></p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">¶</a></h2>
@@ -5046,7 +5060,7 @@ the key <code>benchmarkID</code> with the selector <code>FundStaticData/Benchmar
 from the card's own constraints. An attribute field (<code>@code</code>) shows on the attribute card. A
 type used in several places matches only where its path fits the selector. Only fields count,
 not the elements the selector picks. The option is off by default.</p>
-<p>Both switches are in the <strong>DISPLAY</strong> section at the top of the Properties pane, which appears for
+<p>Both switches are in the <strong>DISPLAY</strong> section at the end of the Properties pane, which appears for
 XSD documents, and in the <strong>View</strong> menu (<strong>Show Constraints on Target Nodes</strong>). They change open
 diagrams at once and are remembered.</p>
 <h2 id="named-types-in-frames">Named Types in Frames<a class="headerlink" href="#named-types-in-frames" title="Permanent link">¶</a></h2>
@@ -5081,7 +5095,7 @@ frame belongs to the type, not to the element: the same content appears wherever
 <em><code>Address_EU</code> uses the type <code>EU-Address</code>: its content is drawn in the type's frame. The selected <code>street</code> belongs to the type, so the Properties pane shows it read-only with <strong>Edit type</strong>. Expanding <code>Branch</code> (which extends <code>EU-Address</code>) shows the base type's frame nested inside the <code>Branch-Address</code> frame.</em></p>
 <h2 id="tips">Tips<a class="headerlink" href="#tips" title="Permanent link">¶</a></h2>
 <ul>
-<li><strong>Right-click</strong> for a context menu with common actions (<strong>Add Element…</strong> / <strong>Add Attribute…</strong> with all properties - see <a href="#adding-an-element-or-attribute">Adding an Element or Attribute</a>, <strong>Rename…</strong>, <strong>Change Type…</strong>, <strong>Change Cardinality…</strong>, add/move/delete). <strong>Change Type…</strong> opens a small dialog with the <a href="../../../reference/inspector/#type-picker">type picker</a>, pre-filled with the current type - the same dialog as in the Tree view</li>
+<li><strong>Right-click</strong> for a context menu with common actions (<strong>Add → Element</strong> / <strong>Attribute</strong> with all properties - see <a href="#adding-an-element-or-attribute">Adding an Element or Attribute</a>, <strong>Rename</strong>, <strong>Change Type</strong>, <strong>Edit Cardinality</strong>, move/copy/delete). <strong>Change Type</strong> opens a small dialog with the <a href="../../../reference/inspector/#type-picker">type picker</a>, pre-filled with the current type - the same dialog as in the Tree view</li>
 <li>Edit the name and every other property in the Properties pane on the right</li>
 <li>Only edits that keep the schema valid are possible; see <a href="#only-valid-changes">Only Valid Changes</a></li>
 <li><strong>Ctrl+Z</strong> to undo, <strong>Ctrl+Y</strong> to redo</li>
@@ -5179,9 +5193,10 @@ frame belongs to the type, not to the element: the same content appears wherever
 <li>As an alternative without the mouse, use <strong>Move Up</strong> / <strong>Move Down</strong> from the context menu.</li>
 </ul>
 <h2 id="adding-an-element-or-attribute">Adding an Element or Attribute<a class="headerlink" href="#adding-an-element-or-attribute" title="Permanent link">¶</a></h2>
-<p><strong>Add Element…</strong>, <strong>Add Root Element</strong> and <strong>Add Attribute…</strong> (right-click in the Graphic or Tree
-view) open one dialog in which you set the new node's properties right away. You do not have to
-fill them in afterwards in the Properties pane.</p>
+<p><strong>Add → Element</strong>, <strong>Add → Attribute</strong> and <strong>Add Root Element</strong> (right-click in the Graphic view),
+or <strong>Add Element…</strong> and <strong>Add Attribute…</strong> (right-click in the Tree view), open one dialog in which
+you set the new node's properties right away. You do not have to fill them in afterwards in the
+Properties pane.</p>
 <ul>
 <li><strong>Name</strong>: pre-filled and selected, so you can type over it.</li>
 <li><strong>Type</strong>: the <a href="../../../reference/inspector/#type-picker">type picker</a> with built-in types and the
@@ -5203,9 +5218,10 @@ applies to the Properties pane, the right-click menus of the Graphic and Tree vi
 drag &amp; drop alike.</p>
 <ul>
 <li><strong>Menu entries that cannot apply are disabled.</strong> An element with a simple type such as
-  <code>xs:int</code> cannot contain child elements or attributes, so <strong>Add Element…</strong>, <strong>Add Container
-  Element…</strong> and <strong>Add Attribute…</strong> are greyed out for it. An element reference (<code>ref="…"</code>) takes
-  its type and content from the referenced element, so its <strong>Type</strong> field and <strong>Change Type…</strong> are
+  <code>xs:int</code> cannot contain child elements or attributes, so <strong>Add → Element</strong> and <strong>Add →
+  Attribute</strong> (in the Tree view <strong>Add Element…</strong>, <strong>Add Container Element…</strong> and <strong>Add
+  Attribute…</strong>) are greyed out for it. An element reference (<code>ref="…"</code>) takes its
+  type and content from the referenced element, so its <strong>Type</strong> field and <strong>Change Type</strong> are
   locked. Child elements need a <strong>Sequence</strong>, <strong>Choice</strong> or <strong>All</strong> first.</li>
 <li><strong>A change that would replace existing content asks first.</strong> Setting a type on an element that
   defines its own content (an inline complex type, for example a sequence with child elements)
@@ -5249,10 +5265,12 @@ import automatically, trying these sources in order:</p>
 next to the schema that references it, under its original name</strong> - for the example above as
 <code>xmldsig-core-schema.xsd</code> in your schema's folder. From then on that file is used: it is what
 Schema Analysis shows as <em>Resolved path</em>, what <strong>Open Referenced File</strong> opens, and it works
-offline. A relative location keeps its folder layout (<code>../common/types.xsd</code> lands one folder
-up, in <code>common</code>); an absolute <code>http(s)</code> location is saved under its file name next to the
-referencing schema (<code>http://www.w3.org/2001/xml.xsd</code> → <code>xml.xsd</code>), and the <code>schemaLocation</code>
-in your schema stays as it is. Imports are resolved <strong>transitively</strong>: an imported schema's own
+offline. A relative location keeps its folder layout (<code>parts/types.xsd</code> lands in the subfolder
+<code>parts</code>); a location outside the schema's folder (<code>../common/types.xsd</code>) is only saved there when
+that folder already holds schemas, otherwise the cached copy is used. An absolute
+<code>http(s)</code> location is saved under its file name next to the referencing schema
+(<code>http://www.w3.org/2001/xml.xsd</code> → <code>xml.xsd</code>), and the <code>schemaLocation</code> in your schema stays as
+it is. Imports are resolved <strong>transitively</strong>: an imported schema's own
 <code>xs:import</code> and <code>xs:include</code> declarations (and imports declared inside an included file)
 are followed too, with circular imports detected and a nesting depth cap of 10.</p>
 <p>A few things to know:</p>
@@ -5424,6 +5442,8 @@ are followed too, with circular imports detected and a nesting depth cap of 10.<
         <script src="../../../overrides/javascripts/download.js"></script>
       
         <script src="../../../overrides/javascripts/moved-anchors.js"></script>
+      
+        <script src="../../../overrides/javascripts/videos.js"></script>
       
     
   

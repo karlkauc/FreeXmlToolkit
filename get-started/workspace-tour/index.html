@@ -5114,6 +5114,20 @@
 <p>FreeXmlToolkit is one window: you open files as tabs in the middle, pick a tool from the
 activity bar on the left, and inspect or edit the selected node on the right. This page walks
 through that layout, the view modes and the editor tabs.</p>
+<figure class="fxt-video" id="video-workspace-tour">
+<video controls="" preload="none" playsinline="" poster="/videos/workspace-tour-en.webp" width="1920" height="1080" aria-label="Video: A tour of the workspace">
+<source src="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/workspace-tour-en.mp4" type="video/mp4">
+<track kind="subtitles" src="/videos/workspace-tour-en.vtt" srclang="en" label="English">
+<track kind="chapters" src="/videos/workspace-tour-en-chapters.vtt" srclang="en">
+<a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/workspace-tour-en.mp4">A tour of the workspace</a>
+</video>
+<figcaption>
+<p class="fxt-video__title"><strong>Video: A tour of the workspace</strong> <span>(4:31)</span></p>
+<details><summary>Chapters</summary><ol><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/workspace-tour-en.mp4#t=0" data-t="0"><span>0:00</span> Intro</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/workspace-tour-en.mp4#t=11" data-t="11"><span>0:11</span> The Welcome page</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/workspace-tour-en.mp4#t=58" data-t="58"><span>0:58</span> The activity bar</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/workspace-tour-en.mp4#t=100" data-t="100"><span>1:40</span> Finding files again</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/workspace-tour-en.mp4#t=130" data-t="130"><span>2:10</span> Tabs and views</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/workspace-tour-en.mp4#t=169" data-t="169"><span>2:49</span> Properties and status bar</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/workspace-tour-en.mp4#t=224" data-t="224"><span>3:44</span> Menus and room</a></li></ol></details>
+<p class="fxt-video__note">AI-generated narration voice, text and editing · real application footage · the film is loaded from GitHub when you start it · <a href="/de/videos/#workspace-tour" hreflang="de" lang="de">Auf Deutsch ansehen</a> · <a href="/videos/#workspace-tour">All videos</a></p>
+</figcaption>
+</figure>
+
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">¶</a></h2>
 <p>The application window is a single workspace for everything FreeXmlToolkit does. Instead of
 switching between separate editor pages, you open files as tabs in the central <strong>editor
@@ -5150,11 +5164,11 @@ XML file next to its XSD schema, XSLT stylesheets and Schematron rules at the sa
 </tr>
 <tr>
 <td><strong>Editor host</strong> (center)</td>
-<td>Tabs of open documents, each with the Text, Tree and Graphic view modes - plus a rendered <strong>Preview</strong> for HTML documents (see <a href="#view-modes">View Modes</a>).</td>
+<td>Tabs of open documents, each with the Text, Tree and Graphic view modes - plus a rendered <strong>Preview</strong> for HTML and Markdown documents (see <a href="#view-modes">View Modes</a>).</td>
 </tr>
 <tr>
 <td><strong>Inspector</strong> (right)</td>
-<td>View <strong>and edit</strong> the selected node's properties from any view. <strong>Resizable and collapsible</strong> (see <a href="#collapsing-the-side-panels">Resizing and collapsing the side panels</a>). Hidden automatically while a page without a document (Settings, Schema Library, Signature, reports, tool tabs) is selected.</td>
+<td>View <strong>and edit</strong> the selected node's properties from any view. <strong>Resizable and collapsible</strong> (see <a href="#collapsing-the-side-panels">Resizing and collapsing the side panels</a>). Hidden automatically while a page without a document (Settings, Schema Library, Sign &amp; Encrypt, reports, tool tabs) is selected.</td>
 </tr>
 <tr>
 <td><strong>Status bar</strong> (bottom)</td>
@@ -5197,8 +5211,8 @@ collapsed to give the editor more room - the activity bar always stays visible.<
 <h3 id="key-features">Key Features<a class="headerlink" href="#key-features" title="Permanent link">¶</a></h3>
 <ul>
 <li><strong>Multi-tab editing</strong> - Open multiple files of different types in one view</li>
-<li><strong>Automatic file type detection</strong> - Files are recognized by extension (.xml/.wsdl, .xsd, .xsl/.xslt, .xpl/.xproc, .xq/.xquery/.xqm/.xqy, .xpath, .sch/.schematron, .json/.jsonc/.json5, .html/.htm/.xhtml). A file with any other extension (or none) is recognized by its <strong>content</strong>: one that starts with an XML declaration, a start tag, a comment or a DOCTYPE opens as <strong>XML</strong> (for example <code>web.config</code>, <code>.xaml</code>, <code>.gpx</code>, <code>.svg</code>), an HTML page as <strong>HTML</strong> and a JSON object as <strong>JSON</strong> (<code>.geojson</code>, <code>.har</code>, …) - with grid, validation and every other feature of that type. Anything else opens as plain text</li>
-<li><strong>View modes per document</strong> - Text, Tree and Graphic, all over one shared model, plus a rendered <strong>Preview</strong> for HTML documents (see <a href="#view-modes">View Modes</a>)</li>
+<li><strong>Automatic file type detection</strong> - Files are recognized by extension (.xml/.wsdl/.xspec, .xsd, .xsl/.xslt, .xpl/.xproc, .xq/.xquery/.xqm/.xqy, .xpath, .sch/.schematron, .json/.jsonc/.json5, .yaml/.yml, .html/.htm/.xhtml). A file with any other extension (or none) is recognized by its <strong>content</strong>: one that starts with an XML declaration, a start tag, a comment or a DOCTYPE opens as <strong>XML</strong> (for example <code>web.config</code>, <code>.xaml</code>, <code>.gpx</code>, <code>.svg</code>), an HTML page as <strong>HTML</strong> and a JSON object as <strong>JSON</strong> (<code>.geojson</code>, <code>.har</code>, …) - with grid, validation and every other feature of that type. Anything else opens as plain text</li>
+<li><strong>View modes per document</strong> - Text, Tree and Graphic, all over one shared model, plus a rendered <strong>Preview</strong> for HTML and Markdown documents (see <a href="#view-modes">View Modes</a>)</li>
 <li><strong>Inspector editing everywhere</strong> - edit node properties from the Text, Tree and Graphic views, not just one</li>
 <li><strong>Type picker with explanations</strong> - the inspector's <strong>Type</strong> field and <em>Change Type…</em> in the
   diagram and tree context menus list the schema's own types and every XSD built-in datatype,
@@ -5226,7 +5240,7 @@ collapsed to give the editor more room - the activity bar always stays visible.<
 <ul>
 <li><strong>Which workflow you are in.</strong> Every activity has its own accent colour: Explorer brand
   blue, Search indigo, Favorites amber, Validation green, Transform orange, Schema purple,
-  Schema Library grape, PDF / FOP rose, Signature cyan, FundsXML teal. The colour appears only on the
+  Schema Library grape, PDF / FOP rose, Sign &amp; Encrypt cyan, FundsXML teal. The colour appears only on the
   chrome that names the workflow: the bar next to the selected Activity-Bar icon, the panel
   title (VALIDATION, TRANSFORM, …), the panel's one primary button (Run Validation, Run
   Transform, Generate PDF, Validate Signature), the tint of the matching toolbar group, the
@@ -5247,8 +5261,8 @@ passed validation a green check. Both layers switch with the light/dark theme:</
 <h2 id="getting-started">Getting Started<a class="headerlink" href="#getting-started" title="Permanent link">¶</a></h2>
 <ol>
 <li>The workspace opens on startup.</li>
-<li>Use the <strong>Explorer</strong> activity (or <strong>File → Open</strong>) to open files; <strong>File → New</strong> (Ctrl+N) opens the guided <a href="../../guides/edit-xml/working-with-files/#new-file-dialog">New File dialog</a> to create a new file from a template or schema. You can also <strong>drag &amp; drop</strong> files from your file manager anywhere onto the window - every <a href="../../guides/edit-xml/working-with-files/#supported-file-types">supported file type</a> (XML, XSD, XSLT, XProc, XQuery, XPath, Schematron, JSON, HTML) opens as a new tab; other files are ignored.</li>
-<li>Files open as tabs in the editor host - switch tabs by clicking their headers (drag a header to reorder, right-click it for <a href="#editor-tabs">tab actions</a>), and switch view modes (Text / Tree / Graphic - plus <strong>Preview</strong> for HTML files) with the segmented view switch.</li>
+<li>Use the <strong>Explorer</strong> activity (or <strong>File → Open</strong>) to open files; <strong>File → New</strong> (Ctrl+N) opens the guided <a href="../../guides/edit-xml/working-with-files/#new-file-dialog">New File dialog</a> to create a new file from a template or schema. You can also <strong>drag &amp; drop</strong> files from your file manager anywhere onto the window - every <a href="../../guides/edit-xml/working-with-files/#supported-file-types">supported file type</a> (XML, XSD, XSLT, XProc, XQuery, XPath, Schematron, JSON, YAML, HTML) opens as a new tab; other files are ignored.</li>
+<li>Files open as tabs in the editor host - switch tabs by clicking their headers (drag a header to reorder, right-click it for <a href="#editor-tabs">tab actions</a>), and switch view modes (Text / Tree / Graphic - plus <strong>Preview</strong> for HTML and Markdown files) with the segmented view switch.</li>
 </ol>
 <p>After the first start, a small <strong>Anonymous usage statistics</strong> notice appears once in the
 bottom-right corner of the window. It explains that FreeXmlToolkit sends anonymous usage
@@ -5257,11 +5271,12 @@ statistics and error reports (never file names, paths or content). Click <strong
 before you have acknowledged this notice. See <a href="../../administer/privacy-telemetry/">Privacy &amp; Anonymous Telemetry</a>.</p>
 <h2 id="view-modes">View Modes<a class="headerlink" href="#view-modes" title="Permanent link">¶</a></h2>
 <p>The segmented view switch offers the <strong>Text</strong>, <strong>Tree</strong>, and <strong>Graphic</strong> view
-modes - each with its own icon - plus, for <strong>HTML documents only</strong>, a rendered read-only
-<strong>Preview</strong> (eye icon) - the Preview segment only appears while an HTML document is
+modes - each with its own icon - plus, for <strong>HTML and Markdown documents only</strong>, a rendered read-only
+<strong>Preview</strong> (eye icon) - the Preview segment only appears while such a document is
 active - and, for <strong>XSD documents only</strong>, the <strong>Overview</strong> (table icon). There is no separate <strong>Grid</strong> mode - the grid is part of
 <strong>Graphic</strong>.</p>
-<p>Every document tab offers the same view modes:</p>
+<p>Which view modes a document offers depends on its type. Plain text, XQuery, XPath and HTML have no
+Tree; XProc has a Tree but no Graphic view:</p>
 <table>
 <thead>
 <tr>
@@ -5280,7 +5295,7 @@ active - and, for <strong>XSD documents only</strong>, the <strong>Overview</str
 </tr>
 <tr>
 <td><strong>Graphic</strong></td>
-<td>A visual editor that depends on the document type: for <strong>XML</strong>, <strong>XSLT</strong>, <strong>Schematron</strong> and <strong>JSON</strong> files it shows the editable <strong>grid</strong>; for <strong>XSD</strong> files it shows the <strong>schema diagram</strong></td>
+<td>A visual editor that depends on the document type: for <strong>XML</strong>, <strong>XSLT</strong>, <strong>Schematron</strong>, <strong>JSON</strong> and <strong>YAML</strong> files it shows the editable <strong>grid</strong>, for <strong>CSV</strong> files a table; for <strong>XSD</strong> files it shows the <strong>schema diagram</strong></td>
 </tr>
 <tr>
 <td><strong>Overview</strong></td>
@@ -5288,7 +5303,7 @@ active - and, for <strong>XSD documents only</strong>, the <strong>Overview</str
 </tr>
 <tr>
 <td><strong>Preview</strong></td>
-<td><em>(HTML documents only.)</em> The page rendered read-only in an embedded web view - see <a href="#html-preview">HTML Preview</a></td>
+<td><em>(HTML and Markdown documents only.)</em> The page rendered read-only in an embedded web view - see <a href="#html-preview">HTML Preview</a></td>
 </tr>
 </tbody>
 </table>
@@ -5303,7 +5318,7 @@ when you switch views.</p>
   tint goes away when you edit the text or move the caret off the node.</li>
 <li>Between <strong>Tree</strong> and <strong>Graphic</strong>, the same node stays selected.</li>
 </ul>
-<p>This works for XML, XSLT, Schematron, XSD and JSON documents.</p>
+<p>This works for XML, XSLT, Schematron, XSD, JSON and YAML documents.</p>
 <h3 id="the-grid-graphic-view-for-xml">The Grid (Graphic view for XML)<a class="headerlink" href="#the-grid-graphic-view-for-xml" title="Permanent link">¶</a></h3>
 <p>The Graphic view of XML and JSON documents is an editable grid with tables for repeating elements, opened cells, filters and formulas - see <strong><a href="../../guides/edit-xml/grid/">Grid View</a></strong>.</p>
 <h3 id="export-view">Exporting a Graphical View<a class="headerlink" href="#export-view" title="Permanent link">¶</a></h3>
@@ -5434,11 +5449,19 @@ would show it:</p>
 <td><strong>Reveal in Explorer Panel</strong></td>
 <td>Opens the <a href="../../reference/workspace/#explorer-panel">Explorer</a> and selects the file in the workspace tree. If the file lies outside the current workspace, its folder becomes the workspace.</td>
 </tr>
+<tr>
+<td><strong>Editor Groups</strong></td>
+<td>Splits the editor or moves the tab to another group - see <a href="#split-editor">Split Editor</a>.</td>
+</tr>
+<tr>
+<td><strong>Open in XSLT Workbench</strong></td>
+<td><em>(XSLT and XML documents only.)</em> Opens the document in the <a href="../../guides/transform-query/xslt-workbench/">XSLT Workbench</a>.</td>
+</tr>
 </tbody>
 </table>
 <p>Copy Path and the two Reveal items need a saved file, so they are disabled for untitled
 documents. Tabs that show no document - tool tabs such as the Type Editor, a diff or a PDF
-preview - only offer <strong>Close</strong> and <strong>Close Others</strong>.</p>
+preview - only offer <strong>Close</strong>, <strong>Close Others</strong> and <strong>Editor Groups</strong>.</p>
 <h2 id="split-editor">Split Editor (Editor Groups)<a class="headerlink" href="#split-editor" title="Permanent link">¶</a></h2>
 <p>Work on two or three files side by side. The editor area can show up to <strong>three editor groups
 next to each other</strong>, or <strong>two on top of each other</strong>. Each group has its own tabs. A tab lives
@@ -5527,8 +5550,8 @@ targets too</strong>:</p>
   Schematron (and bind it to the active document). Like every schema, stylesheet or input
   dropped on a panel row, it is also loaded into the editor - schemas behind the document
   they are bound to, inputs as the active tab.</li>
-<li>Drop an <code>.xsd</code> file onto the Validation panel's <strong><a href="../../guides/validate/#sources">XSD source row</a></strong> or onto
-  the <strong><a href="../../reference/workspace/#status-bar">schema indicator in the status bar</a></strong> (shown for XML-family documents)
+<li>Drop an <code>.xsd</code> file onto the Validation panel's <strong><a href="../../guides/validate/#sources">XSD source row</a></strong> (which
+  also takes <code>.dtd</code>, <code>.rng</code> and <code>.rnc</code>) or onto the <strong><a href="../../reference/workspace/#status-bar">schema indicator in the status bar</a></strong> (shown for XML-family documents)
   to bind that schema to the active document.</li>
 <li>Drop a <code>.json</code> schema onto the Validation panel's <strong><a href="../../guides/validate/#sources">JSON Schema source row</a></strong>
   or onto the <strong><a href="../../reference/workspace/#status-bar">schema indicator in the status bar</a></strong> (while a JSON document
@@ -5537,7 +5560,7 @@ targets too</strong>:</p>
   an <code>.xsl</code> / <code>.xslt</code> file onto its XSL-FO stylesheet row, to set the PDF rendering
   sources.</li>
 <li>Drop a keystore file (<code>.jks</code>, <code>.keystore</code>, <code>.p12</code>, <code>.pfx</code>) onto the
-  <strong><a href="../../guides/sign-encrypt/">Signature page</a></strong>'s KEYSTORE row or Expert Mode's trust store row.</li>
+  <strong><a href="../../guides/sign-encrypt/">Sign &amp; Encrypt page</a></strong>'s KEYSTORE row or Expert Mode's trust store row.</li>
 <li>Drop an <code>.xsd</code> file anywhere on the <strong><a href="../../guides/design-schemas/schema-panel/#the-schema-panel">Schema panel</a></strong> (Type
   Library) to <strong>open it as a document</strong> - unlike the targets above, this drop <em>opens</em> the
   file instead of binding or selecting it; the panel shows a <strong>dashed</strong> green/red border
@@ -5559,6 +5582,8 @@ uncluttered and offers a ready-made example to try.</p>
   Explorer) and <strong>From URL</strong>. While you
   have no recent files yet, a fifth card <strong>Open an Example</strong> is shown (see
   <a href="#trying-the-bundled-example">Trying the bundled example</a> below).</li>
+<li><strong>Projects</strong> - Up to four recently opened <a href="../../guides/projects/">projects</a> as cards; a click opens one.
+  The row appears only once you have opened a project.</li>
 <li><strong>Stat cards</strong> - At-a-glance counts of your <strong>Recent files</strong>, <strong>Favorites</strong>, <strong>Templates</strong>,
   and <strong>Saved queries</strong>. They appear only once at least one of them is above zero, so a
   fresh installation does not show a row of zeros.</li>
@@ -5601,8 +5626,8 @@ uncluttered and offers a ready-made example to try.</p>
 <td>Asks for an XML file, opens it and shows the <strong>PDF / FOP</strong> panel, where you pick the XSL-FO stylesheet</td>
 </tr>
 <tr>
-<td><strong>Sign or verify a document</strong></td>
-<td>Opens the <strong>Signature</strong> page directly (no file needed first)</td>
+<td><strong>Sign, verify or encrypt a document</strong></td>
+<td>Opens the <strong>Sign &amp; Encrypt</strong> page directly (no file needed first)</td>
 </tr>
 </tbody>
 </table>
@@ -5782,6 +5807,8 @@ not overwritten. A comment at the top of <code>order.xml</code> suggests what to
         <script src="../../overrides/javascripts/download.js"></script>
       
         <script src="../../overrides/javascripts/moved-anchors.js"></script>
+      
+        <script src="../../overrides/javascripts/videos.js"></script>
       
     
   

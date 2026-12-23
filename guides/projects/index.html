@@ -4867,6 +4867,20 @@
 <li>which XML catalogs resolve schema references;</li>
 <li>named <strong>transformation scenarios</strong>: stylesheet, query or pipeline, input, parameters, output.</li>
 </ul>
+<figure class="fxt-video" id="video-projects">
+<video controls="" preload="none" playsinline="" poster="/videos/projects-en.webp" width="1920" height="1080" aria-label="Video: Projects: schemas and scenarios for a whole folder">
+<source src="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/projects-en.mp4" type="video/mp4">
+<track kind="subtitles" src="/videos/projects-en.vtt" srclang="en" label="English">
+<track kind="chapters" src="/videos/projects-en-chapters.vtt" srclang="en">
+<a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/projects-en.mp4">Projects: schemas and scenarios for a whole folder</a>
+</video>
+<figcaption>
+<p class="fxt-video__title"><strong>Video: Projects: schemas and scenarios for a whole folder</strong> <span>(5:50)</span></p>
+<details><summary>Chapters</summary><ol><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/projects-en.mp4#t=0" data-t="0"><span>0:00</span> Intro</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/projects-en.mp4#t=11" data-t="11"><span>0:11</span> Why projects</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/projects-en.mp4#t=45" data-t="45"><span>0:45</span> Creating and opening</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/projects-en.mp4#t=98" data-t="98"><span>1:38</span> Bindings</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/projects-en.mp4#t=169" data-t="169"><span>2:49</span> Validating</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/projects-en.mp4#t=215" data-t="215"><span>3:35</span> Scenarios</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/projects-en.mp4#t=265" data-t="265"><span>4:25</span> Regression check</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/projects-en.mp4#t=313" data-t="313"><span>5:13</span> Sharing</a></li></ol></details>
+<p class="fxt-video__note">AI-generated narration voice, text and editing · real application footage · the film is loaded from GitHub when you start it · <a href="/de/videos/#projects" hreflang="de" lang="de">Auf Deutsch ansehen</a> · <a href="/videos/#projects">All videos</a></p>
+</figcaption>
+</figure>
+
 <p>Commit the project file with your files. Everyone who opens it gets the same bindings and scenarios,
 in the application and on the command line.</p>
 <h2 id="creating-and-opening-a-project">Creating and opening a project<a class="headerlink" href="#creating-and-opening-a-project" title="Permanent link">¶</a></h2>
@@ -4902,6 +4916,10 @@ in the application and on the command line.</p>
 <tr>
 <td><strong>Validate Project</strong></td>
 <td>Validates every file of the project that has a schema or Schematron bound</td>
+</tr>
+<tr>
+<td><strong>Check Scenarios</strong></td>
+<td>Compares the results of the scenarios with their expected results (see <a href="#regression-checks">Regression checks</a>)</td>
 </tr>
 <tr>
 <td><strong>Bind in Project…</strong></td>
@@ -5117,7 +5135,7 @@ XMLUnit placeholders, or are left out with an ignore XPath:</p>
   expected one.</li>
 <li><strong>File → Project → Check Scenarios</strong> checks every scenario with an expected result; a <code>${file}</code>
   scenario is checked for each file <a href="#bindings">bound</a> to it. A summary lists the outcome;
-  <strong>Show Differences</strong> opens the failed ones.</li>
+  <strong>Show Differences</strong> opens the failed ones (at most five).</li>
 <li><strong>Command line:</strong> <code>fxt-cli scenario orders.fxtproj --check</code> (see below).</li>
 </ul>
 <p>A ready-to-run example is in the <code>examples/regression/</code> folder of the installation.</p>
@@ -5302,6 +5320,8 @@ to the Schema Library's own list.</p>
         <script src="../../overrides/javascripts/download.js"></script>
       
         <script src="../../overrides/javascripts/moved-anchors.js"></script>
+      
+        <script src="../../overrides/javascripts/videos.js"></script>
       
     
   

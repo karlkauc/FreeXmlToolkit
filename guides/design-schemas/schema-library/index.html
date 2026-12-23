@@ -4912,6 +4912,20 @@
 <p>The <strong>Schema Library</strong> maps namespaces, JSON <code>$schema</code> URIs and file names to schema files, so
 documents that don't carry an explicit reference to their schema can still be validated
 and get IntelliSense automatically.</p>
+<figure class="fxt-video" id="video-schema-library">
+<video controls="" preload="none" playsinline="" poster="/videos/schema-library-en.webp" width="1920" height="1080" aria-label="Video: Find, manage and create schemas">
+<source src="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/schema-library-en.mp4" type="video/mp4">
+<track kind="subtitles" src="/videos/schema-library-en.vtt" srclang="en" label="English">
+<track kind="chapters" src="/videos/schema-library-en-chapters.vtt" srclang="en">
+<a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/schema-library-en.mp4">Find, manage and create schemas</a>
+</video>
+<figcaption>
+<p class="fxt-video__title"><strong>Video: Find, manage and create schemas</strong> <span>(5:35)</span></p>
+<details><summary>Chapters</summary><ol><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/schema-library-en.mp4#t=0" data-t="0"><span>0:00</span> Intro</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/schema-library-en.mp4#t=23" data-t="23"><span>0:23</span> Where does the schema come from?</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/schema-library-en.mp4#t=53" data-t="53"><span>0:53</span> The Schema Library</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/schema-library-en.mp4#t=106" data-t="106"><span>1:46</span> Catalogs, SchemaStore and cache</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/schema-library-en.mp4#t=213" data-t="213"><span>3:33</span> Schema from XML</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/schema-library-en.mp4#t=265" data-t="265"><span>4:25</span> Sample XML from a schema</a></li></ol></details>
+<p class="fxt-video__note">AI-generated narration voice, text and editing · real application footage · the film is loaded from GitHub when you start it · <a href="/de/videos/#schema-library" hreflang="de" lang="de">Auf Deutsch ansehen</a> · <a href="/videos/#schema-library">All videos</a></p>
+</figcaption>
+</figure>
+
 <p><strong>Where to find it:</strong> click <strong>Schema Library</strong> in the activity bar. The library opens as a
 <strong>page</strong> - a tab named <strong>Schema Library</strong> in the main editor area, just like Settings - with
 four tabs: <strong>Mappings</strong>, <strong>Catalogs</strong>, <strong>SchemaStore</strong> and <strong>Cache</strong>. The side panel on the left lists the same
@@ -4962,9 +4976,10 @@ namespace or catalog target.</p>
 <p>The <strong>Schema Library</strong> activity (icon: collection) manages namespace → schema mappings used
 to auto-bind XML, XSD and JSON documents that don't carry an explicit schema reference.
 Like Settings, it opens as a <strong>page</strong> - a tab named <strong>Schema Library</strong> in the main editor
-area, where all table columns fit. The page has three tabs - <strong>Mappings</strong>, <strong>Catalogs</strong> and
-<strong>Cache</strong> - each with clearly labelled action buttons, and a shared status line at the bottom.
-The side panel on the left lists the same three sections: click one to jump to that tab; the
+area, where all table columns fit. The page has four tabs - <strong>Mappings</strong>, <strong>Catalogs</strong>,
+<strong>SchemaStore</strong> and <strong>Cache</strong> - each with clearly labelled action buttons, and a shared status
+line at the bottom.
+The side panel on the left lists the same four sections: click one to jump to that tab; the
 tab you are on is highlighted. <strong>Settings → Schemas &amp; Validation → SCHEMA LIBRARY → Manage schema cache…</strong> opens the page directly on
 the <strong>Cache</strong> tab. See the <a href="./">Schema Library guide</a> for the full reference,
 including the resolution order, the bundled standards list and troubleshooting.</p>
@@ -4972,10 +4987,11 @@ including the resolution order, the bundled standards list and troubleshooting.<
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../img/unified-shell-schema-library-mappings.png" data-desc-position="bottom"><img alt="Schema Library - Mappings" src="../../../img/unified-shell-schema-library-mappings.png"></a>
 <em>The Mappings tab: namespace → schema entries with status icons, filter and action buttons.</em></p>
 <p>The table has one row per mapping: a status icon, <strong>Namespace</strong> (or <code>&lt;root&gt; (no namespace)</code>
-for root-element mappings), <strong>Location</strong>, <strong>Kind</strong> (<code>XSD</code> or <code>JSON_SCHEMA</code>), <strong>Source</strong>
-(<code>user</code>, <code>catalog</code> or <code>bundled</code>) and an <strong>On</strong> checkbox to enable/disable the row
+for root-element mappings), <strong>Location</strong>, <strong>Kind</strong> (<code>XSD</code>, <code>JSON Schema</code> or <code>DTD</code>), <strong>Source</strong>
+(<code>user</code>, <code>bundled</code> or <code>extension</code>) and an <strong>On</strong> checkbox to enable/disable the row
 without deleting it. All columns are visible. The <strong>filter</strong> field searches namespace, location, description and root element.
-Bundled rows render in italics and can only be enabled/disabled, never edited or removed.</p>
+Bundled rows render in italics. They and the rows of extensions can only be enabled/disabled, never
+edited or removed.</p>
 <table>
 <thead>
 <tr>
@@ -5352,6 +5368,8 @@ unsafe - remote schema locations must be reachable public URLs.</p>
         <script src="../../../overrides/javascripts/download.js"></script>
       
         <script src="../../../overrides/javascripts/moved-anchors.js"></script>
+      
+        <script src="../../../overrides/javascripts/videos.js"></script>
       
     
   

@@ -4859,6 +4859,20 @@
 <p>Settings open as a <strong>full page</strong> (a tab in the main editor
 area). The options are presented
 as <strong>color-coded cards</strong>, sorted into eight groups.</p>
+<figure class="fxt-video" id="video-settings">
+<video controls="" preload="none" playsinline="" poster="/videos/settings-en.webp" width="1920" height="1080" aria-label="Video: Settings and appearance">
+<source src="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/settings-en.mp4" type="video/mp4">
+<track kind="subtitles" src="/videos/settings-en.vtt" srclang="en" label="English">
+<track kind="chapters" src="/videos/settings-en-chapters.vtt" srclang="en">
+<a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/settings-en.mp4">Settings and appearance</a>
+</video>
+<figcaption>
+<p class="fxt-video__title"><strong>Video: Settings and appearance</strong> <span>(3:59)</span></p>
+<details><summary>Chapters</summary><ol><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/settings-en.mp4#t=0" data-t="0"><span>0:00</span> Intro</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/settings-en.mp4#t=12" data-t="12"><span>0:12</span> The settings page</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/settings-en.mp4#t=32" data-t="32"><span>0:32</span> Appearance</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/settings-en.mp4#t=102" data-t="102"><span>1:42</span> Editor</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/settings-en.mp4#t=150" data-t="150"><span>2:30</span> Network and privacy</a></li></ol></details>
+<p class="fxt-video__note">AI-generated narration voice, text and editing · real application footage · the film is loaded from GitHub when you start it · <a href="/de/videos/#settings" hreflang="de" lang="de">Auf Deutsch ansehen</a> · <a href="/videos/#settings">All videos</a></p>
+</figcaption>
+</figure>
+
 <p>Click the gear icon at the bottom of the activity bar (or press <strong>Ctrl+,</strong>): the <strong>Settings page
 opens as a tab in the main editor area</strong>, where there is room for all options.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../img/unified-shell-settings.png#only-light" data-desc-position="bottom"><img alt="Settings page" src="../../img/unified-shell-settings.png#only-light"></a>
@@ -4878,10 +4892,11 @@ settings may be greyed out and a notice at the top of the page says so; see
 <li><strong>Reset to Defaults…</strong> asks for confirmation and then puts the default values into the
   controls. Nothing is stored until you click <strong>Save Settings</strong>, so you can still review or
   adjust the values first. The reset leaves your privacy / usage statistics choices, your user
-  info, your templates, the file associations and the extension settings (FundsXML, Developer)
-  unchanged.</li>
+  info, your templates, the file associations, the language, the AI settings, the extension settings (FundsXML, Developer)
+  and everything that takes effect immediately (see below) unchanged.</li>
 <li>The <strong>language</strong> applies at the next start.</li>
-<li>A few actions take effect <strong>immediately</strong>, without Save: switching the <strong>theme</strong> or the <strong>accent colour</strong>, registering
+<li>A few actions take effect <strong>immediately</strong>, without Save: switching the <strong>theme</strong>, <strong>high contrast</strong> or the <strong>accent colour</strong>, changing the
+  <strong>text size</strong>, <strong>font</strong> and <strong>density</strong>, the <strong>editor font</strong> and the <strong>syntax colours</strong>, registering
   or unregistering <strong>file associations</strong>, and creating, editing or deleting <strong>templates</strong>.</li>
 </ul>
 <table>
@@ -4922,7 +4937,7 @@ settings may be greyed out and a notice at the top of the page says so; see
 </tr>
 <tr>
 <td><strong>Extensions</strong></td>
-<td><strong>Installed Extensions</strong> - every built-in extension and every jar in the extensions folder, with version and description; <strong>Open Extensions Folder</strong>. Ticking <strong>FundsXML</strong> or <strong>PK-Meldewesen (FMA)</strong> adds its activity (<a href="../../industry/fundsxml/">FundsXML</a>, <a href="../../industry/pk-meldewesen/">PK-Meldewesen</a>) to the activity bar at once; any other extension is switched on or off at the next start (<a href="../../industry/manage-extensions/">Extensions</a>). <strong>XSL-FO Processors</strong> - the formatters that can render a PDF instead of the bundled Apache FOP (<strong>Add…</strong>, <strong>Edit…</strong>, <strong>Remove</strong>, <strong>Use as Default</strong>); see <a href="../../guides/publish-pdf/#external-xsl-fo-processors">External XSL-FO Processors</a>. <strong>XSLT Processors</strong> - the processors that can transform instead of the bundled Saxon HE (same buttons, plus <strong>Add Saxon HE 13.1</strong>); see <a href="../../guides/transform-query/external-processors/">External XSLT processors</a>. Both lists save their changes at once. <strong>Developer</strong> - <strong>Record execution statistics</strong> collects duration, CPU and memory per XSLT/XQuery/validation run; view them in the <strong>Execution Statistics</strong> tool tab or via the "last run" item in the status bar. <strong>Support the Project</strong> - a <strong>Sponsor on GitHub</strong> link.</td>
+<td><strong>Installed Extensions</strong> - every built-in extension and every jar in the extensions folder, with version and description; <strong>Open Extensions Folder</strong>. Ticking <strong>FundsXML</strong> or <strong>PK-Meldewesen (FMA)</strong> and saving adds its activity (<a href="../../industry/fundsxml/">FundsXML</a>, <a href="../../industry/pk-meldewesen/">PK-Meldewesen</a>) to the activity bar at once; any other extension is switched on or off at the next start (<a href="../../industry/manage-extensions/">Extensions</a>). <strong>XSL-FO Processors</strong> - the formatters that can render a PDF instead of the bundled Apache FOP (<strong>Add…</strong>, <strong>Edit…</strong>, <strong>Remove</strong>, <strong>Use as Default</strong>); see <a href="../../guides/publish-pdf/#external-xsl-fo-processors">External XSL-FO Processors</a>. <strong>XSLT Processors</strong> - the processors that can transform instead of the bundled Saxon HE (same buttons, plus <strong>Add Saxon HE 13.1</strong>); see <a href="../../guides/transform-query/external-processors/">External XSLT processors</a>. Both lists save their changes at once. <strong>Developer</strong> - <strong>Record execution statistics</strong> collects duration, CPU and memory per XSLT/XQuery/validation run; view them in the <strong>Execution Statistics</strong> tool tab or via the "last run" item in the status bar. <strong>Support the Project</strong> - a <strong>Sponsor on GitHub</strong> link.</td>
 </tr>
 </tbody>
 </table>
@@ -5130,7 +5145,7 @@ therefore decides how large a file can be:</p>
 </table>
 <ul>
 <li><strong>Automatic</strong> <em>(default)</em> uses half of the installed memory, at most 30 GB (above that Java needs more memory per object and the application starts more slowly; set a higher limit here if you need it).</li>
-<li>A fixed value (2 GB up to the installed memory) applies from the <strong>next start</strong>; the
+<li>A fixed value (1 GB up to the installed memory) applies from the <strong>next start</strong>; the
   application restarts itself once with that limit. The card shows the limit of the current
   session and the installed memory.</li>
 <li>From <strong>32 GB</strong> a warning shows under the slider: from there Java stores every object reference in
@@ -5214,8 +5229,8 @@ The <strong>Mode</strong> dropdown controls this:</p>
 which then show up (filtered by file type) in the <a href="../../guides/edit-xml/working-with-files/#new-file-dialog">New File dialog</a>.</p>
 <ul>
 <li><strong>Templates directory</strong> - Use <strong>Browse…</strong> to point the application at the folder where your
-  templates live. Leave it empty to use the default location. Changing the directory takes
-  effect immediately, <strong>without restarting</strong> the application.</li>
+  templates live. Leave it empty to use the default location. A changed directory takes
+  effect when you click <strong>Save Settings</strong>, <strong>without restarting</strong> the application.</li>
 <li><strong>Your templates</strong> - The card lists your own (non-built-in) templates. Use:<ul>
 <li><strong>New</strong> - Create a template. A dialog asks for its <strong>Name</strong>, <strong>Category</strong>,
   <strong>Description</strong>, <strong>File type</strong>, and <strong>Content</strong>.</li>
@@ -5363,6 +5378,8 @@ template and XPath-snippet system, see <a href="../../guides/edit-xml/templates/
         <script src="../../overrides/javascripts/download.js"></script>
       
         <script src="../../overrides/javascripts/moved-anchors.js"></script>
+      
+        <script src="../../overrides/javascripts/videos.js"></script>
       
     
   

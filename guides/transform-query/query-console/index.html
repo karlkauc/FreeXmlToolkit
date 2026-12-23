@@ -4976,6 +4976,20 @@
 
 <h1 id="query-console-query-documents">Query Console &amp; Query Documents<a class="headerlink" href="#query-console-query-documents" title="Permanent link">¶</a></h1>
 <p>XPath, XQuery and JSONPath queries run either in the <strong>Query Console</strong> at the bottom of the editor (Ctrl+K) or as query documents (<code>.xq</code>, <code>.xpath</code>) with an input selector.</p>
+<figure class="fxt-video" id="video-query-console">
+<video controls="" preload="none" playsinline="" poster="/videos/query-console-en.webp" width="1920" height="1080" aria-label="Video: XPath and XQuery in the Query Console">
+<source src="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/query-console-en.mp4" type="video/mp4">
+<track kind="subtitles" src="/videos/query-console-en.vtt" srclang="en" label="English">
+<track kind="chapters" src="/videos/query-console-en-chapters.vtt" srclang="en">
+<a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/query-console-en.mp4">XPath and XQuery in the Query Console</a>
+</video>
+<figcaption>
+<p class="fxt-video__title"><strong>Video: XPath and XQuery in the Query Console</strong> <span>(5:08)</span></p>
+<details><summary>Chapters</summary><ol><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/query-console-en.mp4#t=0" data-t="0"><span>0:00</span> Intro</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/query-console-en.mp4#t=20" data-t="20"><span>0:20</span> Opening the console</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/query-console-en.mp4#t=65" data-t="65"><span>1:05</span> XPath</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/query-console-en.mp4#t=189" data-t="189"><span>3:09</span> XQuery</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/query-console-en.mp4#t=228" data-t="228"><span>3:48</span> Advanced</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/query-console-en.mp4#t=244" data-t="244"><span>4:04</span> Saving and reusing</a></li></ol></details>
+<p class="fxt-video__note">AI-generated narration voice, text and editing · real application footage · the film is loaded from GitHub when you start it · <a href="/de/videos/#query-console" hreflang="de" lang="de">Auf Deutsch ansehen</a> · <a href="/videos/#query-console">All videos</a></p>
+</figcaption>
+</figure>
+
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">¶</a></h2>
 <ul>
 <li>A document open in the editor to run the query against.</li>
@@ -5000,7 +5014,7 @@ pane shows the previous run's XML result with syntax highlighting.</em></p>
 <li><strong>Left - the query:</strong></li>
 <li>An <strong>XPath | XQuery</strong> mode switch; the active mode is filled in the accent colour. The
     mode is also named on the <strong>Run</strong> button (<em>Run XPath</em> / <em>Run XQuery</em>), in the hint below the
-    input (<em>XPath mode · …</em>) and in the empty input's example. While a JSON document is active,
+    input (<em>XPath mode · …</em>) and in the empty input's example. While a JSON or YAML document is active,
     the XPath segment reads <strong>JSONPath</strong>. Next to the switch: the document the query runs against.</li>
 <li>The query input <strong>with IntelliSense</strong> (autocomplete): suggestions pop up as you type after
     <code>/</code>, <code>//</code>, <code>@</code>, <code>[</code>, <code>(</code>, <code>$</code> and <code>::</code>, or on demand with <strong>Ctrl+Space</strong>. It suggests element
@@ -5042,12 +5056,12 @@ pane shows the previous run's XML result with syntax highlighting.</em></p>
 <ol>
 <li>Open the console (<strong>Ctrl+K</strong>, the header search pill, the terminal icon, or <strong>Ctrl+Shift+X</strong>) - it opens focused on the query input.</li>
 <li>Choose <strong>XPath</strong> or <strong>XQuery</strong> with the mode toggle.</li>
-<li>Type your expression, then click <strong>Run</strong> (in XPath mode, <strong>Enter</strong> also runs).</li>
+<li>Type your expression, then click <strong>Run</strong> or press <strong>Ctrl+Enter</strong>.</li>
 <li>The result appears on the right. Use <strong>Copy</strong> to put it on the clipboard.</li>
 </ol>
 <p>See <a href="#when-a-query-fails">When a query fails</a> for how errors are shown.</p>
 <p>The console always runs against the <strong>active</strong> document. For an <strong>XML</strong> document it evaluates the
-expression directly; for a <strong>JSON</strong> document the toggle reads <strong>JSONPath</strong> and the input is
+expression directly; for a <strong>JSON</strong> or <strong>YAML</strong> document the toggle reads <strong>JSONPath</strong> and the input is
 evaluated as a <strong>JSONPath</strong> expression. When no document is open, <strong>Run</strong> is disabled and the results pane shows
 <em>"No document open."</em></p>
 <p>The <code>map:</code>, <code>array:</code> and <code>math:</code> function namespaces are
@@ -5434,6 +5448,8 @@ Run Query/Run Transform show a short guard message instead of failing.</p>
         <script src="../../../overrides/javascripts/download.js"></script>
       
         <script src="../../../overrides/javascripts/moved-anchors.js"></script>
+      
+        <script src="../../../overrides/javascripts/videos.js"></script>
       
     
   

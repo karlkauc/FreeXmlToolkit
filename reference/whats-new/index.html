@@ -4168,6 +4168,78 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#good-to-know-before-you-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Good to know before you update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#signatures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Signatures
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pdf-with-xsl-fo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PDF with XSL-FO
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Command line
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#smaller-improvements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Smaller improvements
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4604,6 +4676,78 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#good-to-know-before-you-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Good to know before you update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#signatures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Signatures
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pdf-with-xsl-fo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PDF with XSL-FO
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Command line
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#smaller-improvements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Smaller improvements
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4644,9 +4788,56 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <p>Below: what the next release brings. The released versions are on <a href="../whats-new-3/">What's new in 3.x</a>
 (current release 3.12.0) and <a href="../whats-new-2/">2.x</a>.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">¶</a></h2>
+<h3 id="good-to-know-before-you-update">Good to know before you update<a class="headerlink" href="#good-to-know-before-you-update" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong><code>fxt-cli validate</code> no longer passes a file whose schema is missing.</strong> When the schema an XML file names cannot be
+  loaded, the file is reported as <em>not validated</em> with the reason, and the exit code is 3. A build that passed
+  because of this fails now; <code>--no-schema-lookup</code> checks well-formedness only.
+  <a href="../../automate/cli-validate/">More</a></li>
+<li><strong>The MCP tool <code>validate</code> does the same:</strong> it answers <em>not run</em> instead of <em>valid</em>.
+  <a href="../../automate/mcp-server/">More</a></li>
+<li><strong>Stored passwords and API keys belong to one computer account.</strong> They are protected with a key in
+  <code>~/.freeXmlToolkit/secret.key</code>; values saved by earlier versions are still read. Without that file they have to be
+  entered again. <a href="../../administer/offline/">More</a></li>
+</ul>
+<h3 id="security">Security<a class="headerlink" href="#security" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Stricter defaults for files from others.</strong> Stylesheets, pipelines, schemas, XSL-FO documents, previews and
+  downloads reach less of your computer and network on their own. <a href="../../administer/threat-model/">More</a></li>
+<li><strong>The trust check of a signature</strong> always looks at the certificate that verified the signature.</li>
+<li><strong>Certificates you create</strong> no longer come with their passwords in <code>summary.txt</code>.</li>
+</ul>
+<h3 id="signatures">Signatures<a class="headerlink" href="#signatures" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Signatures with a bare key verify.</strong> The key may be given as RSA or EC <code>KeyValue</code> instead of a certificate.
+  <a href="../../guides/sign-encrypt/signatures/">More</a></li>
+<li><strong>Weak methods are named.</strong> Every signature that uses SHA-1, MD5, DSA or a short RSA key is refused with the name of
+  the algorithm instead of an application error.</li>
+</ul>
+<h3 id="pdf-with-xsl-fo">PDF with XSL-FO<a class="headerlink" href="#pdf-with-xsl-fo" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong>Images are found next to your files.</strong> Relative image paths are looked up next to the FO file, the XML input and
+  the stylesheet. <a href="../../guides/publish-pdf/">More</a></li>
+<li><strong>Files in other encodings</strong> such as ISO-8859-1 render, and an FO document with an external DTD no longer fails. An
+  entity that is only declared in such a DTD is reported.</li>
+</ul>
+<h3 id="command-line">Command line<a class="headerlink" href="#command-line" title="Permanent link">¶</a></h3>
+<ul>
+<li><strong><code>fxt-cli</code> reads and writes files in the encoding they declare.</strong> ISO-8859-1 files with umlauts no longer stop with
+  <em>Input length = 1</em>. <a href="../../automate/command-line/">More</a></li>
+</ul>
+<h3 id="smaller-improvements">Smaller improvements<a class="headerlink" href="#smaller-improvements" title="Permanent link">¶</a></h3>
 <ul>
 <li><strong>Fewer pauses on slow disks:</strong> the first validation, the first keystrokes and the first dialog after a start no
   longer wait for program files to be read; they now come from the startup cache.</li>
+<li><strong>No pause when the operating system switches between light and dark.</strong></li>
+<li><strong>No pause in auto-completion</strong> for schemas with long documentation texts.</li>
+<li><strong>About 10 % less memory</strong> for large documents.</li>
+<li><strong>Updates:</strong> on Linux the application restarts after an update, and on Windows an updated installation uses the
+  startup cache from the first start.</li>
+<li><strong>Save As with selected text</strong> no longer fails when the <em>edited with</em> comment is added.</li>
+<li><strong>Links open on more Linux desktops,</strong> such as KDE and Wayland.</li>
+<li><strong>A file opened from the file manager while a dialog is open</strong> no longer blocks the window on Windows.</li>
 </ul>
 <h2 id="released-versions">Released versions<a class="headerlink" href="#released-versions" title="Permanent link">¶</a></h2>
 <ul>
@@ -4792,6 +4983,8 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
         <script src="../../overrides/javascripts/download.js"></script>
       
         <script src="../../overrides/javascripts/moved-anchors.js"></script>
+      
+        <script src="../../overrides/javascripts/videos.js"></script>
       
     
   

@@ -4732,6 +4732,10 @@
 <p>Checks XML signatures; with a trust store also the signer's certificate chain (PKIX).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>fxt-cli<span class="w"> </span>verify<span class="w"> </span>INPUT...<span class="w"> </span><span class="o">[</span>--trust-store<span class="w"> </span>FILE<span class="w"> </span><span class="o">(</span>--storepass…<span class="w"> </span><span class="o">)</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>--trust-cacerts<span class="o">]</span><span class="w"> </span><span class="o">[</span>--revocation<span class="o">]</span><span class="w"> </span><span class="o">[</span>-f<span class="w"> </span>text<span class="p">|</span>json<span class="o">]</span>
 </code></pre></div>
+<p>The key comes from the signature itself: its embedded certificate, or else its <code>KeyValue</code> (RSA, EC).
+Signatures with SHA-1 or MD5, or with an RSA key below 1024 bits, are rejected. The message of a valid
+signature says when it covers only a part of the document, or when the document has several signatures
+(only the first is checked).</p>
 <p>Exit code <code>0</code> when every file is valid (and trusted), <code>1</code> when one is not, <code>3</code> on errors.</p>
 <h2 id="encrypt">encrypt<a class="headerlink" href="#encrypt" title="Permanent link">¶</a></h2>
 <p>Encrypts XML according to W3C XML Encryption 1.1, like
@@ -5003,6 +5007,8 @@ document without a key.</p>
         <script src="../../overrides/javascripts/download.js"></script>
       
         <script src="../../overrides/javascripts/moved-anchors.js"></script>
+      
+        <script src="../../overrides/javascripts/videos.js"></script>
       
     
   

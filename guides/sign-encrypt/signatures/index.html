@@ -5476,13 +5476,13 @@ highlighted, and the status message of the previously selected action is cleared
 </tr>
 <tr>
 <td><strong>DOCUMENT</strong></td>
-<td>Sign XML File, Validate Signature, Expert Mode</td>
+<td>All actions except Create Certificate</td>
 <td>The XML file to work on - the active document by default; <strong>Browse</strong> picks a different file</td>
 </tr>
 <tr>
 <td><strong>KEYSTORE</strong></td>
-<td>Sign XML File, Create Certificate</td>
-<td>The keystore file, alias and passwords (see below) - you enter them only once, both actions share them</td>
+<td>Sign XML File, Create Certificate, Encrypt, Decrypt (with a keystore key)</td>
+<td>The keystore file, alias and passwords (see below) - you enter them only once, the actions share them</td>
 </tr>
 <tr>
 <td><strong>Action form</strong></td>
@@ -5605,7 +5605,7 @@ highlighted, and the status message of the previously selected action is cleared
 </tbody>
 </table>
 <h3 id="what-gets-generated">What Gets Generated<a class="headerlink" href="#what-gets-generated" title="Permanent link">¶</a></h3>
-<p>The certificate parameters are fixed - there are no algorithm or validity options:</p>
+<p>You choose the key type; the other certificate parameters are fixed:</p>
 <table>
 <thead>
 <tr>
@@ -5616,11 +5616,11 @@ highlighted, and the status message of the previously selected action is cleared
 <tbody>
 <tr>
 <td><strong>Key</strong></td>
-<td>RSA, 2048 bits</td>
+<td>The selected <a href="#key-type">key type</a></td>
 </tr>
 <tr>
 <td><strong>Signature algorithm</strong></td>
-<td>SHA256withRSA</td>
+<td>SHA256withRSA (RSA keys) or SHA256withECDSA (EC keys)</td>
 </tr>
 <tr>
 <td><strong>Validity</strong></td>
@@ -5704,7 +5704,7 @@ with the active document.</p>
 </tr>
 <tr>
 <td><strong>SIGNATURE OPTIONS - Signature method, Digest, Canonicalization</strong></td>
-<td><strong>Automatic</strong> picks RSA-SHA256 for RSA keys and ECDSA-SHA256 for EC keys; also RSA-SHA384/512, RSA-PSS (SHA-256/384/512) and ECDSA-SHA384/512. Digest SHA-256 <em>(default)</em>, SHA-384 or SHA-512. Canonicalization exclusive <em>(default)</em>, inclusive or C14N 1.1, each with or without comments. SHA-1 is not offered and is rejected on verification</td>
+<td><strong>Automatic</strong> picks RSA-SHA256 for RSA keys and ECDSA-SHA256 for EC keys; also RSA-SHA384/512, RSA-PSS (SHA-256/384/512) and ECDSA-SHA384/512. Digest SHA-256 <em>(default)</em>, SHA-384 or SHA-512. Canonicalization exclusive <em>(default)</em> or inclusive, each with or without comments, or C14N 1.1 (without comments). SHA-1 is not offered and is rejected on verification</td>
 </tr>
 <tr>
 <td><strong>Sign Document</strong></td>
@@ -5851,7 +5851,7 @@ The highlight disappears as soon as you start typing.</p>
 </tr>
 <tr>
 <td><strong>Certificate</strong></td>
-<td>The signing certificate is valid</td>
+<td>Not checked here - <a href="#4-expert-mode-trust-validation">Expert Mode</a> checks its validity period and issuer</td>
 </tr>
 </tbody>
 </table>
@@ -5930,14 +5930,20 @@ comes from a trusted source (PKIX path validation).</p>
 </tr>
 <tr>
 <td><strong>Revocation</strong></td>
-<td>Whether the certificate has been revoked (only when revocation checking is on)</td>
+<td>Whether the certificate has been revoked (only when revocation checking is on), or that the CRL/OCSP service could not be reached</td>
 </tr>
 <tr>
 <td><strong>Timestamp</strong></td>
 <td>Timestamp information found with the signature, if any</td>
 </tr>
+<tr>
+<td><strong>Detail</strong></td>
+<td>The reason for the result. It also says when the signature covers only a part of the document, or when the document has several signatures (only the first is checked)</td>
+</tr>
 </tbody>
 </table>
+<p>The signature itself is checked first; when it is not valid, the report says so and the certificate is
+not checked. A signature that carries only a <code>KeyValue</code> has no certificate and is never trusted.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>A signature can be mathematically <strong>valid</strong> but <strong>not trusted</strong> if its certificate
@@ -6220,6 +6226,8 @@ or <strong>detached</strong> (a separate <code>.sig.xml</code> file referencing 
         <script src="../../../overrides/javascripts/download.js"></script>
       
         <script src="../../../overrides/javascripts/moved-anchors.js"></script>
+      
+        <script src="../../../overrides/javascripts/videos.js"></script>
       
     
   

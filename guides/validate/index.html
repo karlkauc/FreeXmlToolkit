@@ -4659,6 +4659,20 @@
 <p><strong>F8</strong> validates the active document against everything bound to it: XSD, DTD or RELAX NG,
 Schematron, JSON Schema for JSON files, and the checks of enabled extensions. The <strong>Validation</strong>
 panel shows what is bound and lets you change it.</p>
+<figure class="fxt-video" id="video-validate-xml">
+<video controls="" preload="none" playsinline="" poster="/videos/validate-xml-en.webp" width="1920" height="1080" aria-label="Video: Validate an XML file against its schema">
+<source src="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/validate-xml-en.mp4" type="video/mp4">
+<track kind="subtitles" src="/videos/validate-xml-en.vtt" srclang="en" label="English">
+<track kind="chapters" src="/videos/validate-xml-en-chapters.vtt" srclang="en">
+<a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/validate-xml-en.mp4">Validate an XML file against its schema</a>
+</video>
+<figcaption>
+<p class="fxt-video__title"><strong>Video: Validate an XML file against its schema</strong> <span>(6:20)</span></p>
+<details><summary>Chapters</summary><ol><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/validate-xml-en.mp4#t=0" data-t="0"><span>0:00</span> Intro</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/validate-xml-en.mp4#t=12" data-t="12"><span>0:12</span> What it is about</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/validate-xml-en.mp4#t=33" data-t="33"><span>0:33</span> How the schema is found</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/validate-xml-en.mp4#t=83" data-t="83"><span>1:23</span> Validate with F8</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/validate-xml-en.mp4#t=122" data-t="122"><span>2:02</span> Make a mistake</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/validate-xml-en.mp4#t=133" data-t="133"><span>2:13</span> Read the problem</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/validate-xml-en.mp4#t=181" data-t="181"><span>3:01</span> Many problems at a glance</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/validate-xml-en.mp4#t=282" data-t="282"><span>4:42</span> Fix with auto-completion</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/validate-xml-en.mp4#t=306" data-t="306"><span>5:06</span> Check whole folders</a></li></ol></details>
+<p class="fxt-video__note">AI-generated narration voice, text and editing · real application footage · the film is loaded from GitHub when you start it · <a href="/de/videos/#validate-xml" hreflang="de" lang="de">Auf Deutsch ansehen</a> · <a href="/videos/#validate-xml">All videos</a></p>
+</figcaption>
+</figure>
+
 <table>
 <thead>
 <tr>
@@ -4708,7 +4722,7 @@ mode, a colour-coded RESULTS list.</p>
 <h2 id="sources">Sources<a class="headerlink" href="#sources" title="Permanent link">¶</a></h2>
 <p>The <strong>SOURCES</strong> section shows the schemas bound to the active document, and its rows
 follow the document's type: for XML-family documents it shows the <strong>XSD</strong> and
-<strong>Schematron</strong> rows, for JSON documents a single <strong>JSON Schema</strong> row.
+<strong>Schematron</strong> rows, for JSON and YAML documents a single <strong>JSON Schema</strong> row.
 Each row has two lines: the first carries the icon, a caption (<strong>XSD</strong>, <strong>Schematron</strong> or
 <strong>JSON Schema</strong>), the favorites button and <strong>Change</strong>; the second shows the bound file's
 name (long names are shortened in the middle - hover for the full path). An empty row
@@ -4719,11 +4733,11 @@ row carries a <strong>star button</strong> next to its <em>Change</em> button: o
 quick-select menu of your favorited XSD schemas, on the Schematron row a menu of your
 favorited Schematron files, and on the JSON Schema row a menu of your favorited JSON
 files - pick one to bind it in a single click, without browsing the
-file system. The menus group entries by favorites folder when you use more than one, and
-are grayed out while you have no matching favorites. (See
+file system. The Schematron and JSON Schema menus group entries by favorites folder when you
+use more than one, and are grayed out while you have no matching favorites. (See
 <a href="../edit-xml/favorites/">Favorites</a>.)</p>
-<p><strong>All source rows are drop targets</strong>: drop an <code>.xsd</code> file from
-your file manager onto the XSD row, a <code>.sch</code> / <code>.schematron</code> file onto the Schematron
+<p><strong>All source rows are drop targets</strong>: drop an <code>.xsd</code>, <code>.dtd</code>, <code>.rng</code> or <code>.rnc</code> file
+from your file manager onto the XSD row, a <code>.sch</code> / <code>.schematron</code> file onto the Schematron
 row, or a <code>.json</code> schema onto the JSON Schema row, to bind it to the active document in
 one move - the row glows <strong>green</strong> while a
 loadable file hovers over it and <strong>red</strong> for a wrong file type (which is rejected). The
@@ -4742,7 +4756,7 @@ appearing in the recent list.</p>
   that no catalog redirects are downloaded to the schema cache, and if the download fails,
   a Schema Library mapping for the document's namespace is used instead. The status bar
   shows how the schema was found - plain <strong>"XSD: name"</strong> for a declared location,
-  <strong>"(catalog)"</strong>, <strong>"(library)"</strong> or <strong>"(manual)"</strong> otherwise (see
+  <strong>"(catalog)"</strong>, <strong>"(library)"</strong>, <strong>"(project)"</strong> or <strong>"(manual)"</strong> otherwise (see
   <a href="../../reference/workspace/#status-bar">Status Bar</a>). A schema you picked yourself (via <strong>Change</strong>, a favorite, or
   the status bar) is never overridden.</li>
 <li><strong>JSON documents work the same way</strong>: a top-level <code>"$schema"</code> member pointing at a
@@ -4757,7 +4771,9 @@ appearing in the recent list.</p>
 <p class="admonition-title">Tip</p>
 <p>You can also bind a schema <strong>without opening the Validation panel</strong>: click the
 <strong>schema indicator</strong> in the status bar (for XML it reads <strong>"No XSD"</strong>, <strong>"XSD: name"</strong>,
-<strong>"Detecting XSD…"</strong> or <strong>"XSD error"</strong>; for JSON documents the same states read
+<strong>"Detecting XSD…"</strong> or <strong>"XSD error"</strong>, or <strong>"name.xsd missing"</strong> when the
+<a href="xsd/#when-the-referenced-schema-is-not-found">referenced schema is not found</a>;
+for JSON documents the same states read
 <strong>"No JSON Schema"</strong>, <strong>"JSON Schema: name"</strong>, and so on; see
 <a href="../../reference/workspace/#status-bar">Status Bar</a>) or click the editor toolbar's <strong>Schema</strong> button
 (<strong>Set XSD Schema…</strong>) and pick a schema file. For XML the binding drives both
@@ -4800,12 +4816,9 @@ editor; every click shows it again.</p>
 <h2 id="detailed-schematron-report">Detailed Schematron Report<a class="headerlink" href="#detailed-schematron-report" title="Permanent link">¶</a></h2>
 <p>A full report of the last Schematron run, opened as a tool tab
 and saveable as HTML or SVRL.</p>
-<p>After validating a document that has a Schematron file bound, open the report in
-either of two ways:</p>
-<ul>
-<li>Click the <strong>Validation Report</strong> row in the Validation panel's <strong>REPORTS &amp; CHECKS</strong> section (it is
-  enabled once a run with a bound Schematron has finished).</li>
-</ul>
+<p>After validating a document that has a Schematron file bound, click the <strong>Validation Report</strong> row
+in the Validation panel's <strong>REPORTS &amp; CHECKS</strong> section (it is enabled once a run with a bound
+Schematron has finished).</p>
 <p>The report opens as a <strong>Schematron Report</strong> tool tab showing the document name, the
 Schematron file, a severity summary (errors / warnings), and a table with one row per
 finding:</p>
@@ -4935,15 +4948,15 @@ fix mistakes in the rules before you rely on them. See
 </tr>
 <tr>
 <td><strong>SOURCES · XSD row</strong></td>
-<td>Two lines: icon, caption <strong>XSD</strong>, <strong>★</strong> and <strong>Change</strong> on the first; the bound file's name on the second (shortened in the middle, full path as tooltip). While nothing is bound it reads <em>"No XSD bound — choose or drop a file"</em> and a click acts like <strong>Change</strong>. Click the name to open the schema in the editor, <strong>★</strong> to pick a favorite, <strong>Change</strong> to browse; drop an <code>.xsd</code> onto the row to bind it.</td>
+<td>Two lines: icon, caption <strong>XSD</strong>, <strong>★</strong> and <strong>Change</strong> on the first; the bound file's name on the second (shortened in the middle, full path as tooltip). While nothing is bound it reads <em>"No XSD bound — choose or drop a file"</em> and a click acts like <strong>Change</strong>. Click the name to open the schema in the editor, <strong>★</strong> to pick a favorite, <strong>Change</strong> to browse; drop an <code>.xsd</code>, <code>.dtd</code>, <code>.rng</code> or <code>.rnc</code> onto the row to bind it.</td>
 </tr>
 <tr>
 <td><strong>SOURCES · Schematron row</strong></td>
-<td>The bound Schematron (<code>.sch</code>), with the same layout and name / ★ / Change / drop behavior (<em>"No Schematron — choose or drop a file"</em> while empty).</td>
+<td>The bound Schematron (<code>.sch</code>), with the same layout and name / ★ / Change / drop behavior (<em>"No Schematron — choose or drop a file"</em> while empty). A <strong>Phase</strong> box appears below it when the Schematron declares phases (see <a href="schematron/">Schematron</a>).</td>
 </tr>
 <tr>
 <td><strong>SOURCES · JSON Schema row</strong></td>
-<td>Shown instead of the two rows above while a JSON document is active.</td>
+<td>Shown instead of the two rows above while a JSON or YAML document is active.</td>
 </tr>
 <tr>
 <td><strong>Single file / Batch</strong></td>
@@ -4955,7 +4968,7 @@ fix mistakes in the rules before you rely on them. See
 </tr>
 <tr>
 <td><strong>Status line</strong></td>
-<td><em>Valid</em>, <em>Well-formed · no schema bound</em>, <em>1 problem</em> / <em>N problems</em>, batch summaries, or a precondition hint (e.g. <em>No document open</em>).</td>
+<td><em>Valid</em>, <em>Well-formed · no schema bound</em>, <em>Well-formed · schema "name.xsd" not found - not checked against it</em>, <em>1 problem</em> / <em>N problems</em>, batch summaries, or a precondition hint (e.g. <em>No document open</em>).</td>
 </tr>
 <tr>
 <td><strong>"N problems — show below the editor"</strong></td>
@@ -4998,12 +5011,12 @@ fix mistakes in the rules before you rely on them. See
 <tr>
 <td><strong>Schema ▾</strong> menu</td>
 <td>-</td>
-<td><strong>Set XSD Schema…</strong>, <strong>Generate Documentation…</strong>, <strong>Type Editor…</strong>, <strong>Generate XSD from XML</strong>, <strong>Generate XSD from XML Files…</strong></td>
+<td><strong>Set XSD Schema…</strong>, <strong>Generate Documentation…</strong>, <strong>Type Editor…</strong>, <strong>Generate Sample (XML / JSON)…</strong>, <strong>Generate XSD from XML</strong>, <strong>Generate XSD from XML Files…</strong></td>
 </tr>
 <tr>
 <td><strong>XSD indicator</strong> (status bar)</td>
 <td>-</td>
-<td>Shows <em>No XSD</em> (a clickable chip), <em>Detecting XSD…</em>, <em>XSD: name</em> (with <em>(catalog)</em> / <em>(library)</em> / <em>(manual)</em>), or <em>XSD error</em>; click it to bind a schema, or drop an <code>.xsd</code> onto it. While an XSD schema itself is the active document it shows <em>XSD 1.1 schema</em> / <em>XSD 1.0 schema</em> instead (from <code>vc:minVersion</code>).</td>
+<td>Shows <em>No XSD</em> (a clickable chip), <em>Detecting XSD…</em>, <em>XSD: name</em> (with <em>(catalog)</em> / <em>(library)</em> / <em>(project)</em> / <em>(manual)</em>), <em>XSD error</em>, or <em>name.xsd missing</em> (a click then shows what you can do); click it to bind a schema, or drop an <code>.xsd</code> onto it. While an XSD schema itself is the active document it shows <em>XSD 1.1 schema</em> / <em>XSD 1.0 schema</em> instead (from <code>vc:minVersion</code>).</td>
 </tr>
 </tbody>
 </table>
@@ -5147,6 +5160,8 @@ fix mistakes in the rules before you rely on them. See
         <script src="../../overrides/javascripts/download.js"></script>
       
         <script src="../../overrides/javascripts/moved-anchors.js"></script>
+      
+        <script src="../../overrides/javascripts/videos.js"></script>
       
     
   

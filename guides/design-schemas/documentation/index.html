@@ -4820,6 +4820,20 @@
 
 <h1 id="generate-schema-documentation">Generate schema documentation<a class="headerlink" href="#generate-schema-documentation" title="Permanent link">¶</a></h1>
 <p>Create professional documentation from your XSD file automatically.</p>
+<figure class="fxt-video" id="video-xsd-documentation">
+<video controls="" preload="none" playsinline="" poster="/videos/xsd-documentation-en.webp" width="1920" height="1080" aria-label="Video: Document a schema as a website">
+<source src="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-documentation-en.mp4" type="video/mp4">
+<track kind="subtitles" src="/videos/xsd-documentation-en.vtt" srclang="en" label="English">
+<track kind="chapters" src="/videos/xsd-documentation-en-chapters.vtt" srclang="en">
+<a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-documentation-en.mp4">Document a schema as a website</a>
+</video>
+<figcaption>
+<p class="fxt-video__title"><strong>Video: Document a schema as a website</strong> <span>(5:55)</span></p>
+<details><summary>Chapters</summary><ol><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-documentation-en.mp4#t=0" data-t="0"><span>0:00</span> Intro</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-documentation-en.mp4#t=15" data-t="15"><span>0:15</span> Preparation</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-documentation-en.mp4#t=56" data-t="56"><span>0:56</span> Generator</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-documentation-en.mp4#t=128" data-t="128"><span>2:08</span> The website</a></li><li><a href="https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/xsd-documentation-en.mp4#t=287" data-t="287"><span>4:47</span> Sharing</a></li></ol></details>
+<p class="fxt-video__note">AI-generated narration voice, text and editing · real application footage · the film is loaded from GitHub when you start it · <a href="/de/videos/#xsd-documentation" hreflang="de" lang="de">Auf Deutsch ansehen</a> · <a href="/videos/#xsd-documentation">All videos</a></p>
+</figcaption>
+</figure>
+
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../img/xsd-documentation.png" data-desc-position="bottom"><img alt="Documentation Generator" src="../../../img/xsd-documentation.png"></a>
 <em>The Documentation generator open as a tab in the editor area, with source, format, and options</em></p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">¶</a></h2>
@@ -4877,7 +4891,7 @@ language switch work as well.</p>
    named like a documentation file such as <code>index.html</code> is replaced), or cancel</li>
 <li>Select your output format (HTML, PDF, or Word) and the diagram format (SVG, PNG, or JPG)</li>
 <li>Configure options (PDF and Word add page-layout and content options)</li>
-<li>Click <strong>Generate</strong> - the PROGRESS log streams the pipeline's messages live, and the run
+<li>Click <strong>Generate Documentation</strong> - the PROGRESS log streams the pipeline's messages live, and the run
    can be cancelled</li>
 <li>Open the result automatically or from the output location</li>
 </ol>
@@ -4936,12 +4950,16 @@ the generator never modifies your schema file or writes into its folder.</p>
 <td>List each type once in the Data Dictionary instead of per usage</td>
 </tr>
 <tr>
-<td><strong>Image format</strong></td>
+<td><strong>Diagram image format</strong></td>
 <td>SVG (default), PNG or JPG for the diagrams</td>
 </tr>
 <tr>
 <td><strong>Favicon (HTML)</strong></td>
 <td>A custom icon file for the HTML output</td>
+</tr>
+<tr>
+<td><strong>Site URL (HTML)</strong></td>
+<td>Where the site will be published (optional); with it, a <code>sitemap.xml</code> of the overview and type pages is written</td>
 </tr>
 <tr>
 <td><strong>Open the generated documentation after creation</strong></td>
@@ -5351,6 +5369,8 @@ schema from the toolkit; the generated documentation is the same either way. An
         <script src="../../../overrides/javascripts/download.js"></script>
       
         <script src="../../../overrides/javascripts/moved-anchors.js"></script>
+      
+        <script src="../../../overrides/javascripts/videos.js"></script>
       
     
   
