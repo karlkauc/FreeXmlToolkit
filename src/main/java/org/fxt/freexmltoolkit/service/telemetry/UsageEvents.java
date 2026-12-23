@@ -608,7 +608,8 @@ public final class UsageEvents {
             if (ok) {
                 b.status(TelemetryEvent.Status.OK);
             } else {
-                TelemetryEvent.Status byPhase = xsltStatus(false, phase, failure.errorCode());
+                // the failure's own status covers its code, which for an app failure is an exception class
+                TelemetryEvent.Status byPhase = xsltStatus(false, phase);
                 b.status(byPhase == TelemetryEvent.Status.INVALID_INPUT ? byPhase : failure.status())
                         .errorCode(failure.errorCode()).meta("phase", phase);
                 if (failure.signature() != null) {
