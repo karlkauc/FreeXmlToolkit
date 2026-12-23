@@ -30,3 +30,8 @@ pre-release `media-videos` (the web space is too small; never "latest"; the pack
 WebVTT subtitles + chapters and WebP posters into `build/website-videos/` → the server's `videos/` folder via
 `upload-website.py --videos`; it also writes `website-src/{en,de}/videos/index.html` (never edit those by hand). Player:
 `website/assets/js/videos.js`. Steps in the script's docstring; `check-website.py` checks the side files against `build/website-videos/`.
+Films in the documentation: a line `<!-- video: ID -->` in a page becomes the player (`scripts/mkdocs_videos.py`, a MkDocs
+hook; `docs/overrides/javascripts/videos.js`, `.fxt-video` in `extra.css`). It reads `videos/<id>.json` and the generated,
+committed `videos/films.json` (lengths, chapters; written by `website-videos.py`). Posters and subtitles are `/videos/…` of
+the website, so they are missing in `mkdocs serve`. `docs/.htaccess` allows GitHub as `media-src`. Every film of
+`series.json` must be on its `docs` page (`DocsVideosTest`).

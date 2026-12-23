@@ -4,6 +4,8 @@ Settings open as a **full page** (a tab in the main editor
 area). The options are presented
 as **color-coded cards**, sorted into eight groups.
 
+<!-- video: settings -->
+
 Click the gear icon at the bottom of the activity bar (or press **Ctrl+,**): the **Settings page
 opens as a tab in the main editor area**, where there is room for all options.
 

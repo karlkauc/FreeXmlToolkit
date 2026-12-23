@@ -1,7 +1,7 @@
 {
   "id": "settings",
   "scenario": "SettingsDocVideo",
-  "docs": "get-started/workspace-tour/",
+  "docs": "reference/settings/",
   "title": {
     "en": "Settings and appearance",
     "de": "Einstellungen und Darstellung"

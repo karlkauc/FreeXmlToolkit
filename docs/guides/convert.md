@@ -6,6 +6,8 @@ description: Convert between XML, JSON and YAML, and between XML and Excel or CS
 
 Turn a document into another format: XML, JSON and YAML into one another, and XML into Excel or CSV and back.
 
+<!-- video: convert -->
+
 ## Before you start
 
 - An XML, JSON or YAML document open in the editor.

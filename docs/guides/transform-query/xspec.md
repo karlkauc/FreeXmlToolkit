@@ -5,6 +5,8 @@ An `.xspec` file describes scenarios — an input, a function call or a context 
 code under test must return. XSpec 4 is bundled and runs on the built-in Saxon HE; nothing else
 needs to be installed.
 
+<!-- video: xspec -->
+
 ## Before you start
 
 - The code to test: an XSLT stylesheet, an XQuery library module or a Schematron file.

@@ -6,6 +6,8 @@ description: Run ad-hoc XPath, XQuery and JSONPath against the open document in 
 
 XPath, XQuery and JSONPath queries run either in the **Query Console** at the bottom of the editor (Ctrl+K) or as query documents (`.xq`, `.xpath`) with an input selector.
 
+<!-- video: query-console -->
+
 ## Before you start
 
 - A document open in the editor to run the query against.

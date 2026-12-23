@@ -10,6 +10,8 @@ makes it different from a chat: **every answer is checked by the application bef
 runs, validates and compares, and sends the errors back to the model for up to three repair rounds. Nothing is
 applied or saved without you.
 
+<!-- video: ai-assistant -->
+
 The assistant is **off by default**. You choose the model: one that runs on your computer (Ollama, LM Studio) or a
 service you have an account with (OpenAI-compatible APIs, Anthropic). FreeXmlToolkit ships no model, needs no account
 of its own and sends nothing to anyone you did not configure.

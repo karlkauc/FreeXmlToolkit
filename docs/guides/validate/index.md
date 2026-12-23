@@ -8,6 +8,8 @@ description: Validate XML against XSD 1.0/1.1, Schematron, DTD and RELAX NG, and
 Schematron, JSON Schema for JSON files, and the checks of enabled extensions. The **Validation**
 panel shows what is bound and lets you change it.
 
+<!-- video: validate-xml -->
+
 | Task | Page |
 |------|------|
 | Validate one document against an XSD, step by step | [XSD validation](xsd.md) |

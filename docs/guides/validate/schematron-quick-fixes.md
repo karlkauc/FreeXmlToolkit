@@ -8,6 +8,8 @@ via `sqf:fix="…"`, the editor offers those fixes right where the problems are
 reported — and applies them with a single click while **preserving the
 document's formatting**.
 
+<!-- video: schematron-quick-fixes -->
+
 !!! tip "Try it"
     the bundled examples include two ready-made demo pairs in
     `examples/schematron/` — `quickfix-demo.xml` + `quickfix-demo.sch` (a fully

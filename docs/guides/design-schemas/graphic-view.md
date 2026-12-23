@@ -6,6 +6,8 @@ description: "Design XSD 1.0 and 1.1 schemas as a diagram: drag and drop, type f
 
 The Graphic View lets you explore and edit your schemas visually.
 
+<!-- video: xsd-graphic -->
+
 ![XSD Graphic view](../../img/unified-shell-schema-graphic.png)
 *An XSD open in the Graphic view, with the Schema activity panel on the left*
 

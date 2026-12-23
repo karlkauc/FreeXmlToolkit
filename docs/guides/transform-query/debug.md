@@ -6,6 +6,8 @@ description: "Debug XSLT, XQuery and Schematron: conditional breakpoints, logpoi
 
 FreeXmlToolkit has an interactive debugger for **XSLT stylesheets**, **XQuery** files and **Schematron** schemas: breakpoints (conditional, hit counts, logpoints, template/function/input-node breakpoints), stepping, variables and watches, call stack, coverage and an output-to-source mapping.
 
+<!-- video: xslt-debug -->
+
 ## Before you start
 
 - A stylesheet, query or Schematron that is saved as a file, and an input document.

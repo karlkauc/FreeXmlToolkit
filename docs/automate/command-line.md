@@ -8,6 +8,8 @@ description: "fxt-cli: validate, transform, query, compare, convert, sign and en
 comparison and merge, schema documentation, XML/JSON/YAML conversion, PDF output, XML signatures and XML encryption without the user interface: in build pipelines, scripts and scheduled jobs. `fxt-cli mcp` offers the same engines to AI agents. It uses the
 same engines and the same security defaults as the application, and it is installed with it.
 
+<!-- video: command-line -->
+
 ```bash
 fxt-cli validate --xsd schema/order.xsd data/
 fxt-cli transform -s report.xsl -p year=2026 data/order.xml -o report.html

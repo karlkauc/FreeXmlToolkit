@@ -5,6 +5,8 @@ stylesheet at a time, a pipeline declares a chain of steps — delete, transform
 merge — that documents flow through. Pipelines (`.xpl`, `.xproc`) are editor documents like
 stylesheets and queries, and run on the embedded **XML Calabash 3** engine.
 
+<!-- video: xproc -->
+
 ![An XProc pipeline after Run Pipeline, with its CSV result in the OUTPUT panel](../../img/unified-shell-xproc-pipeline.png)
 *The bundled `03-positions-csv.xpl` example after **Run Pipeline**: the pipeline runs
 the CSV export stylesheet (referenced with a relative href) against the Automatic

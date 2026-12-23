@@ -10,6 +10,8 @@ A **project** keeps the settings that belong to a set of files in one file next 
 - which XML catalogs resolve schema references;
 - named **transformation scenarios**: stylesheet, query or pipeline, input, parameters, output.
 
+<!-- video: projects -->
+
 Commit the project file with your files. Everyone who opens it gets the same bindings and scenarios,
 in the application and on the command line.
 

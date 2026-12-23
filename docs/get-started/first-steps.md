@@ -8,6 +8,8 @@ In about 15 minutes you open a document, validate it against its schema, look at
 views, turn it into an HTML page and run a query against it. You need nothing but the installed
 application ([Install](install.md)); the example files come with it.
 
+<!-- video: validate-xml -->
+
 ## 1. Open the example
 
 ![The Welcome page with the Open an Example card](../img/first-steps-welcome.png)

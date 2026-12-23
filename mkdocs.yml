@@ -184,6 +184,11 @@ extra_css:
 extra_javascript:
   - overrides/javascripts/download.js
   - overrides/javascripts/moved-anchors.js
+  - overrides/javascripts/videos.js
+
+hooks:
+  # <!-- video: ID --> in a page becomes the player of that tutorial film
+  - scripts/mkdocs_videos.py
 
 copyright: Copyright &copy; 2024-2026 Karl Kauc
 

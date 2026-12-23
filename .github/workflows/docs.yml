@@ -8,6 +8,8 @@ on:
       - 'docs/**'
       - 'mkdocs.yml'
       - 'requirements-docs.txt'
+      - 'scripts/mkdocs_videos.py'
+      - 'videos/*.json'
       - 'CONTRIBUTING.md'
       - 'CODE_OF_CONDUCT.md'
       - '.github/SECURITY.md'

@@ -7,6 +7,8 @@ description: "Profile an XSLT stylesheet or an XQuery: time per template and fun
 Every run shows compact statistics in the OUTPUT panel's status line:
 `Transformed · N ms · M chars` — the **execution time** and the **output size**.
 
+<!-- video: profiler -->
+
 ![Profile of a stylesheet: time and calls per template and function](../../img/profile-table.png)
 ***Hot Spots**: calls, own time and total time of every template rule and function*
 

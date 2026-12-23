@@ -6,6 +6,8 @@ description: Generate HTML, Word or PDF documentation and an Excel data dictiona
 
 Create professional documentation from your XSD file automatically.
 
+<!-- video: xsd-documentation -->
+
 ![Documentation Generator](../../img/xsd-documentation.png)
 *The Documentation generator open as a tab in the editor area, with source, format, and options*
 

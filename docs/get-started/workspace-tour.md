@@ -4,6 +4,8 @@ FreeXmlToolkit is one window: you open files as tabs in the middle, pick a tool 
 activity bar on the left, and inspect or edit the selected node on the right. This page walks
 through that layout, the view modes and the editor tabs.
 
+<!-- video: workspace-tour -->
+
 ## Overview
 
 The application window is a single workspace for everything FreeXmlToolkit does. Instead of

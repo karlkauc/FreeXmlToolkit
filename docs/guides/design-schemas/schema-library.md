@@ -4,6 +4,8 @@ The **Schema Library** maps namespaces, JSON `$schema` URIs and file names to sc
 documents that don't carry an explicit reference to their schema can still be validated
 and get IntelliSense automatically.
 
+<!-- video: schema-library -->
+
 **Where to find it:** click **Schema Library** in the activity bar. The library opens as a
 **page** - a tab named **Schema Library** in the main editor area, just like Settings - with
 four tabs: **Mappings**, **Catalogs**, **SchemaStore** and **Cache**. The side panel on the left lists the same

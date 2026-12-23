@@ -9,6 +9,8 @@ and needs only a few megabytes of memory. It reads the file from disk as you scr
 loading it into the editor. Use it for files that are too large for the editor, or when you only
 want to look at, search, analyse or change a part of a large file.
 
+<!-- video: large-files -->
+
 ## Opening a file in the viewer
 
 - **Opening a large file:** a file of 50 MB or more asks how to open it: **Open in Viewer**,

@@ -8,6 +8,8 @@ Open an XML file and work on it as text, as a tree or as a grid. The three views
 document and share one undo history; a bound schema drives auto-completion, validation and the
 facts shown in the Properties panel.
 
+<!-- video: edit-xml-text -->
+
 ![XML Editor - Text Mode](../../img/xml-editor-text.png)
 *The XML Editor in text mode with syntax highlighting*
 

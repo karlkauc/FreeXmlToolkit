@@ -7,6 +7,8 @@ Certificate** and **Expert Mode** (the encryption actions: [XML Encryption](encr
 the page; the current action is highlighted, and the status message of the previous action is
 cleared.
 
+<!-- video: sign-encrypt -->
+
 The page is built the same way for every action, from top to bottom:
 
 1. A **header** naming the selected action.

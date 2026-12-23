@@ -8,6 +8,8 @@ description: Compare XML by structure, compare folders and merge three versions 
 with another file, side by side, and lets you merge the differences. XML documents can also be
 compared by structure ([Comparing as XML](#comparing-as-xml)).
 
+<!-- video: compare-merge -->
+
 ![Two price lists compared as text, with changed lines marked](../img/compare-text.png)
 *Two versions of a price list in the Text mode: changed lines and the changed parts inside them are marked*
 

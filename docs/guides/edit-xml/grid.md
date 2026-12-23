@@ -6,6 +6,8 @@ description: The Grid view shows repeating XML elements as editable tables, with
 
 The **Graphic** view of an XML or JSON document is an editable grid: nested blocks for containers, repeating elements as tables, inline editing, drag & drop and search. Switch to it with the **Graphic** button of the view switch in the editor toolbar.
 
+<!-- video: xml-grid -->
+
 The grid can be exported as PNG, SVG or PDF, or copied as an image, with all its rows as currently expanded (**File → Export View…**, **Edit → Copy View as Image**, or the grid's context menu) - see [Exporting a Graphical View](../../get-started/workspace-tour.md#export-view).
 
 This page describes the grid for XML-instance documents (XML, XSLT, Schematron). JSON documents

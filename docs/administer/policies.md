@@ -10,6 +10,8 @@ files in one folder set the application up for every user on a computer:
 
 The [command line](../automate/command-line.md) (`fxt-cli`) reads the same files.
 
+<!-- video: administration -->
+
 ## Where the files go
 
 | System | Folder |
