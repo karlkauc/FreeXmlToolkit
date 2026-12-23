@@ -75,12 +75,19 @@ public final class FavoritesMenu {
     /**
      * Populates the menu with the existing favorites of {@code type}: a flat item
      * list while everything is uncategorized, one submenu per folder otherwise.
-     * The menu is disabled while there is nothing to pick.
+     * With nothing to pick it holds a disabled "No Favorites Yet" entry; the button itself stays
+     * enabled, because it is only filled again when it opens.
      */
     public static void populate(MenuButton menu, FileFavorite.FileType type, Consumer<File> onPick) {
         List<MenuItem> items = buildItems(type, onPick);
-        menu.getItems().setAll(items);
-        menu.setDisable(items.isEmpty());
+        menu.getItems().setAll(items.isEmpty() ? List.of(noFavorites()) : items);
+    }
+
+    /** @return the disabled entry of a star menu without favorites */
+    static MenuItem noFavorites() {
+        MenuItem none = new MenuItem(I18n.t("FavoritesMenu.no-favorites-yet"), icon("bi-star", ActionColor.NEUTRAL));
+        none.setDisable(true);
+        return none;
     }
 
     /**
@@ -147,9 +154,8 @@ public final class FavoritesMenu {
     public static List<MenuItem> quickAccessItems(QuickAccess actions) {
         List<MenuItem> items = new ArrayList<>(allItems(recordingAccess(actions.open())));
         if (items.isEmpty()) {
-            MenuItem none = new MenuItem(I18n.t("FavoritesMenu.no-favorites-yet"), icon("bi-star", ActionColor.NEUTRAL));
+            MenuItem none = noFavorites();
             none.setId("favorites-quick-none");
-            none.setDisable(true);
             items.add(none);
         }
         items.add(new SeparatorMenuItem());
@@ -268,7 +274,7 @@ public final class FavoritesMenu {
                 for (MenuItem leaf : sub.getItems()) {
                     names.add(leaf.getText());
                 }
-            } else {
+            } else if (!item.isDisable()) {
                 names.add(item.getText());
             }
         }

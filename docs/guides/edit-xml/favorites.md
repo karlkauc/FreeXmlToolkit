@@ -71,7 +71,7 @@ it in a single click, without browsing the file system:
 
 The menu is rebuilt each time you open it, so newly added favorites appear immediately.
 When you use more than one favorites folder, the entries are grouped by folder as
-submenus. While you have no matching favorites, the star button is grayed out.
+submenus. While you have no matching favorites, the menu shows *No Favorites Yet*.
 
 Picking a favorite from a star menu (or dropping a file on the same row) also **loads the file into the editor**: a Transform or
 PDF/FOP input becomes the active tab; a stylesheet, schema or Schematron opens *behind* the

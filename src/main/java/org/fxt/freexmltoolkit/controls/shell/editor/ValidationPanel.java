@@ -63,7 +63,7 @@ public class ValidationPanel extends VBox {
     @FXML private Label schematronName;
     @FXML private Label jsonSchemaName;
     private final Label resultsHeaderLabel = new Label(I18n.t("ValidationPanel.results"));
-    private final MenuButton xsdFavoritesMenu = new MenuButton();
+    private final MenuButton xsdFavoritesMenu;
     private final MenuButton schematronFavoritesMenu;
     @FXML private MenuButton overflowMenu;
     @FXML private CheckMenuItem liveValidation;
@@ -125,10 +125,10 @@ public class ValidationPanel extends VBox {
         installStandardsRow();
 
         // --- SOURCES ------------------------------------------------------
-        xsdFavoritesMenu.setGraphic(icon("bi-star", 13));
-        xsdFavoritesMenu.getStyleClass().add("fxt-vp-source-fav");
-        xsdFavoritesMenu.setTooltip(new javafx.scene.control.Tooltip(org.fxt.freexmltoolkit.i18n.I18n.t("ValidationPanel.xsdFavorites")));
-        xsdFavoritesMenu.setOnShowing(e -> refreshXsdFavoritesMenu());
+        xsdFavoritesMenu = FavoritesMenu.create(
+                org.fxt.freexmltoolkit.domain.FileFavorite.FileType.XSD,
+                I18n.t("ValidationPanel.xsdFavorites"), this::pickXsd);
+        xsdFavoritesMenu.setId("validation-xsd-favorites");
         xsdRow.addExtras(xsdFavoritesMenu);
         org.fxt.freexmltoolkit.controls.shell.FileDropSupport.install(xsdRow,
                 org.fxt.freexmltoolkit.service.DragDropService.GRAMMAR_EXTENSIONS, this::pickXsd);
@@ -137,6 +137,7 @@ public class ValidationPanel extends VBox {
         schematronFavoritesMenu = FavoritesMenu.create(
                 org.fxt.freexmltoolkit.domain.FileFavorite.FileType.SCHEMATRON,
                 I18n.t("ValidationPanel.schematronFavorites"), this::pickSchematron);
+        schematronFavoritesMenu.setId("validation-schematron-favorites");
         schematronRow.addExtras(schematronFavoritesMenu);
         org.fxt.freexmltoolkit.controls.shell.FileDropSupport.install(schematronRow,
                 org.fxt.freexmltoolkit.service.DragDropService.SCHEMATRON_EXTENSIONS, this::pickSchematron);
@@ -904,29 +905,13 @@ public class ValidationPanel extends VBox {
 
     /** Rebuilds the XSD-favorites quick-select menu from the favorites store (type XSD). */
     public void refreshXsdFavoritesMenu() {
-        xsdFavoritesMenu.getItems().clear();
-        java.util.List<org.fxt.freexmltoolkit.domain.FileFavorite> favorites;
-        try {
-            favorites = org.fxt.freexmltoolkit.service.FavoritesService.getInstance()
-                    .getFavoritesByType(org.fxt.freexmltoolkit.domain.FileFavorite.FileType.XSD);
-        } catch (Throwable t) {
-            org.apache.logging.log4j.LogManager.getLogger(ValidationPanel.class)
-                    .warn("Could not load XSD favorites; showing an empty quick-select menu", t);
-            favorites = java.util.List.of();
-        }
-        for (var favorite : favorites) {
-            String name = favorite.getName() != null && !favorite.getName().isBlank()
-                    ? favorite.getName() : new File(favorite.getFilePath()).getName();
-            MenuItem item = new MenuItem(name);
-            item.setOnAction(e -> pickXsd(new File(favorite.getFilePath())));
-            xsdFavoritesMenu.getItems().add(item);
-        }
-        xsdFavoritesMenu.setDisable(xsdFavoritesMenu.getItems().isEmpty());
+        FavoritesMenu.populate(xsdFavoritesMenu,
+                org.fxt.freexmltoolkit.domain.FileFavorite.FileType.XSD, this::pickXsd);
     }
 
     /** @return the favorite-XSD names currently in the quick-select menu (for tests/observers). */
     public java.util.List<String> xsdFavoriteNames() {
-        return xsdFavoritesMenu.getItems().stream().map(MenuItem::getText).toList();
+        return FavoritesMenu.leafNames(xsdFavoritesMenu);
     }
 
     /**

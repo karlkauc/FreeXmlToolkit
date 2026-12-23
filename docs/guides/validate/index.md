@@ -42,8 +42,8 @@ row carries a **star button** next to its *Change* button: on the XSD row it ope
 quick-select menu of your favorited XSD schemas, on the Schematron row a menu of your
 favorited Schematron files, and on the JSON Schema row a menu of your favorited JSON
 files - pick one to bind it in a single click, without browsing the
-file system. The Schematron and JSON Schema menus group entries by favorites folder when you
-use more than one, and are grayed out while you have no matching favorites. (See
+file system. The menus group entries by favorites folder when you use more than one, and show
+*No Favorites Yet* while you have no matching favorites. (See
 [Favorites](../edit-xml/favorites.md).)
 
 **All source rows are drop targets**: drop an `.xsd`, `.dtd`, `.rng` or `.rnc` file

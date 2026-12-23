@@ -117,6 +117,38 @@ class PanelFavoritesMenuTest {
         }
     }
 
+    /** A disabled star could never be opened again, so a favorite added later stayed out of reach. */
+    @Test
+    void aStarOpenedWithoutFavoritesOffersTheOneAddedLater(@TempDir Path tmp) throws Exception {
+        Path xsd = write(tmp, "Later.xsd", "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"/>");
+        Path sch = write(tmp, "LaterRules.sch", "<schema xmlns=\"http://purl.oclc.org/dsdl/schematron\"/>");
+        FavoritesService svc = FavoritesService.getInstance();
+        try {
+            for (Path favorite : List.of(xsd, sch)) {
+                var star = (javafx.scene.control.MenuButton) validationPanel
+                        .lookup(favorite == xsd ? "#validation-xsd-favorites" : "#validation-schematron-favorites");
+                assertNotNull(star, "star of " + favorite.getFileName());
+                assertEquals(List.of(org.fxt.freexmltoolkit.i18n.I18n.t("FavoritesMenu.no-favorites-yet")), open(star));
+                assertFalse(star.isDisabled(), "the star must stay usable without favorites");
+                svc.addFavorite(favorite.toAbsolutePath().toString(), favorite.getFileName().toString(), null);
+                assertEquals(List.of(favorite.getFileName().toString()), open(star));
+            }
+        } finally {
+            svc.removeFavoriteByPath(xsd.toAbsolutePath().toString());
+            svc.removeFavoriteByPath(sch.toAbsolutePath().toString());
+        }
+    }
+
+    /** Opens and closes the star's menu as a click does; -> the entries it showed. */
+    private static List<String> open(javafx.scene.control.MenuButton star) throws Exception {
+        return WaitForAsyncUtils.waitForAsyncFx(5000, () -> {
+            star.show();
+            List<String> shown = star.getItems().stream().map(javafx.scene.control.MenuItem::getText).toList();
+            star.hide();
+            return shown;
+        });
+    }
+
     private Path write(Path dir, String name, String content) throws Exception {
         Path file = dir.resolve(name);
         Files.writeString(file, content);

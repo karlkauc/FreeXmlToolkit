@@ -1642,10 +1642,10 @@ public class TransformPanel extends VBox {
             favorites = List.of();
         }
         if (favorites.isEmpty()) {
-            menu.setDisable(true);
+            // the button stays enabled: it is only filled again when it opens
+            menu.getItems().add(FavoritesMenu.noFavorites());
             return;
         }
-        menu.setDisable(false);
 
         List<File> all = favorites.stream().map(f -> new File(f.getFilePath())).toList();
         MenuItem allItem = new MenuItem(allLabel + " (" + all.size() + ")");
