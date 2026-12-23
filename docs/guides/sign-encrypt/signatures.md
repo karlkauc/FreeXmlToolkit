@@ -44,8 +44,8 @@ Every action uses the same layout, from top to bottom:
 | Part | Shown for | Description |
 |------|-----------|-------------|
 | **Header** | All actions | The name of the selected action |
-| **DOCUMENT** | Sign XML File, Validate Signature, Expert Mode | The XML file to work on - the active document by default; **Browse** picks a different file |
-| **KEYSTORE** | Sign XML File, Create Certificate | The keystore file, alias and passwords (see below) - you enter them only once, both actions share them |
+| **DOCUMENT** | All actions except Create Certificate | The XML file to work on - the active document by default; **Browse** picks a different file |
+| **KEYSTORE** | Sign XML File, Create Certificate, Encrypt, Decrypt (with a keystore key) | The keystore file, alias and passwords (see below) - you enter them only once, the actions share them |
 | **Action form** | All actions | The options of the action and its primary button (e.g. **Sign Document**) |
 | **Status line** | All actions | The outcome of the last action |
 
@@ -100,12 +100,12 @@ The alias and passwords come from the page's **KEYSTORE** section - all three ar
 
 ### What Gets Generated
 
-The certificate parameters are fixed - there are no algorithm or validity options:
+You choose the key type; the other certificate parameters are fixed:
 
 | Property | Value |
 |----------|-------|
-| **Key** | RSA, 2048 bits |
-| **Signature algorithm** | SHA256withRSA |
+| **Key** | The selected [key type](#key-type) |
+| **Signature algorithm** | SHA256withRSA (RSA keys) or SHA256withECDSA (EC keys) |
 | **Validity** | 1 year from creation |
 | **Type** | Self-signed (issuer = subject) |
 
@@ -151,7 +151,7 @@ with the active document.
 | **DOCUMENT** | The XML file to sign (the active document by default); **Browse** picks a different file |
 | **KEYSTORE** | The keystore file, **Keystore alias**, **Keystore password** and **Alias password** |
 | **SIGNATURE OPTIONS - Signature type** | **Enveloped** *(default)*, **Enveloping** or **Detached** (see below). With **Detached** selected, a hint explains that a separate `<name>.sig.xml` is written - validate that file and keep both files in the same folder |
-| **SIGNATURE OPTIONS - Signature method, Digest, Canonicalization** | **Automatic** picks RSA-SHA256 for RSA keys and ECDSA-SHA256 for EC keys; also RSA-SHA384/512, RSA-PSS (SHA-256/384/512) and ECDSA-SHA384/512. Digest SHA-256 *(default)*, SHA-384 or SHA-512. Canonicalization exclusive *(default)*, inclusive or C14N 1.1, each with or without comments. SHA-1 is not offered and is rejected on verification |
+| **SIGNATURE OPTIONS - Signature method, Digest, Canonicalization** | **Automatic** picks RSA-SHA256 for RSA keys and ECDSA-SHA256 for EC keys; also RSA-SHA384/512, RSA-PSS (SHA-256/384/512) and ECDSA-SHA384/512. Digest SHA-256 *(default)*, SHA-384 or SHA-512. Canonicalization exclusive *(default)* or inclusive, each with or without comments, or C14N 1.1 (without comments). SHA-1 is not offered and is rejected on verification |
 | **Sign Document** | Runs the signing; the outcome appears in the status line |
 | **CERTIFICATE** | **Show certificate details** loads the certificate of the selected keystore/alias: subject, issued/expires, serial, signature algorithm, key usage and the SHA-256 fingerprint (with a copy button) |
 
@@ -238,7 +238,7 @@ The key for the check comes from the signature itself: its embedded X.509 certif
 |-------|---------------|
 | **Authenticity** | The signature was created by the certificate holder |
 | **Integrity** | The document hasn't been changed since signing |
-| **Certificate** | The signing certificate is valid |
+| **Certificate** | Not checked here - [Expert Mode](#4-expert-mode-trust-validation) checks its validity period and issuer |
 
 ---
 
@@ -286,8 +286,12 @@ Expert Mode shows the **DOCUMENT** row, the **TRUST STORE** section and one acti
 |------|---------------|
 | **Trusted** | Whether the signing certificate chains up to a certificate in the trust store |
 | **Trust anchor** | The trusted certificate (certificate authority) at the top of the chain |
-| **Revocation** | Whether the certificate has been revoked (only when revocation checking is on) |
+| **Revocation** | Whether the certificate has been revoked (only when revocation checking is on), or that the CRL/OCSP service could not be reached |
 | **Timestamp** | Timestamp information found with the signature, if any |
+| **Detail** | The reason for the result. It also says when the signature covers only a part of the document, or when the document has several signatures (only the first is checked) |
+
+The signature itself is checked first; when it is not valid, the report says so and the certificate is
+not checked. A signature that carries only a `KeyValue` has no certificate and is never trusted.
 
 !!! note
     A signature can be mathematically **valid** but **not trusted** if its certificate

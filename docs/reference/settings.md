@@ -27,10 +27,11 @@ settings may be greyed out and a notice at the top of the page says so; see
 - **Reset to Defaults…** asks for confirmation and then puts the default values into the
   controls. Nothing is stored until you click **Save Settings**, so you can still review or
   adjust the values first. The reset leaves your privacy / usage statistics choices, your user
-  info, your templates, the file associations and the extension settings (FundsXML, Developer)
-  unchanged.
+  info, your templates, the file associations, the language, the AI settings, the extension settings (FundsXML, Developer)
+  and everything that takes effect immediately (see below) unchanged.
 - The **language** applies at the next start.
-- A few actions take effect **immediately**, without Save: switching the **theme** or the **accent colour**, registering
+- A few actions take effect **immediately**, without Save: switching the **theme**, **high contrast** or the **accent colour**, changing the
+  **text size**, **font** and **density**, the **editor font** and the **syntax colours**, registering
   or unregistering **file associations**, and creating, editing or deleting **templates**.
 
 | Group | Cards and options |
@@ -42,7 +43,7 @@ settings may be greyed out and a notice at the top of the page says so; see
 | **Network & Security** | **HTTP Proxy** - **Connection**: *System proxy* (default, includes PAC/WPAD), *Manual proxy* (host and port) or *No proxy*; **No proxy for** (hosts reached directly); **Proxy authentication** (user and password, NTLM domain, or the Windows account); **Timeouts**; **Test Connection**. Every connection of the application uses these settings; see [Updates and network access](../administer/updates-and-network.md#network). **Security** - **Trust the certificates of the operating system** (on: the Windows certificate store / macOS keychain count too, e.g. for a proxy that inspects HTTPS); **Trust all certificates**: accept any TLS certificate for HTTPS downloads such as schemas (never for updates); use with care. **Allow JavaScript and remote content in HTML previews** (off: previews run no scripts and load nothing from the network). **Run XProc pipelines without restrictions** (off: pipelines may not run programs, run computed pipelines, send HTTP requests or load documents from the network); see [Threat Model](../administer/threat-model.md). **Validate documents against their DTD** (off: a DOCTYPE is only checked for well-formedness). **GLEIF (LEI lookup)** - **Check LEIs at GLEIF on every validation (F8)**, **Look up LEIs at GLEIF when the mouse rests on them** (both off by default), **Keep answers (hours)** and **Forget answers**. **Instrument lookup (ESMA FIRDS, OpenFIGI)** - the same two options for ISINs, **Ask OpenFIGI about ISINs that ESMA FIRDS does not know** and an optional **OpenFIGI API key**; see [Online identifier lookup](../industry/identifier-lookup.md#settings). **MIC list (ISO 10383)** - **Check MICs against the list on every validation (F8)**, **Renew the list after (days)** and **Update now**; the list is downloaded and the MICs are checked on this computer. **Updates** - **Check for updates on startup**; see [Updates](../administer/updates-and-network.md#updates). |
 | **Privacy** | **Usage Statistics** - **Enable usage tracking** (local, anonymous feature-usage counters shown on the Welcome page) and **Clear statistics**. Below them: **Send anonymous usage statistics** and **Send anonymous error reports** (both on by default) and a **What is sent?** link that shows the exact data and your anonymous installation ID. See [Privacy & Anonymous Telemetry](../administer/privacy-telemetry.md). |
 | **AI** | **AI Assistant** - **Use the AI assistant** (off by default); what **may be sent** to local models and to remote providers (*Schema only*, *Structure*, *Excerpts*); **Show every request before it is sent**; the **Providers** list (**Add… / Edit… / Remove**, **Use for AI actions**). Removed entirely when an administrator sets `ai.allowed=false`. See [AI](#ai) below and [AI Assistant](../guides/ai-assistant.md). |
-| **Extensions** | **Installed Extensions** - every built-in extension and every jar in the extensions folder, with version and description; **Open Extensions Folder**. Ticking **FundsXML** or **PK-Meldewesen (FMA)** adds its activity ([FundsXML](../industry/fundsxml.md), [PK-Meldewesen](../industry/pk-meldewesen.md)) to the activity bar at once; any other extension is switched on or off at the next start ([Extensions](../industry/manage-extensions.md)). **XSL-FO Processors** - the formatters that can render a PDF instead of the bundled Apache FOP (**Add…**, **Edit…**, **Remove**, **Use as Default**); see [External XSL-FO Processors](../guides/publish-pdf.md#external-xsl-fo-processors). **XSLT Processors** - the processors that can transform instead of the bundled Saxon HE (same buttons, plus **Add Saxon HE 13.1**); see [External XSLT processors](../guides/transform-query/external-processors.md). Both lists save their changes at once. **Developer** - **Record execution statistics** collects duration, CPU and memory per XSLT/XQuery/validation run; view them in the **Execution Statistics** tool tab or via the "last run" item in the status bar. **Support the Project** - a **Sponsor on GitHub** link. |
+| **Extensions** | **Installed Extensions** - every built-in extension and every jar in the extensions folder, with version and description; **Open Extensions Folder**. Ticking **FundsXML** or **PK-Meldewesen (FMA)** and saving adds its activity ([FundsXML](../industry/fundsxml.md), [PK-Meldewesen](../industry/pk-meldewesen.md)) to the activity bar at once; any other extension is switched on or off at the next start ([Extensions](../industry/manage-extensions.md)). **XSL-FO Processors** - the formatters that can render a PDF instead of the bundled Apache FOP (**Add…**, **Edit…**, **Remove**, **Use as Default**); see [External XSL-FO Processors](../guides/publish-pdf.md#external-xsl-fo-processors). **XSLT Processors** - the processors that can transform instead of the bundled Saxon HE (same buttons, plus **Add Saxon HE 13.1**); see [External XSLT processors](../guides/transform-query/external-processors.md). Both lists save their changes at once. **Developer** - **Record execution statistics** collects duration, CPU and memory per XSLT/XQuery/validation run; view them in the **Execution Statistics** tool tab or via the "last run" item in the status bar. **Support the Project** - a **Sponsor on GitHub** link. |
 
 ## Language {#language}
 
@@ -237,7 +238,7 @@ therefore decides how large a file can be:
 | 16 GB | about 1 GB |
 
 - **Automatic** *(default)* uses half of the installed memory, at most 30 GB (above that Java needs more memory per object and the application starts more slowly; set a higher limit here if you need it).
-- A fixed value (2 GB up to the installed memory) applies from the **next start**; the
+- A fixed value (1 GB up to the installed memory) applies from the **next start**; the
   application restarts itself once with that limit. The card shows the limit of the current
   session and the installed memory.
 - From **32 GB** a warning shows under the slider: from there Java stores every object reference in
@@ -312,8 +313,8 @@ The **TEMPLATES** card lets you keep your own starting templates,
 which then show up (filtered by file type) in the [New File dialog](../guides/edit-xml/working-with-files.md#new-file-dialog).
 
 - **Templates directory** - Use **Browse…** to point the application at the folder where your
-  templates live. Leave it empty to use the default location. Changing the directory takes
-  effect immediately, **without restarting** the application.
+  templates live. Leave it empty to use the default location. A changed directory takes
+  effect when you click **Save Settings**, **without restarting** the application.
 - **Your templates** - The card lists your own (non-built-in) templates. Use:
     - **New** - Create a template. A dialog asks for its **Name**, **Category**,
       **Description**, **File type**, and **Content**.

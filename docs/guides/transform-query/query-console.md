@@ -35,7 +35,7 @@ pane shows the previous run's XML result with syntax highlighting.*
 - **Left - the query:**
   - An **XPath | XQuery** mode switch; the active mode is filled in the accent colour. The
     mode is also named on the **Run** button (*Run XPath* / *Run XQuery*), in the hint below the
-    input (*XPath mode · …*) and in the empty input's example. While a JSON document is active,
+    input (*XPath mode · …*) and in the empty input's example. While a JSON or YAML document is active,
     the XPath segment reads **JSONPath**. Next to the switch: the document the query runs against.
   - The query input **with IntelliSense** (autocomplete): suggestions pop up as you type after
     `/`, `//`, `@`, `[`, `(`, `$` and `::`, or on demand with **Ctrl+Space**. It suggests element
@@ -78,13 +78,13 @@ Like the text editor, every console area zooms with the mouse: hold **Ctrl** and
 
 1. Open the console (**Ctrl+K**, the header search pill, the terminal icon, or **Ctrl+Shift+X**) - it opens focused on the query input.
 2. Choose **XPath** or **XQuery** with the mode toggle.
-3. Type your expression, then click **Run** (in XPath mode, **Enter** also runs).
+3. Type your expression, then click **Run** or press **Ctrl+Enter**.
 4. The result appears on the right. Use **Copy** to put it on the clipboard.
 
 See [When a query fails](#when-a-query-fails) for how errors are shown.
 
 The console always runs against the **active** document. For an **XML** document it evaluates the
-expression directly; for a **JSON** document the toggle reads **JSONPath** and the input is
+expression directly; for a **JSON** or **YAML** document the toggle reads **JSONPath** and the input is
 evaluated as a **JSONPath** expression. When no document is open, **Run** is disabled and the results pane shows
 *"No document open."*
 

@@ -24,8 +24,8 @@ XML file next to its XSD schema, XSLT stylesheets and Schematron rules at the sa
 | **Menu bar** (very top) | **File / Edit / View / Tools / Help** - every action of the toolbar, the Activity Bar and the keyboard shortcuts in one place (see [Menu Bar](../reference/workspace.md#menu-bar)). On macOS it is the system menu bar at the top of the screen. |
 | **Header bar** (top) | The breadcrumb (application / active file), a centered **search pill** (*"Run XPath / XQuery…"*, shortcut **Ctrl+K**) that opens the bottom [Query Console](../guides/transform-query/query-console.md#query-console) when clicked, the **star** button ([Favorites quick access](../reference/workspace.md#favorites-quick-access) - every favorite, from any activity or page), the **?** button (opens the [Help menu](../reference/workspace.md#help-menu-about) as a popup - same as **F1**) and the Theme button. |
 | **Side panel** | The panel for the selected activity (e.g. the Transform panel, the Validation panel). **Resizable and collapsible** (see [Resizing and collapsing the side panels](#collapsing-the-side-panels)). |
-| **Editor host** (center) | Tabs of open documents, each with the Text, Tree and Graphic view modes - plus a rendered **Preview** for HTML documents (see [View Modes](#view-modes)). |
-| **Inspector** (right) | View **and edit** the selected node's properties from any view. **Resizable and collapsible** (see [Resizing and collapsing the side panels](#collapsing-the-side-panels)). Hidden automatically while a page without a document (Settings, Schema Library, Signature, reports, tool tabs) is selected. |
+| **Editor host** (center) | Tabs of open documents, each with the Text, Tree and Graphic view modes - plus a rendered **Preview** for HTML and Markdown documents (see [View Modes](#view-modes)). |
+| **Inspector** (right) | View **and edit** the selected node's properties from any view. **Resizable and collapsible** (see [Resizing and collapsing the side panels](#collapsing-the-side-panels)). Hidden automatically while a page without a document (Settings, Schema Library, Sign & Encrypt, reports, tool tabs) is selected. |
 | **Status bar** (bottom) | Caret position (Ln/Col), character count, file type, the XSD / IntelliSense indicator, the encoding label (the charset the file was read in and is saved in, e.g. UTF-8 or ISO-8859-1), the last recorded run (Developer feature), a memory indicator and the active file's path (see [Status Bar](../reference/workspace.md#status-bar)). |
 
 #### Resizing and collapsing the side panels {#collapsing-the-side-panels}
@@ -65,8 +65,8 @@ collapsed to give the editor more room - the activity bar always stays visible.
 ### Key Features
 
 - **Multi-tab editing** - Open multiple files of different types in one view
-- **Automatic file type detection** - Files are recognized by extension (.xml/.wsdl, .xsd, .xsl/.xslt, .xpl/.xproc, .xq/.xquery/.xqm/.xqy, .xpath, .sch/.schematron, .json/.jsonc/.json5, .html/.htm/.xhtml). A file with any other extension (or none) is recognized by its **content**: one that starts with an XML declaration, a start tag, a comment or a DOCTYPE opens as **XML** (for example `web.config`, `.xaml`, `.gpx`, `.svg`), an HTML page as **HTML** and a JSON object as **JSON** (`.geojson`, `.har`, …) - with grid, validation and every other feature of that type. Anything else opens as plain text
-- **View modes per document** - Text, Tree and Graphic, all over one shared model, plus a rendered **Preview** for HTML documents (see [View Modes](#view-modes))
+- **Automatic file type detection** - Files are recognized by extension (.xml/.wsdl/.xspec, .xsd, .xsl/.xslt, .xpl/.xproc, .xq/.xquery/.xqm/.xqy, .xpath, .sch/.schematron, .json/.jsonc/.json5, .yaml/.yml, .html/.htm/.xhtml). A file with any other extension (or none) is recognized by its **content**: one that starts with an XML declaration, a start tag, a comment or a DOCTYPE opens as **XML** (for example `web.config`, `.xaml`, `.gpx`, `.svg`), an HTML page as **HTML** and a JSON object as **JSON** (`.geojson`, `.har`, …) - with grid, validation and every other feature of that type. Anything else opens as plain text
+- **View modes per document** - Text, Tree and Graphic, all over one shared model, plus a rendered **Preview** for HTML and Markdown documents (see [View Modes](#view-modes))
 - **Inspector editing everywhere** - edit node properties from the Text, Tree and Graphic views, not just one
 - **Type picker with explanations** - the inspector's **Type** field and *Change Type…* in the
   diagram and tree context menus list the schema's own types and every XSD built-in datatype,
@@ -95,7 +95,7 @@ Colour tells you two things at a glance, and the two never mix on one surface:
 
 - **Which workflow you are in.** Every activity has its own accent colour: Explorer brand
   blue, Search indigo, Favorites amber, Validation green, Transform orange, Schema purple,
-  Schema Library grape, PDF / FOP rose, Signature cyan, FundsXML teal. The colour appears only on the
+  Schema Library grape, PDF / FOP rose, Sign & Encrypt cyan, FundsXML teal. The colour appears only on the
   chrome that names the workflow: the bar next to the selected Activity-Bar icon, the panel
   title (VALIDATION, TRANSFORM, …), the panel's one primary button (Run Validation, Run
   Transform, Generate PDF, Validate Signature), the tint of the matching toolbar group, the
@@ -118,8 +118,8 @@ passed validation a green check. Both layers switch with the light/dark theme:
 ## Getting Started
 
 1. The workspace opens on startup.
-2. Use the **Explorer** activity (or **File → Open**) to open files; **File → New** (Ctrl+N) opens the guided [New File dialog](../guides/edit-xml/working-with-files.md#new-file-dialog) to create a new file from a template or schema. You can also **drag & drop** files from your file manager anywhere onto the window - every [supported file type](../guides/edit-xml/working-with-files.md#supported-file-types) (XML, XSD, XSLT, XProc, XQuery, XPath, Schematron, JSON, HTML) opens as a new tab; other files are ignored.
-3. Files open as tabs in the editor host - switch tabs by clicking their headers (drag a header to reorder, right-click it for [tab actions](#editor-tabs)), and switch view modes (Text / Tree / Graphic - plus **Preview** for HTML files) with the segmented view switch.
+2. Use the **Explorer** activity (or **File → Open**) to open files; **File → New** (Ctrl+N) opens the guided [New File dialog](../guides/edit-xml/working-with-files.md#new-file-dialog) to create a new file from a template or schema. You can also **drag & drop** files from your file manager anywhere onto the window - every [supported file type](../guides/edit-xml/working-with-files.md#supported-file-types) (XML, XSD, XSLT, XProc, XQuery, XPath, Schematron, JSON, YAML, HTML) opens as a new tab; other files are ignored.
+3. Files open as tabs in the editor host - switch tabs by clicking their headers (drag a header to reorder, right-click it for [tab actions](#editor-tabs)), and switch view modes (Text / Tree / Graphic - plus **Preview** for HTML and Markdown files) with the segmented view switch.
 
 After the first start, a small **Anonymous usage statistics** notice appears once in the
 bottom-right corner of the window. It explains that FreeXmlToolkit sends anonymous usage
@@ -130,20 +130,21 @@ before you have acknowledged this notice. See [Privacy & Anonymous Telemetry](..
 ## View Modes
 
 The segmented view switch offers the **Text**, **Tree**, and **Graphic** view
-modes - each with its own icon - plus, for **HTML documents only**, a rendered read-only
-**Preview** (eye icon) - the Preview segment only appears while an HTML document is
+modes - each with its own icon - plus, for **HTML and Markdown documents only**, a rendered read-only
+**Preview** (eye icon) - the Preview segment only appears while such a document is
 active - and, for **XSD documents only**, the **Overview** (table icon). There is no separate **Grid** mode - the grid is part of
 **Graphic**.
 
-Every document tab offers the same view modes:
+Which view modes a document offers depends on its type. Plain text, XQuery, XPath and HTML have no
+Tree; XProc has a Tree but no Graphic view:
 
 | Mode | What it shows |
 |------|---------------|
 | **Text** | Source code editing with syntax highlighting |
 | **Tree** | The document as a hierarchical tree; while you scroll, a bar at the top shows the parents of the topmost row - click one to go back to it. In XML documents an element's attributes are rows of their own (`name = "value"`) before its children. In XML, JSON and XSD documents **Delete** removes the selected node completely (element, property, array item or schema component - no empty element stays in its place; on an attribute row only that attribute) and selects the next one, so Delete can be pressed again; one **Undo** restores it |
-| **Graphic** | A visual editor that depends on the document type: for **XML**, **XSLT**, **Schematron** and **JSON** files it shows the editable **grid**; for **XSD** files it shows the **schema diagram** |
+| **Graphic** | A visual editor that depends on the document type: for **XML**, **XSLT**, **Schematron**, **JSON** and **YAML** files it shows the editable **grid**, for **CSV** files a table; for **XSD** files it shows the **schema diagram** |
 | **Overview** | *(XSD documents only.)* All top-level components of the schema in one table - reorder, sort, add, rename, edit attributes, identity constraints, assertions and namespaces - see [XSD Tools](../guides/design-schemas/overview-view.md) |
-| **Preview** | *(HTML documents only.)* The page rendered read-only in an embedded web view - see [HTML Preview](#html-preview) |
+| **Preview** | *(HTML and Markdown documents only.)* The page rendered read-only in an embedded web view - see [HTML Preview](#html-preview) |
 
 All views share one in-memory model per document, so edits and Undo/Redo history are preserved
 when you switch views.
@@ -157,7 +158,7 @@ when you switch views.
   tint goes away when you edit the text or move the caret off the node.
 - Between **Tree** and **Graphic**, the same node stays selected.
 
-This works for XML, XSLT, Schematron, XSD and JSON documents.
+This works for XML, XSLT, Schematron, XSD, JSON and YAML documents.
 
 ### The Grid (Graphic view for XML)
 
@@ -252,10 +253,12 @@ would show it:
 | **Copy Path** | Copies the file's full path to the clipboard. |
 | **Reveal in File Manager** | Shows the file in Windows Explorer, the macOS Finder or your Linux file manager, with the file selected (if the file manager cannot select it, its folder opens). |
 | **Reveal in Explorer Panel** | Opens the [Explorer](../reference/workspace.md#explorer-panel) and selects the file in the workspace tree. If the file lies outside the current workspace, its folder becomes the workspace. |
+| **Editor Groups** | Splits the editor or moves the tab to another group - see [Split Editor](#split-editor). |
+| **Open in XSLT Workbench** | *(XSLT and XML documents only.)* Opens the document in the [XSLT Workbench](../guides/transform-query/xslt-workbench.md). |
 
 Copy Path and the two Reveal items need a saved file, so they are disabled for untitled
 documents. Tabs that show no document - tool tabs such as the Type Editor, a diff or a PDF
-preview - only offer **Close** and **Close Others**.
+preview - only offer **Close**, **Close Others** and **Editor Groups**.
 
 ## Split Editor (Editor Groups) {#split-editor}
 
@@ -341,8 +344,8 @@ targets too**:
   Schematron (and bind it to the active document). Like every schema, stylesheet or input
   dropped on a panel row, it is also loaded into the editor - schemas behind the document
   they are bound to, inputs as the active tab.
-- Drop an `.xsd` file onto the Validation panel's **[XSD source row](../guides/validate/index.md#sources)** or onto
-  the **[schema indicator in the status bar](../reference/workspace.md#status-bar)** (shown for XML-family documents)
+- Drop an `.xsd` file onto the Validation panel's **[XSD source row](../guides/validate/index.md#sources)** (which
+  also takes `.dtd`, `.rng` and `.rnc`) or onto the **[schema indicator in the status bar](../reference/workspace.md#status-bar)** (shown for XML-family documents)
   to bind that schema to the active document.
 - Drop a `.json` schema onto the Validation panel's **[JSON Schema source row](../guides/validate/index.md#sources)**
   or onto the **[schema indicator in the status bar](../reference/workspace.md#status-bar)** (while a JSON document
@@ -351,7 +354,7 @@ targets too**:
   an `.xsl` / `.xslt` file onto its XSL-FO stylesheet row, to set the PDF rendering
   sources.
 - Drop a keystore file (`.jks`, `.keystore`, `.p12`, `.pfx`) onto the
-  **[Signature page](../guides/sign-encrypt/index.md)**'s KEYSTORE row or Expert Mode's trust store row.
+  **[Sign & Encrypt page](../guides/sign-encrypt/index.md)**'s KEYSTORE row or Expert Mode's trust store row.
 - Drop an `.xsd` file anywhere on the **[Schema panel](../guides/design-schemas/schema-panel.md#the-schema-panel)** (Type
   Library) to **open it as a document** - unlike the targets above, this drop *opens* the
   file instead of binding or selecting it; the panel shows a **dashed** green/red border
@@ -376,6 +379,8 @@ When no document is open, the editor shows a welcome dashboard with:
   Explorer) and **From URL**. While you
   have no recent files yet, a fifth card **Open an Example** is shown (see
   [Trying the bundled example](#trying-the-bundled-example) below).
+- **Projects** - Up to four recently opened [projects](../guides/projects.md) as cards; a click opens one.
+  The row appears only once you have opened a project.
 - **Stat cards** - At-a-glance counts of your **Recent files**, **Favorites**, **Templates**,
   and **Saved queries**. They appear only once at least one of them is above zero, so a
   fresh installation does not show a row of zeros.
@@ -396,7 +401,7 @@ When no document is open, the editor shows a welcome dashboard with:
     | **Query a document** | Asks for an XML file, opens it and opens the [Query Console](../guides/transform-query/query-console.md#query-console) for XPath / XQuery |
     | **Edit a schema** | Asks for an XSD file, opens it and shows the Schema panel |
     | **Create a PDF** | Asks for an XML file, opens it and shows the **PDF / FOP** panel, where you pick the XSL-FO stylesheet |
-    | **Sign or verify a document** | Opens the **Signature** page directly (no file needed first) |
+    | **Sign, verify or encrypt a document** | Opens the **Sign & Encrypt** page directly (no file needed first) |
 
     If you cancel the file chooser, nothing happens. The other activities (Explorer, Search,
     Favorites, Settings, …) are always one click away in the Activity Bar.

@@ -62,6 +62,7 @@ well-formedness only.
 **Large files.** XML files of 64 MB or more are validated while they are read, as a stream:
 memory stays flat whatever the size (a 1 GB file needs less than 20 MB). This applies to XML
 Schema and well-formedness checks; with `--schematron` the file is read into memory as usual.
+`--gleif`, `--isin` and `--mic` skip files of this size.
 After 10,000 problems the file's report stops.
 
 **Folders** are searched recursively for the `--include` patterns; hidden folders (such as
@@ -229,7 +230,7 @@ fxt-cli isin [ISIN...] [--file FILE]... [--no-openfigi] [-f text|json]
 
 An OpenFIGI API key in `FXT_OPENFIGI_APIKEY` raises OpenFIGI's limits. Exit code `0` when every ISIN is known, `1`
 when one is invalid or known to neither service, `3` when a service cannot be reached or the administrator turned
-lookups off (`isin.allowed=false`).
+lookups off (`isin.allowed=false`). With `--no-openfigi` an ISIN that FIRDS does not know is only a note.
 
 ## mic
 

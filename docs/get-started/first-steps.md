@@ -109,5 +109,8 @@ The installation folder contains an `examples/` folder with larger samples:
 - **catalog/** - OASIS XML catalog example for the Schema Library
 - **json/** - JSON Schema validation demos (`$schema` auto-binding, valid/invalid instances, Draft-07 / 2019-09 / 2020-12 dialects)
 - **signature/** - Signed XML document with demo keystore
+- **encryption/** - Encrypted XML documents with demo keys
+- **xspec/** - XSpec tests for XSLT, XQuery and Schematron
+- **regression/** - A project whose scenario is checked against an expected result
 - **templates/** - XML snippet templates
 - **profiles/** - XML generation profiles

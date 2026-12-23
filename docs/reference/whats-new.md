@@ -13,8 +13,56 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+### Good to know before you update
+
+- **`fxt-cli validate` no longer passes a file whose schema is missing.** When the schema an XML file names cannot be
+  loaded, the file is reported as *not validated* with the reason, and the exit code is 3. A build that passed
+  because of this fails now; `--no-schema-lookup` checks well-formedness only.
+  [More](../automate/cli-validate.md)
+- **The MCP tool `validate` does the same:** it answers *not run* instead of *valid*.
+  [More](../automate/mcp-server.md)
+- **Stored passwords and API keys belong to one computer account.** They are protected with a key in
+  `~/.freeXmlToolkit/secret.key`; values saved by earlier versions are still read. Without that file they have to be
+  entered again. [More](../administer/offline.md)
+
+### Security
+
+- **Stricter defaults for files from others.** Stylesheets, pipelines, schemas, XSL-FO documents, previews and
+  downloads reach less of your computer and network on their own. [More](../administer/threat-model.md)
+- **The trust check of a signature** always looks at the certificate that verified the signature.
+- **Certificates you create** no longer come with their passwords in `summary.txt`.
+
+### Signatures
+
+- **Signatures with a bare key verify.** The key may be given as RSA or EC `KeyValue` instead of a certificate.
+  [More](../guides/sign-encrypt/signatures.md)
+- **Weak methods are named.** Every signature that uses SHA-1, MD5, DSA or a short RSA key is refused with the name of
+  the algorithm instead of an application error.
+
+### PDF with XSL-FO
+
+- **Images are found next to your files.** Relative image paths are looked up next to the FO file, the XML input and
+  the stylesheet. [More](../guides/publish-pdf.md)
+- **Files in other encodings** such as ISO-8859-1 render, and an FO document with an external DTD no longer fails. An
+  entity that is only declared in such a DTD is reported.
+
+### Command line
+
+- **`fxt-cli` reads and writes files in the encoding they declare.** ISO-8859-1 files with umlauts no longer stop with
+  *Input length = 1*. [More](../automate/command-line.md)
+
+### Smaller improvements
+
 - **Fewer pauses on slow disks:** the first validation, the first keystrokes and the first dialog after a start no
   longer wait for program files to be read; they now come from the startup cache.
+- **No pause when the operating system switches between light and dark.**
+- **No pause in auto-completion** for schemas with long documentation texts.
+- **About 10 % less memory** for large documents.
+- **Updates:** on Linux the application restarts after an update, and on Windows an updated installation uses the
+  startup cache from the first start.
+- **Save As with selected text** no longer fails when the *edited with* comment is added.
+- **Links open on more Linux desktops,** such as KDE and Wayland.
+- **A file opened from the file manager while a dialog is open** no longer blocks the window on Windows.
 
 ## Released versions
 

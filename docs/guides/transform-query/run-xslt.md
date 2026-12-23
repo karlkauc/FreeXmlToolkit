@@ -36,8 +36,8 @@ toggles:
 
 | View        | Description                                                              |
 |-------------|--------------------------------------------------------------------------|
-| **Text**    | The result in a read-only code editor with line numbers and syntax highlighting (the default) |
-| **Preview** | For HTML/XHTML output: the result rendered as a web page. A result over 1 MB is not rendered on its own (rendering it can block the application for seconds): the Text view opens, and the Preview offers **Show anyway** and **Open in browser** |
+| **Text**    | The result in a read-only code editor with line numbers and syntax highlighting - shown first for everything but HTML/XHTML and table results |
+| **Preview** | For HTML/XHTML output: the result rendered as a web page, shown first. A result over 1 MB is not rendered on its own (rendering it can block the application for seconds): the Text view opens, and the Preview offers **Show anyway** and **Open in browser** |
 | **Table**   | For XQuery (and Query Console XPath) results that return a sequence: the items shown as a table |
 
 The **OUTPUT METHOD** defaults to **Auto**: the format (XML, HTML, XHTML, Text, JSON) is
@@ -56,12 +56,12 @@ or browse with ◀ / ▶. Uncheck it to only set the file and run with **Run Tra
 |-------------------------------|------------------------------------------------------------------------------|
 | **Run Transform**             | Runs the transformation with the current stylesheet and input                |
 | **Run automatically**         | (Checkbox next to Run Transform, on by default) Runs as soon as a stylesheet or input is dropped, picked from favorites or browsed with ◀ / ▶ |
-| **Debug**                     | (Next to Run Transform, also `Shift+F5`) Runs the stylesheet in the interactive debugger - breakpoints (toggle them in the saved stylesheet's gutter at any time, before or during a session; they are remembered per file), stepping, variables - in a DEBUG dock below the editor; see [XSLT Developer](debug.md#interactive-live-debugger) |
+| **Debug**                     | (Next to Run Transform, also `Shift+F5`) Runs the stylesheet in the interactive debugger - breakpoints (toggle them in the saved stylesheet's gutter at any time, before or during a session; they are remembered per file), stepping, variables - in a DEBUG dock below the editor; see [Debugger](debug.md#interactive-live-debugger) |
 | **XSLT Workbench**            | (Options & Tools) Opens input, stylesheet and live result side by side - see [XSLT Workbench](xslt-workbench.md) |
 | **Transform with XSLT…**      | (Editor toolbar / Tools menu, XML documents) Opens this panel on the active document, asks for a stylesheet if none is set, and runs it |
-| **Open result as editor tab** | (OUTPUT panel) Opens the result as an editable, savable document. HTML/XHTML results open as an HTML document rendered in the editor's read-only [Preview view](../../get-started/workspace-tour.md#html-preview) (over 1 MB: as text); re-running the transform updates the open tab |
-| **Open in browser**           | (OUTPUT panel) Opens the result in your default web browser                  |
-| **Save result…**              | (OUTPUT panel) Writes the result straight to a file                          |
+| **Open as Tab**               | (OUTPUT panel) Opens the result as an editable, savable document. HTML/XHTML results open as an HTML document rendered in the editor's read-only [Preview view](../../get-started/workspace-tour.md#html-preview) (over 1 MB: as text); re-running the transform updates the open tab |
+| **Browser**                   | (OUTPUT panel) Opens the result in your default web browser                  |
+| **Save…**                     | (OUTPUT panel) Writes the result straight to a file                          |
 | **Watch stylesheet file**     | (OPTIONS & TOOLS checkbox) Re-runs automatically when the stylesheet changes on disk |
 | **Live preview**              | (OPTIONS & TOOLS checkbox) Re-runs automatically (debounced) while you edit the input document |
 | **Auto-open result tab**      | (OPTIONS & TOOLS checkbox) Also opens every successful result as an editor tab (off by default) |
@@ -118,10 +118,11 @@ section of the Transform panel lets you define these values.
 
 ### Setting Parameter Values
 
-1. Expand the **PARAMETERS** section in the Transform panel
-2. Click **Add parameter** to create a new row
-3. Enter the parameter name (e.g., `title`)
-4. Enter the value (e.g., `My Custom Report`)
+1. Choose the stylesheet: the **PARAMETERS** section gets a row for every parameter it declares, with
+   the type as a hint in the value field
+2. Enter the value (e.g., `My Custom Report` for `title`); a parameter left empty keeps its default.
+   A **required** parameter needs a value before the transform runs
+3. For any other parameter click **Add parameter** and enter its name and value
 
 Each row has its own remove button, and the values are passed to the stylesheet on every run.
 
@@ -132,8 +133,9 @@ The Transform panel's **OUTPUT METHOD** section is a single dropdown with
 the stylesheet's `xsl:output` declaration; pick a concrete format to override the detection.
 
 !!! note
-    XSLT version selection (1.0/2.0/3.0) is intentionally not offered: Saxon HE auto-detects
-    the version from the stylesheet's `version` attribute.
+    Stylesheets run on Saxon's XSLT 3.0 processor, whatever their `version` attribute says. An
+    **XSLT version** picker (1.0/2.0/3.0) appears in expert mode - see
+    [Language Versions](../../reference/standards-versions.md).
 
 ## Multi-File Batch Processing
 
@@ -164,7 +166,7 @@ shows the sequence of **template matches** and all `xsl:message` output:
 ### Tips
 
 - **Validate first** - Make sure your XML and XSLT files are valid before transformation
-- **Check the OUTPUT panel status** - If a transformation fails, the red error status in the OUTPUT panel header shows the error message
+- **Check the OUTPUT panel status** - If a transformation fails, the panel header shows a red **Error** and the text below it is the error message
 - **Use the Preview view** - For HTML output, the OUTPUT panel's **Preview** toggle shows you exactly how it will look
 - **Start with Live preview off** for large files to avoid slow updates
 - **Star your stylesheets** as favorites, then page through them with the STYLESHEET row's
@@ -182,7 +184,7 @@ shows the sequence of **template matches** and all `xsl:message` output:
 | Problem                           | Solution                                                                                                               |
 |-----------------------------------|------------------------------------------------------------------------------------------------------------------------|
 | No output                         | Check the STYLESHEET row shows a stylesheet and the INPUT row shows the XML you expect                                 |
-| Syntax error                      | Read the red error status in the OUTPUT panel header                                                                   |
+| Syntax error                      | Read the error message in the OUTPUT panel                                                                             |
 | Slow transformation               | Enable **Profile run** (OPTIONS & TOOLS) and check the per-template timings                                                          |
 | Batch results empty               | Ensure files were added to the Batch tab and the run has finished                                                      |
 | Parameters not working            | Verify parameter names match exactly                                                                                   |

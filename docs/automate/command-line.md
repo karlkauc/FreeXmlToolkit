@@ -104,8 +104,8 @@ administrator policy disables it (`ai.mcp.allowed=false` or `ai.allowed=false`).
   of ISO-8859-1 files or `xsl:output encoding="ISO-8859-1"`), everything else as UTF-8. Text the declared
   encoding cannot hold (such as `€` in ISO-8859-1) is refused with a message instead of being written wrongly.
 - **Settings** are read from the same file as the application (`~/.freeXmlToolkit/FreeXmlToolkit.properties`,
-  or `-Dfxt.properties.file`): the proxy, the Schema Library and its catalogs, and the XSD
-  validator (Xerces or Saxon; XSD 1.1 schemas always use Xerces).
+  or `-Dfxt.properties.file`): the proxy, the Schema Library and its catalogs, the XSD
+  validator (Xerces or Saxon; XSD 1.1 schemas always use Xerces), and the external XSLT and XSL-FO processors.
 - **Network**: only what the files ask for (declared schemas, imports); see
   [Operation without Internet](../administer/offline.md). The command line sends **no telemetry**
   and does not check for updates.

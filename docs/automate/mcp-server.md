@@ -166,8 +166,8 @@ Validate an XML, JSON or YAML document. XML: well-formedness, then the schema (X
 | `xml_version` | `auto` \| `1.0` \| `1.1` | XML version: auto (as declared), 1.0 or 1.1. (default `auto`) |
 | `schematron_binding` | `default` \| `xslt` \| `xslt2` \| `xslt3` | Query binding of a Schematron without its own @queryBinding. (default `default`) |
 
-**Result:** `valid`, `not_run` (the schema or Schematron itself did not load; for JSON / YAML also a declared or
-file-name schema that is remote or outside the allowed folders) and `not_run_reason`, `schema` (the XSD or JSON Schema used), `error_count`, `warning_count`, `total`, `truncated`, `problems[]` = `{source, severity, line, column, message, rule, context}` — `source` is `Well-formed`, `XSD`, `Schematron`, a plugin's name, or for JSON / YAML `JSON`, `YAML`, `JSON Schema`; at most 200 problems are listed, `total` counts all.
+**Result:** `valid`, `not_run` (the schema or Schematron itself did not load; a schema or DTD the document declares is
+missing or outside the allowed folders; for JSON / YAML also a declared or file-name schema that is remote or outside the allowed folders) and `not_run_reason`, `schema` (the XSD or JSON Schema used), `error_count`, `warning_count`, `total`, `truncated`, `problems[]` = `{source, severity, line, column, message, rule, context}` — `source` is `Well-formed`, `XSD`, `Schematron`, a plugin's name, or for JSON / YAML `JSON`, `YAML`, `JSON Schema`; at most 200 problems are listed, `total` counts all.
 
 ### `xpath`
 

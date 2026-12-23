@@ -98,7 +98,7 @@ from the card's own constraints. An attribute field (`@code`) shows on the attri
 type used in several places matches only where its path fits the selector. Only fields count,
 not the elements the selector picks. The option is off by default.
 
-Both switches are in the **DISPLAY** section at the top of the Properties pane, which appears for
+Both switches are in the **DISPLAY** section at the end of the Properties pane, which appears for
 XSD documents, and in the **View** menu (**Show Constraints on Target Nodes**). They change open
 diagrams at once and are remembered.
 
@@ -136,7 +136,7 @@ frame belongs to the type, not to the element: the same content appears wherever
 
 ## Tips
 
-- **Right-click** for a context menu with common actions (**Add Element…** / **Add Attribute…** with all properties - see [Adding an Element or Attribute](#adding-an-element-or-attribute), **Rename…**, **Change Type…**, **Change Cardinality…**, add/move/delete). **Change Type…** opens a small dialog with the [type picker](../../reference/inspector.md#type-picker), pre-filled with the current type - the same dialog as in the Tree view
+- **Right-click** for a context menu with common actions (**Add → Element** / **Attribute** with all properties - see [Adding an Element or Attribute](#adding-an-element-or-attribute), **Rename**, **Change Type**, **Edit Cardinality**, move/copy/delete). **Change Type** opens a small dialog with the [type picker](../../reference/inspector.md#type-picker), pre-filled with the current type - the same dialog as in the Tree view
 - Edit the name and every other property in the Properties pane on the right
 - Only edits that keep the schema valid are possible; see [Only Valid Changes](#only-valid-changes)
 - **Ctrl+Z** to undo, **Ctrl+Y** to redo
@@ -230,9 +230,10 @@ More details:
 
 ## Adding an Element or Attribute {#adding-an-element-or-attribute}
 
-**Add Element…**, **Add Root Element** and **Add Attribute…** (right-click in the Graphic or Tree
-view) open one dialog in which you set the new node's properties right away. You do not have to
-fill them in afterwards in the Properties pane.
+**Add → Element**, **Add → Attribute** and **Add Root Element** (right-click in the Graphic view),
+or **Add Element…** and **Add Attribute…** (right-click in the Tree view), open one dialog in which
+you set the new node's properties right away. You do not have to fill them in afterwards in the
+Properties pane.
 
 - **Name**: pre-filled and selected, so you can type over it.
 - **Type**: the [type picker](../../reference/inspector.md#type-picker) with built-in types and the
@@ -256,9 +257,10 @@ applies to the Properties pane, the right-click menus of the Graphic and Tree vi
 drag & drop alike.
 
 - **Menu entries that cannot apply are disabled.** An element with a simple type such as
-  `xs:int` cannot contain child elements or attributes, so **Add Element…**, **Add Container
-  Element…** and **Add Attribute…** are greyed out for it. An element reference (`ref="…"`) takes
-  its type and content from the referenced element, so its **Type** field and **Change Type…** are
+  `xs:int` cannot contain child elements or attributes, so **Add → Element** and **Add →
+  Attribute** (in the Tree view **Add Element…**, **Add Container Element…** and **Add
+  Attribute…**) are greyed out for it. An element reference (`ref="…"`) takes its
+  type and content from the referenced element, so its **Type** field and **Change Type** are
   locked. Child elements need a **Sequence**, **Choice** or **All** first.
 - **A change that would replace existing content asks first.** Setting a type on an element that
   defines its own content (an inline complex type, for example a sequence with child elements)
@@ -307,10 +309,12 @@ Downloaded content is verified to be a real XML Schema, then stored in the cache
 next to the schema that references it, under its original name** - for the example above as
 `xmldsig-core-schema.xsd` in your schema's folder. From then on that file is used: it is what
 Schema Analysis shows as *Resolved path*, what **Open Referenced File** opens, and it works
-offline. A relative location keeps its folder layout (`../common/types.xsd` lands one folder
-up, in `common`); an absolute `http(s)` location is saved under its file name next to the
-referencing schema (`http://www.w3.org/2001/xml.xsd` → `xml.xsd`), and the `schemaLocation`
-in your schema stays as it is. Imports are resolved **transitively**: an imported schema's own
+offline. A relative location keeps its folder layout (`parts/types.xsd` lands in the subfolder
+`parts`); a location outside the schema's folder (`../common/types.xsd`) is only saved there when
+that folder already holds schemas, otherwise the cached copy is used. An absolute
+`http(s)` location is saved under its file name next to the referencing schema
+(`http://www.w3.org/2001/xml.xsd` → `xml.xsd`), and the `schemaLocation` in your schema stays as
+it is. Imports are resolved **transitively**: an imported schema's own
 `xs:import` and `xs:include` declarations (and imports declared inside an included file)
 are followed too, with circular imports detected and a nesting depth cap of 10.
 

@@ -48,7 +48,7 @@ language switch work as well.
    named like a documentation file such as `index.html` is replaced), or cancel
 4. Select your output format (HTML, PDF, or Word) and the diagram format (SVG, PNG, or JPG)
 5. Configure options (PDF and Word add page-layout and content options)
-6. Click **Generate** - the PROGRESS log streams the pipeline's messages live, and the run
+6. Click **Generate Documentation** - the PROGRESS log streams the pipeline's messages live, and the run
    can be cancelled
 7. Open the result automatically or from the output location
 
@@ -73,8 +73,9 @@ language switch work as well.
 | **Generate SVG overview page**                  | Interactive full-schema SVG (on by default)                        |
 | **Add metadata in output**                      | Generator name, date and schema information in the output (on by default) |
 | **Deduplicate data dictionary by type**         | List each type once in the Data Dictionary instead of per usage    |
-| **Image format**                                | SVG (default), PNG or JPG for the diagrams                         |
+| **Diagram image format**                        | SVG (default), PNG or JPG for the diagrams                         |
 | **Favicon (HTML)**                              | A custom icon file for the HTML output                             |
+| **Site URL (HTML)**                             | Where the site will be published (optional); with it, a `sitemap.xml` of the overview and type pages is written |
 | **Open the generated documentation after creation** | Opens `index.html` (HTML) or the generated file in your system viewer |
 
 When you pick **PDF** or **Word**, a **PDF OPTIONS** / **WORD OPTIONS** section appears below the

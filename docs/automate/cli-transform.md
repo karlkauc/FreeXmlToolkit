@@ -29,7 +29,8 @@ fxt-cli transform -s STYLESHEET [options] [INPUT...]
 | `--list-processors` | Lists the XSLT processors (`*` marks the default) and exits |
 
 Without `-o` and `-d` the result goes to standard output. `xsl:message` output goes to standard
-error. XSLT needs an input document; XQuery and XProc can run without one. Relative
+error. XSLT needs an input document, except with `--initial-template`; XQuery and XProc can run
+without one. Relative
 `xsl:import`, `xsl:include` and `doc()` references resolve against the stylesheet's and the
 input's folder. As in the application, stylesheets cannot call Java, and `doc()`,
 `document()` and `unparsed-text()` refuse remote URLs (see [Threat Model](../administer/threat-model.md));

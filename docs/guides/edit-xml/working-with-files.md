@@ -76,7 +76,7 @@ converted XML opens instead).
 
 | Type | Extensions | Features |
 |------|-----------|----------|
-| **XML** | .xml, .wsdl | Text + graphic view, XSD/Schematron linking, IntelliSense, continuous validation |
+| **XML** | .xml, .wsdl, .xspec | Text + graphic view, XSD/Schematron linking, IntelliSense, continuous validation |
 | **XSD** | .xsd | Text + graphic view, Type Library, Type Editor, Schema Analysis, Documentation, Sample Data, Flatten |
 | **XSLT** | .xsl, .xslt | XSLT editor + XML input + output preview, live transform, parameters, performance metrics |
 | **XProc** | .xpl, .xproc | Pipeline editor (Text + Tree view), Run Pipeline via the embedded XML Calabash engine - see [XProc Pipelines](../transform-query/xproc.md#xproc-pipelines) |
@@ -84,6 +84,7 @@ converted XML opens instead).
 | **XPath** | .xpath | Single-expression query editor, Run Query against a selectable target - see [Query Documents](../transform-query/query-console.md#query-documents-the-target-selector) |
 | **Schematron** | .sch, .schematron | Code editor + Visual Builder + Tester + Documentation Generator |
 | **JSON** | .json, .jsonc, .json5 | Text + tree + editable **grid** view (see [The Grid for JSON](../json-grid.md)), JSONPath queries, JSON Schema validation. The JSON/JSONC/JSON5 flavor is detected from the content, so comments and trailing commas are accepted in any of the three. |
+| **YAML** | .yaml, .yml | Text + tree + editable **grid** view, JSON Schema validation and completion, JSONPath queries - see [JSON & YAML](../json-yaml.md) |
 | **CSV** | .csv, .tsv | Opens in the **Graphic** view: a [grid](../../reference/inspector.md#csv-grid) with a fixed header row, editable cells and the findings of a check marked on their cells; **Text** shows the file as text. The cell at the caret (or selected in the grid) is in the **Properties** pane (value, row, column profile, file settings), checked while typing - see [CSV Files](../../reference/inspector.md#csv-files); conversion to XML / Excel with the [Spreadsheet Converter](../convert.md#xmlexcelcsv-converter) |
 | **Markdown** | .md, .markdown | Text editing plus a rendered **Preview** (a click selects the element); the **Properties** pane shows and edits the element at the caret and checks links, anchors and images while you type - see [Markdown Files](../../reference/inspector.md#markdown-files) |
 | **Log** | .log, .log.1, .out | Text editing; the **Properties** pane reads the entries (Log4j, Logback, Spring Boot, JUL, syslog, access logs, JSON lines): fields, exception chain, stack frames that open the source, related entries, the errors in PROBLEMS - see [Log Files](../../reference/inspector.md#log-files) |

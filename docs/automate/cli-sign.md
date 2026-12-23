@@ -30,6 +30,11 @@ Checks XML signatures; with a trust store also the signer's certificate chain (P
 fxt-cli verify INPUT... [--trust-store FILE (--storepass… ) | --trust-cacerts] [--revocation] [-f text|json]
 ```
 
+The key comes from the signature itself: its embedded certificate, or else its `KeyValue` (RSA, EC).
+Signatures with SHA-1 or MD5, or with an RSA key below 1024 bits, are rejected. The message of a valid
+signature says when it covers only a part of the document, or when the document has several signatures
+(only the first is checked).
+
 Exit code `0` when every file is valid (and trusted), `1` when one is not, `3` on errors.
 
 ## encrypt

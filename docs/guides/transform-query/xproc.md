@@ -158,10 +158,11 @@ neighbouring folders. See also
 Pipelines are programs, so by default they run with restrictions:
 
 - Pipelines that use **`p:os-exec`** (run a program), **`p:run`** (run a pipeline computed at run
-  time) or **`p:http-request`** are not run, also when the step is in a local library the pipeline
-  imports with `p:import`. The message names the step.
+  time), **`p:http-request`**, **`p:send-mail`** or **`p:css-formatter`** are not run, also when the
+  step is in a local library the pipeline imports with `p:import`. The message names the step.
 - Documents, imports and `doc()` may only be **local files**; loading from `http:`, `https:` or
   `ftp:` fails with a message that says so.
+- External DTDs and external entities of the documents a pipeline reads are not loaded.
 - Reading and writing local files (`p:store`, `p:file-copy`, `p:file-delete`, …) works as before,
   with your rights: run only pipelines you trust.
 

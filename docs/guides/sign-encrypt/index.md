@@ -11,10 +11,11 @@ The page is built the same way for every action, from top to bottom:
 
 1. A **header** naming the selected action.
 2. **DOCUMENT** - the XML file to work on: the active document by default, **Browse** picks a
-   different file. Shown for **Sign XML File**, **Validate Signature** and **Expert Mode**.
+   different file. Shown for every action except **Create Certificate**.
 3. **KEYSTORE** - the keystore file, **Keystore alias**, **Keystore password** and **Alias
-   password**, entered only once and shared by the actions that need them (**Sign XML File** and
-   **Create Certificate**). The keystore slot shows the file name on its own line (full path as
+   password**, entered only once and shared by the actions that need them (**Sign XML File**,
+   **Create Certificate**, **Encrypt**, and **Decrypt** with a keystore key).
+   The keystore slot shows the file name on its own line (full path as
    tooltip); while none is chosen it reads *"No keystore — choose or drop a .jks / .p12"*, and
    clicking it works like **Change**.
 4. The **form of the action** with its primary button (for example **Sign Document**).
@@ -26,7 +27,7 @@ keystore files (`.jks`, `.p12`, `.pfx`, `.keystore`) are their own **Keystore**
 favorite type with a lock icon (see [Favorites](../edit-xml/favorites.md)):
 
 - **Sign XML File** *(default)* - The document to sign (DOCUMENT row), the keystore (KEYSTORE),
-  the signature type and algorithm (RSA-SHA256 · C14N exclusive), and a
+  the signature type, signature method, digest and canonicalization, and a
   **Sign Document** button. Signature types: **Enveloped** (the signature is inserted into the
   document, written as `name.signed.xml`), **Enveloping** (the content is wrapped in a
   `ds:Object` inside the signature, also `name.signed.xml`; comments and processing

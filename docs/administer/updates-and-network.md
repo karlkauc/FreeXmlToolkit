@@ -76,6 +76,8 @@ home folder help with a bug report: `fxt-update-debug.log` (all platforms) and
 - **macOS versions before 3.5** - their updater cannot always restart, and on very old versions (2.x) the update
   does not complete at all. Install the current version once by hand from the
   [download page](https://www.freexmltoolkit.org/download/); later updates then install and restart by themselves.
+- **Linux versions up to 3.12.0** - their updater copies the new version but cannot restart it and reports
+  *Failed to launch updater script*. Close the application and start it again; later updates restart by themselves.
 
 ### For administrators
 

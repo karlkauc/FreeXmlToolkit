@@ -59,9 +59,10 @@ The library is consulted whenever a document needs a schema but doesn't say whic
 The **Schema Library** activity (icon: collection) manages namespace → schema mappings used
 to auto-bind XML, XSD and JSON documents that don't carry an explicit schema reference.
 Like Settings, it opens as a **page** - a tab named **Schema Library** in the main editor
-area, where all table columns fit. The page has three tabs - **Mappings**, **Catalogs** and
-**Cache** - each with clearly labelled action buttons, and a shared status line at the bottom.
-The side panel on the left lists the same three sections: click one to jump to that tab; the
+area, where all table columns fit. The page has four tabs - **Mappings**, **Catalogs**,
+**SchemaStore** and **Cache** - each with clearly labelled action buttons, and a shared status
+line at the bottom.
+The side panel on the left lists the same four sections: click one to jump to that tab; the
 tab you are on is highlighted. **Settings → Schemas & Validation → SCHEMA LIBRARY → Manage schema cache…** opens the page directly on
 the **Cache** tab. See the [Schema Library guide](schema-library.md) for the full reference,
 including the resolution order, the bundled standards list and troubleshooting.
@@ -72,10 +73,11 @@ including the resolution order, the bundled standards list and troubleshooting.
 *The Mappings tab: namespace → schema entries with status icons, filter and action buttons.*
 
 The table has one row per mapping: a status icon, **Namespace** (or `<root> (no namespace)`
-for root-element mappings), **Location**, **Kind** (`XSD` or `JSON_SCHEMA`), **Source**
-(`user`, `catalog` or `bundled`) and an **On** checkbox to enable/disable the row
+for root-element mappings), **Location**, **Kind** (`XSD`, `JSON Schema` or `DTD`), **Source**
+(`user`, `bundled` or `extension`) and an **On** checkbox to enable/disable the row
 without deleting it. All columns are visible. The **filter** field searches namespace, location, description and root element.
-Bundled rows render in italics and can only be enabled/disabled, never edited or removed.
+Bundled rows render in italics. They and the rows of extensions can only be enabled/disabled, never
+edited or removed.
 
 | Icon | Status | Meaning |
 |------|--------|---------|

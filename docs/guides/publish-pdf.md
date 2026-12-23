@@ -124,7 +124,8 @@ Add metadata to your PDF document in the **METADATA** section:
 ### Step 4: Generate the PDF
 
 Click **Generate PDF**. You are asked where to save the output file, and the PDF is
-rendered in the background - the application stays responsive throughout.
+rendered in the background - the application stays responsive throughout. The XML and the
+stylesheet are read from disk: save your changes before you generate.
 
 ### Step 5: Preview
 

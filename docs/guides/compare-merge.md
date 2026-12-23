@@ -63,7 +63,7 @@ error.
 | **Key Attributes…** | Attributes that identify an element among siblings of the same name, e.g. `id`: `<item id="2">` is compared with `<item id="2">` on the other side wherever it is |
 | **Ignore XPaths…** | One XPath 1.0 expression per line; the nodes and attributes it selects are left out on both sides, with their content, e.g. `//@timestamp` or `//p:generated` (a prefix declared on a root element) |
 | **Numeric Tolerance…** | Numbers in text or attribute values that differ by at most this much count as equal (0 = exact) |
-| **Evaluate placeholders** (on) | The left document is the expected one and may hold XMLUnit placeholders instead of values that change from run to run (see below) |
+| **Evaluate ${xmlunit.…} Placeholders (Left)** (on) | The left document is the expected one and may hold XMLUnit placeholders instead of values that change from run to run (see below) |
 
 **Placeholders** in the left document, as element text or attribute value:
 
@@ -81,6 +81,9 @@ of the list.
 
 The XML mode only compares. To take changes over, switch back to **Text** and use the arrows, or
 **All →** / **All ←**. The view opens in the mode you used last.
+
+For two JSON or YAML documents (also one of each) the button is called **Data** and compares their
+data, see [JSON & YAML](json-yaml.md).
 
 ## Comparing folders
 

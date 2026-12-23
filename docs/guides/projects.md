@@ -25,6 +25,7 @@ in the application and on the command line.
 | **Close Project** | Closes the project; its bindings and catalogs no longer apply |
 | **Project Settings…** | Edits name, folders, bindings, scenarios and catalogs (see below) |
 | **Validate Project** | Validates every file of the project that has a schema or Schematron bound |
+| **Check Scenarios** | Compares the results of the scenarios with their expected results (see [Regression checks](#regression-checks)) |
 | **Bind in Project…** | Binds a schema, Schematron or scenario to files of the project |
 | **Add Catalog to Project…** | Adds an OASIS XML catalog |
 | **Edit Project File** | Opens the project file in the editor (it is JSON) |
@@ -189,7 +190,7 @@ XMLUnit placeholders, or are left out with an ignore XPath:
   expected one.
 - **File → Project → Check Scenarios** checks every scenario with an expected result; a `${file}`
   scenario is checked for each file [bound](#bindings) to it. A summary lists the outcome;
-  **Show Differences** opens the failed ones.
+  **Show Differences** opens the failed ones (at most five).
 - **Command line:** `fxt-cli scenario orders.fxtproj --check` (see below).
 
 A ready-to-run example is in the `examples/regression/` folder of the installation.
