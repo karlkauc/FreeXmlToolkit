@@ -1,8 +1,6 @@
 package org.fxt.freexmltoolkit.controls.shell.editor;
 
 import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
@@ -1163,7 +1161,7 @@ final class EditorSchemaBinding {
                 // A translated DTD / RELAX NG schema has no declarations to edit: no model
                 if (!grammar) try {
                     XsdUiParser.Result parsed = XsdUiParser.parseDetailed(
-                            Files.readString(xsdFile.toPath(), StandardCharsets.UTF_8), xsdFile.toPath(), null);
+                            org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer.load(xsdFile.toPath()).text(), xsdFile.toPath(), null);
                     model = parsed.schema();
                     stamps.putAll(parsed.dependencyStamps());
                     checksums.putAll(parsed.dependencyChecksums());

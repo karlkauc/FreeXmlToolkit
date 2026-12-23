@@ -1289,7 +1289,7 @@ public class SignatureView extends ScrollPane {
             long t0 = System.nanoTime();
             EncryptionActionRunner.DecryptedText result;
             try {
-                String text = java.nio.file.Files.readString(xml.toPath(), java.nio.charset.StandardCharsets.UTF_8);
+                String text = org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer.load(xml.toPath()).text();
                 result = EncryptionActionRunner.decryptText(text, xml.toPath(), keys.call(), java.util.Set.of());
             } catch (Exception e) {
                 result = new EncryptionActionRunner.DecryptedText(null, null, e.getMessage(), java.util.List.of(),

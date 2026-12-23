@@ -43,6 +43,24 @@ class BatchTransformRunnerTest {
     }
 
     @Test
+    void readsEachInputInTheEncodingItDeclares(@TempDir Path dir) throws Exception {
+        Path latin1 = Files.writeString(dir.resolve("latin1.xml"),
+                "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><r>Müller</r>", java.nio.charset.StandardCharsets.ISO_8859_1);
+        String xslt = """
+                <xsl:stylesheet version="3.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+                  <xsl:output method="text"/>
+                  <xsl:template match="/"><xsl:value-of select="r"/></xsl:template>
+                </xsl:stylesheet>
+                """;
+
+        BatchFileResult result = BatchTransformRunner.runXsltBatch(
+                List.of(latin1.toFile()), xslt, Map.of(), OutputFormat.TEXT).getFirst();
+
+        assertTrue(result.ok(), result.error());
+        assertEquals("Müller", result.output().strip());
+    }
+
+    @Test
     void resolvesRelativeImportsAndInputUrisPerFile(@TempDir Path dir) throws Exception {
         // the stylesheet imports a sibling module; each input reads the "data.xml" next to itself
         Path xsl = dir.resolve("xsl");

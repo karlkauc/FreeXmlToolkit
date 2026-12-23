@@ -2,7 +2,6 @@ package org.fxt.freexmltoolkit.controls.shell.editor;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -563,7 +562,7 @@ public class EditorHost extends BorderPane {
     public record ResolvedQueryTarget(String displayName, String xmlText, File file) {
         /** Returns the in-memory text, or reads the file — call off the FX thread. */
         public String loadXml() throws IOException {
-            return xmlText != null ? xmlText : Files.readString(file.toPath(), StandardCharsets.UTF_8);
+            return xmlText != null ? xmlText : org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer.load(file.toPath()).text();
         }
     }
 

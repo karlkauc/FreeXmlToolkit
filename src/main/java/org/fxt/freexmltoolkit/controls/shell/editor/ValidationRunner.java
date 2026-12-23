@@ -1,8 +1,6 @@
 package org.fxt.freexmltoolkit.controls.shell.editor;
 
 import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -656,7 +654,7 @@ public final class ValidationRunner {
                 break;
             }
             try {
-                String content = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+                String content = org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer.load(file.toPath()).text();
                 // One execution-statistics entry per file (mass validations are the
                 // main sizing scenario for server/cloud offloading).
                 var probe = org.fxt.freexmltoolkit.service.ExecutionStatsService.getInstance().begin(
@@ -712,7 +710,7 @@ public final class ValidationRunner {
             File schema = assignment.schema() == null ? null : assignment.schema().toFile();
             File schematron = assignment.schematron() == null ? null : assignment.schematron().toFile();
             try {
-                String content = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+                String content = org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer.load(file.toPath()).text();
                 String name = file.getName().toLowerCase(java.util.Locale.ROOT);
                 List<ValidationProblem> problems;
                 if (name.endsWith(".json") || name.endsWith(".json5")) {

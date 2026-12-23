@@ -30,7 +30,7 @@ public final class BatchTransformRunner {
             var probe = org.fxt.freexmltoolkit.service.ExecutionStatsService.getInstance()
                     .begin(operationType, file.getName() + " (batch)");
             try {
-                String xml = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+                String xml = org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer.load(file.toPath()).text();
                 org.fxt.freexmltoolkit.service.XsltTransformationResult r = perFile.apply(file, xml);
                 boolean ok = r.isSuccess();
                 if (ok) {

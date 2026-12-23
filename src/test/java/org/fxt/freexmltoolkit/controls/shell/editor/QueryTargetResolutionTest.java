@@ -101,6 +101,14 @@ class QueryTargetResolutionTest {
     }
 
     @Test
+    void fileSystemTargetIsReadInTheEncodingItDeclares(@TempDir Path tmp) throws Exception {
+        String xml = "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><r>Müller</r>";
+        Path ext = Files.writeString(tmp.resolve("latin1.xml"), xml, java.nio.charset.StandardCharsets.ISO_8859_1);
+
+        assertEquals(xml, new EditorHost.ResolvedQueryTarget("latin1.xml", null, ext.toFile()).loadXml());
+    }
+
+    @Test
     void automaticNeverResolvesToTheDocumentItself(@TempDir Path tmp) throws Exception {
         openAndAwait(tmp, "input.xml", "<input/>", "input");
         // The XSLT tab is XML-family and active — but must not be its own target.

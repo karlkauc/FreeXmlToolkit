@@ -268,7 +268,7 @@ public class FopPanel extends VBox {
         }
         String xml;
         try {
-            xml = Files.readString(xmlFile.toPath(), StandardCharsets.UTF_8);
+            xml = org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer.load(xmlFile.toPath()).text();
         } catch (Exception e) {
             PanelStatus.failure(status, I18n.t("FopPanel.could-not-read-xml"), I18n.t("FopPanel.could-not-read-the-xml", e.getMessage()));
             return;

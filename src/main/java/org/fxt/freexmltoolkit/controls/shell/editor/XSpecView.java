@@ -244,7 +244,7 @@ public class XSpecView extends VBox {
                     run(editorHost.getActiveText().orElse(""));
                 }, () -> {
                     try {
-                        run(Files.readString(xspecFile, StandardCharsets.UTF_8));
+                        run(org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer.load(xspecFile).text());
                     } catch (IOException e) {
                         summary.setText(I18n.t("XSpecView.cannot-read", xspecFile, e.getMessage()));
                     }
