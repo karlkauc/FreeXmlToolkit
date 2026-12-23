@@ -323,9 +323,33 @@ final class ValidateCommand implements Callable<Integer> {
                 schema != null ? schema.toFile() : null,
                 schematron != null ? schematron.toFile() : null,
                 file.getFileName().toString(), file, !noSchemaLookup, standardsFor(file), schematronOptions);
-        List<Finding> findings = findings(run.problems());
+        List<Finding> findings = new ArrayList<>(findings(run.problems()));
         String notRun = run.failed() ? FxtCli.messageOf(run.error()) : schemaNotLoaded(findings);
+        if (notRun == null && schema == null && !noSchemaLookup) {
+            Path parentDir = file.toAbsolutePath().getParent();
+            notRun = declaredSchemaMissing(ValidationRunner.declaredSchemaLocation(content,
+                    parentDir != null ? parentDir.toFile() : null), findings);
+        }
         return new FileResult(file, schema, findings, notRun, millisSince(start));
+    }
+
+    /**
+     * A document that names a schema nothing was loaded from (missing, unreachable, not allowed) was only checked for
+     * well-formedness: it must not count as valid. A document that is not well-formed keeps those errors.
+     *
+     * @param location the declared location, if any
+     * @param findings the findings so far; the reason is added in front
+     * @return why the validation did not run, else {@code null}
+     */
+    private static String declaredSchemaMissing(java.util.Optional<String> location, List<Finding> findings) {
+        if (location.isEmpty() || findings.stream().anyMatch(f -> f.source().equals("Well-formed")
+                && f.severity() == Severity.ERROR)) {
+            return null;
+        }
+        String reason = "The declared XML Schema cannot be loaded: " + location.get()
+                + " (give one with --xsd, or use --no-schema-lookup to check well-formedness only)";
+        findings.addFirst(new Finding("XSD", Severity.ERROR, 0, 0, reason, null, null));
+        return reason;
     }
 
     /**
@@ -410,7 +434,9 @@ final class ValidateCommand implements Callable<Integer> {
             if (result.truncated()) {
                 findings.add(new Finding("XSD", Severity.INFO, 0, 0, "Stopped after 10,000 problems.", null, null));
             }
-            return new FileResult(file, schema, findings, null, millisSince(start));
+            String notRun = schema != null || noSchemaLookup ? null : declaredSchemaMissing(
+                    org.fxt.freexmltoolkit.service.largefile.LargeFileValidation.declaredSchemaLocation(file), findings);
+            return new FileResult(file, schema, findings, notRun, millisSince(start));
         } catch (java.io.IOException | RuntimeException e) {
             String reason = "Cannot read the file: " + FxtCli.messageOf(e);
             return new FileResult(file, schema, List.of(new Finding("File", Severity.ERROR, 0, 0, reason, null, null)),

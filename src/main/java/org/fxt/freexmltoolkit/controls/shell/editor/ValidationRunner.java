@@ -172,6 +172,24 @@ public final class ValidationRunner {
         return EditorSchemaBinding.declaredSchemaFile(xml, baseDir);
     }
 
+    /** An {@code xsi:schemaLocation} / {@code xsi:noNamespaceSchemaLocation}, not just a namespace ending in .xsd. */
+    private static final java.util.regex.Pattern SCHEMA_LOCATION =
+            java.util.regex.Pattern.compile("[sS]chemaLocation\\s*=");
+
+    /**
+     * The schema location an XML text declares, as written or resolved. For callers that got nothing from
+     * {@link #declaredSchema}: the document names a schema that is missing or may not be read, so a
+     * well-formedness check alone must not pass for a validation.
+     *
+     * @return the location, empty when the document declares none
+     */
+    public static java.util.Optional<String> declaredSchemaLocation(String xml, File baseDir) {
+        if (xml == null || !SCHEMA_LOCATION.matcher(xml).find()) {
+            return java.util.Optional.empty();
+        }
+        return ServiceRegistry.get(XmlService.class).getSchemaNameFromXmlContent(xml, baseDir);
+    }
+
     private static final List<String> SCHEMA_NOT_LOADED = List.of(
             "Schema is invalid or unreadable",      // SaxonXmlValidationService
             "Schema validation error:",             // XercesXmlValidationService, XSD 1.0

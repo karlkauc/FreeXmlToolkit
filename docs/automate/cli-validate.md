@@ -55,6 +55,9 @@ remote schemas downloaded and cached), redirected by the [Schema Library](../gui
 XML catalogs, else the Schema Library entry for the root namespace or element. A file with a
 `<!DOCTYPE>` or a RELAX NG `<?xml-model?>` is validated against that DTD or RELAX NG schema. A file that
 names no schema is checked for well-formedness. `--no-schema-lookup` skips the lookup.
+A declared schema that cannot be loaded (missing, unreachable, on a network share the file merely names) makes
+the file "not validated" (exit code 3); give the schema with `--xsd`, or use `--no-schema-lookup` to check
+well-formedness only.
 
 **Large files.** XML files of 64 MB or more are validated while they are read, as a stream:
 memory stays flat whatever the size (a 1 GB file needs less than 20 MB). This applies to XML

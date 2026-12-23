@@ -144,16 +144,27 @@ public final class LargeFileValidation {
      * or the Schema Library's entry for its root, read from the first 64 KB.
      */
     public static Optional<File> declaredSchema(Path xml) {
+        return rootElement(xml).flatMap(root -> org.fxt.freexmltoolkit.controls.shell.editor.ValidationRunner
+                .declaredSchema(root, folderOf(xml)));
+    }
+
+    /** @return the schema location the root element declares, also when nothing can be loaded from there */
+    public static Optional<String> declaredSchemaLocation(Path xml) {
+        return rootElement(xml).flatMap(root -> org.fxt.freexmltoolkit.controls.shell.editor.ValidationRunner
+                .declaredSchemaLocation(root, folderOf(xml)));
+    }
+
+    private static File folderOf(Path xml) {
+        Path parent = xml.toAbsolutePath().getParent();
+        return parent == null ? null : parent.toFile();
+    }
+
+    /** The prolog and the root element's start tag, closed to a document of its own; empty when unreadable. */
+    private static Optional<String> rootElement(Path xml) {
         try (InputStream in = Files.newInputStream(xml)) {
-            byte[] head = in.readNBytes(64 * 1024);
-            String text = new String(head, StandardCharsets.UTF_8);
+            String text = new String(in.readNBytes(64 * 1024), StandardCharsets.UTF_8);
             int rootEnd = rootStartTagEnd(text);
-            if (rootEnd < 0) {
-                return Optional.empty();
-            }
-            Path parent = xml.toAbsolutePath().getParent();
-            return org.fxt.freexmltoolkit.controls.shell.editor.ValidationRunner.declaredSchema(
-                    text.substring(0, rootEnd) + "/>", parent == null ? null : parent.toFile());
+            return rootEnd < 0 ? Optional.empty() : Optional.of(text.substring(0, rootEnd) + "/>");
         } catch (IOException | RuntimeException e) {
             return Optional.empty();
         }

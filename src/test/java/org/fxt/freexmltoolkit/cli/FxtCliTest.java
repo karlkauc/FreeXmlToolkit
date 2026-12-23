@@ -125,6 +125,33 @@ class FxtCliTest {
         }
 
         @Test
+        @DisplayName("a declared schema that is missing or not allowed exits 3 instead of 'valid'")
+        void declaredSchemaMissing() throws Exception {
+            String xsi = "<root xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:";
+            for (String declaration : new String[] {"noNamespaceSchemaLocation=\"nowhere.xsd\"",
+                "noNamespaceSchemaLocation=\"file://server.invalid/share/nowhere.xsd\"",
+                "schemaLocation=\"urn:x nowhere.xsd\""}) {
+                Path document = write("missing-schema.xml", xsi + declaration + "/>");
+                for (long threshold : new long[] {ValidateCommand.STREAMING_BYTES, 1}) {
+                    ValidateCommand.streamingBytes = threshold;
+                    try {
+                        assertEquals(ExitCodes.NOT_RUN, run("validate", document), declaration + out + err);
+                        assertTrue(out.contains("nowhere.xsd"), out);
+                        assertFalse(out.contains("all valid"), out);
+                        // asked for: well-formedness only, or another schema
+                        assertEquals(ExitCodes.OK, run("validate", "--no-schema-lookup", document), out + err);
+                        assertEquals(ExitCodes.FAILED, run("validate", "-x", xsd, document), out + err);
+                    } finally {
+                        ValidateCommand.streamingBytes = ValidateCommand.STREAMING_BYTES;
+                    }
+                }
+            }
+            // not well-formed stays an invalid document, and a namespace ending in .xsd declares no schema
+            assertEquals(ExitCodes.FAILED, run("validate", write("bad.xml", xsi + "noNamespaceSchemaLocation=\"nowhere.xsd\">")));
+            assertEquals(ExitCodes.OK, run("validate", write("ns.xml", "<root xmlns=\"urn:nowhere.xsd\"/>")), out + err);
+        }
+
+        @Test
         @DisplayName("a malformed file is reported once per parse error")
         void malformed() throws Exception {
             Path broken = write("broken.xml", "<root><n>1</n>\n");
