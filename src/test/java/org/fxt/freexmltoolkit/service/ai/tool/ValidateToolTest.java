@@ -224,6 +224,30 @@ class ValidateToolTest {
         assertTrue(answer().contains("'x'"), answer());
     }
 
+    @Test
+    void aMissingDeclaredSchemaMeansNotRunAndLooksLikeARefusedOne() throws Exception {
+        Files.writeString(temp.resolve("outside.xsd"), XSD);
+        String xsi = "xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:noNamespaceSchemaLocation=";
+        java.util.Set<String> answers = new java.util.HashSet<>();
+        for (String location : List.of("missing.xsd", "../missing.xsd", "../outside.xsd",
+                temp.resolve("missing.xsd").toString(), temp.resolve("outside.xsd").toUri().toString())) {
+            Files.writeString(root.resolve("d.xml"), "<root " + xsi + "'" + location + "'><n>1</n></root>");
+            ToolResult result = call(args("xml_path", "d.xml"));
+            assertTrue(result.error(), location);
+            assertTrue(result.structured().get("not_run").getAsBoolean(), location + ": " + result.text());
+            assertFalse(result.structured().get("valid").getAsBoolean(), location);
+            answers.add(result.text() + result.structured());
+            assertFalse(call(args("xml_path", "d.xml", "declared_schema", false)).error(), location);
+            assertFalse(call(args("xml_path", "d.xml", "xsd_path", "s.xsd")).error(), location);
+
+            Files.writeString(root.resolve("d.xml"), "<root " + xsi + "'" + location + "'><n>");
+            ToolResult malformed = call(args("xml_path", "d.xml"));
+            assertFalse(malformed.structured().get("not_run").getAsBoolean(), location + ": " + malformed.text());
+            assertFalse(malformed.structured().get("valid").getAsBoolean(), location);
+        }
+        assertEquals(1, answers.size(), "the answer tells which files exist: " + answers);
+    }
+
     private String answer() {
         try {
             ToolResult result = call(args("xml_path", "d.xml"));

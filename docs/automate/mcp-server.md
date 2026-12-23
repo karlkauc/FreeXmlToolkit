@@ -83,7 +83,8 @@ The tools are read-only, and code an agent passes in runs restricted:
 - **Only the `--root` folders.** File arguments outside them are refused (links are resolved first, so a link
   cannot lead outside). Stylesheets, queries and XSpec tests can read with `doc()`, `unparsed-text()`,
   `collection()`, `xsl:include` / `xsl:import` only inside them too, and `validate` reads a schema or DTD that a
-  document names only from there (Schema Library and catalog entries of the user excepted).
+  document names only from there (Schema Library and catalog entries of the user excepted). When that schema is
+  missing or outside the folders, the answer is `not_run`, never `valid`.
 - **No network from code.** Stylesheets and queries cannot reach http, https or ftp. The server itself connects only
   where a document asks for its schema (`xsi:schemaLocation`, `xs:import`), as `fxt-cli validate` does — see
   [Operation without Internet](../administer/offline.md).

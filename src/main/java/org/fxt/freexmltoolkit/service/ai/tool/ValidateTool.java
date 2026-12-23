@@ -99,10 +99,13 @@ public final class ValidateTool implements AiTool {
                 args.version("xml_version", org.fxt.freexmltoolkit.service.standards.XmlVersionMode.class),
                 args.version("schematron_binding", org.fxt.freexmltoolkit.service.standards.SchematronBinding.class));
         var refused = new java.util.concurrent.atomic.AtomicBoolean();
+        boolean unresolved = false;
         if (xsd == null && declared) {
             Path baseDir = xml.file().map(Path::getParent).orElse(context.files().roots().getFirst());
             xsd = org.fxt.freexmltoolkit.util.ReadScope.within(context.files().roots(), () -> refused.set(true),
                     () -> ValidationRunner.declaredSchema(xml.text(), baseDir.toFile()).orElse(null));
+            unresolved = xsd == null
+                    && ValidationRunner.declaredSchemaLocation(xml.text(), baseDir.toFile()).isPresent();
         }
         String name = xml.file().map(f -> f.getFileName().toString()).orElse("inline.xml");
         File schema = xsd;
@@ -112,8 +115,12 @@ public final class ValidateTool implements AiTool {
 
         List<ValidationProblem> problems = new ArrayList<>(new LinkedHashSet<>(run.problems()));
         String notRunReason = run.failed() ? describeFailure(run) : schemaNotLoaded(problems);
-        if (notRunReason == null && xsd == null && refused.get()) {
-            notRunReason = "the schema or DTD the document declares is outside the allowed folders; give xsd_path";
+        boolean malformed = problems.stream().anyMatch(p -> p.source().equals("Well-formed")
+                && severity(p.severity()).equals("error"));
+        if (notRunReason == null && xsd == null && !malformed && (unresolved || refused.get())) {
+            // one text for both cases: the answer must not tell which files exist outside the folders
+            notRunReason = "the schema or DTD the document declares cannot be loaded (missing, or outside the allowed "
+                    + "folders); give xsd_path, or declared_schema false to check well-formedness only";
         }
         return report(problems, notRunReason, xsd, context);
     }
