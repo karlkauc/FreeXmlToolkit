@@ -142,7 +142,7 @@ final class EditorFileSync {
             // A binary file (Excel workbook, PDF, archive) would show as unreadable characters: ask first
             BinaryFiles.Kind binary = tab.binaryConfirmed ? BinaryFiles.Kind.TEXT : BinaryFiles.detect(path);
             if (binary != BinaryFiles.Kind.TEXT) {
-                Platform.runLater(() -> handleBinary(tab, path, binary, openStart));
+                Platform.runLater(() -> handleBinary(tab, path, binary));
                 return;
             }
             guardSizeAndRead(tab, path, openStart);
@@ -171,8 +171,10 @@ final class EditorFileSync {
                 if (choice == LargeFileChoice.EDITOR && schemaStatus) {
                     host.publishSchemaStatus(tab, SchemaStatus.LOADING);
                 }
+                // the clock starts again: the time the question was open is the user's, not the read's
+                long answered = System.nanoTime();
                 switch (choice) {
-                    case EDITOR -> org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> readAndShow(tab, path, openStart));
+                    case EDITOR -> org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> readAndShow(tab, path, answered));
                     case VIEWER -> {
                         host.closeTabNow(tab);
                         host.openLargeFileViewer(path);
@@ -219,14 +221,16 @@ final class EditorFileSync {
     }
 
     /** Asks what to do with a binary file and does it; on the FX thread. */
-    private void handleBinary(EditorTab tab, Path path, BinaryFiles.Kind kind, long openStart) {
+    private void handleBinary(EditorTab tab, Path path, BinaryFiles.Kind kind) {
         if (EditorTab.isAbandoned(tab)) {
             return;
         }
         BinaryChoice choice = askBinaryFile(path, kind);
         if (choice == BinaryChoice.TEXT) {
             tab.binaryConfirmed = true;
-            org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> guardSizeAndRead(tab, path, openStart));
+            // the clock starts again: the time the question was open is the user's, not the read's
+            long answered = System.nanoTime();
+            org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> guardSizeAndRead(tab, path, answered));
             return;
         }
         UsageEvents.fileOpenBinary(tab.document.getFileType().docKind(),
