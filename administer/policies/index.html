@@ -4768,7 +4768,8 @@ files in one folder set the application up for every user on a computer:</p>
 <p>To keep the files somewhere else, for example on a network share, set the environment variable
 <code>FXT_POLICY_FILE</code> machine-wide to the full path of the policy file. The Java option
 <code>-Dfxt.policy.file=&lt;path&gt;</code> does the same. <code>defaults.properties</code> is then read from the same
-folder.</p>
+folder. Because users can set both themselves, such a file only adds to the files in the machine
+folder above: a value set there stays in force.</p>
 <p>Users only need read access; only administrators should be able to write. The application reads
 the files at start, so users have to restart it after a change.</p>
 <h2 id="file-format">File format<a class="headerlink" href="#file-format" title="Permanent link">¶</a></h2>

@@ -4904,7 +4904,10 @@ in the editor: <code>xsi:schemaLocation</code> / <code>xsi:noNamespaceSchemaLoca
 remote schemas downloaded and cached), redirected by the <a href="../../guides/design-schemas/schema-library/">Schema Library</a> and
 XML catalogs, else the Schema Library entry for the root namespace or element. A file with a
 <code>&lt;!DOCTYPE&gt;</code> or a RELAX NG <code>&lt;?xml-model?&gt;</code> is validated against that DTD or RELAX NG schema. A file that
-names no schema is checked for well-formedness. <code>--no-schema-lookup</code> skips the lookup.</p>
+names no schema is checked for well-formedness. <code>--no-schema-lookup</code> skips the lookup.
+A declared schema that cannot be loaded (missing, unreachable, on a network share the file merely names) makes
+the file "not validated" (exit code 3); give the schema with <code>--xsd</code>, or use <code>--no-schema-lookup</code> to check
+well-formedness only.</p>
 <p><strong>Large files.</strong> XML files of 64 MB or more are validated while they are read, as a stream:
 memory stays flat whatever the size (a 1 GB file needs less than 20 MB). This applies to XML
 Schema and well-formedness checks; with <code>--schematron</code> the file is read into memory as usual.

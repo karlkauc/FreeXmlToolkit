@@ -4706,7 +4706,8 @@ and where the protection ends. The user-facing description of the protections is
 <a href="../offline/">Operation without internet</a>.</p>
 <h2 id="scope-and-assumptions">Scope and assumptions<a class="headerlink" href="#scope-and-assumptions" title="Permanent link">¶</a></h2>
 <p>FreeXmlToolkit is a desktop application. It runs with the rights of the signed-in user and has
-no server component, no listening port and no account system. The assets to protect are the
+no server component and no account system. The only port it opens is on the loopback address: a second start
+hands its files to the running window there, with a token only the user can read. The assets to protect are the
 user's files, the credentials the application stores (proxy password) and the machine's network
 position (it may reach intranet hosts that an attacker cannot).</p>
 <p><strong>Untrusted input</strong> is any file the user opens or a document refers to: XML instances, XSD,
@@ -4748,7 +4749,7 @@ release, see <a href="../../reference/licenses/#software-bill-of-materials-sbom"
 </tr>
 <tr>
 <td><strong>Remote schemas</strong> (<code>schemaLocation</code>, <code>xs:import</code>)</td>
-<td>Downloaded over http/https only from public addresses: loopback, private (10/8, 172.16/12, 192.168/16), link-local, cloud metadata (169.254.169.254) and multicast addresses are refused, at most 5 redirects. Downloads are checked to be a schema before they are cached.</td>
+<td>Downloaded over http/https only from public addresses: loopback, private (10/8, 172.16/12, 192.168/16), shared (100.64/10), unique local IPv6, link-local, cloud metadata (169.254.169.254) and multicast addresses are refused, also when an IPv6 address wraps them or a public server redirects there; at most 5 redirects. Downloads are checked to be a schema before they are cached.</td>
 <td><code>-Dfxt.schema.namespaceFallback=false</code>, <code>-Dfxt.schema.localCopies=false</code>; Schema Library / OASIS catalogs map URLs to local files</td>
 </tr>
 <tr>
@@ -4758,7 +4759,7 @@ release, see <a href="../../reference/licenses/#software-bill-of-materials-sbom"
 </tr>
 <tr>
 <td><strong>Stylesheets and queries reading the network</strong></td>
-<td>In XSLT, XQuery and XPath (Query Console, grid formulas and filters), <code>doc()</code>, <code>document()</code>, <code>unparsed-text()</code> and <code>unparsed-text-lines()</code> refuse http, https and ftp (URLs mapped by the Schema Library or a catalog excepted); <code>collection()</code> serves only the files selected for the run.</td>
+<td>In XSLT, XQuery and XPath (Query Console, grid formulas and filters), <code>doc()</code>, <code>document()</code>, <code>unparsed-text()</code> and <code>unparsed-text-lines()</code> read only local files (URLs mapped by the Schema Library or a catalog excepted); on Windows a network share counts as local only when the opened file lies on it. <code>collection()</code> follows the same rule for every member. Grid formulas and the checks while typing read no other files at all.</td>
 <td>–</td>
 </tr>
 <tr>
@@ -4773,12 +4774,12 @@ release, see <a href="../../reference/licenses/#software-bill-of-materials-sbom"
 </tr>
 <tr>
 <td><strong>XProc pipelines</strong> running programs or reaching the network</td>
-<td>Pipelines that use <code>p:os-exec</code>, <code>p:run</code> (a pipeline computed at run time) or <code>p:http-request</code>, also in imported libraries, are refused before they run. Documents, imports and <code>doc()</code> targets may only be local files: XML Calabash's resolver allows only <code>file:</code> and <code>jar:</code> URIs, and its HTTP client is sent to an address where nothing listens. Pipelines can still read and write local files (<code>p:store</code>, <code>p:file-*</code>).</td>
+<td>Pipelines that use <code>p:os-exec</code>, <code>p:run</code> (a pipeline computed at run time) or <code>p:http-request</code>, also in imported libraries, are refused before they run, and again when such a step is about to start. Documents, imports and <code>doc()</code> targets may only be local files: XML Calabash's resolver allows only <code>file:</code> and <code>jar:</code> URIs, and its HTTP client is sent to an address where nothing listens. Pipelines can still read and write local files (<code>p:store</code>, <code>p:file-*</code>).</td>
 <td><code>security.xproc.unrestricted</code> (Settings → Network &amp; Security, default off)</td>
 </tr>
 <tr>
 <td><strong>HTML previews</strong> running scripts or loading remote content</td>
-<td>Previews of HTML files, XSLT output and generated documentation run no JavaScript, open no popups, load images, styles and fonts only from <code>data:</code> URIs or local files (a Content-Security-Policy is added to the page) and do not follow links to remote pages. Exception: an HTML report the application itself made (PK rule report, regulatory and FundsXML data-quality reports) runs its own inline script - filters, navigation - under a policy that still loads nothing from the network; the same file saved and opened again previews without it.</td>
+<td>Previews of HTML files, XSLT output and generated documentation run no JavaScript, open no popups, load images, styles and fonts only from <code>data:</code> URIs or local files (a Content-Security-Policy is put in front of the page, a <code>refresh</code> that would leave it is removed) and do not follow links to remote pages. Exception: an HTML report the application itself made (PK rule report, regulatory and FundsXML data-quality reports) runs its own inline script - filters, navigation - under a policy that still loads nothing from the network; the same file saved and opened again previews without it.</td>
 <td><code>security.htmlPreview.allowActiveContent</code> (Settings → Network &amp; Security, default off)</td>
 </tr>
 <tr>
@@ -4808,7 +4809,7 @@ release, see <a href="../../reference/licenses/#software-bill-of-materials-sbom"
 </tr>
 <tr>
 <td><strong>Stored proxy password</strong></td>
-<td>Encrypted with AES-256-GCM; the key is derived (PBKDF2-SHA256) from machine identifiers, so the properties file alone does not reveal it on another machine. This protects against casual disclosure, not against code running as the same user on the same machine.</td>
+<td>Encrypted with AES-256-GCM; the random key is in <code>~/.freeXmlToolkit/secret.key</code>. On macOS and Linux both files are readable for the user only. Values of earlier versions are still read and get the new key when the settings are saved. This does not protect against code running as the same user.</td>
 <td>–</td>
 </tr>
 <tr>
@@ -4818,7 +4819,7 @@ release, see <a href="../../reference/licenses/#software-bill-of-materials-sbom"
 </tr>
 <tr>
 <td><strong>Project files writing elsewhere</strong> (a <code>.fxtproj</code> from a repository or a download)</td>
-<td>The output of a scenario must be a relative path inside the project folder; <code>../…</code> and absolute paths are refused before the scenario runs.</td>
+<td>The output of a scenario must be a relative path inside the project folder; <code>../…</code>, absolute paths and links that lead out of the folder are refused before the scenario runs. A catalog the project brings does not make the files it names trusted.</td>
 <td>–</td>
 </tr>
 <tr>
@@ -4828,7 +4829,7 @@ release, see <a href="../../reference/licenses/#software-bill-of-materials-sbom"
 </tr>
 <tr>
 <td><strong>AI providers</strong> (the assistant sends parts of a document to a model)</td>
-<td>Off by default; only the provider the user configured is contacted, through the application's connection service (proxy, certificates). Data levels limit what is sent (remote providers: schema only by default; values are removed from outlines and validator messages); every request can be previewed, the first one per provider always; the first use of a remote provider asks, naming the host. API keys are stored encrypted or read from an environment variable, never from the machine-wide files, and never logged.</td>
+<td>Off by default; only the provider the user configured is contacted, through the application's connection service (proxy, certificates). Data levels limit what is sent (remote providers: schema only by default; values are removed from outlines and validator messages, and from the error reports of a query or stylesheet the model wrote); every request can be previewed, the first one per provider always; the first use of a remote provider asks, naming the host. API keys are stored encrypted or read from an environment variable, never from the machine-wide files, and never logged.</td>
 <td><code>ai.allowed=false</code>, <code>ai.remote.allowed=false</code> (policy); Settings → AI</td>
 </tr>
 <tr>
@@ -4839,6 +4840,21 @@ release, see <a href="../../reference/licenses/#software-bill-of-materials-sbom"
 <tr>
 <td><strong>Path traversal in file names from documents</strong></td>
 <td>Paths are validated (parent traversals, system directories, encoded sequences, null bytes, symlink escapes).</td>
+<td>–</td>
+</tr>
+<tr>
+<td><strong>Generated schema documentation</strong> carrying active content or writing elsewhere</td>
+<td>Names from the schema are turned into safe file names; documentation texts are cleaned (no scripts, event handlers or <code>javascript:</code> links).</td>
+<td>–</td>
+</tr>
+<tr>
+<td><strong>Links in documents</strong> that start programs</td>
+<td>Only http, https and mailto addresses are handed to the system.</td>
+<td>–</td>
+</tr>
+<tr>
+<td><strong>Formulas in CSV reports</strong></td>
+<td>Text cells of report exports that a spreadsheet would run as a formula get a leading <code>'</code>. Data conversions keep every value as it is.</td>
 <td>–</td>
 </tr>
 <tr>
@@ -4855,10 +4871,10 @@ untrusted sources:</p>
 <li><strong>XProc pipelines</strong> can read and write local files (<code>p:store</code>, <code>p:file-copy</code>, <code>p:file-delete</code>, …)
   with the user's rights, like a script. Run only pipelines you trust; with
   <code>security.xproc.unrestricted</code> they can also run programs and reach the network.</li>
-<li><strong>Stylesheets write files.</strong> <code>xsl:result-document</code> writes to any path the user may write to,
-  as in every XSLT 2.0+ processor; this also holds for the stylesheet of a project scenario and
-  for the stylesheet under test in an XSpec run. Only the debugger and the tools of the MCP server keep such
-  results in memory. Run only stylesheets you trust.</li>
+<li><strong>Stylesheets write files once extensions are allowed.</strong> Saxon compiles <code>xsl:result-document</code> only with
+  <code>security.xslt.allow.extensions</code> on (default off). It then writes to any path the user may write to, also for the
+  stylesheet of a project scenario and the one under test in an XSpec run. The debugger and the tools of the MCP
+  server always keep such results in memory. Run only stylesheets you trust.</li>
 <li><strong>Runaway expressions in the MCP server.</strong> Saxon cannot be interrupted: a loop inside one XPath expression
   keeps running after its call has been answered as timed out. <code>fxt-cli mcp</code> exits after three such calls.</li>
 <li><strong>Schematron in the MCP server's <code>validate</code></strong> runs like the Validation panel, so its <code>doc()</code> is not limited to
@@ -4866,6 +4882,9 @@ untrusted sources:</p>
 <li><strong>Opening a document downloads its schema.</strong> An <code>xsi:schemaLocation</code> with an http(s) URL is
   fetched when the file is opened (from public addresses only; the Schema Library and catalogs
   are asked first). The download reveals to that server that the file was opened.</li>
+<li><strong>Host names that change their address</strong> between the check and the connection (DNS rebinding) are not detected.</li>
+<li><strong>Proxy credentials</strong> are bound to the configured proxy only for a proxy entered by hand; with the system's
+  proxy or automatic configuration they go to the proxy the system names.</li>
 <li><strong>Host names that do not resolve</strong> on the client are not refused by the private-address check;
   the connection is left to fail on its own.</li>
 <li><strong>Same-user attacks</strong> (malware running as the signed-in user) are out of scope: it can read
