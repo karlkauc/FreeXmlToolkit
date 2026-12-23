@@ -4823,6 +4823,7 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 </ul>
 <h3 id="command-line">Command line<a class="headerlink" href="#command-line" title="Permanent link">¶</a></h3>
 <ul>
+<li><strong><code>fxt-cli scenario --check --report FILE</code></strong> writes the report in the text format, too.</li>
 <li><strong><code>fxt-cli</code> reads and writes files in the encoding they declare.</strong> ISO-8859-1 files with umlauts no longer stop with
   <em>Input length = 1</em>. <a href="../../automate/command-line/">More</a></li>
 </ul>
@@ -4836,6 +4837,10 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <li><strong>Updates:</strong> on Linux the application restarts after an update, and on Windows an updated installation uses the
   startup cache from the first start.</li>
 <li><strong>Save As with selected text</strong> no longer fails when the <em>edited with</em> comment is added.</li>
+<li><strong>Files in other encodings</strong> such as ISO-8859-1 no longer fail when a folder is validated or transformed, as the
+  input file of a query, when debugging an XSL-FO stylesheet, decrypting or running XSpec again.</li>
+<li><strong>The favorites star</strong> of a file row works as soon as you add the first favorite; it stayed greyed out until the panel
+  was opened anew.</li>
 <li><strong>Links open on more Linux desktops,</strong> such as KDE and Wayland.</li>
 <li><strong>A file opened from the file manager while a dialog is open</strong> no longer blocks the window on Windows.</li>
 </ul>
