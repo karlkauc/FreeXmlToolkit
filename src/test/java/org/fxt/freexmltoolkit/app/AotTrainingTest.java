@@ -27,13 +27,33 @@ class AotTrainingTest {
         }
 
         @Override
+        public void validate() {
+            calls.add("validate");
+        }
+
+        @Override
+        public void edit() {
+            calls.add("edit");
+        }
+
+        @Override
+        public void showDialog() {
+            calls.add("show dialog");
+        }
+
+        @Override
+        public void closeDialog() {
+            calls.add("close dialog");
+        }
+
+        @Override
         public void exit() {
             calls.add("exit");
         }
     }
 
     @Test
-    void runOpensTheExampleInEveryViewAndExitsLast() {
+    void runPlaysAFirstSessionAndExitsLast() {
         RecordingHost host = new RecordingHost();
         List<Long> delays = new ArrayList<>();
         AotTraining.run(AotTraining.steps(Path.of("ex")), host, (delay, action) -> {
@@ -42,6 +62,7 @@ class AotTrainingTest {
         });
         assertEquals(List.of(
                 "open order.xml", "view TREE", "view GRAPHIC", "view TEXT",
+                "validate", "edit", "show dialog", "close dialog",
                 "open order.xsd", "view GRAPHIC", "view OVERVIEW", "view TEXT",
                 "open order-summary.xslt", "exit"), host.calls);
         assertTrue(delays.stream().allMatch(d -> d > 0), "every step waits for the previous one");
@@ -61,6 +82,26 @@ class AotTrainingTest {
             @Override
             public void viewMode(ViewMode mode) {
                 host.viewMode(mode);
+            }
+
+            @Override
+            public void validate() {
+                host.validate();
+            }
+
+            @Override
+            public void edit() {
+                host.edit();
+            }
+
+            @Override
+            public void showDialog() {
+                host.showDialog();
+            }
+
+            @Override
+            public void closeDialog() {
+                host.closeDialog();
             }
 
             @Override

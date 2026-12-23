@@ -18,7 +18,9 @@ import org.fxt.freexmltoolkit.controls.shell.editor.ViewMode;
  *
  * <p>The run does what a first session does: the shell comes up, then the bundled example
  * ({@link org.fxt.freexmltoolkit.controls.shell.editor.ExampleFiles}) is opened and shown in each view
- * mode, an XSD in its diagram and overview, an XSLT, and the application exits. Steps are spaced so
+ * mode, validated, edited, a dialog is shown, then an XSD in its diagram and overview, an XSLT, and the
+ * application exits. What is not used here is loaded from the JARs at its first use, on the FX thread: on a
+ * slow disk the first validation, the first keystrokes and the first dialog stalled for 2-4 s each. Steps are spaced so
  * that the asynchronous loading of each one finishes; a failing step is logged and skipped. While it
  * runs there is no telemetry, no single-instance hand-over, no update check and no plugin startup task
  * (they would go to the network on the build machine); the build passes its own {@code user.home}.
@@ -40,6 +42,18 @@ public final class AotTraining {
 
         /** Switches the active document to a view mode. */
         void viewMode(ViewMode mode);
+
+        /** Validates the active document as the toolbar button does. */
+        void validate();
+
+        /** Types into the active document (validation while typing follows by itself); nothing is saved. */
+        void edit();
+
+        /** Shows a confirmation like the one for unsaved changes, without waiting for an answer. */
+        void showDialog();
+
+        /** Closes the confirmation again. */
+        void closeDialog();
 
         /** Ends the application normally (the JVM writes the cache on exit). */
         void exit();
@@ -86,6 +100,10 @@ public final class AotTraining {
                 new Step(2_500, "XML tree", h -> h.viewMode(ViewMode.TREE)),
                 new Step(1_500, "XML grid", h -> h.viewMode(ViewMode.GRAPHIC)),
                 new Step(1_500, "XML text", h -> h.viewMode(ViewMode.TEXT)),
+                new Step(1_000, "validate", Host::validate),
+                new Step(2_000, "edit", Host::edit),
+                new Step(2_500, "show dialog", Host::showDialog),
+                new Step(1_500, "close dialog", Host::closeDialog),
                 new Step(1_000, "open XSD", h -> h.open(xsd)),
                 new Step(2_500, "XSD diagram", h -> h.viewMode(ViewMode.GRAPHIC)),
                 new Step(1_500, "XSD overview", h -> h.viewMode(ViewMode.OVERVIEW)),

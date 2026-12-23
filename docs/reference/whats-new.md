@@ -13,6 +13,9 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **Fewer pauses on slow disks:** the first validation, the first keystrokes and the first dialog after a start no
+  longer wait for program files to be read; they now come from the startup cache.
+
 ## Released versions
 
 - [3.x](whats-new-3.md) - 3.0 to 3.12.0, the current release

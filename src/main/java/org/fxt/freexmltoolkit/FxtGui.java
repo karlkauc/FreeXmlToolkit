@@ -495,6 +495,8 @@ public class FxtGui extends Application {
     /** The build's training run for the startup cache ({@link org.fxt.freexmltoolkit.app.AotTraining}). */
     private static void startAotTraining(org.fxt.freexmltoolkit.controls.shell.UnifiedShellView shell) {
         org.fxt.freexmltoolkit.app.AotTraining.start(new org.fxt.freexmltoolkit.app.AotTraining.Host() {
+            private javafx.scene.control.Alert dialog;
+
             @Override
             public void open(java.nio.file.Path file) {
                 shell.openFileFromSystem(file);
@@ -503,6 +505,35 @@ public class FxtGui extends Application {
             @Override
             public void viewMode(org.fxt.freexmltoolkit.controls.shell.editor.ViewMode mode) {
                 shell.getEditorHost().setActiveViewMode(mode);
+            }
+
+            @Override
+            public void validate() {
+                shell.getEditorHost().runValidation();
+            }
+
+            @Override
+            public void edit() {
+                // not well-formed at any place, so the validation that follows has a problem to list
+                shell.getEditorHost().insertTextAtCaret("<");
+            }
+
+            @Override
+            public void showDialog() {
+                dialog = org.fxt.freexmltoolkit.util.DialogHelper.createStyledAlert(
+                        javafx.scene.control.Alert.AlertType.CONFIRMATION,
+                        org.fxt.freexmltoolkit.i18n.I18n.t("EditorFileSync.unsaved-changes"),
+                        org.fxt.freexmltoolkit.i18n.I18n.t("EditorFileSync.save-changes-to-before-quitting", "order.xml"),
+                        org.fxt.freexmltoolkit.i18n.I18n.t("EditorFileSync.your-changes-will-be-lost"));
+                dialog.initOwner(shell.getScene().getWindow());
+                dialog.show();
+            }
+
+            @Override
+            public void closeDialog() {
+                if (dialog != null) {
+                    dialog.close();
+                }
             }
 
             @Override

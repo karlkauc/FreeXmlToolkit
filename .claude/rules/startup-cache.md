@@ -29,7 +29,7 @@ jpackage run. Logs: `build/aot/<platform>-<arch>-<type>/{training,check,jpackage
 fails the build (package without cache, no `-XX:AOTCache`). `-PaotCache=false` skips it.
 
 **The training run** (`app/AotTraining`): after the window is shown it opens the bundled example
-(`ExampleFiles`) in every view mode, an XSD (diagram, overview), an XSLT, then `Platform.exit()`; 90 s deadline.
+(`ExampleFiles`) in every view mode, validates it, types into it, shows a confirmation dialog, then an XSD (diagram, overview), an XSLT, then `Platform.exit()`; 90 s deadline.
 Off in training: telemetry, single-instance hand-over (`prepareProcess`), update check and plugin startup tasks
 (`ShellBootstrap`). Classes loaded there are in the cache; everything in the cache is mapped at every start, so
 adding steps makes the start a little slower and the first use of those features faster.
