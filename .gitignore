@@ -195,3 +195,6 @@ bank_23/
 # Python bytecode (scripts/)
 __pycache__/
 *.pyc
+
+# Local spreadsheets in the project root (may hold real data); test fixtures live under src/
+/*.xlsx
