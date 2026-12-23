@@ -67,7 +67,7 @@ public record ProviderConfig(String id, String name, ProviderKind kind, Provider
         if (host.isEmpty()) {
             return false;
         }
-        if (host.equals("localhost") || host.endsWith(".localhost") || host.startsWith("127.") || host.equals("::1")
+        if (host.equals("localhost") || host.endsWith(".localhost") || host.equals("::1")
                 || host.equals("0:0:0:0:0:0:0:1")) {
             return true;
         }

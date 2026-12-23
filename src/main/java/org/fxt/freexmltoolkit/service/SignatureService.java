@@ -371,6 +371,40 @@ public class SignatureService {
                 Collections.singletonList(ref));
     }
 
+    /**
+     * What a valid signature does not vouch for: content outside its references (a signed element can be moved into
+     * a forged document) and further signatures, which are not checked. Empty when the whole document is signed.
+     */
+    private static String limitsOf(XMLSignature signature, Document doc, int signatures) {
+        StringBuilder limits = new StringBuilder();
+        Element root = doc.getDocumentElement();
+        boolean signatureIsTheDocument = XMLSignature.XMLNS.equals(root.getNamespaceURI())
+                && "Signature".equals(root.getLocalName());
+        java.util.List<String> parts = new java.util.ArrayList<>();
+        boolean whole = false;
+        for (Object entry : signature.getSignedInfo().getReferences()) {
+            Reference reference = (Reference) entry;
+            String uri = reference.getURI() == null ? "" : reference.getURI();
+            boolean rootReferenced = uri.isEmpty() || uri.equals("#xpointer(/)")
+                    || uri.startsWith("#") && isIdOf(root, uri.substring(1));
+            boolean unfiltered = reference.getTransforms().stream().map(Transform::getAlgorithm)
+                    .allMatch(a -> a.equals(Transform.ENVELOPED) || a.contains("c14n"));
+            whole |= rootReferenced && unfiltered;
+            parts.add(uri.isEmpty() ? "a filtered part of the document" : uri);
+        }
+        if (!whole && !signatureIsTheDocument) {
+            limits.append(" It does not cover the whole document, only: ").append(String.join(", ", parts)).append('.');
+        }
+        if (signatures > 1) {
+            limits.append(" The document has ").append(signatures).append(" signatures; only the first was checked.");
+        }
+        return limits.toString();
+    }
+
+    private static boolean isIdOf(Element element, String id) {
+        return java.util.stream.Stream.of("Id", "ID", "id").anyMatch(name -> id.equals(element.getAttribute(name)));
+    }
+
     /** How a signature validation ended — the UI maps each status to a speaking message. */
     public enum ValidationStatus {
         /** The signature cryptographically matches the document. */
@@ -390,9 +424,19 @@ public class SignatureService {
     /**
      * The result of {@link #validateSignatureDetailed(File)}: a status plus a
      * plain-language message describing what happened (suitable for the UI) and
-     * the underlying cause for technical details, if any.
+     * the underlying cause for technical details, if any. {@code signerChain} is only set for a valid signature:
+     * the certificate whose key verified it, followed by its issuers from the same KeyInfo; empty when the
+     * signature was verified with a bare KeyValue. A trust decision must use this chain, never certificates
+     * looked up in the document (anyone can put a trusted one there).
      */
-    public record ValidationOutcome(ValidationStatus status, String message, Throwable cause) {
+    public record ValidationOutcome(ValidationStatus status, String message, Throwable cause,
+                                    java.util.List<X509Certificate> signerChain) {
+
+        /** An outcome without a signer certificate. */
+        public ValidationOutcome(ValidationStatus status, String message, Throwable cause) {
+            this(status, message, cause, java.util.List.of());
+        }
+
         /** True only for {@link ValidationStatus#VALID}. */
         public boolean isValid() {
             return status == ValidationStatus.VALID;
@@ -448,7 +492,8 @@ public class SignatureService {
                         new SecurityException("Usage of " + weakAlgorithm + " is forbidden."));
             }
 
-            DOMValidateContext valContext = new DOMValidateContext(new X509KeySelector(), signatureNode);
+            X509KeySelector keySelector = new X509KeySelector();
+            DOMValidateContext valContext = new DOMValidateContext(keySelector, signatureNode);
 
             // Same-document references ("#foo") point at an element by its Id attribute
             // (ds:Object of ENVELOPING signatures, XAdES SignedProperties, a signed record
@@ -489,7 +534,8 @@ public class SignatureService {
             boolean coreValidity = signature.validate(valContext);
             if (coreValidity) {
                 logger.info("Signature in '{}' is valid.", signedFile.getName());
-                return new ValidationOutcome(ValidationStatus.VALID, "The signature is valid.", null);
+                return new ValidationOutcome(ValidationStatus.VALID, "The signature is valid."
+                        + limitsOf(signature, doc, signatureNodeList.getLength()), null, keySelector.signerChain());
             }
             logger.warn("Signature in '{}' is INVALID.", signedFile.getName());
             // Diagnose WHAT failed: the signature value, or which reference digest.
@@ -688,7 +734,7 @@ public class SignatureService {
         KeyType type = keyType != null ? keyType : KeyType.RSA_2048;
         try {
             Path outputDir = Paths.get("certs", alias);
-            Files.createDirectories(outputDir);
+            org.fxt.freexmltoolkit.util.PrivateFiles.createFolder(outputDir);
 
             KeyPair keyPair = generateKeyPair(type);
             X509Certificate certificate = createSelfSignedCertificate(keyPair, x500NameBuilder,
@@ -768,10 +814,11 @@ public class SignatureService {
         // Write summary file
         Path summaryFile = outputDir.resolve("summary.txt");
         String summaryText = String.format(
-                "Keystore Alias: %s%nKeystore Password: %s%nAlias Password: %s%n%nCertificate Details:%n%s",
-                alias, keystorePassword, aliasPassword, certificate.toString()
+                "Keystore Alias: %s%n%nCertificate Details:%n%s", alias, certificate.toString()
         );
-        Files.writeString(summaryFile, summaryText, StandardCharsets.UTF_8);
+        try (java.io.OutputStream out = org.fxt.freexmltoolkit.util.PrivateFiles.newOutputStream(summaryFile)) {
+            out.write(summaryText.getBytes(StandardCharsets.UTF_8));
+        }
 
         // Write public key (certificate) to PEM
         Path certFile = outputDir.resolve(alias + "_publicKey.pem");
@@ -782,7 +829,8 @@ public class SignatureService {
         // Write encrypted private key to PEM
         Path keyFile = outputDir.resolve(alias + "_privateKey.pem");
         JcePEMEncryptorBuilder encryptorBuilder = new JcePEMEncryptorBuilder(PEM_ENCRYPT_ALGORITHM).setProvider(SECURITY_PROVIDER);
-        try (JcaPEMWriter keyWriter = new JcaPEMWriter(new FileWriter(keyFile.toFile(), java.nio.charset.StandardCharsets.UTF_8))) {
+        try (JcaPEMWriter keyWriter = new JcaPEMWriter(new java.io.OutputStreamWriter(
+                org.fxt.freexmltoolkit.util.PrivateFiles.newOutputStream(keyFile), StandardCharsets.UTF_8))) {
             keyWriter.writeObject(keyPair.getPrivate(), encryptorBuilder.build(keystorePassword.toCharArray()));
         }
         logger.info("PEM files and summary written to '{}'", outputDir.toAbsolutePath());
@@ -813,7 +861,7 @@ public class SignatureService {
         keyStore.setKeyEntry(alias, keyPair.getPrivate(), aliasPassword.toCharArray(), new java.security.cert.Certificate[]{certificate});
 
         File outputFile = outputDir.resolve(alias + "_KeyStore.jks").toFile();
-        try (FileOutputStream fos = new FileOutputStream(outputFile)) {
+        try (java.io.OutputStream fos = org.fxt.freexmltoolkit.util.PrivateFiles.newOutputStream(outputFile.toPath())) {
             keyStore.store(fos, keystorePassword.toCharArray());
         }
         logger.info("Keystore successfully created at '{}'", outputFile.getAbsolutePath());
@@ -846,6 +894,34 @@ public class SignatureService {
      */
     private static class X509KeySelector extends KeySelector {
 
+        private X509Certificate signer;
+        private final java.util.List<X509Certificate> embedded = new java.util.ArrayList<>();
+
+        /** @return the certificate whose key was used and its issuers, or an empty list for a KeyValue */
+        java.util.List<X509Certificate> signerChain() {
+            java.util.List<X509Certificate> chain = new java.util.ArrayList<>();
+            X509Certificate current = signer;
+            while (current != null && !chain.contains(current)) {
+                chain.add(current);
+                X509Certificate issued = current;
+                current = issued.getSubjectX500Principal().equals(issued.getIssuerX500Principal()) ? null
+                        : embedded.stream().filter(c -> isIssuer(c, issued)).findFirst().orElse(null);
+            }
+            return java.util.List.copyOf(chain);
+        }
+
+        private static boolean isIssuer(X509Certificate candidate, X509Certificate issued) {
+            if (!candidate.getSubjectX500Principal().equals(issued.getIssuerX500Principal())) {
+                return false;
+            }
+            try {
+                issued.verify(candidate.getPublicKey());
+                return true;
+            } catch (java.security.GeneralSecurityException e) {
+                return false;
+            }
+        }
+
         @Override
         public KeySelectorResult select(KeyInfo keyInfo, Purpose purpose, AlgorithmMethod method, XMLCryptoContext context) throws KeySelectorException {
             if (keyInfo == null) {
@@ -860,6 +936,14 @@ public class SignatureService {
             String unreadableKeyValue = null;
             java.util.List<PublicKey> keyValueKeys = new java.util.ArrayList<>();
             java.util.Set<String> otherEntries = new java.util.LinkedHashSet<>();
+            signer = null;
+            embedded.clear();
+            for (Object keyInfoEntry : keyInfo.getContent()) {
+                if (keyInfoEntry instanceof X509Data data) {
+                    data.getContent().stream().filter(X509Certificate.class::isInstance)
+                            .map(X509Certificate.class::cast).forEach(embedded::add);
+                }
+            }
             for (Object keyInfoEntry : keyInfo.getContent()) {
                 if (keyInfoEntry instanceof X509Data x509Data) {
                     sawX509Data = true;
@@ -869,6 +953,7 @@ public class SignatureService {
                             final PublicKey publicKey = certificate.getPublicKey();
                             // Make sure the algorithm is compatible
                             if (algEquals(method.getAlgorithm(), publicKey.getAlgorithm())) {
+                                signer = certificate;
                                 return new SimpleKeySelectorResult(publicKey);
                             }
                             rejectedKeyAlgorithm = publicKey.getAlgorithm();

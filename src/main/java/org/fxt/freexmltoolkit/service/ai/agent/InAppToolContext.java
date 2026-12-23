@@ -42,6 +42,11 @@ public final class InAppToolContext {
         return ToolContext.of(new WorkspaceAccess(new ArrayList<>(roots)), limits);
     }
 
+    /** The context without any folder, to run code a provider wrote: it sees only the texts it is given. */
+    public static ToolContext withoutFiles(ToolContext context) {
+        return ToolContext.of(WorkspaceAccess.none(), context.limits());
+    }
+
     /** The roots of a context as files, for engine calls that take folders. */
     public static List<Path> roots(ToolContext context) {
         return context.files().roots();

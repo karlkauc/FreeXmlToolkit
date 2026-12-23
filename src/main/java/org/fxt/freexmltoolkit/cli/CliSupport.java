@@ -113,6 +113,7 @@ final class CliSupport {
         if (file != null && !Files.isRegularFile(file)) {
             throw new CommandLine.ParameterException(commandLine, what + " not found: " + file);
         }
+        org.fxt.freexmltoolkit.util.LocalUris.trustHostOf(file);
     }
 
     /**

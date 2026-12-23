@@ -102,7 +102,9 @@ public final class ProblemFixVerifier implements Verifier {
             plan = XPathReplacePlanner.plan(xml, query, mode, replacement, matches).plan();
             changed = plan.applyTo(xml);
         } catch (XPathMatchLocator.XPathEditException e) {
-            return Verification.failed("Fix can be applied", e.getMessage());
+            return new Verification(Verification.Status.FAILED,
+                    List.of(new Check("Fix can be applied", false, e.getMessage())),
+                    "Fix can be applied: " + e.getMessage(), "The fix cannot be applied: check the xpath");
         }
         checks.add(new Check("Fix can be applied", true, sizeOf(plan)));
         plans.put(candidate, plan); // kept also when a later check fails: "Apply unverified" needs it
@@ -132,8 +134,10 @@ public final class ProblemFixVerifier implements Verifier {
         if (!gone) {
             feedback.append("- the problem is still reported\n");
         }
+        String valueFree = feedback + (fresh.isEmpty() ? "" : "- new problems:\n"
+                + org.fxt.freexmltoolkit.service.ai.context.Redactor.rules(fresh));
         fresh.forEach(p -> feedback.append("- new problem: ").append(p).append('\n'));
-        return new Verification(Verification.Status.FAILED, checks, feedback.toString());
+        return new Verification(Verification.Status.FAILED, checks, feedback.toString(), valueFree);
     }
 
     /** The document's problems as comparable lines "severity: message" (line numbers move with edits). */

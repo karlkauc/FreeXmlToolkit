@@ -25,9 +25,13 @@ pub fn refresh_icon_cache(log: &Logger) {
 
 #[cfg(windows)]
 mod win {
+    use std::ffi::OsString;
+    use std::os::windows::ffi::OsStringExt;
     use std::os::windows::process::CommandExt;
+    use std::path::PathBuf;
     use std::process::{Command, Stdio};
     use std::ptr;
+    use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
     use windows_sys::Win32::UI::Shell::{SHChangeNotify, SHCNE_ASSOCCHANGED, SHCNF_IDLIST};
 
     /// No console window for the helper process.
@@ -37,9 +41,21 @@ mod win {
         unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED as i32, SHCNF_IDLIST, ptr::null(), ptr::null()) };
     }
 
+    /// The system folder as Windows reports it (environment variables can be changed by the user).
+    fn system_folder() -> std::io::Result<PathBuf> {
+        let mut buffer = [0u16; 260];
+        let length = unsafe { GetSystemDirectoryW(buffer.as_mut_ptr(), buffer.len() as u32) } as usize;
+        if length == 0 || length >= buffer.len() {
+            return Err(std::io::Error::last_os_error());
+        }
+        Ok(PathBuf::from(OsString::from_wide(&buffer[..length])))
+    }
+
     /// `ie4uinit.exe -show` refreshes the icon cache (Windows 10 and 11); started, not awaited.
     pub fn spawn_ie4uinit() -> std::io::Result<()> {
-        Command::new("ie4uinit.exe")
+        // Full path: a bare name is searched in this helper's own folder first, which any program of the
+        // user can write to, and the helper runs elevated.
+        Command::new(system_folder()?.join("ie4uinit.exe"))
             .arg("-show")
             .stdin(Stdio::null())
             .stdout(Stdio::null())

@@ -783,6 +783,8 @@ public class XsltTransformationEngine {
         try {
             List<java.nio.file.Path> roots = XsltSandbox.realRoots(readableRoots);
             Processor processor = XsltSandbox.newProcessor();
+            // before compiling: static expressions (static="yes", use-when) already read files while it compiles
+            XsltSandbox.readOnlyWithin(processor, roots);
             XsltCompiler compiler = processor.newXsltCompiler();
             compiler.setXsltLanguageVersion("3.0");
             compiler.setCompileWithTracing(true);
@@ -1276,7 +1278,8 @@ public class XsltTransformationEngine {
      */
     public List<org.fxt.freexmltoolkit.service.xslt.XsltDiagnostic> checkStylesheet(String xslt, String systemId,
             java.util.function.Function<String, String> moduleTexts) {
-        XsltCompiler compiler = saxonProcessor.newXsltCompiler();
+        // nobody started this: static expressions of a stylesheet that is only open must not read other files
+        XsltCompiler compiler = CheckProcessor.INSTANCE.newXsltCompiler();
         compiler.setXsltLanguageVersion("3.0");
         if (moduleTexts != null) {
             net.sf.saxon.lib.ResourceResolver fallback = compiler.getResourceResolver();
@@ -1309,7 +1312,24 @@ public class XsltTransformationEngine {
             logger.debug("Stylesheet check failed: {}", e.getMessage());
             return List.of();
         }
+        if (reported.stream().anyMatch(r -> SaxonResourceAccess.isNotRead(r.getMessage()))) {
+            return List.of(); // the stylesheet needs a file to compile: only a run can tell
+        }
         return diagnose(reported, systemId, xslt, moduleTexts);
+    }
+
+    /** The processor of {@link #checkStylesheet}, created with the first check. */
+    private static final class CheckProcessor {
+        private static final Processor INSTANCE = create();
+
+        private static Processor create() {
+            Processor processor = SaxonResourceAccess.selfContainedProcessor();
+            Configuration config = processor.getUnderlyingConfiguration();
+            config.setLineNumbering(true);
+            config.setConfigurationProperty(Feature.ALLOW_EXTERNAL_FUNCTIONS, getInstance().saxonProcessor
+                    .getUnderlyingConfiguration().getBooleanProperty(Feature.ALLOW_EXTERNAL_FUNCTIONS));
+            return processor;
+        }
     }
 
     /** Places reported errors in the module texts: the main stylesheet's, open ones, else read from file. */

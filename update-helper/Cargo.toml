@@ -15,6 +15,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_Security",            # Required to expose CreateProcessW
     "Win32_System_Threading",
     "Win32_System_ProcessStatus",
+    "Win32_System_SystemInformation", # GetSystemDirectoryW
     "Win32_Storage_FileSystem",  # Provides SYNCHRONIZE constant
     "Win32_UI_Shell",            # SHChangeNotify: refresh Explorer's icons after the update
 ] }

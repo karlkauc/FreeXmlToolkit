@@ -1526,6 +1526,7 @@ public class EditorHost extends BorderPane {
      * panel picked from the favorites lands in the editor without changing the active document.
      */
     public void openFile(Path path, boolean select) {
+        org.fxt.freexmltoolkit.util.LocalUris.trustHostOf(path);
         for (Tab tab : allTabs()) {
             if (tab instanceof EditorTab et && path.equals(et.document.getPath())) {
                 if (select) {

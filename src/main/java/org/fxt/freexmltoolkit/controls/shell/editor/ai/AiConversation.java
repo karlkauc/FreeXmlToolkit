@@ -256,7 +256,7 @@ final class AiConversation {
                                     view.running(I18n.t(key, round + 1), this::cancel);
                                 }
                             });
-                        }, token);
+                        }, token, setup.builder().level());
             }
             VerifiedGeneration.Outcome result = outcome;
             UsageEvents.aiAction(actionId, kind(), AiActions.outcomeOf(result.status()), result.repairRounds(),

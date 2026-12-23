@@ -372,7 +372,7 @@ public class FOPService {
 
     /**
      * Creates a {@link FopFactory} whose resource resolver blocks references to network protocols
-     * (http/https/ftp).
+     * (anything {@link org.fxt.freexmltoolkit.util.LocalUris} does not call local).
      *
      * <p>This prevents a malicious FO document (or embedded SVG) from using
      * {@code <fo:external-graphic src="http://...">} or {@code xlink:href} to perform SSRF / reach
@@ -390,7 +390,7 @@ public class FOPService {
         ResourceResolver restrictedResolver = new ResourceResolver() {
             @Override
             public Resource getResource(URI uri) throws IOException {
-                if (isRemoteUri(uri)) {
+                if (!org.fxt.freexmltoolkit.util.LocalUris.isLocal(uri)) {
                     logger.warn("SECURITY: blocked remote resource reference in FO/SVG: {}", uri);
                     throw new IOException("Blocked remote resource reference: " + uri);
                 }
@@ -399,7 +399,7 @@ public class FOPService {
 
             @Override
             public OutputStream getOutputStream(URI uri) throws IOException {
-                if (isRemoteUri(uri)) {
+                if (!org.fxt.freexmltoolkit.util.LocalUris.isLocal(uri)) {
                     logger.warn("SECURITY: blocked remote output URI in FO processing: {}", uri);
                     throw new IOException("Blocked remote output reference: " + uri);
                 }
@@ -429,20 +429,6 @@ public class FOPService {
             }
         }
         return builder.build();
-    }
-
-    /**
-     * Determines whether a URI uses a network protocol that must be blocked during FO processing.
-     *
-     * @param uri the URI to test (may be {@code null})
-     * @return true for http/https/ftp
-     */
-    private static boolean isRemoteUri(URI uri) {
-        if (uri == null || uri.getScheme() == null) {
-            return false;
-        }
-        String scheme = uri.getScheme().toLowerCase();
-        return scheme.equals("http") || scheme.equals("https") || scheme.equals("ftp");
     }
 
     /**

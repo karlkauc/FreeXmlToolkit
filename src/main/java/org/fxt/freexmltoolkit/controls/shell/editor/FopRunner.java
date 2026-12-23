@@ -224,6 +224,8 @@ public final class FopRunner {
 
     /** Runs both stages and returns the structured outcome (never throws). */
     public static FopResult generateResult(File xmlFile, File xslFile, File pdfOutput, PdfOptions options) {
+        org.fxt.freexmltoolkit.util.LocalUris.trustHostOf(xmlFile.toPath());
+        org.fxt.freexmltoolkit.util.LocalUris.trustHostOf(xslFile.toPath());
         PdfOptions opts = options == null ? PdfOptions.none() : options;
         FOPService service = new FOPService();
         XsltTransformationResult fo;

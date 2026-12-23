@@ -240,7 +240,7 @@ public class ValidationManagerV2 {
             Schema schema = getCachedSchema(schemaFile, xsdFilePath);
 
             // Create validator (lightweight operation from cached Schema)
-            Validator validator = schema.newValidator();
+            Validator validator = org.fxt.freexmltoolkit.util.SecureXmlFactory.newValidator(schema);
 
             // Custom error handler to collect validation errors
             List<ValidationError> schemaErrors = new ArrayList<>();

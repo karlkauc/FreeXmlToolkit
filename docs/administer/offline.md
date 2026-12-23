@@ -61,6 +61,7 @@ Give the application a local copy of every schema your documents and schemas ref
 | Path | Content |
 |---|---|
 | `~/.freeXmlToolkit/FreeXmlToolkit.properties` | All settings (another file: `-Dfxt.properties.file=<path>`) |
+| `~/.freeXmlToolkit/secret.key` | The key of the stored passwords and API keys. Without it they have to be entered again |
 | `~/.freeXmlToolkit/schema-library.json` | Schema Library mappings and catalogs |
 | `~/.freeXmlToolkit/cache/schemas/` | Downloaded schemas (`cache-index.json` lists them) |
 | `~/.freeXmlToolkit/cache/<id>/` | Schemas from `xsi:schemaLocation` and JSON Schemas |

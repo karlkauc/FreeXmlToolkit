@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.fxt.freexmltoolkit.service.ai.context.Redactor;
 import org.fxt.freexmltoolkit.service.ai.provider.CancelToken;
 import org.fxt.freexmltoolkit.service.ai.tool.ToolContext;
 import org.fxt.freexmltoolkit.service.ai.tool.ToolRegistry;
@@ -45,7 +46,7 @@ public final class XsltVerifier implements Verifier {
         JsonObject args = new JsonObject();
         args.addProperty("xml_content", source);
         args.addProperty("xslt_content", candidate);
-        ToolResult run = tools.call("xslt_transform", args, context);
+        ToolResult run = tools.call("xslt_transform", args, InAppToolContext.withoutFiles(context));
         JsonObject result = run.structured();
         if (run.error() || result == null || !result.get("ok").getAsBoolean()) {
             JsonObject error = result != null && result.has("error") && result.get("error").isJsonObject()
@@ -55,13 +56,19 @@ public final class XsltVerifier implements Verifier {
             if (compiled) {
                 checks.add(new Check("Runs on the source", false, run.text()));
             }
-            return new Verification(Verification.Status.FAILED, checks, run.text());
+            int line = error != null && error.has("line") && !error.get("line").isJsonNull()
+                    ? error.get("line").getAsInt() : 0;
+            String where = line > 0 ? " at line " + line : "";
+            return new Verification(Verification.Status.FAILED, checks, run.text(), !compiled
+                    ? "compile error" + where + ": " + string(error, "message")
+                    : "error while running" + where + Redactor.runtimeCode(string(error, "code")));
         }
         checks.add(new Check("Compiles", true, ""));
         lastOutput = result.get("output").getAsString();
         checks.add(new Check("Runs on the source", true, lastOutput.length() + " characters of "
                 + result.get("output_method").getAsString() + " output"));
         StringBuilder feedback = new StringBuilder();
+        StringBuilder valueFree = new StringBuilder();
         boolean ok = true;
         String method = result.get("output_method").getAsString();
         if (method.equals("xml") || method.equals("xhtml")) {
@@ -78,6 +85,7 @@ public final class XsltVerifier implements Verifier {
                     : "Output well-formed", passed, passed ? "" : firstLines(valid.text(), 6)));
             if (!passed) {
                 feedback.append("The output is not valid:\n").append(valid.text()).append('\n');
+                valueFree.append("The output is not valid:\n").append(Redactor.rules(messages(valid))).append('\n');
             }
         }
         if (targetSample != null && !targetSample.isBlank() && (method.equals("xml") || method.equals("xhtml"))) {
@@ -91,11 +99,21 @@ public final class XsltVerifier implements Verifier {
                     + "a sample are examples)";
             checks.add(Check.info("Compared with the target sample", detail));
             if (!ok && d != null && !d.get("equivalent").getAsBoolean()) {
+                valueFree.append(d.get("total").getAsInt()).append(" differences to the target sample");
                 feedback.append("Differences to the target sample (first ones):\n").append(firstLines(diff.text(), 12));
             }
         }
         return ok ? new Verification(Verification.Status.VERIFIED, checks, "")
-                : new Verification(Verification.Status.FAILED, checks, feedback.toString());
+                : new Verification(Verification.Status.FAILED, checks, feedback.toString(), valueFree.toString());
+    }
+
+    private static List<String> messages(ToolResult validation) {
+        List<String> messages = new ArrayList<>();
+        if (validation.structured() != null && validation.structured().has("problems")) {
+            validation.structured().getAsJsonArray("problems").forEach(p -> messages.add(
+                    string(p.getAsJsonObject(), "message")));
+        }
+        return messages;
     }
 
     private static String string(JsonObject o, String name) {

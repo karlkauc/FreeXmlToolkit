@@ -78,11 +78,14 @@ public final class XProcRunner {
      * settings; document loading goes through the JVM-wide proxy settings of the HTTP service.
      */
     static XmlCalabash newCalabash() {
-        return newCalabash(true);
+        return newCalabash(true, false);
     }
 
-    /** @param unrestricted {@code false} blocks network loads (see {@link XProcSecurity}) */
-    static XmlCalabash newCalabash(boolean unrestricted) {
+    /**
+     * @param unrestricted {@code false} blocks network loads (see {@link XProcSecurity})
+     * @param checkOnly    the pipeline is parsed but not run ({@link #check}): always restricted
+     */
+    static XmlCalabash newCalabash(boolean unrestricted, boolean checkOnly) {
         com.xmlcalabash.XmlCalabashBuilder builder = new com.xmlcalabash.XmlCalabashBuilder();
 
         try {
@@ -95,8 +98,8 @@ public final class XProcRunner {
             org.apache.logging.log4j.LogManager.getLogger(XProcRunner.class)
                     .debug("No proxy for XProc: {}", e.toString());
         }
-        if (!unrestricted) {
-            XProcSecurity.restrict(builder);      // after the user's proxy: replaces it
+        if (!unrestricted || checkOnly) {
+            XProcSecurity.restrict(builder, checkOnly);      // after the user's proxy: replaces it
         }
         return builder.build();
     }
@@ -112,15 +115,15 @@ public final class XProcRunner {
                             org.fxt.freexmltoolkit.service.telemetry.QueryFailure.invalidInput("xproc.restricted_step"));
                 }
             }
-            XmlCalabash calabash = newCalabash(unrestricted);
-            if (!unrestricted) {
-                XProcSecurity.restrict(calabash);
-            }
+            XmlCalabash calabash = newCalabash(unrestricted, false);
 
             StreamSource pipelineSource = new StreamSource(new StringReader(pipelineText));
             pipelineSource.setSystemId(baseUriFor(pipelineFile));
             DeclareStepInstruction decl = calabash.newXProcParser().parse(pipelineSource);
             XProcPipeline exec = decl.getExecutable();
+            if (!unrestricted) {
+                XProcSecurity.guardSteps(exec);
+            }
 
             RuntimePort inputPort = primaryInputPort(exec);
             if (inputPort != null) {
@@ -190,12 +193,15 @@ public final class XProcRunner {
             }
         }
         try {
-            XmlCalabash calabash = newCalabash(unrestricted);
+            XmlCalabash calabash = newCalabash(unrestricted, true);
             StreamSource pipelineSource = new StreamSource(new StringReader(pipelineText));
             String systemId = baseUriFor(pipelineFile);
             pipelineSource.setSystemId(systemId);
             calabash.newXProcParser().parse(pipelineSource).getExecutable();
         } catch (XProcException e) {
+            if (causedByUnreadFile(e)) {
+                return findings; // a static expression needs a file: only a run can tell
+            }
             var location = e.getError().getErrorLocation();
             boolean here = location != null && location.getBaseUri() != null
                     && location.getBaseUri().toString().equals(baseUriFor(pipelineFile));
@@ -209,6 +215,15 @@ public final class XProcRunner {
             findings.add(new Finding(0, 0, t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName(), false));
         }
         return findings;
+    }
+
+    private static boolean causedByUnreadFile(Throwable error) {
+        for (Throwable t = error; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (org.fxt.freexmltoolkit.service.SaxonResourceAccess.isNotRead(t.getMessage())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** @return the line of the first {@code <prefix:step} element in the text, or 0 */

@@ -140,7 +140,7 @@ final class XsdSampleXmlValidator {
             Schema schema = factory.newSchema(schemaSource);
 
             // Create validator
-            Validator validator = schema.newValidator();
+            Validator validator = org.fxt.freexmltoolkit.util.SecureXmlFactory.newValidator(schema);
 
             // Create error handler to collect validation errors
             List<ValidationError> errors = new ArrayList<>();

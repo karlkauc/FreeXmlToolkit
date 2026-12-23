@@ -94,4 +94,41 @@ class LocalSchemaCopiesTest {
         assertEquals(downloaded, LocalSchemaCopies.localize(dir, "x.xsd", downloaded));
         assertFalse(Files.exists(dir.resolve("x.xsd")));
     }
+
+    /** The location comes from the schema, the content from the network: together they must not write just anywhere. */
+    @Test
+    void aCopyStaysWithItsSchemas(@TempDir Path root) throws Exception {
+        Path downloaded = Files.writeString(root.resolve("abc.xsd"), "<xs:schema/>");
+        Path dir = Files.createDirectories(root.resolve("a/project"));
+        for (String location : new String[] {"../escape.xsd", "../../autostart/x.xsd", "../new/x.xsd", "run.sh", "sub/x.desktop",
+            "https://example.com/x.bat"}) {
+            assertEquals(downloaded, LocalSchemaCopies.localize(dir, location, downloaded), location);
+        }
+        try (var files = Files.walk(root.resolve("a"))) {
+            assertEquals(0, files.filter(Files::isRegularFile).count(), "nothing was written");
+        }
+
+        Files.writeString(root.resolve("a/main.xsd"), "<xs:schema/>");
+        assertEquals(root.resolve("a/common.xsd"), LocalSchemaCopies.localize(dir, "../common.xsd", downloaded),
+                "a schema set with shared files in the parent folder");
+        assertEquals(dir.resolve("sub/types.xsd"), LocalSchemaCopies.localize(dir, "sub/types.xsd", downloaded));
+    }
+
+    @Test
+    void aLinkedFolderDoesNotLeadOutside(@TempDir Path root) throws Exception {
+        Path downloaded = Files.writeString(root.resolve("abc.xsd"), "<xs:schema/>");
+        Path dir = Files.createDirectory(root.resolve("project"));
+        Path outside = Files.createDirectory(root.resolve("outside"));
+        Files.createSymbolicLink(dir.resolve("link"), outside);
+        assertEquals(downloaded, LocalSchemaCopies.localize(dir, "link/x.xsd", downloaded));
+        assertFalse(Files.exists(outside.resolve("x.xsd")));
+    }
+
+    @Test
+    void aFileNameFromAUrlHasNoFolders() {
+        assertEquals("a.xsd", XmlServiceImpl.extractFilenameFromUrl("https://h/x/a.xsd?v=1"));
+        assertEquals(".._.._a.xsd", XmlServiceImpl.extractFilenameFromUrl("https://h/x/..%5C..%5Ca.xsd"));
+        assertEquals("C__a.xsd", XmlServiceImpl.extractFilenameFromUrl("https://h/x/C:%5Ca.xsd"));
+        org.junit.jupiter.api.Assertions.assertNull(XmlServiceImpl.extractFilenameFromUrl("https://h/x/.."));
+    }
 }

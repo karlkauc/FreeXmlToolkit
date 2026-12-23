@@ -29,4 +29,31 @@ class RedactorTest {
         assertTrue(redacted.contains("<b x=\"{value}\">{value}</b>"), redacted);
         assertTrue(redacted.contains("<c/>"), redacted);
     }
+
+    @Test
+    void valuesWithQuotesBracketsOrNoQuotesDoNotSlipThrough() {
+        for (String message : new String[] {
+            "cvc-datatype-valid.1.2.1: 'O'Brien SECRET 42' is not a valid value for 'integer'.",
+            "cvc-identity-constraint.4.2.2: Duplicate key value [AT-SECRET] declared for identity constraint \"k\" of element \"r\".",
+            "cvc-identity-constraint.4.2.2: Duplicate key value [a]SECRET] declared for identity constraint \"k\" of element \"r\".",
+            "cvc-attribute.3: The value 'x' SECRET 'y' of attribute 'a' on element 'b' is not valid with respect to its type, 'T'.",
+            "The account SECRET of customer SECRET is closed", "Key 'k' with value 'SECRET' not found"}) {
+            assertFalse(Redactor.message(message).contains("SECRET"), Redactor.message(message));
+        }
+        assertTrue(Redactor.message("cvc-datatype-valid.1.2.1: 'O'Brien' is not a valid value for 'integer'.")
+                .endsWith("«value» is not a valid value for 'integer'."));
+        String wellFormed = "The element type \"b\" must be terminated by the matching end-tag \"</b>\".";
+        assertEquals(wellFormed, Redactor.message(wellFormed));
+    }
+
+    @Test
+    void rulesNameWhatTheSchemaExpectsButNotWhatWasFound() {
+        String rules = Redactor.rules(java.util.List.of("error: cvc-complex-type.2.4.a: Invalid content was found "
+                + "starting with element 'SECRET'. One of '{a, b}' is expected.", "SECRET", "cvc-type.3.1.3: The value "
+                + "'One of '{SECRET}' is expected.' of element 'x' is not valid."));
+        assertFalse(rules.contains("SECRET"), rules);
+        assertTrue(rules.contains("cvc-complex-type.2.4.a: One of '{a, b}' is expected."), rules);
+        assertEquals(" [XPTY0004]", Redactor.runtimeCode("XPTY0004"));
+        assertEquals("", Redactor.runtimeCode("SECRET"));
+    }
 }

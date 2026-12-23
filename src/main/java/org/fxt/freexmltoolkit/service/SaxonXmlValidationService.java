@@ -153,7 +153,7 @@ public class SaxonXmlValidationService implements XmlValidationService {
             StreamSource schemaSource = new StreamSource(schemaFile);
             schemaSource.setSystemId(schemaFile.toURI().toString());
             Schema schemaToUse = factory.newSchema(schemaSource);
-            Validator localValidator = schemaToUse.newValidator();
+            Validator localValidator = org.fxt.freexmltoolkit.util.SecureXmlFactory.newValidator(schemaToUse);
 
             localValidator.setErrorHandler(new ErrorHandler() {
                 @Override

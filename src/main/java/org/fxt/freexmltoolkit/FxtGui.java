@@ -313,26 +313,20 @@ public class FxtGui extends Application {
      * 
      * <p>Search order:
      * <ol>
-     *   <li>log4j2.xml in current working directory</li>
      *   <li>log4j2.xml in application jar directory (for jpackage apps)</li>
      *   <li>Falls back to embedded log4j2.xml in resources</li>
      * </ol>
+     *
+     * <p>Never the working directory: a logging configuration can write files, open connections and load classes,
+     * and the application may be started in a folder with somebody else's files.
      */
     private static void configureLogging() {
         try {
-            // Try current working directory first
-            File externalConfigFile = new File("log4j2.xml");
-            
-            // If not found, try the directory where the application jar is located
-            if (!externalConfigFile.exists()) {
-                // Get the directory of the current jar/application
-                java.nio.file.Path jar = org.fxt.freexmltoolkit.util.CodeLocation.of(FxtGui.class);
-                if (jar != null && jar.getParent() != null) {
-                    externalConfigFile = jar.getParent().resolve("log4j2.xml").toFile();
-                }
-            }
-            
-            if (externalConfigFile.exists()) {
+            java.nio.file.Path jar = org.fxt.freexmltoolkit.util.CodeLocation.of(FxtGui.class);
+            File externalConfigFile = jar == null || jar.getParent() == null ? null
+                    : jar.getParent().resolve("log4j2.xml").toFile();
+
+            if (externalConfigFile != null && externalConfigFile.exists()) {
                 LoggerContext context = (LoggerContext) LogManager.getContext(false); // NOPMD - shared Log4j context, must not be closed here
                 context.setConfigLocation(externalConfigFile.toURI());
                 context.reconfigure();

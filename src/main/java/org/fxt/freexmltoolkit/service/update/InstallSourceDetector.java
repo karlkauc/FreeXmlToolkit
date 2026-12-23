@@ -215,7 +215,7 @@ public final class InstallSourceDetector {
 
     private static int runProcess(List<String> command) {
         try {
-            Process process = new ProcessBuilder(command)
+            Process process = org.fxt.freexmltoolkit.util.SystemTools.process(command)
                     .redirectErrorStream(true)
                     .redirectOutput(ProcessBuilder.Redirect.DISCARD)
                     .start();

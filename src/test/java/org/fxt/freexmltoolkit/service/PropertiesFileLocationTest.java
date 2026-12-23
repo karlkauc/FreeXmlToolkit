@@ -71,4 +71,25 @@ class PropertiesFileLocationTest {
         assertEquals(new File(override), file);
         assertFalse(Files.exists(appDir));
     }
+
+    @Test
+    @DisplayName("settings lying in a foreign working directory are not taken over")
+    void onlyTheInstallationFolderHoldsLegacySettings() {
+        Path install = tmp.resolve("FreeXmlToolkit");
+        Path jar = install.resolve("app/FreeXmlToolkit.jar");
+        assertEquals(install, PropertiesServiceImpl.legacyFolder(install, jar));
+        org.junit.jupiter.api.Assertions.assertNull(PropertiesServiceImpl.legacyFolder(tmp.resolve("download"), jar));
+        org.junit.jupiter.api.Assertions.assertNull(PropertiesServiceImpl.legacyFolder(tmp, null));
+        org.junit.jupiter.api.Assertions.assertNull(PropertiesServiceImpl.legacyFolder(tmp, tmp.resolve("classes")));
+        assertFalse(PropertiesServiceImpl.resolvePropertiesFile(null, tmp.resolve("home"), null).exists());
+    }
+
+    @Test
+    @DisplayName("neither the application nor the command line reads a logging configuration from the working directory")
+    void loggingConfigurationIsNotReadFromTheWorkingDirectory() throws Exception {
+        assertFalse(Files.readString(Path.of("src/main/java/org/fxt/freexmltoolkit/FxtGui.java"))
+                .contains("new File(\"log4j2.xml\")"));
+        String cli = Files.readString(Path.of("src/main/java/org/fxt/freexmltoolkit/cli/Logging.java"));
+        assertTrue(cli.contains("getResource(CONFIG)"), "an absolute URL, not a bare file name");
+    }
 }

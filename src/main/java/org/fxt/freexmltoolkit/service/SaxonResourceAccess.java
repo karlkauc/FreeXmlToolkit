@@ -3,13 +3,15 @@ package org.fxt.freexmltoolkit.service;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import org.fxt.freexmltoolkit.util.LocalUris;
+
 import net.sf.saxon.Configuration;
 
 /**
  * Blocks network access from XPath, XQuery and XSLT evaluated with Saxon: {@code doc()},
- * {@code document()}, {@code unparsed-text()} and {@code unparsed-text-lines()} refuse http, https
- * and ftp (URIs the Schema Library or a catalog maps to a local file excepted), local references
- * resolve as usual. Every Saxon processor that evaluates expressions or stylesheets from documents
+ * {@code document()}, {@code unparsed-text()}, {@code unparsed-text-lines()} and {@code collection()}
+ * read only what {@link org.fxt.freexmltoolkit.util.LocalUris} calls local (URIs the Schema Library or a
+ * catalog maps to a local file excepted); local references resolve as usual. Every Saxon processor that evaluates expressions or stylesheets from documents
  * or the user goes through {@link #restrict(Configuration)}: the transformation engine, the Query
  * Console's XPath mode, grid formulas and filters (an expression saved in a document must not make
  * the application fetch a URL, see docs/administer/threat-model.md).
@@ -82,7 +84,7 @@ public final class SaxonResourceAccess {
                         return new javax.xml.transform.stream.StreamSource(mapped.toFile());
                     }
                 }
-                if (request != null && isRemoteScheme(schemeOfRequest(request))) {
+                if (request != null && !isLocalRequest(request)) {
                     throw new net.sf.saxon.trans.XPathException(
                             "Blocked remote resource reference (doc()/document()): " + request.uri);
                 }
@@ -95,12 +97,16 @@ public final class SaxonResourceAccess {
             final net.sf.saxon.lib.UnparsedTextURIResolver standardUnparsedText =
                     new net.sf.saxon.lib.StandardUnparsedTextResolver();
             config.setUnparsedTextURIResolver((absoluteURI, encoding, cfg) -> {
-                if (absoluteURI != null && isRemoteScheme(absoluteURI.getScheme())) {
+                if (absoluteURI != null && !LocalUris.isLocal(absoluteURI)) {
                     throw new net.sf.saxon.trans.XPathException(
                             "Blocked remote resource reference in unparsed-text(): " + absoluteURI);
                 }
                 return standardUnparsedText.resolve(absoluteURI, encoding, cfg);
             });
+
+            // collection() / uri-collection(): the collection and every member a catalog file lists
+            config.setCollectionFinder(guardCollections(config.getCollectionFinder(), LocalUris::isLocal,
+                    uri -> new net.sf.saxon.trans.XPathException("Blocked remote resource reference in collection(): " + uri)));
 
             logger.debug("SECURITY: network resource access (doc(), unparsed-text()) is blocked");
         } catch (Exception e) {
@@ -108,48 +114,94 @@ public final class SaxonResourceAccess {
         }
     }
 
-    /**
-     * Determines whether a URI scheme denotes a network protocol that should be blocked.
-     *
-     * @param scheme the URI scheme (may be {@code null})
-     * @return true for http/https/ftp
-     */
-    private static boolean isRemoteScheme(String scheme) {
-        if (scheme == null) {
-            return false;
-        }
-        String s = scheme.toLowerCase();
-        return s.equals("http") || s.equals("https") || s.equals("ftp");
+    /** Text of the error for a read refused by {@link #selfContained}. */
+    static final String NOT_READ = "Other files are not read here";
+
+    /** @return a new processor whose expressions see nothing but their own document ({@link #selfContained}) */
+    public static net.sf.saxon.s9api.Processor selfContainedProcessor() {
+        net.sf.saxon.s9api.Processor processor = new net.sf.saxon.s9api.Processor(false);
+        selfContained(processor.getUnderlyingConfiguration());
+        return processor;
     }
 
     /**
-     * Extracts the effective URI scheme of a Saxon {@link net.sf.saxon.lib.ResourceRequest},
-     * resolving a relative reference against its base URI when necessary.
-     *
-     * @param request the resource request
-     * @return the lower-case scheme, or {@code null} if it cannot be determined (treated as local)
+     * For code that runs although nobody started it - a formula saved in a document that is shown, the static
+     * expressions of a stylesheet or pipeline that is only checked while it is open: no other file, no
+     * collection and no environment variable can be read. Modules ({@code xsl:include}, {@code xsl:import}) still
+     * load from local files.
      */
-    private static String schemeOfRequest(net.sf.saxon.lib.ResourceRequest request) {
-        try {
-            if (request.uri != null && !request.uri.isBlank()) {
-                java.net.URI u = java.net.URI.create(request.uri.trim());
-                if (u.getScheme() != null) {
-                    return u.getScheme().toLowerCase();
+    public static void selfContained(Configuration config) {
+        restrict(config);
+        net.sf.saxon.lib.ResourceResolver restricted = config.getResourceResolver();
+        config.setResourceResolver(request -> {
+            if (request != null && net.sf.saxon.lib.ResourceRequest.XSLT_NATURE.equals(request.nature)) {
+                return restricted.resolve(request);
+            }
+            throw notRead(request == null ? null : request.uri);
+        });
+        config.setUnparsedTextURIResolver((uri, encoding, cfg) -> {
+            throw notRead(String.valueOf(uri));
+        });
+        config.setCollectionFinder((context, uri) -> {
+            throw notRead(uri);
+        });
+        config.setConfigurationProperty(net.sf.saxon.lib.Feature.ENVIRONMENT_VARIABLE_RESOLVER, XsltSandbox.NO_ENVIRONMENT);
+    }
+
+    /** @return whether {@code message} reports a read refused by {@link #selfContained} */
+    public static boolean isNotRead(String message) {
+        return message != null && message.contains(NOT_READ);
+    }
+
+    private static net.sf.saxon.trans.XPathException notRead(String uri) {
+        return new net.sf.saxon.trans.XPathException(NOT_READ + ": " + uri, "FODC0002");
+    }
+
+    /**
+     * A collection finder that checks the collection's URI and, before anything is fetched, the URI of every member:
+     * a catalog file ({@code <collection><doc href="…"/></collection>}) may list any address. The
+     * {@code parser=} parameter, which makes Saxon instantiate a class by name, is refused.
+     */
+    static net.sf.saxon.lib.CollectionFinder guardCollections(net.sf.saxon.lib.CollectionFinder finder,
+            java.util.function.Predicate<String> allowed,
+            java.util.function.Function<String, net.sf.saxon.trans.XPathException> refusal) {
+        return (context, uri) -> {
+            if (uri != null && (!allowed.test(uri) || PARSER_PARAMETER.matcher(uri).find())) {
+                throw refusal.apply(uri);
+            }
+            net.sf.saxon.lib.ResourceCollection found = finder.findCollection(context, uri);
+            if (found != null) {
+                java.util.Iterator<String> members = found.getResourceURIs(context);
+                while (members.hasNext()) {
+                    String member = members.next();
+                    if (!allowed.test(member)) {
+                        throw refusal.apply(member);
+                    }
                 }
             }
-            if (request.relativeUri != null && request.baseUri != null
-                    && !request.baseUri.isBlank()) {
-                java.net.URI resolved = java.net.URI.create(request.baseUri.trim())
-                        .resolve(request.relativeUri.trim());
-                return resolved.getScheme() != null ? resolved.getScheme().toLowerCase() : null;
+            return found;
+        };
+    }
+
+    private static final java.util.regex.Pattern PARSER_PARAMETER =
+            java.util.regex.Pattern.compile("[?;&]\\s*parser\\s*=", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** Whether the target of {@code request}, resolved against its base URI when relative, is local. */
+    private static boolean isLocalRequest(net.sf.saxon.lib.ResourceRequest request) {
+        if (request.uri != null && !request.uri.isBlank()) {
+            if (hasScheme(request.uri) || request.baseUri == null || request.baseUri.isBlank()) {
+                return LocalUris.isLocal(request.uri);
             }
-            if (request.baseUri != null && !request.baseUri.isBlank()) {
-                return java.net.URI.create(request.baseUri.trim()).getScheme();
-            }
-        } catch (IllegalArgumentException e) {
-            logger.debug("Could not parse resource request URI (uri={}, base={}): {}",
-                    request.uri, request.baseUri, e.getMessage());
+            return LocalUris.isLocal(request.uri) && LocalUris.isLocal(request.baseUri);
         }
-        return null;
+        if (request.relativeUri != null && hasScheme(request.relativeUri)) {
+            return LocalUris.isLocal(request.relativeUri);
+        }
+        return (request.relativeUri == null || LocalUris.isLocal(request.relativeUri))
+                && (request.baseUri == null || request.baseUri.isBlank() || LocalUris.isLocal(request.baseUri));
+    }
+
+    private static boolean hasScheme(String uri) {
+        return uri.strip().matches("(?s)^[A-Za-z][A-Za-z0-9+.-]*:.*");
     }
 }

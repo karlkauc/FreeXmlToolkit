@@ -54,6 +54,15 @@ public final class WorkspaceAccess {
         this.roots = List.copyOf(real);
     }
 
+    private WorkspaceAccess() {
+        this.roots = List.of();
+    }
+
+    /** Access to no folder at all: every path is refused. */
+    public static WorkspaceAccess none() {
+        return new WorkspaceAccess();
+    }
+
     /** The roots as real paths. */
     public List<Path> roots() {
         return roots;
@@ -67,6 +76,9 @@ public final class WorkspaceAccess {
     public Path resolve(String path) throws ToolException {
         if (path == null || path.isBlank()) {
             throw new ToolException("a path is required");
+        }
+        if (roots.isEmpty()) {
+            throw new ToolException("files are not available here");
         }
         Path candidate;
         try {

@@ -1,6 +1,5 @@
 package org.fxt.freexmltoolkit.controls.shell.editor;
 
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.security.KeyStore;
 import java.security.cert.CertPath;
@@ -13,26 +12,23 @@ import java.security.cert.PKIXParameters;
 import java.security.cert.PKIXRevocationChecker;
 import java.security.cert.TrustAnchor;
 import java.security.cert.X509Certificate;
-import java.util.ArrayList;
-import java.util.Base64;
 import java.util.EnumSet;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import javax.xml.crypto.dsig.XMLSignature;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.fxt.freexmltoolkit.i18n.I18n;
+import org.fxt.freexmltoolkit.service.SignatureService;
 import org.w3c.dom.Document;
-import org.w3c.dom.NodeList;
 
 /**
  * Real PKIX trust validation of an XML signature's certificate chain — the security work behind
  * "expert signature validation" (chain, trust anchor, revocation, timestamp), which the basic
- * core-validity check does not perform. The signing chain (embedded {@code X509Certificate}s) is
- * validated against a caller-supplied trust store; a self-signed certificate is trusted only when
+ * core-validity check does not perform. The signature itself is checked first; the certificate whose key
+ * verified it, with its issuers from the same KeyInfo, is validated against a caller-supplied trust store; a self-signed certificate is trusted only when
  * it is itself present in the trust store. Revocation (OCSP/CRL) is opt-in and soft-fails; timestamp
  * presence is detected (full RFC&nbsp;3161/XAdES token validation is out of scope).
  */
@@ -67,12 +63,15 @@ public final class SignatureTrustValidator {
             return TrustResult.error(I18n.t("SignatureTrustValidator.file-not-found", signedFile));
         }
         try {
-            Document doc = parse(signedFile);
-            List<X509Certificate> chain = extractChain(doc);
-            TrustResult base = validateChain(chain, trustStore, checkRevocation);
-            String timestamp = detectTimestamp(doc);
+            // The certificate counts only if its key made this signature: anyone can embed a trusted one.
+            SignatureService.ValidationOutcome signature = new SignatureService().validateSignatureDetailed(signedFile);
+            if (!signature.isValid()) {
+                return TrustResult.error(I18n.t("SignatureTrustValidator.signature-not-valid", signature.message()));
+            }
+            TrustResult base = validateChain(signature.signerChain(), trustStore, checkRevocation);
+            String timestamp = detectTimestamp(parse(signedFile));
             return new TrustResult(base.trusted(), base.selfSigned(), base.anchor(),
-                    base.revocation(), timestamp, base.message());
+                    base.revocation(), timestamp, base.message() + " " + signature.message());
         } catch (Exception e) {
             return TrustResult.error(e.getMessage() == null ? e.toString() : e.getMessage());
         }
@@ -96,6 +95,7 @@ public final class SignatureTrustValidator {
 
             // A self-signed certificate is its own trust anchor: it is trusted iff it is in the store.
             if (selfSigned) {
+                leaf.checkValidity(); // PKIX is not run here, so an expired certificate must be refused explicitly
                 boolean inStore = anchors.stream()
                         .anyMatch(a -> leaf.equals(a.getTrustedCert()));
                 return new TrustResult(inStore, true,
@@ -106,26 +106,29 @@ public final class SignatureTrustValidator {
             }
 
             CertPath path = CertificateFactory.getInstance("X.509").generateCertPath(chain);
-            PKIXParameters params = new PKIXParameters(anchors);
-            String revocation;
-            CertPathValidator validator = CertPathValidator.getInstance("PKIX");
+            String revocation = I18n.t("SignatureTrustValidator.not-checked");
+            PKIXCertPathValidatorResult result;
             if (checkRevocation) {
-                params.setRevocationEnabled(true);
-                PKIXRevocationChecker checker = (PKIXRevocationChecker) validator.getRevocationChecker();
-                checker.setOptions(EnumSet.of(PKIXRevocationChecker.Option.SOFT_FAIL,
-                        PKIXRevocationChecker.Option.PREFER_CRLS));
-                params.addCertPathChecker(checker);
-                revocation = I18n.t("SignatureTrustValidator.checked-soft-fail");
+                try {
+                    result = validatePath(path, anchors, EnumSet.of(PKIXRevocationChecker.Option.PREFER_CRLS));
+                    revocation = I18n.t("SignatureTrustValidator.checked");
+                } catch (CertPathValidatorException e) {
+                    // revoked (or untrusted) fails again; only an unreachable CRL/OCSP service passes, and is reported
+                    result = validatePath(path, anchors, EnumSet.of(PKIXRevocationChecker.Option.SOFT_FAIL,
+                            PKIXRevocationChecker.Option.PREFER_CRLS));
+                    revocation = I18n.t("SignatureTrustValidator.revocation-unknown");
+                }
             } else {
-                params.setRevocationEnabled(false);
-                revocation = I18n.t("SignatureTrustValidator.not-checked");
+                result = validatePath(path, anchors, null);
             }
-
-            PKIXCertPathValidatorResult result = (PKIXCertPathValidatorResult) validator.validate(path, params);
             X509Certificate anchorCert = result.getTrustAnchor().getTrustedCert();
             String anchorName = anchorCert != null ? anchorCert.getSubjectX500Principal().getName() : I18n.t("SignatureTrustValidator.anchor");
             return new TrustResult(true, false, anchorName, revocation, I18n.t("SignatureTrustValidator.none"),
                     I18n.t("SignatureTrustValidator.chain-trusted"));
+        } catch (java.security.cert.CertificateExpiredException | java.security.cert.CertificateNotYetValidException e) {
+            return new TrustResult(false, true, I18n.t("SignatureTrustValidator.untrusted"),
+                    I18n.t("SignatureTrustValidator.not-applicable"), I18n.t("SignatureTrustValidator.none"),
+                    I18n.t("SignatureTrustValidator.untrusted-chain", e.getMessage()));
         } catch (CertPathValidatorException e) {
             boolean selfSigned = chain.size() == 1;
             return new TrustResult(false, selfSigned, I18n.t("SignatureTrustValidator.untrusted"),
@@ -151,15 +154,18 @@ public final class SignatureTrustValidator {
         return anchors;
     }
 
-    private static List<X509Certificate> extractChain(Document doc) throws Exception {
-        NodeList certs = doc.getElementsByTagNameNS(XMLSignature.XMLNS, "X509Certificate");
-        List<X509Certificate> chain = new ArrayList<>();
-        CertificateFactory cf = CertificateFactory.getInstance("X.509");
-        for (int i = 0; i < certs.getLength(); i++) {
-            byte[] der = Base64.getDecoder().decode(certs.item(i).getTextContent().replaceAll("\\s", ""));
-            chain.add((X509Certificate) cf.generateCertificate(new ByteArrayInputStream(der)));
+    /** @param revocation options of the revocation check, or {@code null} for none */
+    private static PKIXCertPathValidatorResult validatePath(CertPath path, Set<TrustAnchor> anchors,
+            Set<PKIXRevocationChecker.Option> revocation) throws Exception {
+        PKIXParameters params = new PKIXParameters(anchors);
+        CertPathValidator validator = CertPathValidator.getInstance("PKIX");
+        params.setRevocationEnabled(revocation != null);
+        if (revocation != null) {
+            PKIXRevocationChecker checker = (PKIXRevocationChecker) validator.getRevocationChecker();
+            checker.setOptions(revocation);
+            params.addCertPathChecker(checker);
         }
-        return chain;
+        return (PKIXCertPathValidatorResult) validator.validate(path, params);
     }
 
     /** Detects an XAdES signature timestamp token (presence only — full validation is out of scope). */

@@ -63,7 +63,7 @@ public final class XsltSandbox {
      * pins both). One processor per run, because the flag is a property of the shared {@link Configuration}.
      */
     static Processor newProcessor() {
-        Processor p = new Processor(false);
+        Processor p = new Processor(new SandboxConfiguration());
         Configuration config = p.getUnderlyingConfiguration();
         SaxonResourceAccess.restrict(config);
         config.setConfigurationProperty(Feature.ENVIRONMENT_VARIABLE_RESOLVER, NO_ENVIRONMENT);
@@ -72,12 +72,30 @@ public final class XsltSandbox {
         return p;
     }
 
+    /**
+     * Answers {@link Feature#ALLOW_EXTERNAL_FUNCTIONS} with yes only to the check of {@code xsl:result-document}. Static
+     * expressions ({@code static="yes"}, {@code use-when}) are evaluated while the stylesheet is compiled, before
+     * {@link #lockDown}: {@code system-property()} would hand them the Java system properties.
+     */
+    private static final class SandboxConfiguration extends Configuration {
+        @Override
+        public boolean getBooleanProperty(Feature<Boolean> feature) {
+            boolean value = super.getBooleanProperty(feature);
+            if (!value || feature != Feature.ALLOW_EXTERNAL_FUNCTIONS) {
+                return value;
+            }
+            return StackWalker.getInstance().walk(frames -> frames.skip(1).findFirst())
+                    .map(caller -> caller.getClassName().equals("net.sf.saxon.style.XSLResultDocument"))
+                    .orElse(false);
+        }
+    }
+
     /** Switches external functions off again once the stylesheet is compiled (see {@link #newProcessor}). */
     static void lockDown(Processor processor) {
         processor.getUnderlyingConfiguration().setConfigurationProperty(Feature.ALLOW_EXTERNAL_FUNCTIONS, false);
     }
 
-    private static final EnvironmentVariableResolver NO_ENVIRONMENT = new EnvironmentVariableResolver() {
+    static final EnvironmentVariableResolver NO_ENVIRONMENT = new EnvironmentVariableResolver() {
         @Override
         public Set<String> getAvailableEnvironmentVariables() {
             return Set.of();
@@ -300,12 +318,8 @@ public final class XsltSandbox {
         });
         CollectionFinder finder = controller.getCollectionFinder() != null ? controller.getCollectionFinder()
                 : config.getCollectionFinder();
-        controller.setCollectionFinder((context, collectionUri) -> {
-            if (collectionUri != null && !RootedPaths.isFileUriWithin(toUri(collectionUri, null), realRoots)) {
-                throw refused(collectionUri);
-            }
-            return finder.findCollection(context, collectionUri);
-        });
+        controller.setCollectionFinder(SaxonResourceAccess.guardCollections(finder,
+                uri -> RootedPaths.isFileUriWithin(toUri(uri, null), realRoots), XsltSandbox::refused));
     }
 
     /**
@@ -332,12 +346,8 @@ public final class XsltSandbox {
             return text.resolve(uri, encoding, cfg);
         });
         CollectionFinder finder = config.getCollectionFinder();
-        config.setCollectionFinder((context, collectionUri) -> {
-            if (collectionUri != null && !allowed(toUri(collectionUri, null), realRoots, allowedPrefixes)) {
-                throw refused(collectionUri);
-            }
-            return finder.findCollection(context, collectionUri);
-        });
+        config.setCollectionFinder(SaxonResourceAccess.guardCollections(finder,
+                uri -> allowed(toUri(uri, null), realRoots, allowedPrefixes), XsltSandbox::refused));
     }
 
     private static boolean allowed(URI uri, List<Path> realRoots, List<String> allowedPrefixes) {

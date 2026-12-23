@@ -133,13 +133,29 @@ public final class AdminPolicy {
      * @param osName           {@code os.name}
      */
     static AdminPolicy load(Map<String, String> environment, Properties systemProperties, String osName) {
-        Path policyFile = policyFile(environment, systemProperties, osName);
+        return load(policyFile(environment, systemProperties, osName), defaultFolder(environment, osName));
+    }
+
+    /**
+     * An explicitly named file ({@link #PROP_FILE}, {@link #ENV_FILE}) can be set by the user as well, so it only adds
+     * to the machine's policy: what the file in the machine folder locks stays locked.
+     */
+    static AdminPolicy load(Path policyFile, Path machineFolder) {
         if (policyFile == null) {
             return NONE;
         }
         Properties locked = read(policyFile);
         Path parent = policyFile.toAbsolutePath().getParent();
         Properties defaults = parent != null ? read(parent.resolve(DEFAULTS_FILE_NAME)) : new Properties();
+        if (machineFolder != null && !machineFolder.toAbsolutePath().equals(parent)) {
+            Properties machineLocked = read(machineFolder.resolve(POLICY_FILE_NAME));
+            Properties machineDefaults = read(machineFolder.resolve(DEFAULTS_FILE_NAME));
+            if (!machineLocked.isEmpty()) {
+                policyFile = machineFolder.resolve(POLICY_FILE_NAME);
+            }
+            locked.putAll(machineLocked);
+            defaults.putAll(machineDefaults);
+        }
         return new AdminPolicy(policyFile, locked, defaults);
     }
 

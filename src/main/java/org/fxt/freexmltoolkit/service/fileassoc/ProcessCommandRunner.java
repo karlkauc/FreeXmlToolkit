@@ -20,7 +20,7 @@ public class ProcessCommandRunner implements CommandRunner {
     @Override
     public CommandResult run(List<String> command) throws IOException {
         logger.debug("Running command: {}", command);
-        Process process = new ProcessBuilder(command).start();
+        Process process = org.fxt.freexmltoolkit.util.SystemTools.process(command).start();
         try {
             String stdout = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             String stderr = new String(process.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);

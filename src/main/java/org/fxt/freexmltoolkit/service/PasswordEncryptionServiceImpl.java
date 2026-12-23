@@ -21,6 +21,8 @@ package org.fxt.freexmltoolkit.service;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.security.spec.KeySpec;
 import java.util.Base64;
@@ -57,6 +59,9 @@ import org.apache.logging.log4j.Logger;
  * The master key is derived once per session and cached in memory. Per-encryption keys are
  * derived from the master key, providing both security and performance.
  *
+ * <p>That was the only key up to version 2.x. Machine names are no secret to other accounts of the computer, so new
+ * values use a random key in {@code ~/.freeXmlToolkit/}{@value #KEY_FILE}, readable for the user only.
+ *
  * @since 1.2.3
  */
 public class PasswordEncryptionServiceImpl implements PasswordEncryptionService {
@@ -76,7 +81,13 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
     private static final String ENCRYPTION_PREFIX = "ENC(";
     private static final String ENCRYPTION_SUFFIX = ")";
 
-    // Cached master key (derived once per session)
+    /** The random master key: always in the user's own folder, also when the settings file lies on a share. */
+    static final String KEY_FILE = "secret.key";
+
+    // Cached master keys: the random one of this installation, and the one of earlier versions (derived from
+    // machine names any local account can read), only for reading what they wrote
+    private SecretKey fileKey;
+    private final Path keyFile;
     private SecretKey encryptionKey;
     private boolean keyDerivationFailed = false;
 
@@ -89,7 +100,53 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
      * <p>Use {@link #getInstance()} to obtain the singleton instance.
      */
     private PasswordEncryptionServiceImpl() {
-        // Default constructor - encryption key is derived lazily on first use
+        this(defaultKeyFile());
+    }
+
+    /** @param keyFile where the random master key is kept (tests) */
+    PasswordEncryptionServiceImpl(Path keyFile) {
+        this.keyFile = keyFile;
+    }
+
+    private static Path defaultKeyFile() {
+        return Path.of(System.getProperty("user.home"), ".freeXmlToolkit", KEY_FILE);
+    }
+
+    /**
+     * The random key of this installation, created with the first secret.
+     *
+     * @param create whether to create a missing one
+     * @return the key, or {@code null} when there is none (or it cannot be written)
+     */
+    private synchronized SecretKey fileKey(boolean create) {
+        if (fileKey != null) {
+            return fileKey;
+        }
+        try {
+            if (!Files.exists(keyFile)) {
+                if (!create) {
+                    return null;
+                }
+                Files.createDirectories(keyFile.toAbsolutePath().getParent());
+                Path temp = keyFile.resolveSibling(KEY_FILE + "." + ProcessHandle.current().pid() + ".tmp");
+                try (java.io.OutputStream out = org.fxt.freexmltoolkit.util.PrivateFiles.newOutputStream(temp)) {
+                    out.write(Base64.getEncoder().encode(generateRandomBytes(KEY_SIZE / 8)));
+                }
+                try {
+                    Files.move(temp, keyFile); // never replaces the key of another process
+                } catch (java.nio.file.FileAlreadyExistsException e) {
+                    Files.deleteIfExists(temp);
+                }
+            }
+            byte[] key = Base64.getDecoder().decode(Files.readString(keyFile, StandardCharsets.US_ASCII).strip());
+            if (key.length != KEY_SIZE / 8) {
+                throw new java.io.IOException("unexpected length");
+            }
+            fileKey = new SecretKeySpec(key, "AES");
+        } catch (java.io.IOException | RuntimeException e) {
+            logger.warn("Cannot use the key file {}: {}", keyFile, e.toString());
+        }
+        return fileKey;
     }
 
     /**
@@ -115,14 +172,18 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
         }
 
         try {
-            ensureKeyInitialized();
+            SecretKey master = fileKey(true);
+            if (master == null) {
+                ensureKeyInitialized();
+                master = encryptionKey;
+            }
 
             // Generate random salt and IV
             byte[] salt = generateRandomBytes(SALT_LENGTH);
             byte[] iv = generateRandomBytes(GCM_IV_LENGTH);
 
             // Derive key from master key + salt
-            SecretKey derivedKey = deriveKeyFromSalt(salt);
+            SecretKey derivedKey = deriveKeyFromSalt(master, salt);
 
             // Encrypt with AES-GCM
             Cipher cipher = Cipher.getInstance(ALGORITHM);
@@ -163,8 +224,6 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
         }
 
         try {
-            ensureKeyInitialized();
-
             // Parse: ENC(base64-salt:base64-iv:base64-ciphertext)
             String encoded = encryptedValue.substring(4, encryptedValue.length() - 1);
             String[] parts = encoded.split(":");
@@ -178,14 +237,19 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
             byte[] iv = Base64.getDecoder().decode(parts[1]);
             byte[] cipherText = Base64.getDecoder().decode(parts[2]);
 
-            // Derive same key from salt
-            SecretKey derivedKey = deriveKeyFromSalt(salt);
-
-            // Decrypt with AES-GCM
-            Cipher cipher = Cipher.getInstance(ALGORITHM);
-            GCMParameterSpec gcmSpec = new GCMParameterSpec(GCM_TAG_LENGTH, iv);
-            cipher.init(Cipher.DECRYPT_MODE, derivedKey, gcmSpec);
-            byte[] plainText = cipher.doFinal(cipherText);
+            SecretKey master = fileKey(false);
+            byte[] plainText = null;
+            if (master != null) {
+                try {
+                    plainText = decrypt(master, salt, iv, cipherText);
+                } catch (javax.crypto.AEADBadTagException e) {
+                    logger.debug("Not encrypted with the key file");
+                }
+            }
+            if (plainText == null) { // written by an earlier version; the next save uses the key file
+                ensureKeyInitialized();
+                plainText = decrypt(encryptionKey, salt, iv, cipherText);
+            }
 
             logger.debug("Password decrypted successfully");
             return new String(plainText, StandardCharsets.UTF_8);
@@ -194,6 +258,12 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
             logger.warn("Decryption failed - data may be corrupted or from different machine: {}", e.getMessage());
             return ""; // Return empty string on failure (prompts user re-entry)
         }
+    }
+
+    private static byte[] decrypt(SecretKey master, byte[] salt, byte[] iv, byte[] cipherText) throws Exception {
+        Cipher cipher = Cipher.getInstance(ALGORITHM);
+        cipher.init(Cipher.DECRYPT_MODE, deriveKeyFromSalt(master, salt), new GCMParameterSpec(GCM_TAG_LENGTH, iv));
+        return cipher.doFinal(cipherText);
     }
 
     /**
@@ -277,11 +347,9 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
      * @return the derived key
      * @throws Exception if key derivation fails
      */
-    private SecretKey deriveKeyFromSalt(byte[] salt) throws Exception {
-        ensureKeyInitialized();
-
+    private static SecretKey deriveKeyFromSalt(SecretKey master, byte[] salt) throws Exception {
         SecretKeyFactory factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM);
-        String masterKeyBase64 = Base64.getEncoder().encodeToString(encryptionKey.getEncoded());
+        String masterKeyBase64 = Base64.getEncoder().encodeToString(master.getEncoded());
         KeySpec spec = new PBEKeySpec(
                 masterKeyBase64.toCharArray(),
                 salt,

@@ -75,6 +75,14 @@ public final class VerifiedGeneration {
 
     public Outcome run(ChatProvider provider, ChatRequest first, CandidateExtractor extractor, Verifier verifier,
                        int maxRepairs, Listener progress, CancelToken cancel) throws ProviderException {
+        return run(provider, first, extractor, verifier, maxRepairs, progress, cancel,
+                org.fxt.freexmltoolkit.service.ai.context.DataLevel.EXCERPTS);
+    }
+
+    /** @param level what the provider may get: below {@code EXCERPTS} a repair request quotes no document values */
+    public Outcome run(ChatProvider provider, ChatRequest first, CandidateExtractor extractor, Verifier verifier,
+                       int maxRepairs, Listener progress, CancelToken cancel,
+                       org.fxt.freexmltoolkit.service.ai.context.DataLevel level) throws ProviderException {
         Listener listener = progress != null ? progress : (r, p) -> { };
         CancelToken token = cancel == null ? CancelToken.none() : cancel;
         List<ChatMessage> transcript = new ArrayList<>(first.messages());
@@ -111,7 +119,7 @@ public final class VerifiedGeneration {
                     return new Outcome(lastVerification.verified() ? Status.VERIFIED : Status.FAILED, lastCandidate,
                             lastVerification, round, lastAnswer, List.copyOf(transcript), inputTokens, truncated);
                 }
-                feedback = lastVerification.feedbackForModel();
+                feedback = lastVerification.feedbackFor(level);
             }
             if (round == maxRepairs) {
                 break;

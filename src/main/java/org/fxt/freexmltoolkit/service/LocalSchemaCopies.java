@@ -143,8 +143,37 @@ public final class LocalSchemaCopies {
             return downloaded;
         }
         return target(referencingDir, schemaLocation)
+                .filter(t -> mayStore(referencingDir, t))
                 .flatMap(t -> store(t, downloaded))
                 .orElse(downloaded);
+    }
+
+    /**
+     * The location is text from a schema somebody else may have written, and the content comes from the network: a
+     * copy is an {@code .xsd} file inside the referencing schema's folder, or beside schemas that are already there
+     * ({@code ../common.xsd} of a schema set). Symbolic links are resolved. Anything else stays in the cache.
+     */
+    static boolean mayStore(Path referencingDir, Path target) {
+        Path name = target.getFileName();
+        if (name == null || !name.toString().toLowerCase(java.util.Locale.ROOT).endsWith(".xsd")) {
+            return false;
+        }
+        Optional<Path> dir = org.fxt.freexmltoolkit.util.RootedPaths.realPath(referencingDir);
+        if (dir.isEmpty()) {
+            return false;
+        }
+        if (org.fxt.freexmltoolkit.util.RootedPaths.within(target, java.util.List.of(dir.get())).isPresent()) {
+            return true;
+        }
+        Path parent = target.toAbsolutePath().normalize().getParent();
+        if (parent == null || !Files.isDirectory(parent)) {
+            return false;
+        }
+        try (var schemas = Files.newDirectoryStream(parent, "*.xsd")) {
+            return schemas.iterator().hasNext();
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
     }
 
     /** @return the folder of a {@code file:} base URI (or of the file it names), else null */

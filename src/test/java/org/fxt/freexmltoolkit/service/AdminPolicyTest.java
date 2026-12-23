@@ -167,4 +167,17 @@ class AdminPolicyTest {
         assertNull(policy.lockedValue("c"));
         assertNull(policy.defaultValue(null));
     }
+
+    /** FXT_POLICY_FILE and -Dfxt.policy.file can be set by the user: they may add locks, not remove them. */
+    @Test
+    void anExplicitFileCannotUnlockTheMachinePolicy() throws Exception {
+        java.nio.file.Path machine = java.nio.file.Files.createTempDirectory("fxt-machine");
+        java.nio.file.Path own = java.nio.file.Files.createTempDirectory("fxt-own");
+        java.nio.file.Files.writeString(machine.resolve("policy.properties"), "ai.allowed=false\n");
+        java.nio.file.Files.writeString(own.resolve("policy.properties"), "ai.allowed=true\nupdate.allowed=false\n");
+        AdminPolicy policy = AdminPolicy.load(own.resolve("policy.properties"), machine);
+        assertEquals("false", policy.lockedValue("ai.allowed"));
+        assertEquals("false", policy.lockedValue("update.allowed"), "an additional lock counts");
+        assertEquals("false", AdminPolicy.load(own.resolve("missing.properties"), machine).lockedValue("ai.allowed"));
+    }
 }

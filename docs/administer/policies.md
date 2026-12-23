@@ -21,7 +21,8 @@ The [command line](../automate/command-line.md) (`fxt-cli`) reads the same files
 To keep the files somewhere else, for example on a network share, set the environment variable
 `FXT_POLICY_FILE` machine-wide to the full path of the policy file. The Java option
 `-Dfxt.policy.file=<path>` does the same. `defaults.properties` is then read from the same
-folder.
+folder. Because users can set both themselves, such a file only adds to the files in the machine
+folder above: a value set there stays in force.
 
 Users only need read access; only administrators should be able to write. The application reads
 the files at start, so users have to restart it after a change.

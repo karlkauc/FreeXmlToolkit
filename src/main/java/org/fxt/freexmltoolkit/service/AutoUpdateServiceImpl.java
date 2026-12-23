@@ -684,7 +684,7 @@ public class AutoUpdateServiceImpl implements AutoUpdateService {
      */
     private Process launchHelperElevated(Path tempHelper, Path configFile, Path debugLog) throws IOException {
         List<String> command = buildElevatedLaunchCommand(tempHelper, configFile);
-        ProcessBuilder pb = new ProcessBuilder(command);
+        ProcessBuilder pb = org.fxt.freexmltoolkit.util.SystemTools.process(command);
         pb.redirectErrorStream(true);
         writeDebugLog(debugLog, "Launching Rust helper via PowerShell elevation: " + command.getLast());
         return pb.start();

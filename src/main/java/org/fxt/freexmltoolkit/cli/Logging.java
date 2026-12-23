@@ -16,7 +16,9 @@ final class Logging {
     static void configure() {
         if (System.getProperty("log4j2.configurationFile") == null
                 && System.getProperty("log4j.configurationFile") == null) {
-            System.setProperty("log4j2.configurationFile", CONFIG);
+            // the full URL: Log4j looks for a bare name in the working directory first, which may hold anything
+            java.net.URL config = Logging.class.getClassLoader().getResource(CONFIG);
+            System.setProperty("log4j2.configurationFile", config != null ? config.toString() : "classpath:" + CONFIG);
         }
         // AWT (fonts for PDF output and diagrams) must not look for a display.
         if (System.getProperty("java.awt.headless") == null) {

@@ -557,8 +557,9 @@ public class ConnectionServiceImpl implements ConnectionService {
     static void applyGlobalSettings(ProxySettings settings) {
         SettingsProxySelector.install(settings);
         Authenticator.setDefault(ProxyAuthenticator.forSettings(settings));
-        // Read by the JDK when NTLM is first used (Windows only): a change needs a restart.
-        System.setProperty("jdk.http.ntlm.transparentAuth", settings.windowsSignOn() ? "allHosts" : "disabled");
+        // Web servers never get the signed-in Windows user: with "allHosts" any server a document names could ask for
+        // an NTLM response. Proxies do not depend on this property (the JDK checks it for servers only).
+        System.setProperty("jdk.http.ntlm.transparentAuth", "disabled");
         applyKerberosSignOn(settings.windowsSignOn(), isWindows());
     }
 

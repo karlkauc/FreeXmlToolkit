@@ -2,7 +2,6 @@ package org.fxt.freexmltoolkit.service;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,7 +34,25 @@ public class PropertiesServiceImpl implements PropertiesService {
     private static final File propertiesFile = resolvePropertiesFile(
             System.getProperty("fxt.properties.file"),
             Path.of(System.getProperty("user.home"), APP_DIR_NAME),
-            Path.of(System.getProperty("user.dir")));
+            legacyFolder(Path.of(System.getProperty("user.dir")),
+                    org.fxt.freexmltoolkit.util.CodeLocation.of(PropertiesServiceImpl.class)));
+
+    /**
+     * The working directory counts as the old place of the settings only when it is the installation folder: started
+     * in any other folder (a download, a repository) a settings file lying there is somebody else's, and settings
+     * name programs to run and servers to trust.
+     *
+     * @param jar the application JAR, or {@code null} when unknown
+     * @return the folder that may hold a legacy file, or {@code null}
+     */
+    static Path legacyFolder(Path workingDir, Path jar) {
+        if (jar == null || !jar.toString().endsWith(".jar")) {
+            return null;
+        }
+        Path installation = ApplicationLauncherLocator.applicationDirectory(jar.toAbsolutePath());
+        return workingDir.toAbsolutePath().normalize().equals(installation.normalize()) ? workingDir : null;
+    }
+
     /** A failing save is reported to telemetry once per session, not on every setting change. */
     private static final AtomicBoolean saveFailureReported = new AtomicBoolean();
     private static final PropertiesService instance = new PropertiesServiceImpl();
@@ -77,12 +94,12 @@ public class PropertiesServiceImpl implements PropertiesService {
      * directory, which is not writable for installed builds (Program Files, macOS app
      * bundles) and changes with every launch path (shortcut, file association) — settings
      * and the telemetry install id were silently lost. It now lives in the per-user app
-     * folder; a legacy file in the working directory is copied over once (never deleted,
+     * folder; a legacy file in the installation folder is copied over once (never deleted,
      * so a downgrade still finds it).
      *
      * @param override   explicit file path ({@code fxt.properties.file}), wins when non-blank
      * @param appDir     the per-user application folder
-     * @param workingDir the working directory that may hold a legacy file
+     * @param workingDir the folder that may hold a legacy file ({@link #legacyFolder}), or {@code null}
      * @return the file to load from and save to
      */
     static File resolvePropertiesFile(String override, Path appDir, Path workingDir) {
@@ -91,10 +108,10 @@ public class PropertiesServiceImpl implements PropertiesService {
         }
         Path target = appDir.resolve(FREE_XML_TOOLKIT_PROPERTIES);
         try {
+            org.fxt.freexmltoolkit.util.PrivateFiles.createFolder(appDir);
             if (!Files.exists(target)) {
-                Files.createDirectories(appDir);
-                Path legacy = workingDir.resolve(FREE_XML_TOOLKIT_PROPERTIES);
-                if (Files.isRegularFile(legacy)) {
+                Path legacy = workingDir == null ? null : workingDir.resolve(FREE_XML_TOOLKIT_PROPERTIES);
+                if (legacy != null && Files.isRegularFile(legacy)) {
                     Files.copy(legacy, target);
                     logger.info("Migrated settings from {} to {}", legacy, target);
                 }
@@ -216,8 +233,8 @@ public class PropertiesServiceImpl implements PropertiesService {
             encryptPasswords(saveProps);
             Path target = propertiesFile.toPath();
             Path temp = target.resolveSibling(target.getFileName() + ".tmp");
-            try (FileOutputStream fos = new FileOutputStream(temp.toFile())) {
-                saveProps.store(fos, null);
+            try (java.io.OutputStream out = org.fxt.freexmltoolkit.util.PrivateFiles.newOutputStream(temp)) {
+                saveProps.store(out, null);
             }
             try {
                 Files.move(temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
@@ -278,8 +295,8 @@ public class PropertiesServiceImpl implements PropertiesService {
         // Must write through propertiesFile (NOT the bare file name): the field honors
         // the fxt.properties.file override — a literal path here would write into the
         // working directory and bypass the test isolation.
-        try (FileOutputStream fos = new FileOutputStream(propertiesFile)) {
-            properties.store(fos, null);
+        try (java.io.OutputStream out = org.fxt.freexmltoolkit.util.PrivateFiles.newOutputStream(propertiesFile.toPath())) {
+            properties.store(out, null);
         } catch (IOException e) {
             logger.error(e.getMessage());
         }

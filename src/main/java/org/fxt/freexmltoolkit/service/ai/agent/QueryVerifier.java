@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.fxt.freexmltoolkit.service.ai.context.Redactor;
 import org.fxt.freexmltoolkit.service.SandboxedQuery;
 import org.fxt.freexmltoolkit.service.ai.provider.CancelToken;
 import org.fxt.freexmltoolkit.service.ai.tool.ToolContext;
@@ -41,7 +42,7 @@ public final class QueryVerifier implements Verifier {
     @Override
     public Verification verify(String candidate, CancelToken cancel) {
         SandboxedQuery.Outcome outcome = SandboxedQuery.run(language, xml, xmlBaseUri, candidate, null, Map.of(),
-                prefixes, context.limits().timeout(), context.files().roots(), false);
+                prefixes, context.limits().timeout(), List.of(), false); // the provider wrote it: no other files
         lastOutcome = outcome;
         String kind = language == SandboxedQuery.Language.XPATH ? "XPath" : "XQuery";
         List<Check> checks = new ArrayList<>();
@@ -55,7 +56,11 @@ public final class QueryVerifier implements Verifier {
             }
             return new Verification(Verification.Status.FAILED, checks, kind + " "
                     + (outcome.errorPhase() == null ? "" : outcome.errorPhase() + " ") + "error" + where + code + ": "
-                    + outcome.errorMessage() + (outcome.timedOut() ? " (time limit)" : ""));
+                    + outcome.errorMessage() + (outcome.timedOut() ? " (time limit)" : ""),
+                    // compiled without a document or files, so the message only knows the expression itself
+                    !compiled ? kind + " compile error" + where + code + ": " + outcome.errorMessage()
+                            : kind + " error while running" + where + Redactor.runtimeCode(outcome.errorCode())
+                            + (outcome.timedOut() ? " (time limit)" : ""));
         }
         checks.add(new Check("Compiles", true, ""));
         checks.add(new Check("Runs on the document", true, outcome.itemCount() + " item"
@@ -68,7 +73,9 @@ public final class QueryVerifier implements Verifier {
                 checks.add(new Check("Names exist in the document", false, unknown));
                 return new Verification(Verification.Status.FAILED, checks, kind + " returned no items. These names "
                         + "do not occur in the document: " + unknown + ". Use only element and attribute names from "
-                        + "the document outline; names are case-sensitive.");
+                        + "the document outline; names are case-sensitive.", kind + " returned no items. These names do "
+                        + "not occur in the document: " + unknown.replaceAll(" \\(similar: [^)]*\\)", "")
+                        + ". Names are case-sensitive.");
             }
             // an empty result is often a namespace mistake: say so, but do not reject (the answer may be "none")
             checks.add(Check.info("Result", "empty — check namespaces (*:name) if items were expected"));

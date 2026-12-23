@@ -64,7 +64,11 @@ public final class AiSettings {
 
     /** {@code ai.localHosts}: further hosts that count as local (a company gateway). */
     public List<String> localHosts() {
-        String value = get(KEY_LOCAL_HOSTS);
+        org.fxt.freexmltoolkit.service.AdminPolicy policy = org.fxt.freexmltoolkit.service.AdminPolicy.current();
+        // Where the administrator allows only local providers, the user cannot declare a remote host local.
+        String value = policy.aiRemoteAllowed() ? get(KEY_LOCAL_HOSTS)
+                : policy.isLocked(KEY_LOCAL_HOSTS) ? policy.lockedValue(KEY_LOCAL_HOSTS)
+                : policy.defaultValue(KEY_LOCAL_HOSTS);
         if (value == null || value.isBlank()) {
             return List.of();
         }

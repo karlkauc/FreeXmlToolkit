@@ -188,6 +188,25 @@ public final class SecureXmlFactory {
     }
 
     /**
+     * The one way to get a {@link javax.xml.validation.Validator} for documents (guarded by
+     * {@code ValidatorCreationGuardTest}). A validator parses a {@code StreamSource} with a parser of its own that
+     * knows nothing of this class's settings and would read external entities and DTDs (XXE). Here they are empty;
+     * remote schemas named by the document are refused.
+     *
+     * @param schema the compiled schema
+     * @return a validator that loads nothing the document refers to
+     */
+    public static javax.xml.validation.Validator newValidator(javax.xml.validation.Schema schema) {
+        javax.xml.validation.Validator validator = schema.newValidator();
+        LSResourceResolver schemas = createLocalOnlySchemaResolver();
+        validator.setResourceResolver((type, namespaceURI, publicId, systemId, baseURI) ->
+                XMLConstants.W3C_XML_SCHEMA_NS_URI.equals(type)
+                        ? schemas.resolveResource(type, namespaceURI, publicId, systemId, baseURI)
+                        : new LSInputImpl(publicId, systemId, baseURI, InputStream.nullInputStream()));
+        return validator;
+    }
+
+    /**
      * Creates a secure XMLInputFactory for StAX parsing with XXE protection enabled.
      *
      * @return a secure XMLInputFactory instance

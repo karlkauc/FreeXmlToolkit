@@ -34,7 +34,8 @@ import net.sf.saxon.s9api.XdmValue;
  */
 public final class XmlGridQuery {
 
-    private static final Processor PROCESSOR = org.fxt.freexmltoolkit.service.SaxonResourceAccess.restrictedProcessor();
+    /** Formulas and filters are saved in the document and run when it is shown: they read nothing else. */
+    private static final Processor PROCESSOR = org.fxt.freexmltoolkit.service.SaxonResourceAccess.selfContainedProcessor();
 
     /**
      * The German number format, available to every expression as {@code 'de'}:

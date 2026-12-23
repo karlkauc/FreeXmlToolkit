@@ -2133,14 +2133,16 @@ public class XmlServiceImpl implements XmlService {
      * @param url URL string
      * @return Filename or null if not extractable
      */
-    private String extractFilenameFromUrl(String url) {
+    static String extractFilenameFromUrl(String url) {
         try {
             URI uri = new URI(url);
             String path = uri.getPath();
             if (path != null && !path.isEmpty()) {
                 int lastSlash = path.lastIndexOf('/');
                 if (lastSlash >= 0 && lastSlash < path.length() - 1) {
-                    return path.substring(lastSlash + 1);
+                    // decoded: %5C is a folder separator on Windows, %2F one everywhere
+                    String name = path.substring(lastSlash + 1).replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_");
+                    return name.equals(".") || name.equals("..") ? null : name;
                 }
             }
         } catch (URISyntaxException e) {

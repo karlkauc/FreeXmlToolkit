@@ -279,7 +279,7 @@ public final class RenderingPipelineDetector {
     private static String runCommand(List<String> command) {
         Process process = null;
         try {
-            ProcessBuilder pb = new ProcessBuilder(command);
+            ProcessBuilder pb = SystemTools.process(command);
             pb.redirectErrorStream(false);
             process = pb.start();
 

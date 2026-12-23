@@ -16,6 +16,7 @@ import org.fxt.freexmltoolkit.service.ai.provider.ChatMessage;
 import org.fxt.freexmltoolkit.service.ai.provider.ChatRequest;
 import org.fxt.freexmltoolkit.service.ai.provider.ProviderException;
 import org.fxt.freexmltoolkit.service.ai.provider.StopReason;
+import org.fxt.freexmltoolkit.service.ai.tool.ToolContext;
 import org.fxt.freexmltoolkit.service.ai.tool.ToolLimits;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -176,5 +177,74 @@ class VerifiedGenerationTest {
         assertFalse(CandidateExtractor.xpath().extract("```xpath\na\n```\n```xpath\nb\n```").ok());
         assertFalse(CandidateExtractor.xpath().extract("no code").ok());
         assertEquals("<x/>", CandidateExtractor.xslt().extract("```xml\n<x/>\n```").candidate());
+    }
+
+    /** The provider writes the candidate, so whatever its run reports back could carry the document out. */
+    @Test
+    void aRepairRequestCarriesNoDocumentValuesBelowExcerpts() throws Exception {
+        String secret = "AT611904300234573201";
+        String xml = "<c><iban>" + secret + "</iban></c>";
+        java.nio.file.Path neighbour = java.nio.file.Files.writeString(temp.resolve("other.txt"), "NEIGHBOUR");
+        ToolContext context = InAppToolContext.forFiles(List.of(), List.of(temp), ToolLimits.DEFAULTS);
+        for (String expression : new String[] {"error((), string(/c/iban))",
+            "error(QName('urn:x', concat('p:', /c/iban)), 'x')", "xs:integer(/c/iban || 'x')",
+            "error((), unparsed-text('" + neighbour.toUri() + "'))"}) {
+            for (var level : org.fxt.freexmltoolkit.service.ai.context.DataLevel.values()) {
+                Verification v = new QueryVerifier(SandboxedQuery.Language.XPATH, xml, null, context)
+                        .verify(expression, CancelToken.none());
+                assertFalse(v.verified(), expression);
+                String sent = v.feedbackFor(level);
+                assertFalse(sent.contains("NEIGHBOUR"), level + ": " + sent);
+                if (level != org.fxt.freexmltoolkit.service.ai.context.DataLevel.EXCERPTS) {
+                    assertFalse(sent.contains(secret), level + ": " + sent);
+                }
+            }
+        }
+        String xslt = """
+                <xsl:stylesheet version="3.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+                  <xsl:template match="/">%s</xsl:template></xsl:stylesheet>""";
+        java.nio.file.Path xsd = java.nio.file.Files.writeString(temp.resolve("t.xsd"), """
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="r"><xs:complexType><xs:sequence>
+                  <xs:element name="n" type="xs:integer"/></xs:sequence></xs:complexType></xs:element></xs:schema>""");
+        for (String body : new String[] {"<xsl:message terminate=\"yes\" select=\"string(/c/iban)\"/>",
+            "<xsl:sequence select=\"error((), string(/c/iban))\"/>",
+            "<r><xsl:element name=\"{/c/iban}\"/></r>", "<r><n><xsl:value-of select=\"/c/iban\"/>x</n></r>"}) {
+            Verification v = new XsltVerifier(xml, "<r><n>1</n></r>", xsd, context)
+                    .verify(xslt.formatted(body), CancelToken.none());
+            assertFalse(v.verified(), body);
+            String sent = v.feedbackFor(org.fxt.freexmltoolkit.service.ai.context.DataLevel.STRUCTURE);
+            assertFalse(sent.isBlank(), body);
+            assertFalse(sent.contains(secret), sent);
+        }
+    }
+
+    @Test
+    void theRepairLoopUsesTheLevel() throws Exception {
+        String secret = "AT611904300234573201";
+        ScriptedProvider provider = new ScriptedProvider("```xpath\nerror((), string(/c/iban))\n```",
+                "```xpath\n/c/iban\n```");
+        VerifiedGeneration.Outcome outcome = new VerifiedGeneration().run(provider, first(), CandidateExtractor.xpath(),
+                new QueryVerifier(SandboxedQuery.Language.XPATH, "<c><iban>" + secret + "</iban></c>", null,
+                        InAppToolContext.forFiles(List.of(), List.of(temp), ToolLimits.DEFAULTS)), 3, null,
+                CancelToken.none(), org.fxt.freexmltoolkit.service.ai.context.DataLevel.SCHEMA);
+        assertEquals(VerifiedGeneration.Status.VERIFIED, outcome.status());
+        assertFalse(outcome.transcript().toString().contains(secret), outcome.transcript().toString());
+    }
+
+    private static org.fxt.freexmltoolkit.service.ai.provider.ProviderConfig config(String host) {
+        return new org.fxt.freexmltoolkit.service.ai.provider.ProviderConfig("p", "P",
+                org.fxt.freexmltoolkit.service.ai.provider.ProviderKind.OPENAI_COMPATIBLE,
+                org.fxt.freexmltoolkit.service.ai.provider.ProviderPreset.CUSTOM, "http://" + host + ":1234/v1", "m",
+                null, null, null, 0, 0);
+    }
+
+    @Test
+    void aHostNameThatLooksLikeALoopbackAddressIsRemote() {
+        for (String host : new String[] {"127.attacker.example", "127.0.0.1.attacker.example"}) {
+            assertFalse(config(host).isLocal(List.of()), host);
+        }
+        assertTrue(config("127.0.0.1").isLocal(List.of()));
+        assertTrue(config("127.8.8.8").isLocal(List.of()));
+        assertTrue(config("[::1]").isLocal(List.of()));
     }
 }

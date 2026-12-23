@@ -252,7 +252,7 @@ public class XercesXmlValidationService implements XmlValidationService {
                 StreamSource schemaSource = new StreamSource(schemaFile);
                 schemaSource.setSystemId(schemaFile.toURI().toString());
                 Schema schema = factory.newSchema(schemaSource);
-                Validator validator = schema.newValidator();
+                Validator validator = org.fxt.freexmltoolkit.util.SecureXmlFactory.newValidator(schema);
                 
                 validator.setErrorHandler(new ErrorHandler() {
                     @Override
@@ -300,7 +300,7 @@ public class XercesXmlValidationService implements XmlValidationService {
                 exceptions.addAll(checkWellFormednessOnly(xmlString));
                 return exceptions;
             }
-            Validator validator = schema.newValidator();
+            Validator validator = org.fxt.freexmltoolkit.util.SecureXmlFactory.newValidator(schema);
 
             validator.setErrorHandler(new ErrorHandler() {
                 @Override
@@ -453,7 +453,7 @@ public class XercesXmlValidationService implements XmlValidationService {
         } catch (SAXException e) {
             throw new SAXException("Schema is invalid or unreadable: " + e.getMessage(), e);
         }
-        Validator validator = schema.newValidator();
+        Validator validator = org.fxt.freexmltoolkit.util.SecureXmlFactory.newValidator(schema);
         validator.setErrorHandler(handler);
         StreamSource source = new StreamSource(xml, systemId);
         validator.validate(source);

@@ -116,7 +116,7 @@ The files are written to `certs/<alias>/` in the application's working directory
 | `<alias>_KeyStore.jks` | The Java keystore with the private key and certificate |
 | `<alias>_publicKey.pem` | The certificate as PEM |
 | `<alias>_privateKey.pem` | The encrypted private key as PEM (encrypted with the keystore password) |
-| `summary.txt` | Alias, passwords and certificate details in plain text - **keep it private** |
+| `summary.txt` | Alias and certificate details (no passwords - keep those yourself) |
 
 ### How to Create a Certificate
 
@@ -332,7 +332,7 @@ useful ones here:
 - **Keep your keystore safe** - It's your digital identity
 - **Remember your passwords** - They cannot be recovered
 - **Signed files are new files** - The original is not modified
-- **Delete or protect `summary.txt`** - Certificate creation writes your passwords into it in plain text
+- **Delete old `summary.txt` files** - Earlier versions wrote the passwords into them in plain text
 - **Use strong passwords** - At least 12 characters with mixed case, numbers, symbols
 - **Backup your keystore** - Store copies in secure locations
 - **Check validity regularly** - Certificates expire after the validity period (one year for

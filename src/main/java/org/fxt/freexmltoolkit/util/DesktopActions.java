@@ -136,7 +136,7 @@ public final class DesktopActions {
      */
     private static boolean launches(List<String> command) {
         try {
-            Process process = new ProcessBuilder(command).redirectErrorStream(true)
+            Process process = SystemTools.process(command).redirectErrorStream(true)
                     .redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
             if (!process.waitFor(5, TimeUnit.SECONDS)) {
                 return true;
@@ -152,7 +152,7 @@ public final class DesktopActions {
 
     private static boolean runsSuccessfully(List<String> command) {
         try {
-            Process process = new ProcessBuilder(command).redirectErrorStream(true)
+            Process process = SystemTools.process(command).redirectErrorStream(true)
                     .redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
             if (!process.waitFor(10, TimeUnit.SECONDS)) {
                 process.destroy();

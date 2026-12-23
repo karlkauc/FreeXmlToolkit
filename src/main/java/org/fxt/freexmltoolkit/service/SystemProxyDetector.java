@@ -283,7 +283,7 @@ public final class SystemProxyDetector {
         }
 
         try {
-            ProcessBuilder pb = new ProcessBuilder("netsh", "winhttp", "show", "proxy");
+            ProcessBuilder pb = org.fxt.freexmltoolkit.util.SystemTools.process("netsh", "winhttp", "show", "proxy");
             pb.redirectErrorStream(true);
             Process process = pb.start();
             if (!finishesInTime(process)) {
@@ -348,7 +348,7 @@ public final class SystemProxyDetector {
         }
 
         try {
-            ProcessBuilder pb = new ProcessBuilder("reg", "query",
+            ProcessBuilder pb = org.fxt.freexmltoolkit.util.SystemTools.process("reg", "query",
                     "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings",
                     "/v", "ProxyServer");
             pb.redirectErrorStream(true);
@@ -472,7 +472,7 @@ public final class SystemProxyDetector {
         }
 
         try {
-            ProcessBuilder pb = new ProcessBuilder("reg", "query",
+            ProcessBuilder pb = org.fxt.freexmltoolkit.util.SystemTools.process("reg", "query",
                     "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings",
                     "/v", "ProxyEnable");
             pb.redirectErrorStream(true);
@@ -515,7 +515,7 @@ public final class SystemProxyDetector {
         }
 
         try {
-            ProcessBuilder pb = new ProcessBuilder("reg", "query",
+            ProcessBuilder pb = org.fxt.freexmltoolkit.util.SystemTools.process("reg", "query",
                     "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings",
                     "/v", "AutoConfigURL");
             pb.redirectErrorStream(true);
