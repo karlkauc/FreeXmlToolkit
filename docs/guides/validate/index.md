@@ -159,7 +159,7 @@ the panel. Both start open; click a header to collapse it.
 | Row | What It Does |
 |-----|--------------|
 | **Validation Report** | Open the [detailed Schematron report](#detailed-schematron-report) of the last validation run (enabled after such a run) |
-| **Export Problems to Excel** | Save the current problems as an Excel workbook (enabled while there are problems) |
+| **Export Problems to Excel** | Save the current problems as an Excel workbook; in batch mode those of every file of the run (enabled while there are problems) |
 | **Open Last Batch Report** | Open the plain-text report of the last batch run |
 
 FundsXML validation lives in the [FundsXML panel](../../industry/fundsxml.md) (when the

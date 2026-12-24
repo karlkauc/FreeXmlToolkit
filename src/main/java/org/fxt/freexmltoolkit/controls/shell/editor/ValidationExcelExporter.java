@@ -35,6 +35,7 @@ import org.fxt.freexmltoolkit.service.excel.FxtExcelTheme.Role;
  *       row limit);</li>
  *   <li>"By Object" - one row per security / entity / record: occurrences per severity, the kinds of problems,
  *       first line;</li>
+ *   <li>"By File" - a batch run only ({@link #exportBatch}): one row per file with its result and counts;</li>
  *   <li>"By Rule" - one row per kind of problem: category, severity, occurrences, an example.</li>
  * </ul>
  * Streams (SXSSF), so 200,000 problems fit in little memory.
@@ -49,11 +50,22 @@ public final class ValidationExcelExporter {
             "Object Name", "Column", "Link"};
     private static final int[] WIDTHS = {2000, 4000, 3000, 2500, 24000, 7000, 4500, 4800, 7000, 2200, 9000};
     private static final int SEVERITY_COLUMN = 2;
+    /** The additional column of a batch run; at the end, so the others stay where they are. */
+    static final int FILE_COLUMN = HEADERS.length;
     /** Data rows per sheet (Excel's limit is 1,048,576 rows, one is the header). */
     static int maxRowsPerSheet = 1_048_575;
     private static final int ROW_WINDOW = 200;
 
     private ValidationExcelExporter() {
+    }
+
+    private static String[] headers(Batch batch) {
+        if (batch == null) {
+            return HEADERS;
+        }
+        String[] all = java.util.Arrays.copyOf(HEADERS, HEADERS.length + 1);
+        all[FILE_COLUMN] = "File";
+        return all;
     }
 
     /**
@@ -74,6 +86,73 @@ public final class ValidationExcelExporter {
      */
     public static void export(List<ValidationProblem> problems, String sourceFileName, String filter, Path outputPath)
             throws IOException {
+        write(problems, sourceFileName, filter, null, outputPath);
+    }
+
+    /**
+     * Writes the problems of a whole batch run into one workbook: the "Problems" sheet gets a "File" column, and
+     * a "By File" sheet lists every file of the run, the valid ones too. A file that could not be read is an
+     * error of its own.
+     *
+     * @param results    the run's result per file, in the order to list them
+     * @param outputPath the target file
+     * @throws IOException if writing fails
+     */
+    public static void exportBatch(List<ValidationRunner.FileValidationResult> results, Path outputPath)
+            throws IOException {
+        Batch batch = Batch.of(results);
+        write(batch.problems(), results.size() + " files", null, batch, outputPath);
+    }
+
+    /**
+     * A batch run as the sheets need it.
+     *
+     * @param results  the result per file
+     * @param names    each file's name in the sheets, in the order of {@code results}
+     * @param problems the problems of all files, file by file
+     * @param fileOf   the file name of each problem (by identity: two files may have equal problems)
+     */
+    private record Batch(List<ValidationRunner.FileValidationResult> results, List<String> names,
+                         List<ValidationProblem> problems, Map<ValidationProblem, String> fileOf) {
+
+        static Batch of(List<ValidationRunner.FileValidationResult> results) {
+            Path base = commonFolder(results);
+            List<String> names = new ArrayList<>();
+            List<ValidationProblem> problems = new ArrayList<>();
+            Map<ValidationProblem, String> fileOf = new java.util.IdentityHashMap<>();
+            for (var result : results) {
+                Path file = result.file().toPath().toAbsolutePath().normalize();
+                String name = (base == null ? file : base.relativize(file)).toString().replace('\\', '/');
+                names.add(name);
+                List<ValidationProblem> ofFile = result.readError() == null ? result.problems()
+                        : List.of(new ValidationProblem("File", "error", 0, result.readError()));
+                for (ValidationProblem problem : ofFile) {
+                    problems.add(problem);
+                    fileOf.put(problem, name);
+                }
+            }
+            return new Batch(results, names, problems, fileOf);
+        }
+
+        /** @return the deepest folder all files are in, or {@code null} (no files, different drives) */
+        private static Path commonFolder(List<ValidationRunner.FileValidationResult> results) {
+            Path common = null;
+            for (var result : results) {
+                Path folder = result.file().toPath().toAbsolutePath().normalize().getParent();
+                common = common == null ? folder : common;
+                while (common != null && folder != null && !folder.startsWith(common)) {
+                    common = common.getParent();
+                }
+                if (common == null || folder == null) {
+                    return null;
+                }
+            }
+            return common;
+        }
+    }
+
+    private static void write(List<ValidationProblem> problems, String sourceFileName, String filter, Batch batch,
+                              Path outputPath) throws IOException {
         logger.info("Exporting {} validation problem(s) to Excel: {}", problems.size(), outputPath);
         try (SXSSFWorkbook workbook = new SXSSFWorkbook(ROW_WINDOW)) {
             ExportMetadataService metadataService = ServiceRegistry.get(ExportMetadataService.class);
@@ -83,7 +162,10 @@ public final class ValidationExcelExporter {
             setProblemMetadata(workbook.getXSSFWorkbook(), problems, sourceFileName, filter);
             FxtExcelTheme theme = new FxtExcelTheme(workbook);
             writeSummary(workbook.createSheet("Summary"), theme, problems, sourceFileName, filter, metadataService);
-            writeProblems(workbook, theme, problems);
+            writeProblems(workbook, theme, problems, batch);
+            if (batch != null) {
+                writeByFile(workbook.createSheet("By File"), theme, batch);
+            }
             writeByObject(workbook.createSheet("By Object"), theme, problems);
             writeByRule(workbook.createSheet("By Rule"), theme, problems);
             try (OutputStream out = Files.newOutputStream(outputPath)) {
@@ -196,22 +278,23 @@ public final class ValidationExcelExporter {
         }
     }
 
-    private static void writeProblems(SXSSFWorkbook workbook, FxtExcelTheme theme, List<ValidationProblem> problems) {
+    private static void writeProblems(SXSSFWorkbook workbook, FxtExcelTheme theme, List<ValidationProblem> problems,
+                                      Batch batch) {
         int sheetNumber = 1;
         int from = 0;
         do {
             Sheet sheet = workbook.createSheet(sheetNumber == 1 ? "Problems" : "Problems (" + sheetNumber + ")");
             int to = Math.min(problems.size(), from + maxRowsPerSheet);
-            writeProblemRows(sheet, theme, problems, from, to);
+            writeProblemRows(sheet, theme, problems, from, to, batch);
             from = to;
             sheetNumber++;
         } while (from < problems.size());
     }
 
     private static void writeProblemRows(Sheet sheet, FxtExcelTheme theme, List<ValidationProblem> problems, int from,
-                                         int to) {
+                                         int to, Batch batch) {
         FxtExcelTheme.tableSheet(sheet);
-        int rowNum = theme.writeHeaderRow(sheet, 0, HEADERS, i -> i == 0 || i == SEVERITY_COLUMN || i == 3 || i == 9);
+        int rowNum = theme.writeHeaderRow(sheet, 0, headers(batch), i -> i == 0 || i == SEVERITY_COLUMN || i == 3 || i == 9);
         for (int i = from; i < to; i++) {
             ValidationProblem problem = problems.get(i);
             boolean stripe = rowNum % 2 == 0;
@@ -232,11 +315,45 @@ public final class ValidationExcelExporter {
             number(row, 9, problem.column(), theme, stripe);
             FxtExcelTheme.cell(row, 10, problem.hasLink() ? FxtExcelTheme.safe(problem.link()) : "",
                     theme.body(Role.MUTED, stripe));
+            if (batch != null) {
+                FxtExcelTheme.cell(row, FILE_COLUMN, FxtExcelTheme.safe(batch.fileOf().get(problem)),
+                        theme.body(Role.TEXT, stripe));
+            }
         }
         for (int i = 0; i < WIDTHS.length; i++) {
             sheet.setColumnWidth(i, WIDTHS[i]);
         }
-        FxtExcelTheme.finishTable(sheet, 0, Math.max(rowNum - 1, 1), HEADERS.length - 1);
+        if (batch != null) {
+            sheet.setColumnWidth(FILE_COLUMN, 9000);
+        }
+        FxtExcelTheme.finishTable(sheet, 0, Math.max(rowNum - 1, 1), headers(batch).length - 1);
+    }
+
+    private static final String[] FILE_HEADERS = {"File", "Result", "Problems", "Errors", "Warnings", "Hints"};
+
+    private static void writeByFile(Sheet sheet, FxtExcelTheme theme, Batch batch) {
+        FxtExcelTheme.tableSheet(sheet);
+        int rowNum = theme.writeHeaderRow(sheet, 0, FILE_HEADERS, i -> i >= 1);
+        for (int i = 0; i < batch.results().size() && rowNum <= maxRowsPerSheet; i++) {
+            var result = batch.results().get(i);
+            boolean unreadable = result.readError() != null;
+            boolean stripe = rowNum % 2 == 0;
+            Row row = sheet.createRow(rowNum++);
+            List<ValidationProblem> all = result.problems();
+            FxtExcelTheme.cell(row, 0, FxtExcelTheme.safe(batch.names().get(i)), theme.body(Role.TEXT, stripe));
+            FxtExcelTheme.cell(row, 1, unreadable ? "not read" : result.failed() ? "invalid" : "valid",
+                    result.failed() ? theme.accentText(Accent.ERROR, stripe) : theme.body(Role.CENTER, stripe));
+            FxtExcelTheme.cell(row, 2, unreadable ? 1 : all.size(), theme.body(Role.CENTER, stripe));
+            FxtExcelTheme.cell(row, 3, unreadable ? 1 : count(all, ValidationProblem.Level.ERROR),
+                    theme.body(Role.CENTER, stripe));
+            FxtExcelTheme.cell(row, 4, count(all, ValidationProblem.Level.WARNING), theme.body(Role.CENTER, stripe));
+            FxtExcelTheme.cell(row, 5, count(all, ValidationProblem.Level.INFO), theme.body(Role.CENTER, stripe));
+        }
+        int[] widths = {14000, 3200, 3000, 2500, 2800, 2500};
+        for (int i = 0; i < widths.length; i++) {
+            sheet.setColumnWidth(i, widths[i]);
+        }
+        FxtExcelTheme.finishTable(sheet, 0, Math.max(rowNum - 1, 1), FILE_HEADERS.length - 1);
     }
 
     private static final String[] OBJECT_HEADERS = {"Object Kind", "Object", "Name", "Occurrences", "Errors", "Warnings",

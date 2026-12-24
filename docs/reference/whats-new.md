@@ -62,6 +62,8 @@ Below: what the next release brings. The released versions are on [What's new in
 - **Updates:** on Linux the application restarts after an update, and on Windows an updated installation uses the
   startup cache from the first start.
 - **Save As with selected text** no longer fails when the *edited with* comment is added.
+- **Export Problems to Excel after a batch run** holds the problems of every file, with an overview per file.
+  [More](../guides/validate/folders.md#exporting-results)
 - **Files in other encodings** such as ISO-8859-1 no longer fail when a folder is validated or transformed, as the
   input file of a query, when debugging an XSL-FO stylesheet, decrypting or running XSpec again.
 - **The favorites star** of a file row works as soon as you add the first favorite; it stayed greyed out until the panel

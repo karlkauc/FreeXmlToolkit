@@ -24,6 +24,7 @@ import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.fxt.freexmltoolkit.controls.shell.editor.SpreadsheetActionRunner;
 import org.fxt.freexmltoolkit.controls.shell.editor.ValidationExcelExporter;
+import org.fxt.freexmltoolkit.controls.shell.editor.ValidationRunner;
 import org.fxt.freexmltoolkit.controls.shell.editor.ValidationProblem;
 import org.fxt.freexmltoolkit.controls.v2.editor.statistics.report.KeyValue;
 import org.fxt.freexmltoolkit.controls.v2.editor.statistics.report.ReportFormat;
@@ -96,6 +97,36 @@ class ExcelHouseStyleTest {
             assertEquals(2, custom.getProperty("Errors").getI4());
             assertEquals("order.xml", custom.getProperty("Source File").getLpwstr());
             assertEquals("All problems", custom.getProperty("Filter").getLpwstr());
+        }
+    }
+
+    @Test
+    void validationProblemsOfABatchRun() throws Exception {
+        var problem = new ValidationProblem("XSD", "error", 3, "Invalid content");
+        var same = new ValidationProblem("XSD", "error", 3, "Invalid content");
+        Path target = dir.resolve("batch.xlsx");
+        ValidationExcelExporter.exportBatch(List.of(
+                new ValidationRunner.FileValidationResult(dir.resolve("a/order.xml").toFile(), List.of(problem), null),
+                new ValidationRunner.FileValidationResult(dir.resolve("b/order.xml").toFile(), List.of(same,
+                        new ValidationProblem("Schematron", "warning", 7, "Amount should be positive")), null),
+                new ValidationRunner.FileValidationResult(dir.resolve("b/good.xml").toFile(), List.of(), null),
+                new ValidationRunner.FileValidationResult(dir.resolve("b/locked.xml").toFile(), List.of(), "Access denied")),
+                target);
+        try (XSSFWorkbook workbook = open(target)) {
+            assertInfoSheet(workbook.getSheet("Summary"));
+            XSSFSheet problems = workbook.getSheet("Problems");
+            assertTableSheet(problems, 0);
+            assertTableSheet(workbook.getSheet("By File"), 0);
+            assertEquals("File", problems.getRow(0).getCell(11).getStringCellValue());
+            assertEquals(List.of("a/order.xml", "b/order.xml", "b/order.xml", "b/locked.xml"),
+                    java.util.stream.IntStream.rangeClosed(1, 4)
+                            .mapToObj(i -> problems.getRow(i).getCell(11).getStringCellValue()).toList(),
+                    "every problem names its file, equal problems of two files too");
+            assertEquals("Access denied", problems.getRow(4).getCell(4).getStringCellValue());
+            assertEquals(List.of("a/order.xml invalid 1", "b/order.xml invalid 2", "b/good.xml valid 0", "b/locked.xml not read 1"),
+                    java.util.stream.IntStream.rangeClosed(1, 4).mapToObj(i -> workbook.getSheet("By File").getRow(i))
+                            .map(r -> r.getCell(0).getStringCellValue() + " " + r.getCell(1).getStringCellValue() + " "
+                                    + (int) r.getCell(2).getNumericCellValue()).toList());
         }
     }
 

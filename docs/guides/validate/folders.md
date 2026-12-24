@@ -75,20 +75,21 @@ and the panel's status line repeats it ("2 of 25 file(s) failed").
 ## Exporting Results
 
 There is one export: the **Export Problems to Excel** row (Excel icon) in the panel's
-**REPORTS & CHECKS** section. It is enabled whenever the list contains problems and writes
-**exactly the problems currently shown**:
+**REPORTS & CHECKS** section. It is enabled whenever there are problems:
 
-- after a single-file run, the active document's problems;
-- after a batch run, the problems of the file selected in **RESULTS** - pick a row first,
-  then export. There is no all-files export; use **Open Last Batch Report** for a
-  per-file overview of the whole run.
+- in single-file mode it writes the active document's problems (suggested name
+  `<document>-problems.xlsx`);
+- in batch mode it writes the problems of **every file of the run** into one workbook (suggested
+  name `batch-problems.xlsx`), whichever file is selected in **RESULTS**. To see one file only,
+  filter the **File** column.
 
-The suggested file name is `<document>-problems.xlsx`. The workbook contains:
+The workbook contains:
 
 | Sheet | Content |
 |-------|---------|
 | **Summary** | Source file, export timestamp, application version, and counts (total, errors, warnings) |
-| **Problems** | One row per problem: `#`, `Source`, `Severity` (errors in red, warnings in amber), `Line`, `Message` - with a frozen header row and an auto-filter |
+| **Problems** | One row per problem: `#`, `Source`, `Severity` (errors in red, warnings in amber), `Line`, `Message` - with a frozen header row and an auto-filter. After a batch run also **File** |
+| **By File** | After a batch run: every file with its result and the number of problems, errors, warnings and hints |
 
 All Excel files FreeXmlToolkit writes share one look - the Data Dictionary, the Schema Analysis
 report, the XML → Excel conversion and this export: a dark header row, striped rows with a thin

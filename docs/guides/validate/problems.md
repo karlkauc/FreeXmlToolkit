@@ -12,7 +12,7 @@ how to handle long lists.
   message and the file and line in a monospaced label.
 - The **PROBLEMS** list in the Validation side panel (**Batch mode only**) shows the problems of
   the file selected in RESULTS. **Export Problems to Excel** in the **REPORTS & CHECKS** section
-  saves the current list as an `.xlsx` workbook.
+  saves the problems of every file of the run as one `.xlsx` workbook (in single-file mode: those of the document).
 
 Validating (**F8**, the toolbar, a panel's *Validate*) does not switch to the Validation page.
 The result stays with its document: switch to another tab (or to the Validation result that

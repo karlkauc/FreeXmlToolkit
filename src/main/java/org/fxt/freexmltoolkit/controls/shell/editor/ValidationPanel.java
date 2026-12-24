@@ -173,7 +173,8 @@ public class ValidationPanel extends VBox {
         });
 
         // --- TOOLS ---------------------------------------------------------
-        exportProblems.disableProperty().bind(javafx.beans.binding.Bindings.isEmpty(problems));
+        exportProblems.disableProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(
+                () -> !exportsBatch() && problems.isEmpty(), problems, batchResults, batchMode.selectedProperty()));
         batchReportButton.disableProperty().bind(batchReportMissing);
 
         // --- RESULTS (batch) -----------------------------------------------
@@ -1140,38 +1141,57 @@ public class ValidationPanel extends VBox {
         return icon;
     }
 
+    /** @return whether an export takes the whole batch run: batch mode, and the run found something */
+    private boolean exportsBatch() {
+        return batchMode.isSelected()
+                && batchResults.stream().anyMatch(r -> r.readError() != null || !r.problems().isEmpty());
+    }
+
     /**
-     * Exports the currently shown problems to a user-chosen .xlsx file (off-thread),
-     * then reports success/failure. No-op when there are no problems.
+     * Exports to a user-chosen .xlsx file (off-thread): in batch mode the problems of every file of the
+     * run, else the currently shown problems. No-op when there are no problems.
      */
     @FXML
     public void exportProblemsToExcel() {
-        if (problems.isEmpty()) {
+        boolean batch = exportsBatch();
+        if (!batch && problems.isEmpty()) {
             return;
         }
-        List<ValidationProblem> snapshot = List.copyOf(problems);
-        String sourceName = editorHost.getActiveDocument()
+        String sourceName = batch ? null : editorHost.getActiveDocument()
                 .map(OpenDocument::getPath)
                 .map(p -> p.getFileName().toString())
                 .orElse(null);
         FileChooser chooser = new FileChooser();
         chooser.setTitle(I18n.t("ValidationPanel.export-problems-to-excel"));
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(I18n.t("ValidationPanel.excel-workbook"), "*.xlsx"));
-        chooser.setInitialFileName((sourceName != null ? stripExtension(sourceName) : "validation") + "-problems.xlsx");
+        chooser.setInitialFileName((batch ? "batch" : sourceName != null ? stripExtension(sourceName) : "validation")
+                + "-problems.xlsx");
         File target = org.fxt.freexmltoolkit.util.FileChooserHelper.showSaveDialog(chooser, getScene() != null ? getScene().getWindow() : null);
-        if (target == null) {
-            return;
+        if (target != null) {
+            exportProblemsTo(target.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".xlsx")
+                    ? target : new File(target.getParentFile(), target.getName() + ".xlsx"), sourceName);
         }
-        File output = target.getName().toLowerCase().endsWith(".xlsx")
-                ? target : new File(target.getParentFile(), target.getName() + ".xlsx");
-        PanelStatus.info(status, I18n.t("ValidationPanel.exporting", EditorActions.problemCount(snapshot.size())));
+    }
+
+    /** Writes the export to {@code output} (async); also used by tests. */
+    void exportProblemsTo(File output, String sourceName) {
+        boolean batch = exportsBatch();
+        List<ValidationRunner.FileValidationResult> results = List.copyOf(batchResults);
+        List<ValidationProblem> snapshot = List.copyOf(problems);
+        int count = batch ? results.stream().mapToInt(r -> r.readError() != null ? 1 : r.problems().size()).sum()
+                : snapshot.size();
+        PanelStatus.info(status, I18n.t("ValidationPanel.exporting", EditorActions.problemCount(count)));
         FxtGui.executorService.submit(() -> {
             try {
-                ValidationExcelExporter.export(snapshot, sourceName, output.toPath());
+                if (batch) {
+                    ValidationExcelExporter.exportBatch(results, output.toPath());
+                } else {
+                    ValidationExcelExporter.export(snapshot, sourceName, output.toPath());
+                }
                 Platform.runLater(() -> {
-                    PanelStatus.success(status, I18n.t("ValidationPanel.exported", EditorActions.problemCount(snapshot.size())));
+                    PanelStatus.success(status, I18n.t("ValidationPanel.exported", EditorActions.problemCount(count)));
                     ExportResult.saved(getScene() != null ? getScene().getWindow() : null,
-                            I18n.t("ProblemsPanel.exported-what", snapshot.size()), output);
+                            I18n.t("ProblemsPanel.exported-what", count), output);
                 });
             } catch (Exception ex) {
                 Platform.runLater(() -> PanelStatus.failure(status, I18n.t("ValidationPanel.export-problems"),

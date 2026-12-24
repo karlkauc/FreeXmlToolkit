@@ -81,6 +81,40 @@ class ValidationPanelBatchResultsTest {
     }
 
     @Test
+    void theExcelExportOfABatchRunHoldsEveryFile(@TempDir Path tmp) throws Exception {
+        var results = java.util.List.of(
+                new ValidationRunner.FileValidationResult(tmp.resolve("one.xml").toFile(),
+                        java.util.List.of(new ValidationProblem("XSD", "error", 1, "first")), null),
+                new ValidationRunner.FileValidationResult(tmp.resolve("two.xml").toFile(),
+                        java.util.List.of(new ValidationProblem("XSD", "error", 2, "second")), null));
+        javafx.scene.Node export = panel.lookup("#validation-export-problems");
+        Path target = tmp.resolve("out.xlsx");
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            assertTrue(export.isDisabled(), "nothing to export yet");
+            panel.setBatchMode(true);
+            panel.showBatchResults(results, "report");
+            assertFalse(export.isDisabled(), "a run with problems can be exported without picking a file");
+            panel.exportProblemsTo(target.toFile(), null);
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> Files.isRegularFile(target) && isWorkbook(target));
+        try (var workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook(Files.newInputStream(target))) {
+            var sheet = workbook.getSheet("Problems");
+            assertEquals("one.xml", sheet.getRow(1).getCell(ValidationExcelExporter.FILE_COLUMN).getStringCellValue());
+            assertEquals("two.xml", sheet.getRow(2).getCell(ValidationExcelExporter.FILE_COLUMN).getStringCellValue());
+        }
+    }
+
+    /** @return whether the workbook is written completely (the export runs in the background) */
+    private static boolean isWorkbook(Path file) {
+        try (var in = Files.newInputStream(file); var workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook(in)) {
+            return workbook.getNumberOfSheets() > 0;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    @Test
     void runBatchForDirectoryValidatesAllXmlFilesRecursively(@TempDir Path tmp) throws Exception {
         Path sch = tmp.resolve("rules.sch");
         Files.writeString(sch, SCHEMATRON);
