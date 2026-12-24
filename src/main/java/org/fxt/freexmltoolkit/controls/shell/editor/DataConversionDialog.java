@@ -53,14 +53,11 @@ public class DataConversionDialog extends Dialog<Options> {
         getDialogPane().setContent(FxmlViews.loadContent(this, "/pages/dialogs/DataConversionDialog.fxml"));
 
         if (toJson) {
-            structuredHint.setText("Elements become properties, attributes \"@name\", text next to them "
-                    + "\"#text\"; repeated elements become arrays. Comments are dropped.");
+            structuredHint.setText(I18n.t("DataConversionDialog.elements-become-properties"));
             w3cHint.setText(I18n.t("DataConversionDialog.for-xml-in-the-w3c"));
         } else {
-            structuredHint.setText("Properties become elements, \"@name\" properties attributes, \"#text\" text; "
-                    + "array items repeat their element. Names that are no XML names are adapted.");
-            w3cHint.setText("Writes <map>, <array>, <string>, <number>, <boolean> and <null> elements "
-                    + "with the property names in key attributes; converts back without loss.");
+            structuredHint.setText(I18n.t("DataConversionDialog.properties-become-elements"));
+            w3cHint.setText(I18n.t("DataConversionDialog.writes-w3c-elements"));
         }
         structuredMapping.setSelected(initial.mapping() == Mapping.STRUCTURED);
         w3cMapping.setSelected(initial.mapping() == Mapping.W3C);
@@ -97,7 +94,7 @@ public class DataConversionDialog extends Dialog<Options> {
     private boolean validate() {
         String name = rootName.getText() == null ? "" : rootName.getText().trim();
         boolean invalid = rootNameRow.isVisible() && !name.isEmpty() && !XMLChar.isValidName(name);
-        rootNameError.setText(invalid ? "'" + name + "' is not a valid XML element name." : "");
+        rootNameError.setText(invalid ? I18n.t("DataConversionDialog.not-a-valid-element-name", name) : "");
         show(rootNameError, invalid);
         return !invalid;
     }
@@ -118,6 +115,10 @@ public class DataConversionDialog extends Dialog<Options> {
 
     CheckBox typedValuesBox() {
         return typedValues;
+    }
+
+    String rootNameErrorText() {
+        return rootNameError.getText();
     }
 
     boolean isRootNameErrorShown() {

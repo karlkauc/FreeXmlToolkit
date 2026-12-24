@@ -69,6 +69,7 @@ Below: what the next release brings. The released versions are on [What's new in
   input file of a query, when debugging an XSL-FO stylesheet, decrypting or running XSpec again.
 - **The favorites star** of a file row works as soon as you add the first favorite; it stayed greyed out until the panel
   was opened anew.
+- **The dialog for converting between XML, JSON and YAML** is fully translated into German.
 - **Links open on more Linux desktops,** such as KDE and Wayland.
 - **A file opened from the file manager while a dialog is open** no longer blocks the window on Windows.
 

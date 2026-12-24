@@ -6,12 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.stage.Stage;
 
+import org.fxt.freexmltoolkit.i18n.I18n;
 import org.fxt.freexmltoolkit.service.DataFormatConverter.Format;
 import org.fxt.freexmltoolkit.service.DataFormatConverter.Mapping;
 import org.junit.jupiter.api.AfterEach;
@@ -127,6 +130,31 @@ class DataConversionActionTest {
             assertFalse(toXml.rootNameField().getParent().isVisible(), "the W3C mapping has no options");
             assertEquals(Mapping.W3C, toXml.options(DataConversionAction.savedOptions(Format.XML)).mapping());
         });
+    }
+
+    @Test
+    void theDialogIsTranslated() throws Exception {
+        Locale before = I18n.locale();
+        try {
+            I18n.setLocale(Locale.GERMAN);
+            for (Format target : new Format[] {Format.JSON, Format.XML}) {
+                WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                    DataConversionDialog dialog = new DataConversionDialog(
+                            target == Format.XML ? Format.JSON : Format.XML, target, DataConversionAction.savedOptions(target));
+                    String hints = ((Label) dialog.getDialogPane().getContent().lookup("#convert-structured-hint")).getText()
+                            + "\n" + ((Label) dialog.getDialogPane().getContent().lookup("#convert-w3c-hint")).getText();
+                    assertFalse(hints.contains("become") || hints.contains("elements") || hints.contains("DataConversionDialog"),
+                            hints);
+                    assertTrue(hints.contains("\"@name\"") && hints.contains("Eigenschaften"), hints);
+                    if (target == Format.XML) {
+                        dialog.rootNameField().setText("1bad");
+                        assertEquals("'1bad' ist kein gültiger XML-Elementname.", dialog.rootNameErrorText());
+                    }
+                });
+            }
+        } finally {
+            I18n.setLocale(before);
+        }
     }
 
     private void open(Path file, String marker) throws Exception {

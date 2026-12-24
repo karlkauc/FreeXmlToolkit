@@ -24,14 +24,14 @@
         <Label text="%DataConversionDialog.mapping.text" style="-fx-font-weight: bold;"/>
         <RadioButton fx:id="structuredMapping" id="convert-mapping-structured" toggleGroup="$mappingGroup"
                      text="%DataConversionDialog.structuredMapping.text" selected="true"/>
-        <Label fx:id="structuredHint" wrapText="true" opacity="0.75" maxWidth="480">
+        <Label fx:id="structuredHint" id="convert-structured-hint" wrapText="true" opacity="0.75" maxWidth="480">
             <padding>
                 <Insets left="26"/>
             </padding>
         </Label>
         <RadioButton fx:id="w3cMapping" id="convert-mapping-w3c" toggleGroup="$mappingGroup"
                      text="%DataConversionDialog.w3cMapping.text"/>
-        <Label fx:id="w3cHint" wrapText="true" opacity="0.75" maxWidth="480">
+        <Label fx:id="w3cHint" id="convert-w3c-hint" wrapText="true" opacity="0.75" maxWidth="480">
             <padding>
                 <Insets left="26"/>
             </padding>

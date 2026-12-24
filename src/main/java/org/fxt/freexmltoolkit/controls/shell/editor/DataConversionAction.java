@@ -85,7 +85,7 @@ public final class DataConversionAction {
             saveOptions(options);
         }
         Options chosenOptions = options;
-        String title = "Convert to " + target.label();
+        String title = I18n.t("DataConversionDialog.convert-to", target.label());
         org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
             try {
                 String result = DataFormatConverter.convert(text, source, target, chosenOptions);
