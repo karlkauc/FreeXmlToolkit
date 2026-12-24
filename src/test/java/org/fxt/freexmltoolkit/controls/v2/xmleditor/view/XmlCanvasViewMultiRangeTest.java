@@ -118,6 +118,30 @@ class XmlCanvasViewMultiRangeTest {
         assertTrue(selectionEvents > 0, "the selection listeners heard of it");
     }
 
+    /** The menu took over the cell ranges of the table selected before: rows a shorter table does not have. */
+    @Test
+    void theContextMenuOfAnotherTableDropsTheCellRange() {
+        fx(() -> {
+            context.loadDocumentFromString("""
+                    <shop>
+                      <product><name>A</name></product><product><name>B</name></product><product><name>C</name></product>
+                      <product><name>D</name></product><product><name>E</name></product>
+                      <store><city>X</city></store><store><city>Y</city></store>
+                    </shop>
+                    """);
+            view.expandAll();
+        });
+        RepeatingElementsTable products = table();
+        FlatRow storeRow = view.visibleRowList().stream().filter(r -> "store".equals(r.getLabel())).findFirst()
+                .orElseThrow();
+        fx(() -> view.selectCellRangeForTest(products, 4, 0, 4, 0));
+        assertEquals(List.of("E"), values().get(0).values());
+
+        fx(() -> view.showTableContextMenu(10, 10, storeRow, storeRow.getRepeatingTable(), 0, "city"));
+
+        assertEquals(List.of(), values(), "the range belonged to the other table");
+    }
+
     @Test
     void ctrlShiftExtendsTheActiveRangeOnly() {
         fx(view::expandAll);

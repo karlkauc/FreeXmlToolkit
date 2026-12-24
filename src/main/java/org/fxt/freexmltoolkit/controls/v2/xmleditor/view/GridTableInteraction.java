@@ -340,6 +340,9 @@ final class GridTableInteraction<N> {
         int cols = table.getColumns().size();
         BitSet[] selected = new BitSet[cols];
         for (CellRange range : ranges) {
+            if (range.top() >= rows) {
+                continue; // rows that are gone
+            }
             for (int c = Math.max(0, range.left()); c <= Math.min(cols - 1, range.right()); c++) {
                 if (selected[c] == null) {
                     selected[c] = new BitSet(rows);
@@ -594,7 +597,8 @@ final class GridTableInteraction<N> {
             return;
         }
         if (selectedTable != null && selectedTable != table) {
-            selectedTable.setSelectedRowIndex(-1);
+            // the cell ranges name rows and columns of the table that is left
+            clearSelectionIn(selectedTable);
         }
         table.setSelectedRowIndex(rowIdx);
         selectedTable = table;
