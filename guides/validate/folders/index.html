@@ -4885,15 +4885,15 @@ results collected so far are kept.</p>
 <hr>
 <h2 id="exporting-results">Exporting Results<a class="headerlink" href="#exporting-results" title="Permanent link">¶</a></h2>
 <p>There is one export: the <strong>Export Problems to Excel</strong> row (Excel icon) in the panel's
-<strong>REPORTS &amp; CHECKS</strong> section. It is enabled whenever the list contains problems and writes
-<strong>exactly the problems currently shown</strong>:</p>
+<strong>REPORTS &amp; CHECKS</strong> section. It is enabled whenever there are problems:</p>
 <ul>
-<li>after a single-file run, the active document's problems;</li>
-<li>after a batch run, the problems of the file selected in <strong>RESULTS</strong> - pick a row first,
-  then export. There is no all-files export; use <strong>Open Last Batch Report</strong> for a
-  per-file overview of the whole run.</li>
+<li>in single-file mode it writes the active document's problems (suggested name
+  <code>&lt;document&gt;-problems.xlsx</code>);</li>
+<li>in batch mode it writes the problems of <strong>every file of the run</strong> into one workbook (suggested
+  name <code>batch-problems.xlsx</code>), whichever file is selected in <strong>RESULTS</strong>. To see one file only,
+  filter the <strong>File</strong> column.</li>
 </ul>
-<p>The suggested file name is <code>&lt;document&gt;-problems.xlsx</code>. The workbook contains:</p>
+<p>The workbook contains:</p>
 <table>
 <thead>
 <tr>
@@ -4908,7 +4908,11 @@ results collected so far are kept.</p>
 </tr>
 <tr>
 <td><strong>Problems</strong></td>
-<td>One row per problem: <code>#</code>, <code>Source</code>, <code>Severity</code> (errors in red, warnings in amber), <code>Line</code>, <code>Message</code> - with a frozen header row and an auto-filter</td>
+<td>One row per problem: <code>#</code>, <code>Source</code>, <code>Severity</code> (errors in red, warnings in amber), <code>Line</code>, <code>Message</code> - with a frozen header row and an auto-filter. After a batch run also <strong>File</strong></td>
+</tr>
+<tr>
+<td><strong>By File</strong></td>
+<td>After a batch run: every file with its result and the number of problems, errors, warnings and hints</td>
 </tr>
 </tbody>
 </table>
