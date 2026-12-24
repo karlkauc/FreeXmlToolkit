@@ -3,7 +3,7 @@
  "films": {
   "workspace-tour": {
    "en": {
-    "seconds": 271,
+    "seconds": 273,
     "subtitles": true,
     "chapters": [
      [
@@ -19,11 +19,11 @@
       "The activity bar"
      ],
      [
-      100,
+      101,
       "Finding files again"
      ],
      [
-      130,
+      131,
       "Tabs and views"
      ],
      [
@@ -31,13 +31,13 @@
       "Properties and status bar"
      ],
      [
-      224,
+      226,
       "Menus and room"
      ]
     ]
    },
    "de": {
-    "seconds": 288,
+    "seconds": 289,
     "subtitles": true,
     "chapters": [
      [
@@ -49,19 +49,19 @@
       "Die Startseite"
      ],
      [
-      60,
+      59,
       "Die Aktivitätsleiste"
      ],
      [
-      106,
+      105,
       "Dateien wiederfinden"
      ],
      [
-      140,
+      139,
       "Tabs und Ansichten"
      ],
      [
-      182,
+      181,
       "Eigenschaften und Statusleiste"
      ],
      [
@@ -237,7 +237,7 @@
   },
   "xml-grid": {
    "en": {
-    "seconds": 436,
+    "seconds": 429,
     "subtitles": true,
     "chapters": [
      [
@@ -257,29 +257,29 @@
       "Repeated elements as a table"
      ],
      [
-      194,
+      193,
       "Edit cells"
      ],
      [
-      239,
+      246,
       "Rows and columns"
      ],
      [
-      334,
+      329,
       "Filters and formulas"
      ],
      [
-      387,
+      381,
       "Reshape the structure"
      ],
      [
-      409,
+      403,
       "Back to the text"
      ]
     ]
    },
    "de": {
-    "seconds": 450,
+    "seconds": 456,
     "subtitles": true,
     "chapters": [
      [
@@ -299,23 +299,23 @@
       "Wiederholte Elemente als Tabelle"
      ],
      [
-      204,
+      203,
       "Zellen bearbeiten"
      ],
      [
-      249,
+      258,
       "Zeilen und Spalten"
      ],
      [
-      342,
+      349,
       "Filter und Formeln"
      ],
      [
-      397,
+      403,
       "Struktur umbauen"
      ],
      [
-      420,
+      426,
       "Zurück zum Text"
      ]
     ]
@@ -521,7 +521,7 @@
   },
   "schematron-quick-fixes": {
    "en": {
-    "seconds": 353,
+    "seconds": 354,
     "subtitles": true,
     "chapters": [
      [
@@ -555,7 +555,7 @@
     ]
    },
    "de": {
-    "seconds": 366,
+    "seconds": 367,
     "subtitles": true,
     "chapters": [
      [
@@ -669,7 +669,7 @@
   },
   "query-console": {
    "en": {
-    "seconds": 308,
+    "seconds": 312,
     "subtitles": true,
     "chapters": [
      [
@@ -689,17 +689,17 @@
       "XQuery"
      ],
      [
-      228,
+      232,
       "Advanced"
      ],
      [
-      244,
+      248,
       "Saving and reusing"
      ]
     ]
    },
    "de": {
-    "seconds": 329,
+    "seconds": 331,
     "subtitles": true,
     "chapters": [
      [
@@ -715,15 +715,15 @@
       "XPath"
      ],
      [
-      203,
+      201,
       "XQuery"
      ],
      [
-      245,
+      247,
       "Für Fortgeschrittene"
      ],
      [
-      261,
+      263,
       "Merken und wiederverwenden"
      ]
     ]
@@ -731,7 +731,7 @@
   },
   "schema-library": {
    "en": {
-    "seconds": 335,
+    "seconds": 340,
     "subtitles": true,
     "chapters": [
      [
@@ -743,25 +743,25 @@
       "Where does the schema come from?"
      ],
      [
-      53,
+      56,
       "The Schema Library"
      ],
      [
-      106,
+      110,
       "Catalogs, SchemaStore and cache"
      ],
      [
-      213,
+      217,
       "Schema from XML"
      ],
      [
-      265,
+      269,
       "Sample XML from a schema"
      ]
     ]
    },
    "de": {
-    "seconds": 334,
+    "seconds": 340,
     "subtitles": true,
     "chapters": [
      [
@@ -773,19 +773,19 @@
       "Woher kommt das Schema?"
      ],
      [
-      51,
+      54,
       "Die Schema-Bibliothek"
      ],
      [
-      106,
+      111,
       "Kataloge, SchemaStore und Cache"
      ],
      [
-      206,
+      212,
       "Schema aus XML erzeugen"
      ],
      [
-      262,
+      268,
       "Beispiel-XML aus einem Schema"
      ]
     ]
@@ -793,7 +793,7 @@
   },
   "compare-merge": {
    "en": {
-    "seconds": 313,
+    "seconds": 315,
     "subtitles": true,
     "chapters": [
      [
@@ -809,25 +809,25 @@
       "Comparing two files"
      ],
      [
-      96,
+      98,
       "Comparing as XML"
      ],
      [
-      156,
+      158,
       "Leaving out what does not matter"
      ],
      [
-      207,
+      210,
       "Comparing folders"
      ],
      [
-      236,
+      238,
       "Merging three versions"
      ]
     ]
    },
    "de": {
-    "seconds": 330,
+    "seconds": 331,
     "subtitles": true,
     "chapters": [
      [
@@ -843,19 +843,19 @@
       "Zwei Dateien vergleichen"
      ],
      [
-      96,
+      97,
       "Als XML vergleichen"
      ],
      [
-      165,
+      166,
       "Unwichtiges ausblenden"
      ],
      [
-      217,
+      219,
       "Ordner vergleichen"
      ],
      [
-      246,
+      248,
       "Drei Fassungen zusammenführen"
      ]
     ]
@@ -863,7 +863,7 @@
   },
   "convert": {
    "en": {
-    "seconds": 311,
+    "seconds": 315,
     "subtitles": true,
     "chapters": [
      [
@@ -889,7 +889,7 @@
     ]
    },
    "de": {
-    "seconds": 322,
+    "seconds": 325,
     "subtitles": true,
     "chapters": [
      [
@@ -979,7 +979,7 @@
   },
   "xsd-analysis": {
    "en": {
-    "seconds": 259,
+    "seconds": 261,
     "subtitles": true,
     "chapters": [
      [
@@ -991,21 +991,21 @@
       "Schema analysis"
      ],
      [
-      67,
+      69,
       "Checking quality"
      ],
      [
-      178,
+      180,
       "Generating documentation"
      ],
      [
-      228,
+      230,
       "Tidying up"
      ]
     ]
    },
    "de": {
-    "seconds": 264,
+    "seconds": 266,
     "subtitles": true,
     "chapters": [
      [
@@ -1013,15 +1013,15 @@
       "Intro"
      ],
      [
-      70,
+      73,
       "Qualität prüfen"
      ],
      [
-      183,
+      185,
       "Dokumentation erzeugen"
      ],
      [
-      232,
+      234,
       "Aufräumen"
      ]
     ]
@@ -1083,7 +1083,7 @@
   },
   "publish-pdf": {
    "en": {
-    "seconds": 270,
+    "seconds": 277,
     "subtitles": true,
     "chapters": [
      [
@@ -1103,17 +1103,17 @@
       "Generating and viewing"
      ],
      [
-      188,
+      190,
       "Finding mistakes"
      ],
      [
-      228,
+      234,
       "External processors and automation"
      ]
     ]
    },
    "de": {
-    "seconds": 276,
+    "seconds": 282,
     "subtitles": true,
     "chapters": [
      [
@@ -1133,11 +1133,11 @@
       "Erzeugen und ansehen"
      ],
      [
-      191,
+      193,
       "Fehler finden"
      ],
      [
-      230,
+      237,
       "Externe Prozessoren und Automatisierung"
      ]
     ]
@@ -1145,7 +1145,7 @@
   },
   "large-files": {
    "en": {
-    "seconds": 215,
+    "seconds": 226,
     "subtitles": true,
     "chapters": [
      [
@@ -1161,13 +1161,13 @@
       "Structure and editing parts"
      ],
      [
-      147,
+      155,
       "Statistics and validation"
      ]
     ]
    },
    "de": {
-    "seconds": 223,
+    "seconds": 233,
     "subtitles": true,
     "chapters": [
      [
@@ -1183,7 +1183,7 @@
       "Struktur und Teile bearbeiten"
      ],
      [
-      153,
+      160,
       "Statistik und Validierung"
      ]
     ]
@@ -1345,7 +1345,7 @@
   },
   "command-line": {
    "en": {
-    "seconds": 250,
+    "seconds": 255,
     "subtitles": true,
     "chapters": [
      [
@@ -1371,7 +1371,7 @@
     ]
    },
    "de": {
-    "seconds": 256,
+    "seconds": 261,
     "subtitles": true,
     "chapters": [
      [
@@ -1399,7 +1399,7 @@
   },
   "sign-encrypt": {
    "en": {
-    "seconds": 307,
+    "seconds": 280,
     "subtitles": true,
     "chapters": [
      [
@@ -1415,17 +1415,17 @@
       "Signing"
      ],
      [
-      130,
+      132,
       "Encrypting"
      ],
      [
-      244,
+      211,
       "Decrypting and inspecting"
      ]
     ]
    },
    "de": {
-    "seconds": 317,
+    "seconds": 291,
     "subtitles": true,
     "chapters": [
      [
@@ -1433,7 +1433,7 @@
       "Intro"
      ],
      [
-      16,
+      17,
       "Die Seite"
      ],
      [
@@ -1441,11 +1441,11 @@
       "Signieren"
      ],
      [
-      137,
+      140,
       "Verschlüsseln"
      ],
      [
-      251,
+      220,
       "Entschlüsseln und untersuchen"
      ]
     ]
@@ -1453,7 +1453,7 @@
   },
   "ai-assistant": {
    "en": {
-    "seconds": 292,
+    "seconds": 296,
     "subtitles": true,
     "chapters": [
      [
@@ -1461,29 +1461,29 @@
       "Intro"
      ],
      [
-      14,
+      18,
       "What the assistant does"
      ],
      [
-      34,
+      38,
       "Setting up"
      ],
      [
-      65,
+      70,
       "What is sent"
      ],
      [
-      87,
+      91,
       "Day to day"
      ],
      [
-      201,
+      205,
       "The MCP server"
      ]
     ]
    },
    "de": {
-    "seconds": 299,
+    "seconds": 303,
     "subtitles": true,
     "chapters": [
      [
@@ -1491,23 +1491,23 @@
       "Intro"
      ],
      [
-      15,
+      18,
       "Was der Assistent kann"
      ],
      [
-      35,
+      39,
       "Einrichten"
      ],
      [
-      67,
+      71,
       "Was gesendet wird"
      ],
      [
-      89,
+      93,
       "Im Alltag"
      ],
      [
-      211,
+      214,
       "Der MCP-Server"
      ]
     ]
@@ -1515,7 +1515,7 @@
   },
   "settings": {
    "en": {
-    "seconds": 239,
+    "seconds": 246,
     "subtitles": true,
     "chapters": [
      [
@@ -1531,17 +1531,17 @@
       "Appearance"
      ],
      [
-      102,
+      104,
       "Editor"
      ],
      [
-      150,
+      152,
       "Network and privacy"
      ]
     ]
    },
    "de": {
-    "seconds": 246,
+    "seconds": 253,
     "subtitles": true,
     "chapters": [
      [
