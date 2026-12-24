@@ -210,19 +210,15 @@ class SignEncryptDocVideo {
                 video.spoken(0.6);
                 moveIfShown(video, "#enc-data-alg");
                 video.spoken(0.95);
-                clickIfShown(video, "#enc-advanced");
+                // a click on the open pane would land in its content: collapse it, so that Encrypt is in view again
+                doc.onFx(() -> ((javafx.scene.control.TitledPane) doc.<Node>find("#enc-advanced")).setExpanded(false));
                 video.zoomOut();
             });
 
             video.scene("run-encrypt", () -> {
                 clickIfShown(video, "#enc-run");
                 java.nio.file.Path encrypted = xml.resolveSibling("order.encrypted.xml");
-                try {
-                    doc.waitUntilFx(30, () -> java.nio.file.Files.exists(encrypted));
-                } catch (Exception e) {
-                    System.out.println("[video] no encrypted file: "
-                            + doc.fx(() -> ((javafx.scene.control.Labeled) doc.find("#sig-status")).getText()));
-                }
+                doc.waitUntilFx(30, () -> java.nio.file.Files.exists(encrypted)); // no file, no film
                 video.pause(1200);
                 // the result opens behind the page: show its tab (the page takes it as its document next time)
                 Node tab = doc.fx(() -> doc.stage().getScene().getRoot().lookupAll(".tab").stream()
@@ -234,11 +230,7 @@ class SignEncryptDocVideo {
                 } else {
                     doc.onFx(() -> host.openFile(encrypted));
                 }
-                try {
-                    doc.waitUntilFx(15, () -> host.getActiveText().orElse("").contains("EncryptedData"));
-                } catch (Exception e) {
-                    System.out.println("[video] encrypted document not shown");
-                }
+                doc.waitUntilFx(15, () -> host.getActiveText().orElse("").contains("EncryptedData"));
                 video.pause(1500);
                 video.zoomOut();
                 Bounds editor = video.screenBounds(doc.find("#editorHost"));

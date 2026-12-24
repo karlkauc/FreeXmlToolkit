@@ -152,16 +152,11 @@ class LargeFilesDocVideo {
             });
 
             video.scene("validate", () -> {
-                Node validate = doc.find("#large-file-validate");
-                if (validate != null) {
-                    video.click(validate);
-                    video.pause(1000);
-                    Node declared = doc.find("#large-file-validate-declared");
-                    if (declared == null) {
-                        keys.hidePopups();
-                    }
-                }
-                video.pause(8000);
+                video.click(doc.<Node>find("#large-file-validate"));
+                video.pause(800);
+                video.click(video.inPopup("#large-file-validate-declared"));
+                doc.waitUntilFx(60, () -> doc.<Node>find("#large-file-views") instanceof javafx.scene.control.TabPane tp
+                        && tp.getTabs().stream().anyMatch(t -> "large-file-tab-problems".equals(t.getId()) && !t.isDisable()));
                 clickTab(video, "#large-file-tab-problems");
                 video.spoken(0.95);
             });
@@ -186,7 +181,7 @@ class LargeFilesDocVideo {
         video.pause(600);
     }
 
-    /** An order with {@code items} items (about 90 bytes each), bound to order.xsd. */
+    /** An order with {@code items} items (about 90 bytes each), bound to order.xsd; every 250,000th has a wrong quantity. */
     private static void writeLargeOrder(Path file, int items) throws Exception {
         try (BufferedWriter w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
             w.write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
@@ -196,7 +191,7 @@ class LargeFilesDocVideo {
             w.write("        <address>\n            <street>12 Harbour Lane</street>\n            <city>Portsmouth</city>\n");
             w.write("            <country>GB</country>\n        </address>\n    </customer>\n    <items>\n");
             for (int i = 1; i <= items; i++) {
-                w.write("        <item sku=\"BK-" + i + "\" quantity=\"" + (1 + i % 5) + "\" price=\""
+                w.write("        <item sku=\"BK-" + i + "\" quantity=\"" + (i % 250_000 == 0 ? "two" : 1 + i % 5) + "\" price=\""
                         + (10 + i % 40) + ".90\">Book number " + i + "</item>\n");
             }
             w.write("    </items>\n    <note>Generated export for the large file viewer</note>\n</order>\n");
