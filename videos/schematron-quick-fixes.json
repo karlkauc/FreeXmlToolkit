@@ -145,8 +145,8 @@
       "id": "outro",
       "card": "outro",
       "say": {
-        "de": "Das waren Schematron-Schnellkorrekturen. Schalten Sie Während der Eingabe validieren ein, dann erscheinen die Glühbirnen schon beim Tippen. Wie Sie Regeln Schritt für Schritt debuggen, zeigt das Video zum Debugger.",
-        "en": "That were Schematron quick fixes. Switch on Validate While Typing, and the light bulbs appear while you type. How to debug rules step by step is shown in the debugger video."
+        "de": "Das waren Schematron-Schnellkorrekturen. Während der Eingabe validieren ist von Haus aus eingeschaltet, deshalb erscheinen die Glühbirnen schon beim Tippen. Wie Sie Regeln Schritt für Schritt debuggen, zeigt das Video zum Debugger.",
+        "en": "Those were Schematron quick fixes. Validate While Typing is on by default, so the light bulbs appear while you type. How to debug rules step by step is shown in the debugger video."
       }
     }
   ]

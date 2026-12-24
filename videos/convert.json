@@ -94,15 +94,15 @@
     {
       "id": "layouts",
       "say": {
-        "de": "Es gibt zwei Aufteilungen. Eine Zeile pro Knoten listet jedes Element und Attribut mit seinem XPath und seinem Wert, das ist vollständig und lässt sich verlustfrei zurückwandeln. Eine Tabelle pro Datensatz macht aus jedem Artikel eine Zeile und aus seinen Feldern Spalten. So sieht die Tabelle aus, wie man sie in Excel erwartet, und lässt sich gut auswerten. Bei der Tabelle wählen Sie, welcher Knoten ein Datensatz ist, hier die Artikel.",
-        "en": "There are two layouts. One row per node lists every element and attribute with its XPath and its value; that is complete and converts back without loss. One table per record turns every item into a row and its fields into columns. The sheet then looks the way you expect it in Excel, and it is easy to analyse. For the table you choose which node is a record, here the items."
+        "de": "Es gibt zwei Aufteilungen. Die XPath-Liste zeigt jedes Element und Attribut mit seinem XPath und seinem Wert, das ist vollständig und lässt sich verlustfrei zurückwandeln. Die Tabelle macht aus jedem Artikel eine Zeile und aus seinen Feldern Spalten. So sieht die Tabelle aus, wie man sie in Excel erwartet, und lässt sich gut auswerten. Bei der Tabelle wählen Sie, welcher Knoten ein Datensatz ist, hier die Artikel.",
+        "en": "There are two layouts. The XPath list shows every element and attribute with its XPath and its value; that is complete and converts back without loss. The table turns every item into a row and its fields into columns. The sheet then looks the way you expect it in Excel, and it is easy to analyse. For the table you choose which node is a record, here the items."
       }
     },
     {
       "id": "excel-style",
       "say": {
-        "de": "Excel-Dateien bekommen ein einheitliches Aussehen: eine farbige Kopfzeile, Filter in jeder Spalte, Zahlen und Datumswerte als echte Werte statt als Text und ein Blatt mit Informationen zur Herkunft. Alles, was nicht in die Tabelle passt, landet auf einem eigenen Blatt, damit beim Zurückwandeln nichts verloren geht.",
-        "en": "Excel files get a consistent look: a coloured header row, filters in every column, numbers and dates as real values instead of text, and a sheet with information about the origin. Anything that does not fit the table goes to a sheet of its own, so that nothing is lost when converting back."
+        "de": "Excel-Dateien bekommen ein einheitliches Aussehen: eine farbige Kopfzeile, Filter in jeder Spalte, Zahlen und Datumswerte als echte Werte statt als Text und ein Blatt mit Informationen zur Herkunft. Werte, die nicht in die Tabelle passen, landen auf einem eigenen Blatt. Nur leere Elemente fallen in der Tabelle weg. Soll der Rückweg ganz genau sein, nehmen Sie die XPath-Liste.",
+        "en": "Excel files get a consistent look: a coloured header row, filters in every column, numbers and dates as real values instead of text, and a sheet with information about the origin. Values that do not fit the table go to a sheet of their own. Only empty elements are dropped in the table. If the way back has to be exact, use the XPath list."
       }
     },
     {

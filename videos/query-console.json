@@ -33,8 +33,8 @@
     {
       "id": "target",
       "say": {
-        "de": "Die Abfrage läuft gegen das Dokument im aktiven Editor, hier die Beispielbestellung. Die Anzeige rechts oben nennt es. Wechseln Sie den Tab, wechselt auch das Ziel der Abfrage. So prüfen Sie denselben Ausdruck schnell an mehreren Dateien. Statt des offenen Dokuments kann die Abfrage auch eine Datei oder einen ganzen Ordner als Eingabe nehmen. Dann läuft sie über alle Dateien und zeigt die Treffer nach Datei geordnet.",
-        "en": "The query runs against the document in the active editor, here the example order. The label at the top right names it. Switch tabs, and the query's target changes along. That way you quickly try the same expression on several files. Instead of the open document, the query can also take a file or a whole folder as input. It then runs over every file and shows the hits ordered by file."
+        "de": "Die Abfrage läuft gegen das Dokument im aktiven Editor, hier die Beispielbestellung. Die Anzeige rechts oben nennt es. Wechseln Sie den Tab, wechselt auch das Ziel der Abfrage. So prüfen Sie denselben Ausdruck schnell an mehreren Dateien. Die Konsole fragt immer das aktive Dokument ab. Eine Abfrage, die Sie als eigene Datei speichern, kann auch eine andere Datei als Eingabe nehmen. Das sehen Sie später in diesem Video.",
+        "en": "The query runs against the document in the active editor, here the example order. The label at the top right names it. Switch tabs, and the query's target changes along. That way you quickly try the same expression on several files. The console always queries the active document. A query you save as a file of its own can take another file as input too. You will see that later in this video."
       }
     },
     {
@@ -58,8 +58,8 @@
     {
       "id": "hits",
       "say": {
-        "de": "Ein Klick auf einen Treffer springt im Editor genau zu diesem Element und markiert es. Bei großen Dokumenten finden Sie so in Sekunden, was Sie suchen. Alle Treffer lassen sich auch kopieren oder als Datei speichern. Das Ergebnis lässt sich außerdem als neues Dokument öffnen, um damit weiterzuarbeiten.",
-        "en": "A click on a hit jumps exactly to that element in the editor and marks it. In large documents you find what you are looking for in seconds. All hits can also be copied or saved as a file. The result can also be opened as a new document to keep working with it."
+        "de": "Ein Klick auf einen Treffer springt im Editor genau zu diesem Element und markiert es. Bei großen Dokumenten finden Sie so in Sekunden, was Sie suchen. Alle Treffer lassen sich auch kopieren oder als Datei speichern. So arbeiten Sie in einem anderen Programm damit weiter.",
+        "en": "A click on a hit jumps exactly to that element in the editor and marks it. In large documents you find what you are looking for in seconds. All hits can also be copied or saved as a file. That way you keep working with them in another program."
       }
     },
     {
@@ -97,8 +97,8 @@
     {
       "id": "table",
       "say": {
-        "de": "Liefert eine Abfrage eine Folge gleichartiger Ergebnisse, zeigt Tabelle sie als Tabelle mit einer Zeile pro Ergebnis. Die Tabelle lässt sich kopieren und direkt in Excel einfügen. Bei einzelnen Werten bleibt die Textansicht übersichtlicher.",
-        "en": "When a query returns a sequence of results of the same kind, Table shows them as a table with one row per result. The table can be copied and pasted straight into Excel. For single values, the text view stays clearer."
+        "de": "Liefert eine Abfrage eine Folge gleichartiger Ergebnisse, zeigt Tabelle sie als Tabelle mit einer Zeile pro Ergebnis. Sie erscheint im Bereich Ausgabe unter dem Editor. Von dort öffnen Sie das Ergebnis auch als eigenes Dokument oder speichern es. Bei einzelnen Werten bleibt die Textansicht übersichtlicher.",
+        "en": "When a query returns a sequence of results of the same kind, Table shows them as a table with one row per result. It appears in the output area below the editor. From there you can also open the result as a document of its own, or save it. For single values, the text view stays clearer."
       }
     },
     {

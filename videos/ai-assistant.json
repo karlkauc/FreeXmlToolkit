@@ -15,8 +15,8 @@
       "id": "intro",
       "card": "title",
       "say": {
-        "de": "In diesem Video lernen Sie den KI-Assistenten von FreeXmlToolkit kennen und den MCP-Server, mit dem KI-Agenten die Werkzeuge der Anwendung nutzen. Beides ist von Haus aus ausgeschaltet, und Sie bestimmen, welche Daten Ihren Rechner verlassen.",
-        "en": "In this video you get to know FreeXmlToolkit's AI assistant and the MCP server, through which AI agents use the application's tools. Both are switched off by default, and you decide which data leaves your computer."
+        "de": "In diesem Video lernen Sie den KI-Assistenten von FreeXmlToolkit kennen und den MCP-Server, mit dem KI-Agenten die Werkzeuge der Anwendung nutzen. Der Assistent ist von Haus aus ausgeschaltet, und der MCP-Server läuft nur, wenn Sie ihn einrichten und starten. Sie bestimmen, welche Daten Ihren Rechner verlassen.",
+        "en": "In this video you get to know FreeXmlToolkit's AI assistant and the MCP server, through which AI agents use the application's tools. The assistant is switched off by default, and the MCP server only runs when you set it up and start it. You decide which data leaves your computer."
       }
     },
     {

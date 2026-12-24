@@ -76,8 +76,8 @@
         "en": "Generating and viewing"
       },
       "say": {
-        "de": "PDF generieren startet den Lauf. Er läuft im Hintergrund, und ein Fortschrittsbalken zeigt die Schritte: erst die Umwandlung nach XSL-FO, dann das Setzen der Seiten. Danach zeigt PDF-Vorschau das Ergebnis als eigenen Tab, mit allen Seiten, so wie sie gedruckt werden. Bei einem langen Dokument blättern Sie dort wie in jedem PDF-Betrachter.",
-        "en": "Generate PDF starts the run. It runs in the background, and a progress bar shows the steps: first the transformation to XSL-FO, then setting the pages. Then PDF Preview shows the result as a tab of its own, with every page as it will be printed. For a long document, you page through it like in any PDF viewer."
+        "de": "PDF generieren startet den Lauf. Er besteht aus zwei Schritten: erst die Umwandlung nach XSL-FO, dann das Setzen der Seiten. Beides läuft im Hintergrund, und ein Balken zeigt, dass gearbeitet wird. Danach zeigt PDF-Vorschau das Ergebnis als eigenen Tab, mit allen Seiten, so wie sie gedruckt werden. Bei einem langen Dokument blättern Sie dort wie in jedem PDF-Betrachter.",
+        "en": "Generate PDF starts the run. It has two steps: first the transformation to XSL-FO, then setting the pages. Both run in the background, and a bar shows that work is under way. Then PDF Preview shows the result as a tab of its own, with every page as it will be printed. For a long document, you page through it like in any PDF viewer."
       }
     },
     {
@@ -108,8 +108,8 @@
     {
       "id": "debug-fo",
       "say": {
-        "de": "Zwei Werkzeuge helfen bei der Fehlersuche. Stylesheet debuggen startet den XSLT-Debugger mit genau diesem Stylesheet und dieser Eingabe, mit Haltepunkten und Variablen wie im Video zum Debugger. PDF aus FO rendern setzt ein fertiges, auch von Hand bearbeitetes FO-Dokument direkt in ein PDF, ohne die Umwandlung davor.",
-        "en": "Two tools help with finding faults. Debug Stylesheet starts the XSLT debugger with exactly this stylesheet and input, with breakpoints and variables as in the debugger video. Render PDF from FO turns a finished FO document, even one edited by hand, straight into a PDF without the transformation before it."
+        "de": "Zwei Werkzeuge helfen bei der Fehlersuche. Stylesheet debuggen startet den XSLT-Debugger mit genau diesem Stylesheet und dieser Eingabe, mit Haltepunkten und Variablen wie im Video zum Debugger. PDF aus FO rendern setzt das FO-Dokument des letzten Laufs noch einmal in ein PDF, ohne die Umwandlung davor. Eine fertige FO-Datei von anderswo wandelt die Kommandozeile um, mit fxt-cli fop.",
+        "en": "Two tools help with finding faults. Debug Stylesheet starts the XSLT debugger with exactly this stylesheet and input, with breakpoints and variables as in the debugger video. Render PDF from FO turns the FO document of the latest run into a PDF again, without the transformation before it. A finished FO file from elsewhere is converted on the command line, with fxt-cli fop."
       }
     },
     {
@@ -119,8 +119,8 @@
         "en": "External processors and automation"
       },
       "say": {
-        "de": "Neben Apache FOP lassen sich externe FO-Prozessoren einrichten, etwa Antenna House oder XEP, die manche Firmen für besonders anspruchsvolle Layouts verwenden. Das Zahnrad neben der Auswahl verwaltet sie, mit einem Test, der zeigt, ob der Prozessor funktioniert.",
-        "en": "Besides Apache FOP, you can set up external FO processors, such as Antenna House or XEP, which some companies use for especially demanding layouts. The gear next to the choice manages them, with a test that shows whether the processor works."
+        "de": "Neben Apache FOP lassen sich externe FO-Prozessoren einrichten, etwa Antenna House oder XEP, die manche Firmen für besonders anspruchsvolle Layouts verwenden. Der Link Prozessoren verwalten richtet sie ein, mit einem Test, der zeigt, ob der Prozessor funktioniert.",
+        "en": "Besides Apache FOP, you can set up external FO processors, such as Antenna House or XEP, which some companies use for especially demanding layouts. The link Manage processors sets them up, with a test that shows whether the processor works."
       }
     },
     {

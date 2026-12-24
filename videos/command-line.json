@@ -87,8 +87,8 @@
         "en": "Projects and CI"
       },
       "say": {
-        "de": "Mit einem Projekt wird es noch einfacher: fxt-cli validate mit der Option project nimmt für jede Datei das Schema aus den Zuordnungen des Projekts, auch wenn die Datei selbst keins nennt. Die Kommandozeile liest dabei keine Einstellungen der Anwendung, das Ergebnis ist also auf jedem Rechner gleich.",
-        "en": "With a project it gets even simpler: fxt-cli validate with the project option takes each file's schema from the project's bindings, even when the file names none itself. The command line reads no settings of the application, so the result is the same on every computer."
+        "de": "Mit einem Projekt wird es noch einfacher: fxt-cli validate mit der Option project nimmt für jede Datei das Schema aus den Zuordnungen des Projekts, auch wenn die Datei selbst keins nennt. Das Projekt enthält alle Zuordnungen und lässt sich mit den Dateien weitergeben. Proxy, Schema-Bibliothek und externe Prozessoren übernimmt die Kommandozeile aus den Einstellungen der Anwendung.",
+        "en": "With a project it gets even simpler: fxt-cli validate with the project option takes each file's schema from the project's bindings, even when the file names none itself. The project holds all the bindings and can be passed on together with the files. The proxy, the Schema Library and external processors are taken from the settings of the application."
       }
     },
     {

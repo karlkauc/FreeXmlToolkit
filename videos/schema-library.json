@@ -26,8 +26,8 @@
         "en": "Where does the schema come from?"
       },
       "say": {
-        "de": "Für jede Datei sucht FreeXmlToolkit das Schema in einer festen Reihenfolge. Zuerst zählt die Angabe in der Datei selbst, etwa schemaLocation, mit einer lokalen Datei. Dann kommt die Schema-Bibliothek mit Ihren Zuordnungen und Katalogen. Erst danach wird ein Schema aus dem Netz geladen. Heruntergeladene Schemas landen als lokale Kopie neben dem Schema, das sie braucht, damit alles auch ohne Internet funktioniert. Welches Schema gerade gilt, zeigt die Statusleiste, ein Klick darauf bindet bei Bedarf ein anderes.",
-        "en": "For every file, FreeXmlToolkit looks for the schema in a fixed order. First comes what the file itself says, such as schemaLocation, with a local file. Then comes the Schema Library with your mappings and catalogs. Only after that is a schema loaded from the web. Downloaded schemas land as a local copy next to the schema that needs them, so everything works without internet too. The status bar shows which schema applies, and a click on it binds another one when needed."
+        "de": "Für jede Datei sucht FreeXmlToolkit das Schema in einer festen Reihenfolge. Ist ein Projekt offen, zählt zuerst dessen Zuordnung. Dann kommt die Schema-Bibliothek mit Ihren Zuordnungen und Katalogen. Erst danach gilt die Angabe in der Datei selbst, etwa schemaLocation, mit einer lokalen Datei oder einer Adresse im Netz. Heruntergeladene Schemas landen als lokale Kopie neben dem Schema, das sie braucht, damit alles auch ohne Internet funktioniert. Welches Schema gerade gilt, zeigt die Statusleiste, ein Klick darauf bindet bei Bedarf ein anderes.",
+        "en": "For every file, FreeXmlToolkit looks for the schema in a fixed order. If a project is open, its binding comes first. Then comes the Schema Library with your mappings and catalogs. Only after that does what the file itself says apply, such as schemaLocation, with a local file or an address on the web. Downloaded schemas land as a local copy next to the schema that needs them, so everything works without internet too. The status bar shows which schema applies, and a click on it binds another one when needed."
       }
     },
     {
@@ -44,8 +44,8 @@
     {
       "id": "mappings",
       "say": {
-        "de": "Eine Zuordnung verbindet einen Namespace oder einen Dateinamen mit einem Schema. Zuordnung hinzufügen fragt nach beidem. Viele Standards bringt FreeXmlToolkit schon mit, etwa XSLT, Schematron oder die Schemas aus der Finanzbranche, die Liste zeigt sie mit ihrer Herkunft. Eigene Zuordnungen gehen den mitgelieferten vor. Eine Zuordnung über den Dateinamen ist praktisch für Konfigurationsdateien, die immer gleich heißen. Mit dem Filter über der Liste finden Sie einen Eintrag schnell, und Bearbeiten ändert eine vorhandene Zuordnung.",
-        "en": "A mapping connects a namespace or a file name with a schema. Add Mapping asks for both. Many standards come with FreeXmlToolkit already, such as XSLT, Schematron or schemas from the financial industry, and the list shows them with their origin. Your own mappings take priority over the bundled ones. A mapping by file name is handy for configuration files that always have the same name. The filter above the list finds an entry quickly, and Edit changes an existing mapping."
+        "de": "Eine Zuordnung verbindet einen Namespace oder einen Dateinamen mit einem Schema. Zuordnung hinzufügen fragt nach beidem. Viele Standards bringt FreeXmlToolkit schon mit, etwa XSLT, SVG, SOAP oder FundsXML, die Liste zeigt sie mit ihrer Herkunft. Eigene Zuordnungen gehen den mitgelieferten vor. Eine Zuordnung über den Dateinamen ist praktisch für Konfigurationsdateien, die immer gleich heißen. Mit dem Filter über der Liste finden Sie einen Eintrag schnell, und Bearbeiten ändert eine vorhandene Zuordnung.",
+        "en": "A mapping connects a namespace or a file name with a schema. Add Mapping asks for both. Many standards come with FreeXmlToolkit already, such as XSLT, SVG, SOAP or FundsXML, and the list shows them with their origin. Your own mappings take priority over the bundled ones. A mapping by file name is handy for configuration files that always have the same name. The filter above the list finds an entry quickly, and Edit changes an existing mapping."
       }
     },
     {
@@ -55,15 +55,15 @@
         "en": "Catalogs, SchemaStore and cache"
       },
       "say": {
-        "de": "Kataloge sind der Standardweg, um Schema-Adressen auf lokale Dateien umzuleiten. Ein Katalog ist eine kleine XML-Datei: Sie sagt etwa, dass eine Adresse im Netz in Wirklichkeit eine Datei auf Ihrem Rechner meint. Katalog hinzufügen nimmt einen solchen Katalog auf, und Kataloge neu laden liest ihn nach einer Änderung neu ein. Projekte können eigene Kataloge mitbringen. Ein Haken schaltet einen Katalog ab, ohne ihn zu entfernen. FreeXmlToolkit versteht die üblichen Einträge des OASIS-Formats, auch Verweise auf weitere Kataloge.",
-        "en": "Catalogs are the standard way to redirect schema addresses to local files. A catalog is a small XML file: it says, for example, that an address on the web really means a file on your computer. Add Catalog takes in such a catalog, and Reload Catalogs reads it again after a change. Projects can bring catalogs of their own. A tick switches a catalog off without removing it. FreeXmlToolkit understands the usual entries of the OASIS format, including references to further catalogs."
+        "de": "Kataloge sind der Standardweg, um Schema-Adressen auf lokale Dateien umzuleiten. Ein Katalog ist eine kleine XML-Datei: Sie sagt etwa, dass eine Adresse im Netz in Wirklichkeit eine Datei auf Ihrem Rechner meint. Katalog hinzufügen nimmt einen solchen Katalog auf, und Kataloge neu laden liest ihn nach einer Änderung neu ein. Projekte können eigene Kataloge mitbringen. Aktivieren, deaktivieren schaltet den gewählten Katalog ab, ohne ihn zu entfernen. FreeXmlToolkit versteht die üblichen Einträge des OASIS-Formats, auch Verweise auf weitere Kataloge.",
+        "en": "Catalogs are the standard way to redirect schema addresses to local files. A catalog is a small XML file: it says, for example, that an address on the web really means a file on your computer. Add Catalog takes in such a catalog, and Reload Catalogs reads it again after a change. Projects can bring catalogs of their own. Enable, disable switches the chosen catalog off without removing it. FreeXmlToolkit understands the usual entries of the OASIS format, including references to further catalogs."
       }
     },
     {
       "id": "schemastore",
       "say": {
         "de": "Für JSON und YAML gibt es SchemaStore, einen öffentlichen Katalog mit Schemas für hunderte Dateiarten, von docker-compose bis zu GitHub-Workflows. Eingeschaltet bekommt eine Datei wie package json automatisch ihr Schema. Heruntergeladen werden nur der Katalog und die nötigen Schemas, Ihre Dateien verlassen den Rechner nicht. Mit dem Feld Dateinamen testen sehen Sie vorab, welches Schema eine Datei bekommen würde.",
-        "en": "For JSON and YAML there is SchemaStore, a public catalog with schemas for hundreds of file types, from docker-compose to GitHub workflows. When it is on, a file such as package json gets its schema automatically. Only the catalog and the schemas needed are downloaded; your files never leave the computer. The Test File Name field shows in advance which schema a file would get."
+        "en": "For JSON and YAML there is SchemaStore, a public catalog with schemas for hundreds of file types, from docker-compose to GitHub workflows. When it is on, a file such as package json gets its schema automatically. Only the catalog and the schemas needed are downloaded; your files never leave the computer. The field Try a file name shows in advance which schema a file would get."
       }
     },
     {

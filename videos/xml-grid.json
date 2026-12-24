@@ -101,15 +101,15 @@
         "de": "Zellen bearbeiten"
       },
       "say": {
-        "de": "Ein Doppelklick öffnet eine Zelle zum Bearbeiten. Das Schema bestimmt das Eingabefeld: Zahlen bekommen ein Zahlenfeld mit Pfeilen, Datumswerte eine Datumsauswahl und feste Werte eine Auswahlliste. Ändern Sie die erste Menge auf fünf und bestätigen Sie mit Enter. Escape bricht ab, und mit den Pfeiltasten wandern Sie von Zelle zu Zelle. Jede Änderung ist sofort im Dokument, und Strg Z nimmt sie zurück.",
-        "en": "A double-click opens a cell for editing. The schema decides the input field: numbers get a number field with arrows, dates a date picker and fixed values a choice list. Change the first quantity to five and confirm with Enter. Escape cancels, and the arrow keys move you from cell to cell. Every change is in the document at once, and Ctrl Z takes it back."
+        "de": "Ein Doppelklick öffnet eine Zelle zum Bearbeiten. Das Schema bestimmt das Eingabefeld: Zahlen bekommen ein Zahlenfeld mit Pfeilen, Datumswerte eine Datumsauswahl und feste Werte eine Auswahlliste. Ändern Sie die erste Menge auf fünf und bestätigen Sie mit Enter. Escape bricht ab. Mit den Pfeiltasten nach oben und unten wandern Sie von Zeile zu Zeile, nach rechts und links klappen Sie eine Zeile auf und zu. Jede Änderung ist sofort im Dokument, und Strg Z nimmt sie zurück.",
+        "en": "A double-click opens a cell for editing. The schema decides the input field: numbers get a number field with arrows, dates a date picker and fixed values a choice list. Change the first quantity to five and confirm with Enter. Escape cancels. The up and down arrow keys move you from row to row, right and left open and close a row. Every change is in the document at once, and Ctrl Z takes it back."
       }
     },
     {
       "id": "invalid",
       "say": {
-        "de": "Was das Schema nicht erlaubt, merkt das Grid schon beim Tippen. Eine Menge von null ist hier nicht erlaubt: Das Feld bekommt einen roten Rahmen, und der Tooltip nennt den Grund. So landen falsche Werte gar nicht erst im Dokument. Escape verwirft die Eingabe. Die Regeln kommen aus dem gebundenen Schema. Ohne Schema nimmt das Grid jeden Wert an, und erst F8 zeigt Probleme.",
-        "en": "The grid notices what the schema does not allow while you type. A quantity of zero is not allowed here: the field gets a red frame, and the tooltip names the reason. That way wrong values never reach the document. Escape discards the input. The rules come from the bound schema. Without a schema, the grid accepts any value, and only F8 shows problems."
+        "de": "Was das Schema nicht erlaubt, merkt das Grid schon beim Tippen. Eine Menge von null ist hier nicht erlaubt: Das Feld bekommt einen roten Rahmen, und der Tooltip nennt den Grund. So bemerken Sie falsche Werte sofort. Escape verwirft die Eingabe. Mit Enter wird der Wert trotzdem übernommen, und eine Warnung erinnert Sie daran. Die Regeln kommen aus dem gebundenen Schema. Ohne Schema nimmt das Grid jeden Wert an, und erst F8 zeigt Probleme.",
+        "en": "The grid notices what the schema does not allow while you type. A quantity of zero is not allowed here: the field gets a red frame, and the tooltip names the reason. That way you notice wrong values at once. Escape discards the input. Enter accepts the value all the same, and a warning reminds you of it. The rules come from the bound schema. Without a schema, the grid accepts any value, and only F8 shows problems."
       }
     },
     {
@@ -133,8 +133,8 @@
     {
       "id": "spreadsheet",
       "say": {
-        "de": "Die Tabelle passt zu Ihrer Tabellenkalkulation. Kopieren legt die markierten Zellen tabulatorgetrennt in die Zwischenablage, und in Excel stehen sie in richtigen Zellen. Umgekehrt übernimmt Einfügen Zeilen aus Excel in die Tabelle und legt dafür neue Artikel an. So pflegen Sie größere Datenmengen bequem außerhalb und holen sie zurück. Markieren Sie mehrere Zellen mit gedrückter Maus oder mit Umschalt und den Pfeiltasten. Strg A markiert die ganze Tabelle.",
-        "en": "The table fits your spreadsheet. Copy puts the selected cells tab-separated on the clipboard, and in Excel they land in real cells. The other way round, Paste takes rows from Excel into the table and creates new items for them. That way you maintain larger amounts of data comfortably outside and bring them back. Select several cells by dragging with the mouse or with Shift and the arrow keys. Ctrl A selects the whole table."
+        "de": "Die Tabelle passt zu Ihrer Tabellenkalkulation. Kopieren legt die markierten Zellen tabulatorgetrennt in die Zwischenablage, und in Excel stehen sie in richtigen Zellen. Umgekehrt übernimmt Einfügen Zeilen aus Excel in die Tabelle und legt dafür neue Artikel an. So pflegen Sie größere Datenmengen bequem außerhalb und holen sie zurück. Mehrere Zellen markieren Sie mit einem Klick auf die erste und Umschalt Klick auf die letzte. Strg Klick nimmt einzelne Zellen dazu. Strg A markiert die ganze Tabelle.",
+        "en": "The table fits your spreadsheet. Copy puts the selected cells tab-separated on the clipboard, and in Excel they land in real cells. The other way round, Paste takes rows from Excel into the table and creates new items for them. That way you maintain larger amounts of data comfortably outside and bring them back. To select several cells, click the first one and Shift click the last. Ctrl click adds single cells. Ctrl A selects the whole table."
       }
     },
     {

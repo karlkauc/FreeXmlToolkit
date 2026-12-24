@@ -105,8 +105,8 @@
         "de": "Eigenschaften und Statusleiste"
       },
       "say": {
-        "de": "Rechts ist der Bereich Eigenschaften. Steht die Schreibmarke auf einem Element, zeigt er seinen Pfad, seine Attribute und was das Schema darüber sagt: den Typ, erlaubte Werte und die Dokumentation. Die Werte lassen sich hier auch ändern, und die Änderung steht sofort im Text. Der Stern oben merkt sich das Element als Favorit.",
-        "en": "On the right is the Properties panel. When the caret is on an element, it shows its path, its attributes and what the schema says about it: the type, the allowed values and the documentation. You can change the values here as well, and the change shows in the text at once. The star at the top keeps the element as a favourite."
+        "de": "Rechts ist der Bereich Eigenschaften. Steht die Schreibmarke auf einem Element, zeigt er seinen Pfad, seine Attribute und was das Schema darüber sagt: den Typ, erlaubte Werte und die Dokumentation. Die Werte lassen sich hier auch ändern, und die Änderung steht sofort im Text. Der Stern oben merkt sich die Datei als Favorit.",
+        "en": "On the right is the Properties panel. When the caret is on an element, it shows its path, its attributes and what the schema says about it: the type, the allowed values and the documentation. You can change the values here as well, and the change shows in the text at once. The star at the top keeps the file as a favourite."
       }
     },
     {

@@ -33,8 +33,8 @@
     {
       "id": "statistics",
       "say": {
-        "de": "Die Statistik zählt, was im Schema steckt: Elemente, Attribute, einfache und komplexe Typen, Gruppen und die größte Verschachtelungstiefe. Sie zeigt auch, welche Typen gar nicht verwendet werden und welche Teile vom Wurzelelement aus nicht erreichbar sind. Das ist ein guter erster Eindruck, wenn Sie ein fremdes Schema übernehmen. Nicht verwendete Typen sind oft Reste früherer Fassungen und lassen sich gefahrlos entfernen.",
-        "en": "Statistics counts what is in the schema: elements, attributes, simple and complex types, groups and the deepest nesting. It also shows which types are not used at all and which parts cannot be reached from the root element. That gives a good first impression when you take over someone else's schema. Unused types are often leftovers from earlier versions and can be removed safely."
+        "de": "Die Statistik zählt, was im Schema steckt: Elemente, Attribute, einfache und komplexe Typen, Gruppen und die größte Verschachtelungstiefe. Sie zeigt auch, welche Typen und Gruppen gar nicht verwendet werden. Welche Teile von keinem globalen Element aus erreichbar sind, zeigt der Reiter Typen. Das ist ein guter erster Eindruck, wenn Sie ein fremdes Schema übernehmen. Nicht verwendete Typen sind oft Reste früherer Fassungen und lassen sich gefahrlos entfernen.",
+        "en": "Statistics counts what is in the schema: elements, attributes, simple and complex types, groups and the deepest nesting. It also shows which types and groups are not used at all. Which parts cannot be reached from any global element is shown on the Types tab. That gives a good first impression when you take over someone else's schema. Unused types are often leftovers from earlier versions and can be removed safely."
       }
     },
     {
@@ -97,8 +97,8 @@
     {
       "id": "doc-options",
       "say": {
-        "de": "Optionen steuern den Inhalt, etwa ob Bedingungen auf den Elementen erscheinen, das Seitenformat bei PDF oder ein Wasserzeichen. Enthält das Schema Dokumentation in mehreren Sprachen, wählen Sie die Sprache. Annotationen in Markdown werden auf Wunsch formatiert dargestellt. Die Erzeugung läuft im Hintergrund, und ein Fortschrittsbalken zeigt, wie weit sie ist. Am Ende öffnet sich das Ergebnis.",
-        "en": "Options control the content, for example whether constraints appear on the elements, the page size for PDF, or a watermark. When the schema holds documentation in several languages, you choose the language. Annotations written in Markdown can be rendered with formatting. Generation runs in the background, and a progress bar shows how far it is. At the end, the result opens."
+        "de": "Optionen steuern den Inhalt, etwa ob Bedingungen auf den Elementen erscheinen, das Seitenformat bei PDF oder ein Wasserzeichen. Enthält das Schema Dokumentation in mehreren Sprachen, wählen Sie die Sprache. Annotationen in Markdown werden auf Wunsch formatiert dargestellt. Die Erzeugung läuft im Hintergrund, und eine Liste zeigt jeden Schritt mit seiner Dauer. Am Ende öffnet sich das Ergebnis.",
+        "en": "Options control the content, for example whether constraints appear on the elements, the page size for PDF, or a watermark. When the schema holds documentation in several languages, you choose the language. Annotations written in Markdown can be rendered with formatting. Generation runs in the background, and a list shows every step with its duration. At the end, the result opens."
       }
     },
     {

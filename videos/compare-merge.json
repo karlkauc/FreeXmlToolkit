@@ -37,8 +37,8 @@
         "en": "Comparing two files"
       },
       "say": {
-        "de": "Den Vergleich starten Sie über Werkzeuge, Dateien vergleichen, oder im Explorer über Dateien vergleichen. Die aktive Datei steht links, die gewählte rechts. Der Vergleich öffnet sich als eigener Tab und lässt sich wie jedes Dokument schließen. Zwei Dateien, die gerade nicht offen sind, wählen Sie im Dialog einfach nacheinander aus.",
-        "en": "You start the comparison from Tools, Compare Files, or from Compare Files in the Explorer. The active file is on the left, the chosen one on the right. The comparison opens as a tab of its own and closes like any document. Two files that are not open you simply pick one after the other in the dialog."
+        "de": "Den Vergleich starten Sie über Werkzeuge, Mit Datei vergleichen, oder im Explorer über Dateien vergleichen. Die aktive Datei steht links, die gewählte rechts. Der Vergleich öffnet sich als eigener Tab und lässt sich wie jedes Dokument schließen. Zwei Dateien, die gerade nicht offen sind, markieren Sie im Explorer und klicken dann auf Dateien vergleichen.",
+        "en": "You start the comparison from Tools, Compare with File, or from Compare Files in the Explorer. The active file is on the left, the chosen one on the right. The comparison opens as a tab of its own and closes like any document. For two files that are not open, select both in the Explorer and then click Compare Files."
       }
     },
     {
@@ -69,8 +69,8 @@
     {
       "id": "similar",
       "say": {
-        "de": "Manche Unterschiede sind nur ähnlich, etwa ein Element, das an eine andere Stelle verschoben wurde, oder Text, der einmal als CDATA geschrieben ist. Sie gelten als gleichwertig und lassen sich mit einem Schalter ausblenden, damit nur echte Änderungen übrig bleiben.",
-        "en": "Some differences are only similar, such as an element moved to another place, or text written once as CDATA. They count as equivalent and can be hidden with a switch, so that only real changes remain."
+        "de": "Manche Unterschiede sind nur ähnlich, etwa ein Element, das an eine andere Stelle verschoben wurde, oder Text, der einmal als CDATA geschrieben ist. Sie stehen mit in der Liste und werden eigens gezählt. Mit Ähnliche ausblenden verschwinden sie, damit nur echte Änderungen übrig bleiben.",
+        "en": "Some differences are only similar, such as an element moved to another place, or text written once as CDATA. They are in the list too and are counted separately. Hide similar removes them, so that only real changes remain."
       }
     },
     {

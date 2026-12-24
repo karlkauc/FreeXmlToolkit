@@ -65,8 +65,8 @@
     {
       "id": "apply",
       "say": {
-        "de": "Beim Übernehmen ersetzt FreeXmlToolkit nur die Bytes dieses Ausschnitts, alles davor und danach bleibt Byte für Byte, wie es war. Geschrieben wird zuerst in eine temporäre Datei daneben, die das Original erst am Ende ersetzt. Bricht etwas ab, ist das Original unberührt. Auf Wunsch bleibt die vorige Fassung als Sicherung mit der Endung bak erhalten. Wechseln Sie mit ungespeicherten Änderungen den Ausschnitt, fragt FreeXmlToolkit vorher nach.",
-        "en": "When applying, FreeXmlToolkit replaces only the bytes of this window; everything before and after it stays byte for byte as it was. It writes to a temporary file next to it first, which replaces the original only at the end. If something breaks off, the original is untouched. If you like, the previous version is kept as a backup with the extension bak. If you switch windows with unwritten changes, FreeXmlToolkit asks first."
+        "de": "Beim Übernehmen ersetzt FreeXmlToolkit nur die Bytes dieses Ausschnitts, alles davor und danach bleibt Byte für Byte, wie es war. Ist der neue Text nicht länger als der alte, schreibt FreeXmlToolkit direkt in die Datei und merkt sich vorher die alten Bytes. Sonst entsteht zuerst eine temporäre Datei daneben, die das Original erst am Ende ersetzt. Bricht etwas ab, lässt sich der alte Stand wiederherstellen. Auf Wunsch bleibt die vorige Fassung als Sicherung mit der Endung bak erhalten. Wechseln Sie mit ungespeicherten Änderungen den Ausschnitt, fragt FreeXmlToolkit vorher nach.",
+        "en": "When applying, FreeXmlToolkit replaces only the bytes of this window; everything before and after it stays byte for byte as it was. If the new text is no longer than the old one, FreeXmlToolkit writes straight into the file and keeps the old bytes first. Otherwise it creates a temporary file next to it, which replaces the original only at the end. If something breaks off, the old state can be restored. If you like, the previous version is kept as a backup with the extension bak. If you switch windows with unwritten changes, FreeXmlToolkit asks first."
       }
     },
     {
@@ -90,8 +90,8 @@
     {
       "id": "limits",
       "say": {
-        "de": "Ein paar Grenzen gibt es: Bearbeitet wird Ausschnitt für Ausschnitt, jeweils bis zu zwanzig Megabyte. Unterstützt werden UTF-8 und Kodierungen mit einem Byte pro Zeichen, nicht UTF-16. Und zum Schreiben braucht der Ordner Platz für eine zweite Kopie der Datei. Ändert ein anderes Programm die Datei, während sie offen ist, meldet eine Leiste das und bietet Neu laden an.",
-        "en": "There are a few limits: editing works window by window, up to twenty megabytes each. UTF-8 and single-byte encodings are supported, not UTF-16. And writing needs room in the folder for a second copy of the file. If another program changes the file while it is open, a bar says so and offers Reload."
+        "de": "Ein paar Grenzen gibt es: Bearbeitet wird Ausschnitt für Ausschnitt, jeweils bis zu zwanzig Megabyte. Unterstützt werden UTF-8 und Kodierungen mit einem Byte pro Zeichen, nicht UTF-16. Und wird der Text länger oder wollen Sie eine Sicherung behalten, braucht der Ordner Platz für eine zweite Kopie der Datei. Ändert ein anderes Programm die Datei, während sie offen ist, meldet eine Leiste das und bietet Neu laden an.",
+        "en": "There are a few limits: editing works window by window, up to twenty megabytes each. UTF-8 and single-byte encodings are supported, not UTF-16. And if the text gets longer, or you want to keep a backup, the folder needs room for a second copy of the file. If another program changes the file while it is open, a bar says so and offers Reload."
       }
     },
     {

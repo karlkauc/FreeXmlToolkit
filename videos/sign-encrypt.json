@@ -58,15 +58,15 @@
     {
       "id": "verify-run",
       "say": {
-        "de": "Gleich nach dem Signieren bietet die Seite Diese Signatur validieren an. Ein Klick prüft die neue Datei und meldet, dass die Signatur gültig ist und von welchem Zertifikat sie stammt. Wer die Datei danach von Hand ändert, und sei es nur ein Leerzeichen im signierten Teil, bekommt bei der nächsten Prüfung einen Fehler.",
-        "en": "Right after signing, the page offers Validate this signature. One click checks the new file and reports that the signature is valid and which certificate it comes from. If someone then edits the file by hand, even a single space in the signed part, the next check reports an error."
+        "de": "Gleich nach dem Signieren bietet die Seite Diese Signatur validieren an. Ein Klick prüft die neue Datei und meldet, dass die Signatur gültig ist. Von welchem Zertifikat sie stammt, zeigt der Bericht unter Validieren, Details. Wer die Datei danach von Hand ändert, und sei es nur ein Leerzeichen im signierten Teil, bekommt bei der nächsten Prüfung einen Fehler.",
+        "en": "Right after signing, the page offers Validate this signature. One click checks the new file and reports that the signature is valid. Which certificate it comes from is shown in the report under Validate, Details. If someone then edits the file by hand, even a single space in the signed part, the next check reports an error."
       }
     },
     {
       "id": "verify",
       "say": {
         "de": "Signatur prüfen kontrolliert, ob die Signatur zum Inhalt passt und von welchem Zertifikat sie stammt. Wird auch nur ein Zeichen im signierten Teil geändert, schlägt die Prüfung fehl, und die Einzelheiten zeigen, warum. Im Expertenmodus prüfen Sie zusätzlich, ob das Zertifikat einem vertrauenswürdigen Aussteller gehört.",
-        "en": "Verify Signature checks whether the signature matches the content and which certificate it comes from. If even one character in the signed part is changed, the check fails, and the details show why. In expert mode you also check whether the certificate belongs to a trusted issuer."
+        "en": "Validate Signature checks whether the signature matches the content and which certificate it comes from. If even one character in the signed part is changed, the check fails, and the details show why. In expert mode you also check whether the certificate belongs to a trusted issuer."
       }
     },
     {

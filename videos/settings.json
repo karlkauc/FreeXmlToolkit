@@ -115,15 +115,15 @@
     {
       "id": "extensions",
       "say": {
-        "de": "Unter Erweiterungen stehen die mitgelieferten Erweiterungen für Branchenformate und die Dateien im Erweiterungsordner. Ein Haken schaltet eine Erweiterung ein oder aus. FundsXML wirkt sofort, jede andere Erweiterung beim nächsten Start.",
-        "en": "Under Extensions you find the bundled extensions for industry formats and the files in the extensions folder. A tick switches an extension on or off. FundsXML takes effect at once, every other extension at the next start."
+        "de": "Unter Erweiterungen stehen die mitgelieferten Erweiterungen für Branchenformate und die Dateien im Erweiterungsordner. Ein Haken schaltet eine Erweiterung ein oder aus. FundsXML und das PK-Meldewesen wirken gleich nach dem Speichern, jede andere Erweiterung beim nächsten Start.",
+        "en": "Under Extensions you find the bundled extensions for industry formats and the files in the extensions folder. A tick switches an extension on or off. FundsXML and PK-Meldewesen take effect as soon as you save, every other extension at the next start."
       }
     },
     {
       "id": "save",
       "say": {
-        "de": "Darstellung, Schrift und Syntaxfarben wirken sofort und werden gleich gespeichert. Alle anderen Änderungen zeigt die Leiste unten als ungespeichert an, bis Sie Einstellungen speichern klicken. Auf Standardwerte zurücksetzen stellt nach einer Rückfrage alles wieder her, wie es nach der Installation war.",
-        "en": "Appearance, fonts and syntax colours take effect at once and are saved right away. Every other change is shown as unsaved in the bar at the bottom until you click Save Settings. Reset to defaults asks first and then restores everything as it was after installation."
+        "de": "Darstellung, Schrift und Syntaxfarben wirken sofort und werden gleich gespeichert. Alle anderen Änderungen zeigt die Leiste unten als ungespeichert an, bis Sie Einstellungen speichern klicken. Auf Standardwerte zurücksetzen trägt nach einer Rückfrage die Standardwerte ein, und Speichern übernimmt sie. Darstellung, Sprache und die Einstellungen der KI bleiben dabei, wie sie sind.",
+        "en": "Appearance, fonts and syntax colours take effect at once and are saved right away. Every other change is shown as unsaved in the bar at the bottom until you click Save Settings. Reset to defaults asks first and then fills in the default values, and Save takes them over. Appearance, language and the AI settings stay as they are."
       }
     },
     {

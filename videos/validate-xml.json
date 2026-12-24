@@ -44,8 +44,8 @@
     {
       "id": "status-schema",
       "say": {
-        "de": "Die Statusleiste zeigt das gebundene Schema. Ein Klick darauf bindet ein anderes. Nennt eine Datei kein Schema, sucht die Schema-Bibliothek eines passend zu ihrem Namespace, auch unter vielen mitgelieferten Standards. Typischer Fehler: Ein falscher Pfad in schemaLocation. Dann zeigt die Statusleiste kein Schema, und genau dort sehen Sie es zuerst.",
-        "en": "The status bar shows the bound schema. A click on it binds another one. When a file names no schema, the Schema Library looks for one that matches its namespace, among many bundled standards too. A typical mistake is a wrong path in schemaLocation. The status bar then shows no schema, and that is exactly where you notice it first."
+        "de": "Die Statusleiste zeigt das gebundene Schema. Ein Klick darauf bindet ein anderes. Nennt eine Datei kein Schema, sucht die Schema-Bibliothek eines passend zu ihrem Namespace, auch unter vielen mitgelieferten Standards. Typischer Fehler: Ein falscher Pfad in schemaLocation. Dann nennt die Statusleiste die Datei, die fehlt, und ein Klick darauf zeigt, was Sie tun können.",
+        "en": "The status bar shows the bound schema. A click on it binds another one. When a file names no schema, the Schema Library looks for one that matches its namespace, among many bundled standards too. A typical mistake is a wrong path in schemaLocation. The status bar then names the file that is missing, and a click on it shows what you can do."
       }
     },
     {
@@ -166,15 +166,15 @@
     {
       "id": "live",
       "say": {
-        "de": "Im Menü mit den drei Punkten schalten Sie Während der Eingabe validieren ein. Dann prüft der Editor nach jeder Änderung von selbst, und Fehler erscheinen, ohne dass Sie F8 drücken. Bei sehr großen Dateien lassen Sie es besser aus und prüfen gezielt.",
-        "en": "In the menu with the three dots you switch on Validate While Typing. The editor then checks after every change by itself, and errors appear without pressing F8. For very large files, leave it off and validate when you need it."
+        "de": "Der Editor prüft auch von selbst: Während der Eingabe validieren ist von Haus aus eingeschaltet, und Fehler erscheinen, ohne dass Sie F8 drücken. Im Menü mit den drei Punkten schalten Sie es aus, etwa bei sehr großen Dateien, und prüfen dann gezielt.",
+        "en": "The editor also checks by itself: Validate While Typing is on by default, and errors appear without pressing F8. In the menu with the three dots you switch it off, for very large files for example, and then validate when you need it."
       }
     },
     {
       "id": "batch",
       "say": {
-        "de": "Mit Stapel prüfen Sie viele Dateien auf einmal, zum Beispiel einen ganzen Ordner mit Lieferungen. Die Ergebnisliste zeigt jede Datei mit Haken oder Kreuz und der Zahl ihrer Fehler. Ein Klick auf eine fehlerhafte Datei zeigt ihre Probleme, ein Doppelklick öffnet sie. Letzten Stapelbericht öffnen fasst alles in einem Bericht zusammen. Mit Probleme nach Excel exportieren erhalten Sie alle Fehler aller Dateien in einer Tabelle, nach Datei und Regel geordnet. Auf der Kommandozeile prüft fxt-cli dieselben Ordner automatisch, zum Beispiel jede Nacht.",
-        "en": "With Batch you check many files at once, for example a whole folder of deliveries. The results list shows each file with a tick or a cross and its number of errors. A click on a failing file shows its problems, and a double-click opens it. Open Last Batch Report sums it all up in one report. Export Problems to Excel gives you every error of every file in one table, sorted by file and rule. On the command line, fxt-cli checks the same folders automatically, every night for example."
+        "de": "Mit Stapel prüfen Sie viele Dateien auf einmal, zum Beispiel einen ganzen Ordner mit Lieferungen. Die Ergebnisliste zeigt jede Datei mit Haken oder Kreuz und der Zahl ihrer Fehler. Ein Klick auf eine fehlerhafte Datei zeigt ihre Probleme, ein Doppelklick öffnet sie. Letzten Stapelbericht öffnen fasst alles in einem Bericht zusammen. Mit Probleme nach Excel exportieren erhalten Sie alle Fehler aller Dateien in einer Arbeitsmappe, dazu eine Übersicht pro Datei. Auf der Kommandozeile prüft fxt-cli dieselben Ordner automatisch, zum Beispiel jede Nacht.",
+        "en": "With Batch you check many files at once, for example a whole folder of deliveries. The results list shows each file with a tick or a cross and its number of errors. A click on a failing file shows its problems, and a double-click opens it. Open Last Batch Report sums it all up in one report. Export Problems to Excel gives you every error of every file in one workbook, plus an overview per file. On the command line, fxt-cli checks the same folders automatically, every night for example."
       }
     },
     {
