@@ -69,6 +69,8 @@ Below: what the next release brings. The released versions are on [What's new in
   startup cache from the first start.
 - **Save As with selected text** no longer fails when the *edited with* comment is added.
 - **A right-click into another table of the XML grid** no longer fails when cells of a longer table were selected.
+- **Pasting cells into the XML grid** works when one of the target cells holds nested elements: that cell stays as it
+  is, the others are written. Before, nothing was pasted.
 - **Export Problems to Excel after a batch run** holds the problems of every file, with an overview per file.
   [More](../guides/validate/folders.md#exporting-results)
 - **Files in other encodings** such as ISO-8859-1 no longer fail when a folder is validated or transformed, as the

@@ -34,6 +34,16 @@ public interface Command<T extends Command<T>> {
     String getDescription();
 
     /**
+     * The name this command is reported under in the error telemetry when {@link #execute()} returned
+     * {@code false}. A composite adds the kind of the part that failed. Class names only, never content.
+     *
+     * @return the simple class name, for a composite followed by the failed part's name
+     */
+    default String failureName() {
+        return getClass().getSimpleName();
+    }
+
+    /**
      * Checks if this command can be undone.
      *
      * @return true if undo is supported

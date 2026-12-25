@@ -149,6 +149,37 @@ class TableEditOpsTest {
         assertEquals(List.of("a", "d"), names(second), "one undo step");
     }
 
+    @Test
+    void pasteLeavesACellWithNestedElementsAndWritesTheOthers() {
+        XmlEditorContext context = new XmlEditorContext();
+        context.loadDocumentFromString("<r><i><a>1</a><b><x>n</x></b><c>3</c></i><i><a>4</a><b>5</b><c>6</c></i></r>");
+        XmlElement root = context.getDocument().getRootElement();
+        RepeatingElementsTable table = new RepeatingElementsTable("i", root.getChildElements("i"), 1, () -> { });
+        XmlElement first = root.getChildElements("i").get(0);
+        XmlElement second = root.getChildElements("i").get(1);
+        int a = table.getColumns().indexOf(table.getColumn("a"));
+
+        CompositeXmlCommand paste = TableEditOps.pasteCells(table, 0, a,
+                List.of(List.of("p", "q", "r"), List.of("s", "t", "u")));
+        assertTrue(context.executeCommand(paste), "one nested cell must not reject the whole block");
+        assertEquals("p", first.getChildElement("a").getTextContent());
+        assertEquals("n", first.getChildElement("b").getChildElement("x").getTextContent());
+        assertEquals("r", first.getChildElement("c").getTextContent());
+        assertEquals("t", second.getChildElement("b").getTextContent());
+    }
+
+    @Test
+    void aFailedCompositeNamesThePartThatFailed() {
+        XmlElement nested = new XmlElement("b");
+        nested.addChild(new XmlElement("x"));
+        var ok = new org.fxt.freexmltoolkit.controls.v2.xmleditor.commands.SetElementTextCommand(new XmlElement("a"), "1");
+        var rejected = new org.fxt.freexmltoolkit.controls.v2.xmleditor.commands.SetElementTextCommand(nested, "2");
+        CompositeXmlCommand composite = new CompositeXmlCommand("Paste", List.of(ok, rejected));
+        assertEquals("CompositeXmlCommand", composite.failureName());
+        assertEquals(false, composite.execute());
+        assertEquals("CompositeXmlCommand.SetElementTextCommand", composite.failureName());
+    }
+
     private static List<String> names(XmlElement element) {
         return element.getChildElements().stream().map(XmlElement::getName).toList();
     }

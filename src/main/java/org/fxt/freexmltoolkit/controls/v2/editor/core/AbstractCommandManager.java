@@ -124,7 +124,7 @@ public abstract class AbstractCommandManager<T extends Command<T>> {
 
         if (!success) {
             logger.warn("Command execution failed: {}", command.getDescription());
-            org.fxt.freexmltoolkit.service.telemetry.Telemetry.reportError("command.failed", "command." + command.getClass().getSimpleName());
+            org.fxt.freexmltoolkit.service.telemetry.Telemetry.reportError("command.failed", "command." + command.failureName());
             return false;
         }
         org.fxt.freexmltoolkit.service.telemetry.EditStats.executed(telemetryDomain(), command.getClass());

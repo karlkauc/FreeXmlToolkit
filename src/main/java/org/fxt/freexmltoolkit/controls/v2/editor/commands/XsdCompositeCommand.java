@@ -14,6 +14,7 @@ public class XsdCompositeCommand implements XsdCommand {
 
     private final String description;
     private final List<XsdCommand> commands;
+    private XsdCommand failedPart;
 
     /**
      * @param description the text shown in the undo history
@@ -30,16 +31,25 @@ public class XsdCompositeCommand implements XsdCommand {
     @Override
     public boolean execute() {
         List<XsdCommand> done = new ArrayList<>();
+        failedPart = null;
         for (XsdCommand command : commands) {
             if (!command.execute()) {
                 for (int i = done.size() - 1; i >= 0; i--) {
                     done.get(i).undo();
                 }
+                failedPart = command;
                 return false;
             }
             done.add(command);
         }
         return true;
+    }
+
+    /** @return this class and, after a failed {@link #execute()}, the part that failed */
+    @Override
+    public String failureName() {
+        String own = getClass().getSimpleName();
+        return failedPart == null ? own : own + "." + failedPart.failureName();
     }
 
     @Override

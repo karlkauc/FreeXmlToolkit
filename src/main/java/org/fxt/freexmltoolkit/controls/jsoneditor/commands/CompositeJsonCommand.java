@@ -32,6 +32,7 @@ public final class CompositeJsonCommand implements JsonCommand {
     private final String description;
     private final List<JsonCommand> parts;
     private int executedParts = 0;
+    private JsonCommand failedPart;
 
     /**
      * @param description the human-readable description of the whole step
@@ -55,14 +56,23 @@ public final class CompositeJsonCommand implements JsonCommand {
     @Override
     public boolean execute() {
         executedParts = 0;
+        failedPart = null;
         for (JsonCommand part : parts) {
             if (!part.execute()) {
                 rollback();
+                failedPart = part;
                 return false;
             }
             executedParts++;
         }
         return true;
+    }
+
+    /** @return this class and, after a failed {@link #execute()}, the part that failed */
+    @Override
+    public String failureName() {
+        String own = getClass().getSimpleName();
+        return failedPart == null ? own : own + "." + failedPart.failureName();
     }
 
     /** Undoes the parts executed so far (after a failed part), in reverse order. */

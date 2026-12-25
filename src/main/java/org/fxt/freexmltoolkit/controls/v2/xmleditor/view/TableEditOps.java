@@ -155,7 +155,8 @@ public final class TableEditOps {
      * beyond the last member are appended as new members (every column present), values
      * beyond the last column are ignored. Attribute cells become attribute values, element
      * cells the child's text (the child is created when the member lacks it), a text-content
-     * column the member's own text.
+     * column the member's own text. Cells holding nested elements are left as they are (one of them
+     * would otherwise make the whole paste fail).
      *
      * @param table    the table
      * @param startRow the row of the target cell
@@ -222,6 +223,9 @@ public final class TableEditOps {
                             break; // a group of several children has no single value to overwrite
                         }
                         XmlElement child = member.getChildElement(col.getName());
+                        if (child != null && child.hasElementChildren()) {
+                            break; // a nested element holds no single value; its cell stays as it is
+                        }
                         if (child != null) {
                             parts.add(new SetElementTextCommand(
                                     child, value));
