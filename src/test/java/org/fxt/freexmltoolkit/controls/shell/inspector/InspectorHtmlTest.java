@@ -65,7 +65,9 @@ class InspectorHtmlTest {
         caret("<img", "img");
         assertEquals("/html/body/p/img", inspector.getXPathText());
         assertTrue(inspector.getMissingAttributeChips().contains("+ alt *"), inspector.getMissingAttributeChips().toString());
-        WaitForAsyncUtils.waitFor(15, TimeUnit.SECONDS, () -> inspector.getProblemTexts().stream().anyMatch(t -> t.contains("alt")));
+        WaitForAsyncUtils.waitFor(15, TimeUnit.SECONDS,
+                // read on the FX thread: the check while typing rebuilds the list there
+                () -> WaitForAsyncUtils.waitForAsyncFx(2000, inspector::getProblemTexts).stream().anyMatch(t -> t.contains("alt")));
 
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> inspector.clickMissingAttributeForTest("+ alt *"));
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> host.getActiveText().orElse("").contains("<img src=\"logo.png\" alt=\"\">"));
