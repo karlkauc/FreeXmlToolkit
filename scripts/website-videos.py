@@ -68,12 +68,12 @@ TEXT = {
         "h1": "Watch it in action",
         "lead": "Short films that show the real application. Each one has subtitles and chapters; "
                 "a series plays on by itself.",
-        "note": "Narration voice, text and editing are AI-generated. The films show the real application.",
+        "note": "Narration voice, music, text and editing are AI-generated. The films show the real application.",
         "ai_badge": "AI",
         "genre": "Tutorial",
         "guide": "Guide",
         "all_videos": "All videos",
-        "ai_label": "AI-generated narration voice, text and editing · real application footage",
+        "ai_label": "AI-generated narration voice, music, text and editing · real application footage",
         "jump": "Series",
         "now": "Now playing",
         "chapters": "Chapters",
@@ -91,12 +91,12 @@ TEXT = {
         "h1": "In Aktion sehen",
         "lead": "Kurze Filme mit der echten Anwendung. Jeder hat Untertitel und Kapitel; "
                 "eine Reihe läuft von selbst weiter.",
-        "note": "Sprecherstimme, Text und Schnitt sind KI-generiert. Die Filme zeigen die echte Anwendung.",
+        "note": "Sprecherstimme, Musik, Text und Schnitt sind KI-generiert. Die Filme zeigen die echte Anwendung.",
         "ai_badge": "KI",
         "genre": "Lernvideo",
         "guide": "Anleitung",
         "all_videos": "Alle Videos",
-        "ai_label": "KI-generierte Sprecherstimme, Texte und Schnitt · Bilder aus der echten Anwendung",
+        "ai_label": "KI-generierte Sprecherstimme, Musik, Texte und Schnitt · Bilder aus der echten Anwendung",
         "jump": "Reihen",
         "now": "Läuft gerade",
         "chapters": "Kapitel",
@@ -117,7 +117,7 @@ def ai_note(lang):
     """The machine-readable AI disclosure written into each published MP4 (format tag "comment")."""
     return ("AI-generated content: the narration is a synthetic voice (Piper TTS, "
             f"{VOICES.get(lang, 'a local voice model')}), the text and the editing are AI-generated. "
-            "The screen footage shows the real application.")
+            "The screen footage shows the real application. The music is computer-generated as well.")
 
 
 def faststart(path):
@@ -273,9 +273,9 @@ def prepare(video_id, lang, meta=None):
         write_if_changed(OUT / f"{name}.vtt", srt_to_vtt(srt.read_text(encoding="utf-8")))
     if marks:
         write_if_changed(OUT / f"{name}-chapters.vtt", chapters_vtt(marks, total))
-    poster = OUT / f"{name}.webp"
+    poster = OUT / f"{name}.webp"   # the title card, after the opening (4.6 s) and with all its parts
     if not poster.exists() or poster.stat().st_mtime < src.stat().st_mtime:
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "2", "-i", str(mp4), "-frames:v", "1",
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "8", "-i", str(mp4), "-frames:v", "1",
                         "-vf", "scale=1280:-2", "-c:v", "libwebp", "-quality", "80", str(poster)], check=True)
     return {"name": name, "lang": lang, "duration": total, "chapters": marks,
             "subtitles": srt.exists(), "chapter_track": bool(marks)}

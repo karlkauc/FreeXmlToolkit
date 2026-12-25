@@ -21,7 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 VIDEOS = ROOT / "videos"
 MP4_URL = "https://github.com/karlkauc/FreeXmlToolkit/releases/download/media-videos/"
 MARKER = re.compile(r"^<!-- video: ([a-z0-9-]+) -->[ \t]*$", re.MULTILINE)
-AI_LABEL = "AI-generated narration voice, text and editing · real application footage"
+AI_LABEL = "AI-generated narration voice, music, text and editing · real application footage"
 
 
 def _json(path):

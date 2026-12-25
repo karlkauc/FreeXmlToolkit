@@ -25,7 +25,9 @@ Steps:
            application under Xvfb at 1920x1080 (`./gradlew docVideos`), in the language's UI; ffmpeg
            grabs the screen, the scenario writes events.json (scenes, clicks, keys, zoom regions).
   compose  cuts the film with ffmpeg: title card, screen part with zoom, click rings and key caps,
-           closing card, narration, subtitles. Output: build/videos/<id>-<lang>.mp4, .srt and .txt
+           closing card, narration, subtitles. A film without a theme of its own also gets the opening,
+           the closing and the music of videos/brand/ (drawn by make-video-brand.py; --no-brand leaves
+           them out). Output: build/videos/<id>-<lang>.mp4, .srt and .txt
            (title, description and chapters for the upload). The three files are also copied to
            $FXT_VIDEO_COPY_TO, or to a folder FXT-Videos next to the repository if it exists; a file
            over 10 MiB ($FXT_VIDEO_SPLIT_MB; a WebDAV share takes 20 MB at most) goes there as a split zip
@@ -65,14 +67,21 @@ SPLIT_MB = int(os.environ.get("FXT_VIDEO_SPLIT_MB", "10"))   # larger files go a
 LEAD = 0.5          # silence before the narration on a card
 INTRO_TAIL = 0.7
 OUTRO_TAIL = 2.0
+BRAND = ROOT / "videos" / "brand"     # opening, closing and music of the FreeXmlToolkit films
+BAR_LENGTH = 2.0    # seconds of a bar of the music (120 BPM): the finale starts on one
+BED_FROM = 4.0      # the opening's music hands over to the loop here
+MUSIC_LUFS = -18.0  # loudness of the files in videos/brand/
+MUSIC_BELOW = 17.0  # the loop runs this many LU below the narration while the voice speaks
 ZOOM_TIME = 0.7     # seconds a zoom change takes
 ZOOM_MAX = 2.0
 ZOOM_PAD = 90       # air around a zoomed region, px
 CARD_TEXT = {
     "en": {"kicker": "FreeXmlToolkit · Tutorial", "more": "Read on:",
-           "ai": "Narration voice, text and editing are AI-generated. The video shows the real application."},
+           "ai": "Narration voice, text and editing are AI-generated. The video shows the real application.",
+           "ai_music": "Narration voice, music, text and editing are AI-generated. The video shows the real application."},
     "de": {"kicker": "FreeXmlToolkit · Lernvideo", "more": "Weiterlesen:",
-           "ai": "Sprecherstimme, Text und Schnitt sind KI-generiert. Das Video zeigt die echte Anwendung."},
+           "ai": "Sprecherstimme, Text und Schnitt sind KI-generiert. Das Video zeigt die echte Anwendung.",
+           "ai_music": "Sprecherstimme, Musik, Text und Schnitt sind KI-generiert. Das Video zeigt die echte Anwendung."},
 }
 # written into every film's metadata (comment), so a machine can tell the narration is synthetic (EU AI Act Art. 50)
 AI_NOTE = ("AI-generated content: the narration is a synthetic voice (Piper TTS, {voice}), the text and the "
@@ -185,13 +194,29 @@ def wrap(draw, text, fnt, width):
     return lines + [line]
 
 
-def card(path, kicker, title, footer):
+def card(path, kicker, title, footer, layers=False):
+    """A title or closing card. With layers, its parts (logo, kicker, title, footer) are written as
+    transparent pictures of their own, <name>-1.png and so on, and `path` is the empty card."""
     img = Image.new("RGB", (W, H), (246, 248, 251))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, W, 14], fill=PRIMARY)
+    parts = []
+
+    def part():
+        """The picture the next part is drawn on: the card itself, or a transparent layer in its colour."""
+        nonlocal img, d
+        if layers:
+            parts.append(Image.new("RGBA", (W, H), (246, 248, 251, 0)))
+            img, d = parts[-1], ImageDraw.Draw(parts[-1])
+
+    if layers:
+        img.save(path)
+    part()
     logo = Image.open(LOGO).convert("RGBA").resize((168, 168), Image.LANCZOS)
     img.paste(logo, (160, 250), logo)
+    part()
     d.text((160, 470), kicker, font=font("Inter-SemiBold", 40), fill=PRIMARY)
+    part()
     y = 540
     size = 84
     while size > 44 and max(d.textlength(w, font=font("Inter-Bold", size)) for w in title.split()) > W - 320:
@@ -200,8 +225,15 @@ def card(path, kicker, title, footer):
     for line in wrap(d, title, title_font, W - 320):
         d.text((160, y), line, font=title_font, fill=(15, 23, 42))
         y += 104
+    part()
     d.text((160, H - 130), footer, font=font("Inter-Medium", 34), fill=(71, 85, 105))
-    img.save(path)
+    if not layers:
+        img.save(path)
+        return []
+    files = [path.with_name(f"{path.stem}-{i}.png") for i in range(1, len(parts) + 1)]
+    for layer, file in zip(parts, files):
+        layer.save(file)
+    return files
 
 
 def click_ring(path):
@@ -994,10 +1026,43 @@ def screen_runs(board):
 def ai_note(work):
     voice = json.loads((work / "timing.json").read_text()).get("voice", "a local voice model")
     theme = load_theme()
-    return (AI_NOTE if theme and theme.get("reviewed") else AI_NOTE_UNREVIEWED).format(voice=voice)
+    if theme and theme.get("reviewed"):
+        return AI_NOTE.format(voice=voice)
+    note = AI_NOTE_UNREVIEWED.format(voice=voice)
+    about = BRAND / "music.json"
+    if not theme and about.exists() and json.loads(about.read_text(encoding="utf-8")).get("ai"):
+        note += " The music is computer-generated as well."
+    return note
 
 
-def compose(board, lang, work, out):
+def brand_files(lang):
+    """The opening, the closing and their music for a film in the FreeXmlToolkit look, or None when
+    videos/brand/ is incomplete. music.json there says where the music comes from."""
+    files = {"open": BRAND / f"intro-{lang}.mp4", "close": BRAND / "outro.mp4",
+             **{k: BRAND / f"music-{k}.flac" for k in ("intro", "bed", "outro")}}
+    if not all(f.exists() for f in files.values()):
+        return None
+    about = BRAND / "music.json"
+    return {**files, "open_len": seconds_of(files["open"]), "close_len": seconds_of(files["close"]),
+            "music": json.loads(about.read_text(encoding="utf-8")) if about.exists() else {}}
+
+
+def loudness(path):
+    """The integrated loudness of a sound file in LUFS."""
+    log = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af", "ebur128", "-f", "null", "-"],
+                         check=True, capture_output=True, text=True).stderr
+    return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", log)[-1])
+
+
+def ramps(points):
+    """An ffmpeg volume expression from [(second, gain)]: straight lines between the points."""
+    expr = f"{points[-1][1]:.4f}"
+    for (t0, g0), (t1, g1) in reversed(list(zip(points, points[1:]))):
+        expr = f"if(lt(t,{t1:.3f}),{g0:.4f}+({g1 - g0:.4f})*(t-{t0:.3f})/{max(t1 - t0, 0.001):.3f},{expr})"
+    return f"if(lt(t,{points[0][0]:.3f}),{points[0][1]:.4f},{expr})"
+
+
+def compose(board, lang, work, out, branded=True):
     """Cuts the film from segments in the storyboard's order: the title card, slides, runs of the
     screen recording (between slides), the closing card. A storyboard without slides has one run."""
     timing = json.loads((work / "timing.json").read_text())["scenes"]
@@ -1018,6 +1083,9 @@ def compose(board, lang, work, out):
     texts = CARD_TEXT[lang]
     link = board.get("link") or DOCS_URL + board.get("docs", "")
     theme = film_theme(load_theme(), board)
+    brand = brand_files(lang) if branded and not theme else None
+    ai_text = texts["ai_music" if brand and brand["music"].get("ai") else "ai"]
+    layers = {"intro": [], "outro": []}
     if theme:
         spec = series_of(board)
         series_title = spec["title"].get(lang) if spec else None
@@ -1025,8 +1093,11 @@ def compose(board, lang, work, out):
         brand_outro(work / "outro.png", theme, lang, board, series_title)
         outro_len = max(outro_len, theme.get("outro_min", 0))   # time to read the closing card
     else:
-        card(work / "intro.png", board.get("kicker", {}).get(lang, texts["kicker"]), board["title"][lang], texts["ai"])
-        card(work / "outro.png", texts["more"], link, texts["ai"])
+        layers["intro"] = card(work / "intro.png", board.get("kicker", {}).get(lang, texts["kicker"]),
+                               board["title"][lang], ai_text, layers=bool(brand))
+        layers["outro"] = card(work / "outro.png", texts["more"], link, ai_text, layers=bool(brand))
+    if brand:   # the finale starts on a bar of the loop, at least 1.5 s after the last word
+        outro_len = math.ceil((LEAD + timing[outro["id"]]["duration"] + 1.5) / BAR_LENGTH) * BAR_LENGTH
     if any("slide" in s for s in board["scenes"]) and not theme:
         sys.exit("slides need the set's theme.json")
 
@@ -1038,6 +1109,24 @@ def compose(board, lang, work, out):
     def faded(src, length, name):
         return (f"[{src}]fps={FPS},fade=t=in:st=0:d=0.4,fade=t=out:st={length - 0.4:.3f}:d=0.4,"
                 f"format=yuv420p,setsar=1[{name}]")
+
+    def built(name, length, first, step=0.14, rise=0.45):
+        """A card whose parts come up one after the other (from `first`); the title card follows the
+        opening and the closing card is followed by the closing, so neither fades there."""
+        nonlocal n
+        opening = name == "intro"
+        graph.append(f"[{0 if opening else 1}:v]fps={FPS},format=rgba[{name}b0]")
+        for i, layer in enumerate(layers[name]):
+            inputs.extend(["-loop", "1", "-framerate", FPS, "-t", f"{length:.3f}", "-i", layer])
+            t = first + i * step
+            leave = "" if opening else f",fade=t=out:st={length - 0.3:.3f}:d=0.25:alpha=1"
+            graph.append(f"[{n}:v]format=rgba,fade=t=in:st={t:.3f}:d={rise}:alpha=1{leave}[{name}l{i}]")
+            graph.append(f"[{name}b{i}][{name}l{i}]overlay=x=0:y='34*pow(1-clip((t-{t:.3f})/{rise + 0.1:.2f},0,1),3)'"
+                         f":format=rgb[{name}b{i + 1}]")
+            n += 1
+        edge = f"fade=t=out:st={length - 0.4:.3f}:d=0.4" if opening else "fade=t=in:st=0:d=0.4"
+        graph.append(f"[{name}b{len(layers[name])}]{edge},scale=out_color_matrix=bt601:out_range=tv:flags=accurate_rnd,"
+                     f"format=yuv420p,setsar=1[{name}]")
 
     # the screen recording, processed as one: zoom, click rings and key caps (times from t0)
     run_parts = {}
@@ -1090,16 +1179,26 @@ def compose(board, lang, work, out):
 
     # the segments in order, and every scene's place on the final time line
     segments, at, run_no = [], 0.0, None
-    graph.append(faded("0:v", intro_len, "intro"))
+    if brand:
+        inputs += ["-i", brand["open"], "-i", brand["close"]]
+        for k, name in enumerate(("opening", "closing")):
+            graph.append(f"[{n + k}:v]fps={FPS},format=yuv420p,setsar=1[{name}]")
+        n += 2
+        built("intro", intro_len, 0.0)
+        segments.append("opening")
+        at = brand["open_len"]
+    else:
+        graph.append(faded("0:v", intro_len, "intro"))
     for scene in board["scenes"]:
         sid = scene["id"]
         if scene is intro:
             segments.append("intro")
-            scene["_at"] = LEAD
+            scene["_at"] = at + LEAD
             at += intro_len
         elif scene is outro:
             segments.append("outro")
             scene["_at"] = at + LEAD
+            outro_at = at
             at += outro_len
         elif "slide" in scene:
             length = LEAD + timing[sid]["duration"] + SLIDE_TAIL
@@ -1128,9 +1227,17 @@ def compose(board, lang, work, out):
                 run_at, run_begin = at, begin
                 at += end - begin
             scene["_at"] = run_at + starts[sid] - run_begin
-    graph.append(faded("1:v", outro_len, "outro"))
+    if brand:
+        built("outro", outro_len, 0.25)
+        segments.append("closing")
+        finale_at = at
+        at += brand["close_len"]
+    else:
+        graph.append(faded("1:v", outro_len, "outro"))
     total = at
-    graph.append("".join(f"[{s}]" for s in segments) + f"concat=n={len(segments)}:v=1:a=0[v]")
+    # cards and recording are converted with ffmpeg's default matrix (BT.601): the film says so, for true colours
+    tag = ",setparams=range=tv:colorspace=smpte170m:color_primaries=bt709:color_trc=bt709" if brand else ""
+    graph.append("".join(f"[{s}]" for s in segments) + f"concat=n={len(segments)}:v=1:a=0{tag}[v]")
 
     # narration: every scene's file at its place on the final time line
     spoken, mix = [], []
@@ -1138,11 +1245,36 @@ def compose(board, lang, work, out):
         sid = scene["id"]
         spoken.append((scene["_at"], timing[sid]["duration"], written(scene["say"][lang])))
         inputs += ["-i", timing[sid]["wav"]]
-        graph.append(f"[{n}:a]adelay={scene['_at'] * 1000:.0f}:all=1[a{n}]")
+        to_stereo = "aresample=48000,aformat=channel_layouts=stereo," if brand else ""
+        graph.append(f"[{n}:a]{to_stereo}adelay={scene['_at'] * 1000:.0f}:all=1[a{n}]")
         mix.append(f"[a{n}]")
         n += 1
+    if brand:
+        # music as loud as this film's voice where nobody speaks, MUSIC_BELOW under it where somebody does
+        full = 10 ** ((loudness(timing[intro["id"]]["wav"]) - MUSIC_LUFS) / 20)
+        low = full * 10 ** (-MUSIC_BELOW / 20)
+        said = intro["_at"] + timing[intro["id"]]["duration"]
+        intro_end = brand["open_len"] + intro_len
+        last_word = outro["_at"] + timing[outro["id"]]["duration"]
+        for file, start, end, points in (
+                (brand["intro"], 0.0, seconds_of(brand["intro"]), [(0, full)]),
+                (brand["bed"], BED_FROM, intro_end + 0.8,
+                 [(0, full), (intro["_at"] - 0.55 - BED_FROM, full), (intro["_at"] + 0.05 - BED_FROM, low),
+                  (said - BED_FROM, low), (intro_end + 0.8 - BED_FROM, 0)]),
+                (brand["bed"], outro_at, finale_at + 0.06,
+                 [(0, 0), (LEAD, low), (last_word - outro_at, low), (min(last_word + 1.2, finale_at) - outro_at, full),
+                  (finale_at - outro_at, full), (finale_at + 0.06 - outro_at, 0)]),
+                (brand["outro"], finale_at, total, [(0, full)])):
+            loop = ["-stream_loop", "-1"] if file == brand["bed"] else []
+            inputs += [*loop, "-i", file]
+            graph.append(f"[{n}:a]atrim=end={end - start:.3f},asetpts=PTS-STARTPTS,aresample=48000,"
+                         f"aformat=channel_layouts=stereo,volume='{ramps(points)}':eval=frame,"
+                         f"adelay={start * 1000:.0f}:all=1[a{n}]")
+            mix.append(f"[a{n}]")
+            n += 1
+    level = "alimiter=limit=0.89:level=0," if brand else ""
     graph.append(f"{''.join(mix)}amix=inputs={len(mix)}:normalize=0:duration=longest,"
-                 f"aresample=48000,apad=whole_dur={total:.3f}[a]")
+                 f"{level}aresample=48000,apad=whole_dur={total:.3f}[a]")
 
     srt = out.with_suffix(".srt")
     subtitles(srt, spoken)
@@ -1151,6 +1283,8 @@ def compose(board, lang, work, out):
     run(["ffmpeg", "-y", "-loglevel", "warning", *inputs, "-i", srt,
          "-/filter_complex", work / "filter.txt", "-map", "[v]", "-map", "[a]", "-map", f"{n}:s",
          "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-r", FPS,
+         # key frames at the inner ends of opening and closing: --series cuts there without encoding again
+         *(["-force_key_frames", f"{brand['open_len']:.3f},{finale_at:.3f}"] if brand else []),
          "-c:a", "aac", "-b:a", "160k", "-ac", "2", "-c:s", "mov_text",
          "-metadata:s:s:0", f"language={SUBTITLE_LANG.get(lang, lang)}",
          "-metadata:s:a:0", f"language={SUBTITLE_LANG.get(lang, lang)}",
@@ -1168,7 +1302,11 @@ def compose(board, lang, work, out):
         lines += ["", *[f"{label}: https://{url}" for label, url in theme["text"][lang]["links"]],
                   "", theme["text"][lang]["disclaimer"]]
     else:
-        lines += ["", f"https://{link}", "", texts["ai"]]
+        lines += ["", f"https://{link}", "", ai_text]
+        if brand and brand["music"].get("credit"):
+            lines.append(brand["music"]["credit"])
+    (work / "brand.json").write_text(json.dumps(
+        {"opening": brand["open_len"], "closing": brand["close_len"]} if brand else {}))
     out.with_suffix(".txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {out} ({total:.0f} s), {srt.name}, {out.with_suffix('.txt').name}")
     publish(out, board["id"])
@@ -1316,7 +1454,19 @@ def series(lang, spec):
     out = ROOT / "build" / "videos" / f"{spec['id']}-{lang}.mp4"
     work = ROOT / "build" / "videos" / spec["id"] / lang
     work.mkdir(parents=True, exist_ok=True)
-    (work / "list.txt").write_text("".join(f"file '{f}'\n" for f in films))
+    # the opening plays once, before the first film, and the closing once, after the last
+    cuts, listed = [], []
+    for i, (film, board) in enumerate(zip(films, boards)):
+        mark = ROOT / "build" / "videos" / board["id"] / lang / "brand.json"
+        mark = json.loads(mark.read_text()) if mark.exists() else {}
+        head = mark.get("opening", 0.0) if i > 0 else 0.0
+        tail = mark.get("closing", 0.0) if i < len(films) - 1 else 0.0
+        length = seconds_of(film)
+        cuts.append((head, length - head - tail))
+        listed.append(f"file '{film}'\n" + (f"inpoint {head:.3f}\n" if head else "")
+                      # three frames early: the closing's first frames are stored ahead of the last ones shown
+                      + (f"outpoint {length - tail - 3 / FPS:.3f}\nduration {length - head - tail:.3f}\n" if tail else ""))
+    (work / "list.txt").write_text("".join(listed))
     meta = [";FFMETADATA1", f"title={spec['title'][lang]}", f"comment={ai_note(films[0].parent / boards[0]['id'] / lang)}"]
     theme = load_theme()
     if theme and theme.get("metadata"):
@@ -1332,14 +1482,13 @@ def series(lang, spec):
         if audiences:
             meta.append("grouping=" + ffmeta(", ".join(audiences)))
     chapters, srt_parts, start = [], [], 0.0
-    for film, board in zip(films, boards):
-        length = seconds_of(film)
+    for film, board, (head, length) in zip(films, boards, cuts):
         meta += ["[CHAPTER]", "TIMEBASE=1/1000", f"START={int(start * 1000)}", f"END={int((start + length) * 1000)}",
                  f"title={board['title'][lang]}"]
         chapters.append(f"{int(start) // 3600}:{int(start) % 3600 // 60:02}:{int(start) % 60:02} {board['title'][lang]}")
         srt = film.with_suffix(".srt")
         if srt.exists():
-            srt_parts.append((start, srt.read_text(encoding="utf-8")))
+            srt_parts.append((start - head, srt.read_text(encoding="utf-8")))
         start += length
     (work / "chapters.txt").write_text("\n".join(meta) + "\n", encoding="utf-8")
     run(["ffmpeg", "-y", "-loglevel", "warning", "-f", "concat", "-safe", "0", "-i", work / "list.txt",
@@ -1381,6 +1530,7 @@ def main():
     ap.add_argument("--series", nargs="?", const="*", metavar="ID",
                     help="join the films of a series into one (its id; without one: every series of the set)")
     ap.add_argument("--set", help="a series of its own in videos/<set>/ (e.g. fundsxml)")
+    ap.add_argument("--no-brand", action="store_true", help="without the opening, the closing and the music")
     args = ap.parse_args()
     global BOARDS, SET
     if args.set:
@@ -1404,7 +1554,8 @@ def main():
     if "record" in steps and screen_runs(board):
         record(board, args.lang, work)
     if "compose" in steps:
-        compose(board, args.lang, work, ROOT / "build" / "videos" / f"{board['id']}-{args.lang}.mp4")
+        compose(board, args.lang, work, ROOT / "build" / "videos" / f"{board['id']}-{args.lang}.mp4",
+                branded=not args.no_brand)
 
 
 if __name__ == "__main__":

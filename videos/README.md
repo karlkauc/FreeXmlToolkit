@@ -132,6 +132,33 @@ python3 scripts/make-video.py validate-xml --lang en --steps compose   # only cu
 | Recorder: screen grab, pointer, clicks, typing, zoom regions → `events.json` | `DocVideoRecorder.java` (same folder) |
 | Speech, recording run, cut, subtitles, upload text | `scripts/make-video.py` |
 
+### Opening, closing and music (`videos/brand/`)
+
+Every film in the FreeXmlToolkit look starts with a 4.6 s opening (`<fxt>` is typed, the editor closes the
+tag, the `><` between the tags becomes the logo) and ends with a 6 s closing. The parts of the title and
+closing card come up one after the other, and music runs below their narration. A set with a `theme.json`
+(FundsXML) keeps its own cards; `--no-brand` leaves everything out.
+
+| File | What it is |
+|------|------------|
+| `intro-de.mp4`, `intro-en.mp4`, `outro.mp4` | The two animations, silent |
+| `music-intro.flac`, `music-outro.flac` | Their music; the logo is complete at 2.0 s in both |
+| `music-bed.flac` | The loop below the narration: 8 s, 120 BPM, 4 bars |
+| `music.json` | Whether the music is AI-made (for the AI note) and a credit line for the upload text |
+
+`scripts/make-video-brand.py` draws and composes all of it (`--stills DIR` for a quick look). Music from
+elsewhere, e.g. freesound.org: convert it to FLAC at -18 LUFS under the same name, 120 BPM for the loop so
+that the finale stays on the beat, and set `"ai": false` in `music.json` with a `"credit"` for CC BY music.
+Existing films only need the last step again:
+
+```bash
+for id in $(python3 -c "import json; print(*json.load(open('videos/series.json'))['videos'])"); do
+  for lang in de en; do python3 scripts/make-video.py "$id" --lang "$lang" --steps compose; done
+done
+```
+
+`--series` plays the opening once, before the first film, and the closing once, after the last.
+
 The finished film, subtitles and upload text are also copied to `$FXT_VIDEO_COPY_TO`, or to a folder
 `FXT-Videos` next to the repository when it exists.
 
