@@ -8,6 +8,6 @@
     "prismjs": "^1.30.0"
   },
   "devDependencies": {
-    "sass": "^1.108.2"
+    "sass": "^2.3.0"
   }
 }
