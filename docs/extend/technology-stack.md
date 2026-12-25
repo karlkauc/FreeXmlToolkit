@@ -19,7 +19,7 @@ FreeXmlToolkit is built using modern Java technologies and libraries to provide 
 
 ### XML Processing
 - **Saxon HE:** 12.10 - XSLT 3.0, XPath 3.1 and XQuery processing engine
-- **XML Calabash:** 3.1.2 - XProc 3.0 pipeline engine (Run Pipeline for `.xpl`/`.xproc` files)
+- **XML Calabash:** 3.1.4 - XProc 3.0 pipeline engine (Run Pipeline for `.xpl`/`.xproc` files)
 - **ph-schematron:** 10.3.6 - Schematron validation with the SchXslt2 compiler (ISO Schematron 2016/2020/2025 to XSLT 3.0)
 - **Jakarta XML Bind API:** 4.0.6 - XML binding and marshalling
 - **Apache Xerces:** 2.12.2 (exist-db fork) - XSD 1.1 validation with assertions support
@@ -32,7 +32,7 @@ FreeXmlToolkit is built using modern Java technologies and libraries to provide 
 ### PDF Generation
 - **Apache FOP:** 2.12 - XSL-FO to PDF transformation
 - **Apache PDFBox:** 3.0.8 - PDF manipulation, PDF/A-3 attachments and PAdES signatures (`service/pdf/`)
-- **openhtmltopdf:** 1.2.9 - HTML to PDF/A-3 (PK-Meldewesen rule report as an archivable PDF)
+- **openhtmltopdf:** 1.4.0 - HTML to PDF/A-3 (PK-Meldewesen rule report as an archivable PDF)
 - **Apache Batik:** 1.20 - SVG processing and rendering
 
 ### Digital Signatures
@@ -42,7 +42,7 @@ FreeXmlToolkit is built using modern Java technologies and libraries to provide 
 
 ### AI
 - **MCP Java SDK:** 2.2.1 - Model Context Protocol server for `fxt-cli mcp` (stdio)
-- **Anthropic Java SDK:** 3.25.0 (`anthropic-java-core`) - Anthropic provider of the optional AI assistant, on the application's own HTTP connection service (OpenAI-compatible providers use plain HTTP)
+- **Anthropic Java SDK:** 3.26.0 (`anthropic-java-core`) - Anthropic provider of the optional AI assistant, on the application's own HTTP connection service (OpenAI-compatible providers use plain HTTP)
 
 ### Office Integration
 - **Apache POI:** 6.0.1 - Excel export for validation results
@@ -64,7 +64,7 @@ FreeXmlToolkit is built using modern Java technologies and libraries to provide 
 ### UI Enhancements
 - **IconifyIcon:** In-house icon control rendering bundled [Iconify](https://iconify.design/) Bootstrap Icons SVG data (no external icon library)
 - **CSSFX:** 11.5.1 - CSS hot-reloading for development
-- **Thymeleaf:** 3.1.7 - Template engine for documentation generation
+- **Thymeleaf:** 3.1.8 - Template engine for documentation generation
 
 ## Architecture Components
 
@@ -162,7 +162,7 @@ repositories {
 dependencies {
     // XML Processing
     implementation("net.sf.saxon:Saxon-HE:12.10")
-    implementation("com.xmlcalabash:xmlcalabash:3.1.2")
+    implementation("com.xmlcalabash:xmlcalabash:3.1.4")
     implementation("jakarta.xml.bind:jakarta.xml.bind-api:4.0.6")
     implementation("org.exist-db.thirdparty.xerces:xercesImpl:2.12.2")
 
@@ -171,7 +171,7 @@ dependencies {
 
     // AI (MCP server, Anthropic provider)
     implementation("io.modelcontextprotocol.sdk:mcp-core:2.2.1")
-    implementation("com.anthropic:anthropic-java-core:3.25.0")
+    implementation("com.anthropic:anthropic-java-core:3.26.0")
 
     // UI Components
     implementation("org.fxmisc.richtext:richtextfx:0.11.7")

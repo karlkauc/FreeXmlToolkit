@@ -210,7 +210,7 @@ dependencies {
     implementation("jakarta.activation:jakarta.activation-api:2.1.4")
 
     // Security: transitive versions with known vulnerabilities lifted (OSV scan, November 2026).
-    // ognl comes with Thymeleaf (3.1.7 declares 3.4.x itself, which fixes CVE-2026-113730).
+    // ognl comes with Thymeleaf (since 3.1.7 it declares 3.4.x itself, which fixes CVE-2026-113730).
     implementation(platform("com.fasterxml.jackson:jackson-bom:2.23.1")) // via XML Calabash
     constraints {
         implementation("tools.jackson.core:jackson-core:3.3.1") { because("CVE fix; via json-schema-validator") }
@@ -285,7 +285,7 @@ configurations.all {
     exclude(group = "org.slf4j", module = "slf4j-jdk14")
     exclude(group = "ch.qos.logback", module = "logback-classic")
     // flexmark-all (direct and via XML Calabash) brings its unused PDF converter with openhtmltopdf 1.0.10 for PDFBox 2:
-    // the same packages as the openhtmltopdf 1.2.9 fork the PK PDF/A report uses
+    // the same packages as the openhtmltopdf 1.4.0 fork the PK PDF/A report uses
     exclude(group = "com.vladsch.flexmark", module = "flexmark-pdf-converter")
     exclude(group = "com.openhtmltopdf")
 }

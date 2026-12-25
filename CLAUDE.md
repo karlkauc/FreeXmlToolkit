@@ -230,7 +230,7 @@ controls; controls outside the tab order need an entry in `KEYBOARD_ALTERNATIVES
 ## Project-Specific Patterns
 
 - **XSLT/XQuery:** Saxon HE 12.10 for XSLT 3.0, XPath 3.1, XQuery 3.1 (pinned by XML Calabash 3); Saxon HE 13.1 only as a downloadable external XSLT processor
-- **XProc:** XML Calabash 3.1.0 for XProc 3.0 pipelines (Run Pipeline on .xpl documents)
+- **XProc:** XML Calabash 3.1.4 for XProc 3.0 pipelines (Run Pipeline on .xpl documents)
 - **XML Validation:** Xerces 2.12.2 (exist-db fork) for XSD 1.1
 - **UI Framework:** JavaFX 25 with the project's own `-fxt-*` design-token CSS theme
 - **Icons:** `IconifyIcon` control (bundled Iconify Bootstrap Icons SVG); graceful fallback on unknown names

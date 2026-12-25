@@ -155,6 +155,12 @@ neighbouring folders. See also
     [PDF / FOP](../publish-pdf.md) activity instead. `p:validate-with-json-schema` is not supported
     in this bundle.
 
+The XML Calabash extension steps for RDF and SPARQL (`cx:sparql`, `cx:rdfa`, `cx:rdf-graph`,
+`cx:rdf-merge`) were removed in XML Calabash 3.1.4.
+
+`p:directory-list` skips folders you may not read. To make it fail instead, set its option
+`ignore-unreadable-directories` to `false`.
+
 ## Restrictions
 
 Pipelines are programs, so by default they run with restrictions:

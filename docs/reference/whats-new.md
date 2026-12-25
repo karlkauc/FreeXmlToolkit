@@ -24,6 +24,9 @@ Below: what the next release brings. The released versions are on [What's new in
 - **`${xmlunit.isDateTime}` is stricter** in XML comparisons and scenario checks: the whole text has to be a date, and
   the date has to exist. `2020-02-30` or a date followed by other text is a difference now.
   [More](../guides/compare-merge.md)
+- **XProc pipelines: two changes in XML Calabash 3.1.4.** The extension steps for RDF and SPARQL (`cx:sparql`,
+  `cx:rdfa`, `cx:rdf-graph`, `cx:rdf-merge`) no longer exist, and `p:directory-list` skips folders it may not read
+  instead of failing. [More](../guides/transform-query/xproc.md#steps-that-are-not-available)
 - **Stored passwords and API keys belong to one computer account.** They are protected with a key in
   `~/.freeXmlToolkit/secret.key`; values saved by earlier versions are still read. Without that file they have to be
   entered again. [More](../administer/offline.md)
