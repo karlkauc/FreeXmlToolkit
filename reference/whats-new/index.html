@@ -4799,6 +4799,9 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <li><strong><code>${xmlunit.isDateTime}</code> is stricter</strong> in XML comparisons and scenario checks: the whole text has to be a date, and
   the date has to exist. <code>2020-02-30</code> or a date followed by other text is a difference now.
   <a href="../../guides/compare-merge/">More</a></li>
+<li><strong>XProc pipelines: two changes in XML Calabash 3.1.4.</strong> The extension steps for RDF and SPARQL (<code>cx:sparql</code>,
+  <code>cx:rdfa</code>, <code>cx:rdf-graph</code>, <code>cx:rdf-merge</code>) no longer exist, and <code>p:directory-list</code> skips folders it may not read
+  instead of failing. <a href="../../guides/transform-query/xproc/#steps-that-are-not-available">More</a></li>
 <li><strong>Stored passwords and API keys belong to one computer account.</strong> They are protected with a key in
   <code>~/.freeXmlToolkit/secret.key</code>; values saved by earlier versions are still read. Without that file they have to be
   entered again. <a href="../../administer/offline/">More</a></li>
