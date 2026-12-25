@@ -116,7 +116,7 @@ dependencies {
     implementation("net.sf.saxon:Saxon-HE:12.10")
 
     // XProc 3.0/3.1 pipeline engine (MIT)
-    implementation("com.xmlcalabash:xmlcalabash:3.1.2") {
+    implementation("com.xmlcalabash:xmlcalabash:3.1.4") {
         // project routes SLF4J -> Log4j2 (log4j-slf4j2-impl); Calabash's log4j-to-slf4j would recurse
         exclude(group = "org.apache.logging.log4j", module = "log4j-to-slf4j")
         // CLI-only dead weight (interactive debugger terminal)
@@ -190,7 +190,7 @@ dependencies {
     implementation("org.apache.xmlgraphics:fop:2.12")
     implementation("org.apache.pdfbox:pdfbox:3.0.8")
     // HTML → PDF/A-3 (PK rule report as an archivable PDF, service/pdf/PdfA3Renderer); LGPL-2.1+, on the same PDFBox 3.0.8
-    implementation("io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.2.9")
+    implementation("io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.4.0")
     implementation("org.apache.xmlgraphics:batik-svggen:1.20")
     implementation("org.apache.xmlgraphics:batik-all:1.20")
     implementation("org.apache.xmlgraphics:batik-transcoder:1.20")
@@ -204,7 +204,7 @@ dependencies {
     implementation("commons-validator:commons-validator:1.11.0")
 
     implementation("fr.brouillard.oss:cssfx:11.5.1")
-    implementation("org.thymeleaf:thymeleaf:3.1.7.RELEASE")
+    implementation("org.thymeleaf:thymeleaf:3.1.8.RELEASE")
     implementation("com.vladsch.flexmark:flexmark-all:0.64.8")
     implementation("org.jsoup:jsoup:1.24.1") // HTML documents: element at the caret, checks (also via flexmark)
     implementation("jakarta.activation:jakarta.activation-api:2.1.4")
@@ -240,7 +240,7 @@ dependencies {
     // Anthropic provider of the AI assistant (decision D13): the official SDK, used only in
     // org.fxt.freexmltoolkit.service.ai.provider.anthropic (AiLayeringGuardTest), on a transport over
     // ConnectionService (no OkHttp: anthropic-java-core, not anthropic-java).
-    implementation("com.anthropic:anthropic-java-core:3.25.0")
+    implementation("com.anthropic:anthropic-java-core:3.26.0")
 
     // Note: Guice 7.0.0 doesn't support Java 25 (class file version 69)
     // Using manual DI pattern instead - see org.fxt.freexmltoolkit.di package
