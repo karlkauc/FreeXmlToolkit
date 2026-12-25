@@ -4796,6 +4796,9 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
   <a href="../../automate/cli-validate/">More</a></li>
 <li><strong>The MCP tool <code>validate</code> does the same:</strong> it answers <em>not run</em> instead of <em>valid</em>.
   <a href="../../automate/mcp-server/">More</a></li>
+<li><strong><code>${xmlunit.isDateTime}</code> is stricter</strong> in XML comparisons and scenario checks: the whole text has to be a date, and
+  the date has to exist. <code>2020-02-30</code> or a date followed by other text is a difference now.
+  <a href="../../guides/compare-merge/">More</a></li>
 <li><strong>Stored passwords and API keys belong to one computer account.</strong> They are protected with a key in
   <code>~/.freeXmlToolkit/secret.key</code>; values saved by earlier versions are still read. Without that file they have to be
   entered again. <a href="../../administer/offline/">More</a></li>
