@@ -21,6 +21,9 @@ Below: what the next release brings. The released versions are on [What's new in
   [More](../automate/cli-validate.md)
 - **The MCP tool `validate` does the same:** it answers *not run* instead of *valid*.
   [More](../automate/mcp-server.md)
+- **`${xmlunit.isDateTime}` is stricter** in XML comparisons and scenario checks: the whole text has to be a date, and
+  the date has to exist. `2020-02-30` or a date followed by other text is a difference now.
+  [More](../guides/compare-merge.md)
 - **Stored passwords and API keys belong to one computer account.** They are protected with a key in
   `~/.freeXmlToolkit/secret.key`; values saved by earlier versions are still read. Without that file they have to be
   entered again. [More](../administer/offline.md)

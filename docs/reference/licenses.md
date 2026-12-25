@@ -50,7 +50,7 @@ and `bom.xml`.
 | **JSON Schema Validator** (com.networknt:json-schema-validator) | 3.0.9 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **JSON5 Java** (de.marhali:json5-java) | 3.0.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **SnakeYAML Engine** (org.snakeyaml:snakeyaml-engine, YAML) | 3.2 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
-| **XMLUnit** (org.xmlunit:xmlunit-core + xmlunit-placeholders, XML comparison) | 2.14.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| **XMLUnit** (org.xmlunit:xmlunit-core + xmlunit-placeholders, XML comparison) | 2.14.1 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **XSpec** (io.xspec:xspec, test framework; bundles SchXslt) | 4.1.2 | [MIT License](https://opensource.org/licenses/MIT) |
 
 ## Schematron Validation
@@ -160,10 +160,10 @@ are not bundled but downloaded from their publishers when first used.
 | **Apache FOP** (org.apache.xmlgraphics:fop) | 2.12 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Apache PDFBox** (org.apache.pdfbox:pdfbox) | 3.0.8 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Apache XmpBox** (org.apache.pdfbox:xmpbox) | 3.0.8 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
-| **openhtmltopdf** (io.github.openhtmltopdf:openhtmltopdf-core, openhtmltopdf-pdfbox) – HTML to PDF/A (PK-Meldewesen rule report as PDF) | 1.2.4 | [GNU Lesser General Public License 2.1 or later](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html) – used unchanged as a separate library (jar), which you may replace |
+| **openhtmltopdf** (io.github.openhtmltopdf:openhtmltopdf-core, openhtmltopdf-pdfbox) – HTML to PDF/A (PK-Meldewesen rule report as PDF) | 1.2.9 | [GNU Lesser General Public License 2.1 or later](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html) – used unchanged as a separate library (jar), which you may replace |
 | **pdfbox-graphics2d** (de.rototor.pdfbox:graphics2d) | 3.0.1 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
-| **Apache POI** (org.apache.poi:poi) | 6.0.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
-| **Apache POI OOXML** (org.apache.poi:poi-ooxml) | 6.0.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| **Apache POI** (org.apache.poi:poi) | 6.0.1 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| **Apache POI OOXML** (org.apache.poi:poi-ooxml) | 6.0.1 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 
 ## SVG and Graphics Processing
 
@@ -186,16 +186,16 @@ are not bundled but downloaded from their publishers when first used.
 |---------|---------|---------|
 | **Apache Commons Lang3** (org.apache.commons:commons-lang3) | 3.22.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Apache Commons IO** (commons-io:commons-io) | 2.22.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
-| **Apache HttpClient 5** (org.apache.httpcomponents.client5:httpclient5) | 5.6.6 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| **Apache HttpClient 5** (org.apache.httpcomponents.client5:httpclient5) | 5.7 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Apache HttpCore 5 H2** (org.apache.httpcomponents.core5:httpcore5-h2) | 5.5.1 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **java-diff-utils** (io.github.java-diff-utils:java-diff-utils) | 4.18 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Apache Commons Text** (org.apache.commons:commons-text) | 1.15.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Apache Commons Validator** (commons-validator:commons-validator) | 1.11.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **picocli** (info.picocli:picocli), for `fxt-cli` | 4.7.7 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **MCP Java SDK** (io.modelcontextprotocol.sdk:mcp-core, mcp-json-jackson3), for `fxt-cli mcp` | 2.2.1 | [MIT License](https://github.com/modelcontextprotocol/java-sdk/blob/main/LICENSE) |
-| **Reactor Core** (io.projectreactor:reactor-core), via the MCP Java SDK | 3.9.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| **Reactor Core** (io.projectreactor:reactor-core), via the MCP Java SDK | 3.9.1 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Reactive Streams** (org.reactivestreams:reactive-streams), via Reactor Core | 1.0.4 | [MIT No Attribution](https://github.com/reactive-streams/reactive-streams-jvm/blob/main/LICENSE) |
-| **Anthropic Java SDK** (com.anthropic:anthropic-java-core), for the AI assistant's Anthropic provider | 3.21.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| **Anthropic Java SDK** (com.anthropic:anthropic-java-core), for the AI assistant's Anthropic provider | 3.25.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Kotlin standard library and reflection** (org.jetbrains.kotlin:kotlin-stdlib, kotlin-reflect), via the Anthropic SDK | 1.9.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **Jackson 2** (com.fasterxml.jackson: core, databind, annotations, datatype-jdk8, datatype-jsr310, module-kotlin), via the Anthropic SDK | 2.19+ | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | **OpenTelemetry API** (io.opentelemetry:opentelemetry-api), via the Anthropic SDK (switched off) | 1.62.0 | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |

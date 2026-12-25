@@ -148,9 +148,9 @@ dependencies {
     // YAML 1.2 reader for the XML/JSON/YAML conversion (DataFormatConverter); already pulled in by jackson-dataformat-yaml
     implementation("org.snakeyaml:snakeyaml-engine:3.2")
     // XML-aware comparison (XmlStructuralDiff): structural diff with element matching
-    implementation("org.xmlunit:xmlunit-core:2.14.0")
+    implementation("org.xmlunit:xmlunit-core:2.14.1")
     // ${xmlunit.ignore} / isNumber / matchesRegex / isDateTime in the expected document (Compare, scenario checks)
-    implementation("org.xmlunit:xmlunit-placeholders:2.14.0")
+    implementation("org.xmlunit:xmlunit-placeholders:2.14.1")
     // XSpec test framework (stylesheets for XSLT, XQuery and Schematron tests; MIT) - XSpecRunner
     implementation("io.xspec:xspec:4.1.2") {
         isTransitive = false
@@ -190,13 +190,13 @@ dependencies {
     implementation("org.apache.xmlgraphics:fop:2.12")
     implementation("org.apache.pdfbox:pdfbox:3.0.8")
     // HTML → PDF/A-3 (PK rule report as an archivable PDF, service/pdf/PdfA3Renderer); LGPL-2.1+, on the same PDFBox 3.0.8
-    implementation("io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.2.4")
+    implementation("io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.2.9")
     implementation("org.apache.xmlgraphics:batik-svggen:1.20")
     implementation("org.apache.xmlgraphics:batik-all:1.20")
     implementation("org.apache.xmlgraphics:batik-transcoder:1.20")
 
-    implementation("org.apache.poi:poi:6.0.0")
-    implementation("org.apache.poi:poi-ooxml:6.0.0")
+    implementation("org.apache.poi:poi:6.0.1")
+    implementation("org.apache.poi:poi-ooxml:6.0.1")
 
     implementation("org.apache.commons:commons-lang3:3.22.0")
     implementation("commons-io:commons-io:2.22.0")
@@ -211,19 +211,19 @@ dependencies {
 
     // Security: transitive versions with known vulnerabilities lifted (OSV scan, November 2026).
     // ognl comes with Thymeleaf (3.1.7 declares 3.4.x itself, which fixes CVE-2026-113730).
-    implementation(platform("com.fasterxml.jackson:jackson-bom:2.23.0")) // via XML Calabash
+    implementation(platform("com.fasterxml.jackson:jackson-bom:2.23.1")) // via XML Calabash
     constraints {
-        implementation("tools.jackson.core:jackson-core:3.3.0") { because("CVE fix; via json-schema-validator") }
-        implementation("tools.jackson.core:jackson-databind:3.3.0") { because("CVE fix; via json-schema-validator") }
+        implementation("tools.jackson.core:jackson-core:3.3.1") { because("CVE fix; via json-schema-validator") }
+        implementation("tools.jackson.core:jackson-databind:3.3.1") { because("CVE fix; via json-schema-validator") }
         implementation("org.jsoup:jsoup:1.24.1") { because("CVE fix; via flexmark") }
         testImplementation("org.assertj:assertj-core:3.27.7") { because("CVE fix; via TestFX") }
         implementation("io.opentelemetry:opentelemetry-api:1.69.1") { because("CVE-2026-118259") }
-        implementation("io.projectreactor:reactor-core:3.9.0") { because("MCP SDK 2.2.0 declares the release candidate 3.9.0-RC1") }
+        implementation("io.projectreactor:reactor-core:3.9.1") { because("MCP SDK 2.2.0 declares the release candidate 3.9.0-RC1") }
         implementation("com.fasterxml.woodstox:woodstox-core:7.3.0") { because("jackson-bom 2.23 no longer lifts it; xmlsec alone pulls 7.1.0") }
     }
 
     implementation("org.apache.httpcomponents.core5:httpcore5-h2:5.5.1")
-    implementation("org.apache.httpcomponents.client5:httpclient5:5.6.6")
+    implementation("org.apache.httpcomponents.client5:httpclient5:5.7")
 
     implementation("com.github.mifmif:generex:1.0.2")
     implementation("com.github.curious-odd-man:rgxgen:3.1")
@@ -240,7 +240,7 @@ dependencies {
     // Anthropic provider of the AI assistant (decision D13): the official SDK, used only in
     // org.fxt.freexmltoolkit.service.ai.provider.anthropic (AiLayeringGuardTest), on a transport over
     // ConnectionService (no OkHttp: anthropic-java-core, not anthropic-java).
-    implementation("com.anthropic:anthropic-java-core:3.21.0")
+    implementation("com.anthropic:anthropic-java-core:3.25.0")
 
     // Note: Guice 7.0.0 doesn't support Java 25 (class file version 69)
     // Using manual DI pattern instead - see org.fxt.freexmltoolkit.di package
@@ -285,7 +285,7 @@ configurations.all {
     exclude(group = "org.slf4j", module = "slf4j-jdk14")
     exclude(group = "ch.qos.logback", module = "logback-classic")
     // flexmark-all (direct and via XML Calabash) brings its unused PDF converter with openhtmltopdf 1.0.10 for PDFBox 2:
-    // the same packages as the openhtmltopdf 1.2.4 fork the PK PDF/A report uses
+    // the same packages as the openhtmltopdf 1.2.9 fork the PK PDF/A report uses
     exclude(group = "com.vladsch.flexmark", module = "flexmark-pdf-converter")
     exclude(group = "com.openhtmltopdf")
 }

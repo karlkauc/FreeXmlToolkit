@@ -20,6 +20,10 @@ updates:
       # with the Saxon 12.10 pin above. Move together with Saxon once Calabash supports 13.
       - dependency-name: "com.helger.schematron:*"
         update-types: ["version-update:semver-major"]
+      # RichTextFX 0.11.8 leaves folded paragraphs out of the virtual flow itself, which clashes with
+      # the patched Flowless in src/flowless (FoldingLargeRegionTest). Move once that patch is adapted.
+      - dependency-name: "org.fxmisc.richtext:richtextfx"
+        versions: [">=0.11.8"]
 
   - package-ecosystem: "github-actions"
     directory: "/"

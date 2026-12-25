@@ -73,7 +73,7 @@ error.
 |---|---|
 | `${xmlunit.ignore}` | anything (also a missing attribute) |
 | `${xmlunit.isNumber}` | a number |
-| `${xmlunit.isDateTime}` | a date or date-time (ISO 8601 and common formats) |
+| `${xmlunit.isDateTime}` | a date or date-time (ISO 8601 and common formats); the whole text has to be one, and the date has to exist (not `2020-02-30`) |
 | `${xmlunit.matchesRegex(^[A-Z]{3}-\d+$)}` | text the regular expression matches (whitespace is collapsed first unless *Ignore whitespace differences* is off) |
 
 **Similar differences** — a moved element, CDATA instead of text, another schema location — still
