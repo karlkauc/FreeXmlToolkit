@@ -173,7 +173,7 @@ mod win {
             let h = unsafe {
                 OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, 0, 0)
             };
-            assert_eq!(h, 0, "OpenProcess(0) should return NULL");
+            assert!(h.is_null(), "OpenProcess(0) should return NULL");
         }
     }
 }
