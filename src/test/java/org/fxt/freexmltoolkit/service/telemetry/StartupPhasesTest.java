@@ -53,6 +53,18 @@ class StartupPhasesTest {
     }
 
     @Test
+    void theWaitBeforeTheLauncherIsToldApartFromLoadingTheApplicationClass() {
+        long main = 40_000 * MS;
+        StartupPhases.set(main, 27_000, 0, 0, 0);
+        StartupPhases.setLauncher(main - 26_500 * MS);
+        StartupPhases.setClinit(main - 300 * MS, 90);
+        TelemetryEvent.Builder b = apply(StartupPhases.meta());
+        assertEquals(500L, b.metaValue("phase_launcher_ms"));
+        assertEquals(26_700L, b.metaValue("phase_clinit_ms"));
+        assertEquals("main 27000 ms, launcher 500 ms, clinit 26700 ms, cp_open 90 ms", StartupPhases.summary());
+    }
+
+    @Test
     void probeOpensTheClassPathAndRecordsItsDuration() {
         StartupPhases.markMain();
         StartupPhases.probeClasspath(getClass().getClassLoader());
@@ -116,6 +128,7 @@ class StartupPhasesTest {
     void appStartKeepsChannelFirstAndStaysUnderTheMetaLimit() {
         long main = System.nanoTime() - 3_000 * MS;
         StartupPhases.set(main, 400, main + 300 * MS, main + 1_500 * MS, main + 2_500 * MS);
+        StartupPhases.setLauncher(main - 300 * MS);
         StartupPhases.setClinit(main - 250 * MS, 123_456);
         TelemetryQueue queue = new TelemetryQueue(null, 5000, Duration.ofDays(14), Clock.systemUTC());
         TelemetryServiceImpl service = new TelemetryServiceImpl(new TelemetrySettings.InMemory(), queue,
@@ -132,6 +145,7 @@ class StartupPhasesTest {
             assertEquals(300L, ((Number) e.meta().get("phase_splash_ms")).longValue());
             assertEquals(1_500L, ((Number) e.meta().get("phase_fxml_ms")).longValue());
             assertEquals(2_500L, ((Number) e.meta().get("phase_ready_ms")).longValue());
+            assertEquals(100L, ((Number) e.meta().get("phase_launcher_ms")).longValue());
             assertEquals(150L, ((Number) e.meta().get("phase_clinit_ms")).longValue());
             assertEquals(123_456L, ((Number) e.meta().get("phase_cp_open_ms")).longValue());
             assertTrue(e.meta().containsKey("package"));

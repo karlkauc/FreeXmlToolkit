@@ -30,6 +30,8 @@ public final class FxtLauncher {
      * @param args command-line arguments, passed on unchanged
      */
     public static void main(String[] args) {
+        // First: everything before it is the JVM, everything after it up to FxtGui is loading that class
+        org.fxt.freexmltoolkit.service.telemetry.StartupPhases.markLauncher();
         FxtGui.main(args);
     }
 }

@@ -17,7 +17,7 @@ come pre-loaded and pre-linked (JEP 483/514/515). Linux measurement (window show
 loads and links every cached class up front), which the later phases more than win back.
 
 Every start logs one line to `fxt.log` (logger `org.fxt.freexmltoolkit.Startup`, INFO in `log4j2.xml`):
-`Started: main … ms, clinit …, cp_open …, splash …, fxml …, ready … ms (startup cache used|not used)`
+`Started: main … ms, launcher …, clinit …, cp_open …, splash …, fxml …, ready … ms (startup cache used|not used)`
 (`StartupPhases.summary()`); `AotCacheStamps` logs its repair result there too.
 
 **How it is built** (`build.gradle.kts`, block "Startup cache"): each package task first builds a training app
