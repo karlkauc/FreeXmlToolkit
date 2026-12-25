@@ -20,7 +20,9 @@ package org.fxt.freexmltoolkit;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -29,14 +31,26 @@ import java.util.TimeZone;
 
 import jakarta.xml.bind.DatatypeConverter;
 
+import org.fxt.freexmltoolkit.di.ServiceRegistry;
+import org.fxt.freexmltoolkit.service.ConnectionService;
 import org.fxt.freexmltoolkit.service.XmlService;
 import org.fxt.freexmltoolkit.service.XmlServiceImpl;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.mockito.Mockito;
 import org.xml.sax.SAXParseException;
 
 public class XmlValidationTest {
+
+    /** Answers instead of the network; registered before XmlServiceImpl is loaded, which keeps it in a static field. */
+    private static final ConnectionService CONNECTION = Mockito.mock(ConnectionService.class);
+
+    static {
+        ServiceRegistry.initialize();
+        ServiceRegistry.register(ConnectionService.class, CONNECTION);
+    }
 
     XmlService xmlService = XmlServiceImpl.getInstance();
     File fundsXML306File = new File("src/test/resources/FundsXML_306.xml");
@@ -92,9 +106,19 @@ public class XmlValidationTest {
     }
 
     @Test
-    public void testFundsXML420SchemaInvalid() {
-        this.xmlService.setCurrentXmlFile(fundsXML420ErrorFile);
+    public void testFundsXML420SchemaInvalid(@TempDir Path dir) throws Exception {
+        // the schema is named by URL; an address of its own is never in the cache, and a literal one needs no DNS
+        String url = "https://192.0.2.1/" + System.nanoTime() + "/FundsXML.xsd";
+        String xml = Files.readString(fundsXML420ErrorFile.toPath());
+        String published = "https://github.com/fundsxml/schema/releases/download/4.2.2/FundsXML.xsd";
+        Assertions.assertTrue(xml.contains(published));
+        Path file = Files.writeString(dir.resolve("error.xml"), xml.replace(published, url));
+        Mockito.when(CONNECTION.getTextContentFromURL(URI.create(url)))
+                .thenReturn(Files.readString(fundsXMl420Schema.toPath()));
+
+        this.xmlService.setCurrentXmlFile(file.toFile());
         Assertions.assertTrue(this.xmlService.loadSchemaFromXMLFile());
+        Mockito.verify(CONNECTION).getTextContentFromURL(URI.create(url));
 
         var errors = xmlService.validate();
         System.out.println("errors = " + errors);
