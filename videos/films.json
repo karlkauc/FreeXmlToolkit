@@ -3,7 +3,7 @@
  "films": {
   "workspace-tour": {
    "en": {
-    "seconds": 273,
+    "seconds": 283,
     "subtitles": true,
     "chapters": [
      [
@@ -11,33 +11,33 @@
       "Intro"
      ],
      [
-      11,
+      16,
       "The Welcome page"
      ],
      [
-      58,
+      62,
       "The activity bar"
      ],
      [
-      101,
+      106,
       "Finding files again"
      ],
      [
-      131,
+      136,
       "Tabs and views"
      ],
      [
-      169,
+      174,
       "Properties and status bar"
      ],
      [
-      226,
+      231,
       "Menus and room"
      ]
     ]
    },
    "de": {
-    "seconds": 289,
+    "seconds": 299,
     "subtitles": true,
     "chapters": [
      [
@@ -45,27 +45,27 @@
       "Intro"
      ],
      [
-      12,
+      16,
       "Die Startseite"
      ],
      [
-      59,
+      64,
       "Die Aktivitätsleiste"
      ],
      [
-      105,
+      110,
       "Dateien wiederfinden"
      ],
      [
-      139,
+      143,
       "Tabs und Ansichten"
      ],
      [
-      181,
+      186,
       "Eigenschaften und Statusleiste"
      ],
      [
-      237,
+      242,
       "Menüs und Platz"
      ]
     ]
@@ -73,7 +73,7 @@
   },
   "edit-xml-text": {
    "en": {
-    "seconds": 354,
+    "seconds": 365,
     "subtitles": true,
     "chapters": [
      [
@@ -81,37 +81,327 @@
       "Intro"
      ],
      [
-      13,
+      17,
       "A new file"
      ],
      [
-      38,
+      43,
       "Auto-completion"
      ],
      [
-      102,
+      107,
       "Templates"
      ],
      [
-      127,
+      131,
       "Format and fold"
      ],
      [
-      180,
+      185,
       "Navigate"
      ],
      [
-      264,
+      269,
       "Find and replace"
      ],
      [
-      309,
+      314,
       "The tree view"
      ]
     ]
    },
    "de": {
-    "seconds": 378,
+    "seconds": 390,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      18,
+      "Eine neue Datei"
+     ],
+     [
+      45,
+      "Autovervollständigung"
+     ],
+     [
+      113,
+      "Vorlagen"
+     ],
+     [
+      138,
+      "Formatieren und falten"
+     ],
+     [
+      195,
+      "Navigieren"
+     ],
+     [
+      286,
+      "Suchen und Ersetzen"
+     ],
+     [
+      335,
+      "Die Baumansicht"
+     ]
+    ]
+   }
+  },
+  "validate-xml": {
+   "en": {
+    "seconds": 390,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      17,
+      "What it is about"
+     ],
+     [
+      38,
+      "How the schema is found"
+     ],
+     [
+      88,
+      "Validate with F8"
+     ],
+     [
+      126,
+      "Make a mistake"
+     ],
+     [
+      137,
+      "Read the problem"
+     ],
+     [
+      185,
+      "Many problems at a glance"
+     ],
+     [
+      286,
+      "Fix with auto-completion"
+     ],
+     [
+      310,
+      "Check whole folders"
+     ]
+    ]
+   },
+   "de": {
+    "seconds": 410,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      18,
+      "Worum es geht"
+     ],
+     [
+      40,
+      "Wie das Schema gefunden wird"
+     ],
+     [
+      90,
+      "Mit F8 prüfen"
+     ],
+     [
+      131,
+      "Einen Fehler einbauen"
+     ],
+     [
+      144,
+      "Das Problem lesen"
+     ],
+     [
+      196,
+      "Mehrere Fehler im Griff"
+     ],
+     [
+      301,
+      "Beheben mit der Autovervollständigung"
+     ],
+     [
+      324,
+      "Ganze Ordner prüfen"
+     ]
+    ]
+   }
+  },
+  "xml-grid": {
+   "en": {
+    "seconds": 440,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      18,
+      "Switch to the grid"
+     ],
+     [
+      41,
+      "The layout"
+     ],
+     [
+      102,
+      "Repeated elements as a table"
+     ],
+     [
+      198,
+      "Edit cells"
+     ],
+     [
+      250,
+      "Rows and columns"
+     ],
+     [
+      334,
+      "Filters and formulas"
+     ],
+     [
+      385,
+      "Reshape the structure"
+     ],
+     [
+      407,
+      "Back to the text"
+     ]
+    ]
+   },
+   "de": {
+    "seconds": 467,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      19,
+      "Zum Grid wechseln"
+     ],
+     [
+      42,
+      "Der Aufbau"
+     ],
+     [
+      105,
+      "Wiederholte Elemente als Tabelle"
+     ],
+     [
+      208,
+      "Zellen bearbeiten"
+     ],
+     [
+      262,
+      "Zeilen und Spalten"
+     ],
+     [
+      354,
+      "Filter und Formeln"
+     ],
+     [
+      407,
+      "Struktur umbauen"
+     ],
+     [
+      431,
+      "Zurück zum Text"
+     ]
+    ]
+   }
+  },
+  "xsd-graphic": {
+   "en": {
+    "seconds": 422,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      16,
+      "Why graphically"
+     ],
+     [
+      40,
+      "Reading the diagram"
+     ],
+     [
+      128,
+      "Named types and the type editor"
+     ],
+     [
+      155,
+      "Adding elements and attributes"
+     ],
+     [
+      245,
+      "Editing properties"
+     ],
+     [
+      307,
+      "Only valid changes"
+     ],
+     [
+      337,
+      "Overview, export and saving"
+     ]
+    ]
+   },
+   "de": {
+    "seconds": 451,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      17,
+      "Warum grafisch"
+     ],
+     [
+      43,
+      "Das Diagramm lesen"
+     ],
+     [
+      137,
+      "Benannte Typen und der Typ-Editor"
+     ],
+     [
+      166,
+      "Elemente und Attribute hinzufügen"
+     ],
+     [
+      262,
+      "Eigenschaften bearbeiten"
+     ],
+     [
+      327,
+      "Nur gültige Änderungen"
+     ],
+     [
+      358,
+      "Übersicht, Export und Speichern"
+     ]
+    ]
+   }
+  },
+  "xslt-run": {
+   "en": {
+    "seconds": 234,
     "subtitles": true,
     "chapters": [
      [
@@ -120,37 +410,229 @@
      ],
      [
       14,
-      "Eine neue Datei"
+      "The Transform panel"
      ],
      [
-      40,
-      "Autovervollständigung"
+      93,
+      "Run and read the result"
      ],
      [
-      108,
-      "Vorlagen"
+      137,
+      "Parameters and live preview"
      ],
      [
-      134,
-      "Formatieren und falten"
+      178,
+      "Other processors"
+     ]
+    ]
+   },
+   "de": {
+    "seconds": 247,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
      ],
      [
-      190,
-      "Navigieren"
+      17,
+      "Das Werkzeug Umwandeln"
      ],
      [
-      281,
-      "Suchen und Ersetzen"
+      98,
+      "Ausführen und das Ergebnis lesen"
      ],
      [
-      331,
-      "Die Baumansicht"
+      142,
+      "Parameter und Live-Vorschau"
+     ],
+     [
+      187,
+      "Andere Prozessoren"
      ]
     ]
    }
   },
-  "validate-xml": {
+  "xslt-debug": {
    "en": {
+    "seconds": 368,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      16,
+      "Why a debugger"
+     ],
+     [
+      47,
+      "Breakpoint and start"
+     ],
+     [
+      110,
+      "Step by step"
+     ],
+     [
+      179,
+      "Inspecting the state"
+     ],
+     [
+      244,
+      "Stopping where it matters"
+     ],
+     [
+      308,
+      "Output and coverage"
+     ]
+    ]
+   },
+   "de": {
+    "seconds": 396,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      17,
+      "Wozu ein Debugger"
+     ],
+     [
+      50,
+      "Haltepunkt und Start"
+     ],
+     [
+      118,
+      "Schritt für Schritt"
+     ],
+     [
+      195,
+      "Den Zustand ansehen"
+     ],
+     [
+      266,
+      "Gezielt anhalten"
+     ],
+     [
+      333,
+      "Ausgabe und Abdeckung"
+     ]
+    ]
+   }
+  },
+  "schematron-quick-fixes": {
+   "en": {
+    "seconds": 365,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      15,
+      "Why Schematron"
+     ],
+     [
+      50,
+      "Reading the rule file"
+     ],
+     [
+      111,
+      "Choosing and validating"
+     ],
+     [
+      158,
+      "The light bulb"
+     ],
+     [
+      233,
+      "From the problem list"
+     ],
+     [
+      291,
+      "Writing a fix of your own"
+     ]
+    ]
+   },
+   "de": {
+    "seconds": 377,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      16,
+      "Wozu Schematron"
+     ],
+     [
+      48,
+      "Die Regeldatei lesen"
+     ],
+     [
+      108,
+      "Schematron wählen und prüfen"
+     ],
+     [
+      156,
+      "Die Glühbirne"
+     ],
+     [
+      240,
+      "Aus der Problemliste"
+     ],
+     [
+      300,
+      "Eine eigene Korrektur schreiben"
+     ]
+    ]
+   }
+  },
+  "projects": {
+   "en": {
+    "seconds": 361,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      16,
+      "Why projects"
+     ],
+     [
+      49,
+      "Creating and opening"
+     ],
+     [
+      103,
+      "Bindings"
+     ],
+     [
+      173,
+      "Validating"
+     ],
+     [
+      220,
+      "Scenarios"
+     ],
+     [
+      270,
+      "Regression check"
+     ],
+     [
+      318,
+      "Sharing"
+     ]
+    ]
+   },
+   "de": {
     "seconds": 380,
     "subtitles": true,
     "chapters": [
@@ -159,85 +641,39 @@
       "Intro"
      ],
      [
-      12,
-      "What it is about"
+      16,
+      "Wozu Projekte"
      ],
      [
-      33,
-      "How the schema is found"
+      50,
+      "Anlegen und öffnen"
      ],
      [
-      83,
-      "Validate with F8"
+      109,
+      "Zuordnungen"
      ],
      [
-      122,
-      "Make a mistake"
+      183,
+      "Validieren"
      ],
      [
-      133,
-      "Read the problem"
+      232,
+      "Szenarien"
      ],
      [
-      181,
-      "Many problems at a glance"
+      287,
+      "Regressionsprüfung"
      ],
      [
-      282,
-      "Fix with auto-completion"
-     ],
-     [
-      306,
-      "Check whole folders"
-     ]
-    ]
-   },
-   "de": {
-    "seconds": 399,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      13,
-      "Worum es geht"
-     ],
-     [
-      35,
-      "Wie das Schema gefunden wird"
-     ],
-     [
-      86,
-      "Mit F8 prüfen"
-     ],
-     [
-      127,
-      "Einen Fehler einbauen"
-     ],
-     [
-      139,
-      "Das Problem lesen"
-     ],
-     [
-      191,
-      "Mehrere Fehler im Griff"
-     ],
-     [
-      297,
-      "Beheben mit der Autovervollständigung"
-     ],
-     [
-      320,
-      "Ganze Ordner prüfen"
+      336,
+      "Teilen"
      ]
     ]
    }
   },
-  "xml-grid": {
+  "query-console": {
    "en": {
-    "seconds": 429,
+    "seconds": 323,
     "subtitles": true,
     "chapters": [
      [
@@ -245,41 +681,29 @@
       "Intro"
      ],
      [
-      14,
-      "Switch to the grid"
+      25,
+      "Opening the console"
      ],
      [
-      37,
-      "The layout"
-     ],
-     [
-      97,
-      "Repeated elements as a table"
+      70,
+      "XPath"
      ],
      [
       193,
-      "Edit cells"
+      "XQuery"
      ],
      [
-      246,
-      "Rows and columns"
+      236,
+      "Advanced"
      ],
      [
-      329,
-      "Filters and formulas"
-     ],
-     [
-      381,
-      "Reshape the structure"
-     ],
-     [
-      403,
-      "Back to the text"
+      252,
+      "Saving and reusing"
      ]
     ]
    },
    "de": {
-    "seconds": 456,
+    "seconds": 343,
     "subtitles": true,
     "chapters": [
      [
@@ -287,309 +711,29 @@
       "Intro"
      ],
      [
-      14,
-      "Zum Grid wechseln"
+      26,
+      "Die Konsole öffnen"
      ],
      [
-      37,
-      "Der Aufbau"
+      75,
+      "XPath"
      ],
      [
-      100,
-      "Wiederholte Elemente als Tabelle"
+      205,
+      "XQuery"
      ],
      [
-      203,
-      "Zellen bearbeiten"
+      252,
+      "Für Fortgeschrittene"
      ],
      [
-      258,
-      "Zeilen und Spalten"
-     ],
-     [
-      349,
-      "Filter und Formeln"
-     ],
-     [
-      403,
-      "Struktur umbauen"
-     ],
-     [
-      426,
-      "Zurück zum Text"
+      268,
+      "Merken und wiederverwenden"
      ]
     ]
    }
   },
-  "xsd-graphic": {
-   "en": {
-    "seconds": 411,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      12,
-      "Why graphically"
-     ],
-     [
-      36,
-      "Reading the diagram"
-     ],
-     [
-      124,
-      "Named types and the type editor"
-     ],
-     [
-      150,
-      "Adding elements and attributes"
-     ],
-     [
-      241,
-      "Editing properties"
-     ],
-     [
-      302,
-      "Only valid changes"
-     ],
-     [
-      332,
-      "Overview, export and saving"
-     ]
-    ]
-   },
-   "de": {
-    "seconds": 439,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      13,
-      "Warum grafisch"
-     ],
-     [
-      38,
-      "Das Diagramm lesen"
-     ],
-     [
-      133,
-      "Benannte Typen und der Typ-Editor"
-     ],
-     [
-      161,
-      "Elemente und Attribute hinzufügen"
-     ],
-     [
-      258,
-      "Eigenschaften bearbeiten"
-     ],
-     [
-      323,
-      "Nur gültige Änderungen"
-     ],
-     [
-      353,
-      "Übersicht, Export und Speichern"
-     ]
-    ]
-   }
-  },
-  "xslt-run": {
-   "en": {
-    "seconds": 223,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      89,
-      "Run and read the result"
-     ],
-     [
-      132,
-      "Parameters and live preview"
-     ],
-     [
-      173,
-      "Other processors"
-     ]
-    ]
-   },
-   "de": {
-    "seconds": 236,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      12,
-      "Das Werkzeug Umwandeln"
-     ],
-     [
-      93,
-      "Ausführen und das Ergebnis lesen"
-     ],
-     [
-      138,
-      "Parameter und Live-Vorschau"
-     ],
-     [
-      182,
-      "Andere Prozessoren"
-     ]
-    ]
-   }
-  },
-  "xslt-debug": {
-   "en": {
-    "seconds": 356,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      11,
-      "Why a debugger"
-     ],
-     [
-      42,
-      "Breakpoint and start"
-     ],
-     [
-      106,
-      "Step by step"
-     ],
-     [
-      174,
-      "Inspecting the state"
-     ],
-     [
-      240,
-      "Stopping where it matters"
-     ],
-     [
-      303,
-      "Output and coverage"
-     ]
-    ]
-   },
-   "de": {
-    "seconds": 384,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      12,
-      "Wozu ein Debugger"
-     ],
-     [
-      45,
-      "Haltepunkt und Start"
-     ],
-     [
-      113,
-      "Schritt für Schritt"
-     ],
-     [
-      190,
-      "Den Zustand ansehen"
-     ],
-     [
-      262,
-      "Gezielt anhalten"
-     ],
-     [
-      329,
-      "Ausgabe und Abdeckung"
-     ]
-    ]
-   }
-  },
-  "schematron-quick-fixes": {
-   "en": {
-    "seconds": 354,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      10,
-      "Why Schematron"
-     ],
-     [
-      45,
-      "Reading the rule file"
-     ],
-     [
-      106,
-      "Choosing and validating"
-     ],
-     [
-      153,
-      "The light bulb"
-     ],
-     [
-      228,
-      "From the problem list"
-     ],
-     [
-      286,
-      "Writing a fix of your own"
-     ]
-    ]
-   },
-   "de": {
-    "seconds": 367,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      12,
-      "Wozu Schematron"
-     ],
-     [
-      43,
-      "Die Regeldatei lesen"
-     ],
-     [
-      103,
-      "Schematron wählen und prüfen"
-     ],
-     [
-      152,
-      "Die Glühbirne"
-     ],
-     [
-      235,
-      "Aus der Problemliste"
-     ],
-     [
-      295,
-      "Eine eigene Korrektur schreiben"
-     ]
-    ]
-   }
-  },
-  "projects": {
+  "schema-library": {
    "en": {
     "seconds": 350,
     "subtitles": true,
@@ -599,169 +743,29 @@
       "Intro"
      ],
      [
-      11,
-      "Why projects"
-     ],
-     [
-      45,
-      "Creating and opening"
-     ],
-     [
-      98,
-      "Bindings"
-     ],
-     [
-      169,
-      "Validating"
-     ],
-     [
-      215,
-      "Scenarios"
-     ],
-     [
-      265,
-      "Regression check"
-     ],
-     [
-      313,
-      "Sharing"
-     ]
-    ]
-   },
-   "de": {
-    "seconds": 369,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      11,
-      "Wozu Projekte"
-     ],
-     [
-      45,
-      "Anlegen und öffnen"
-     ],
-     [
-      105,
-      "Zuordnungen"
-     ],
-     [
-      178,
-      "Validieren"
-     ],
-     [
-      227,
-      "Szenarien"
-     ],
-     [
-      282,
-      "Regressionsprüfung"
-     ],
-     [
-      332,
-      "Teilen"
-     ]
-    ]
-   }
-  },
-  "query-console": {
-   "en": {
-    "seconds": 312,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      20,
-      "Opening the console"
-     ],
-     [
-      65,
-      "XPath"
-     ],
-     [
-      189,
-      "XQuery"
-     ],
-     [
-      232,
-      "Advanced"
-     ],
-     [
-      248,
-      "Saving and reusing"
-     ]
-    ]
-   },
-   "de": {
-    "seconds": 331,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      22,
-      "Die Konsole öffnen"
-     ],
-     [
-      71,
-      "XPath"
-     ],
-     [
-      201,
-      "XQuery"
-     ],
-     [
-      247,
-      "Für Fortgeschrittene"
-     ],
-     [
-      263,
-      "Merken und wiederverwenden"
-     ]
-    ]
-   }
-  },
-  "schema-library": {
-   "en": {
-    "seconds": 340,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      23,
+      28,
       "Where does the schema come from?"
      ],
      [
-      56,
+      61,
       "The Schema Library"
      ],
      [
-      110,
+      114,
       "Catalogs, SchemaStore and cache"
      ],
      [
-      217,
+      222,
       "Schema from XML"
      ],
      [
-      269,
+      273,
       "Sample XML from a schema"
      ]
     ]
    },
    "de": {
-    "seconds": 340,
+    "seconds": 351,
     "subtitles": true,
     "chapters": [
      [
@@ -769,23 +773,23 @@
       "Intro"
      ],
      [
-      20,
+      24,
       "Woher kommt das Schema?"
      ],
      [
-      54,
+      59,
       "Die Schema-Bibliothek"
      ],
      [
-      111,
+      115,
       "Kataloge, SchemaStore und Cache"
      ],
      [
-      212,
+      217,
       "Schema aus XML erzeugen"
      ],
      [
-      268,
+      272,
       "Beispiel-XML aus einem Schema"
      ]
     ]
@@ -793,7 +797,7 @@
   },
   "compare-merge": {
    "en": {
-    "seconds": 315,
+    "seconds": 327,
     "subtitles": true,
     "chapters": [
      [
@@ -801,33 +805,33 @@
       "Intro"
      ],
      [
-      13,
+      17,
       "Why compare XML differently"
      ],
      [
-      43,
+      48,
       "Comparing two files"
      ],
      [
-      98,
+      102,
       "Comparing as XML"
      ],
      [
-      158,
+      163,
       "Leaving out what does not matter"
      ],
      [
-      210,
+      215,
       "Comparing folders"
      ],
      [
-      238,
+      243,
       "Merging three versions"
      ]
     ]
    },
    "de": {
-    "seconds": 331,
+    "seconds": 343,
     "subtitles": true,
     "chapters": [
      [
@@ -835,27 +839,27 @@
       "Intro"
      ],
      [
-      12,
+      16,
       "Warum XML anders vergleichen"
      ],
      [
-      40,
+      45,
       "Zwei Dateien vergleichen"
      ],
      [
-      97,
+      101,
       "Als XML vergleichen"
      ],
      [
-      166,
+      171,
       "Unwichtiges ausblenden"
      ],
      [
-      219,
+      224,
       "Ordner vergleichen"
      ],
      [
-      248,
+      252,
       "Drei Fassungen zusammenführen"
      ]
     ]
@@ -863,7 +867,7 @@
   },
   "convert": {
    "en": {
-    "seconds": 315,
+    "seconds": 326,
     "subtitles": true,
     "chapters": [
      [
@@ -871,25 +875,25 @@
       "Intro"
      ],
      [
-      13,
+      18,
       "Why convert"
      ],
      [
-      38,
+      43,
       "XML, JSON and YAML"
      ],
      [
-      158,
+      163,
       "Editing JSON and YAML"
      ],
      [
-      181,
+      186,
       "XML and Excel"
      ]
     ]
    },
    "de": {
-    "seconds": 325,
+    "seconds": 336,
     "subtitles": true,
     "chapters": [
      [
@@ -897,19 +901,19 @@
       "Intro"
      ],
      [
-      15,
+      19,
       "Warum umwandeln"
      ],
      [
-      41,
+      45,
       "XML, JSON und YAML"
      ],
      [
-      163,
+      168,
       "JSON und YAML bearbeiten"
      ],
      [
-      186,
+      190,
       "XML und Excel"
      ]
     ]
@@ -917,7 +921,7 @@
   },
   "xsd-types": {
    "en": {
-    "seconds": 339,
+    "seconds": 350,
     "subtitles": true,
     "chapters": [
      [
@@ -925,132 +929,24 @@
       "Intro"
      ],
      [
-      12,
+      17,
       "The Overview view"
      ],
      [
-      54,
+      59,
       "Keeping order"
      ],
      [
-      98,
+      103,
       "Simple types"
      ],
      [
-      201,
+      205,
       "Complex types"
      ],
      [
-      268,
+      273,
       "Namespaces and XSD 1.1"
-     ]
-    ]
-   },
-   "de": {
-    "seconds": 355,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      13,
-      "Die Ansicht Übersicht"
-     ],
-     [
-      55,
-      "Ordnung schaffen"
-     ],
-     [
-      101,
-      "Einfache Typen"
-     ],
-     [
-      209,
-      "Komplexe Typen"
-     ],
-     [
-      280,
-      "Namespaces und XSD 1.1"
-     ]
-    ]
-   }
-  },
-  "xsd-analysis": {
-   "en": {
-    "seconds": 261,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      12,
-      "Schema analysis"
-     ],
-     [
-      69,
-      "Checking quality"
-     ],
-     [
-      180,
-      "Generating documentation"
-     ],
-     [
-      230,
-      "Tidying up"
-     ]
-    ]
-   },
-   "de": {
-    "seconds": 266,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      73,
-      "Qualität prüfen"
-     ],
-     [
-      185,
-      "Dokumentation erzeugen"
-     ],
-     [
-      234,
-      "Aufräumen"
-     ]
-    ]
-   }
-  },
-  "xsd-documentation": {
-   "en": {
-    "seconds": 355,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      15,
-      "Preparation"
-     ],
-     [
-      56,
-      "Generator"
-     ],
-     [
-      128,
-      "The website"
-     ],
-     [
-      287,
-      "Sharing"
      ]
     ]
    },
@@ -1063,26 +959,56 @@
       "Intro"
      ],
      [
-      14,
-      "Vorbereitung"
+      18,
+      "Die Ansicht Übersicht"
      ],
      [
-      56,
-      "Generator"
+      60,
+      "Ordnung schaffen"
      ],
      [
-      129,
-      "Die Website"
+      105,
+      "Einfache Typen"
      ],
      [
-      296,
-      "Weitergeben"
+      214,
+      "Komplexe Typen"
+     ],
+     [
+      285,
+      "Namespaces und XSD 1.1"
      ]
     ]
    }
   },
-  "publish-pdf": {
+  "xsd-analysis": {
    "en": {
+    "seconds": 272,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      17,
+      "Schema analysis"
+     ],
+     [
+      74,
+      "Checking quality"
+     ],
+     [
+      184,
+      "Generating documentation"
+     ],
+     [
+      234,
+      "Tidying up"
+     ]
+    ]
+   },
+   "de": {
     "seconds": 277,
     "subtitles": true,
     "chapters": [
@@ -1092,28 +1018,188 @@
      ],
      [
       14,
-      "How it works"
+      "Schema-Analyse"
      ],
      [
-      76,
-      "The PDF tool"
-     ],
-     [
-      130,
-      "Generating and viewing"
+      77,
+      "Qualität prüfen"
      ],
      [
       190,
+      "Dokumentation erzeugen"
+     ],
+     [
+      239,
+      "Aufräumen"
+     ]
+    ]
+   }
+  },
+  "xsd-documentation": {
+   "en": {
+    "seconds": 365,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      20,
+      "Preparation"
+     ],
+     [
+      61,
+      "Generator"
+     ],
+     [
+      132,
+      "The website"
+     ],
+     [
+      292,
+      "Sharing"
+     ]
+    ]
+   },
+   "de": {
+    "seconds": 377,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      18,
+      "Vorbereitung"
+     ],
+     [
+      61,
+      "Generator"
+     ],
+     [
+      134,
+      "Die Website"
+     ],
+     [
+      300,
+      "Weitergeben"
+     ]
+    ]
+   }
+  },
+  "publish-pdf": {
+   "en": {
+    "seconds": 287,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      18,
+      "How it works"
+     ],
+     [
+      80,
+      "The PDF tool"
+     ],
+     [
+      134,
+      "Generating and viewing"
+     ],
+     [
+      194,
       "Finding mistakes"
      ],
      [
-      234,
+      238,
       "External processors and automation"
      ]
     ]
    },
    "de": {
-    "seconds": 282,
+    "seconds": 293,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      20,
+      "Wie es funktioniert"
+     ],
+     [
+      80,
+      "Das Werkzeug PDF"
+     ],
+     [
+      135,
+      "Erzeugen und ansehen"
+     ],
+     [
+      197,
+      "Fehler finden"
+     ],
+     [
+      242,
+      "Externe Prozessoren und Automatisierung"
+     ]
+    ]
+   }
+  },
+  "large-files": {
+   "en": {
+    "seconds": 236,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      18,
+      "Opening and reading"
+     ],
+     [
+      65,
+      "Structure and editing parts"
+     ],
+     [
+      160,
+      "Statistics and validation"
+     ]
+    ]
+   },
+   "de": {
+    "seconds": 245,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      18,
+      "Öffnen und lesen"
+     ],
+     [
+      68,
+      "Struktur und Teile bearbeiten"
+     ],
+     [
+      165,
+      "Statistik und Validierung"
+     ]
+    ]
+   }
+  },
+  "xspec": {
+   "en": {
+    "seconds": 234,
     "subtitles": true,
     "chapters": [
      [
@@ -1122,453 +1208,23 @@
      ],
      [
       16,
-      "Wie es funktioniert"
-     ],
-     [
-      75,
-      "Das Werkzeug PDF"
-     ],
-     [
-      130,
-      "Erzeugen und ansehen"
-     ],
-     [
-      193,
-      "Fehler finden"
-     ],
-     [
-      237,
-      "Externe Prozessoren und Automatisierung"
-     ]
-    ]
-   }
-  },
-  "large-files": {
-   "en": {
-    "seconds": 226,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      13,
-      "Opening and reading"
-     ],
-     [
-      61,
-      "Structure and editing parts"
-     ],
-     [
-      155,
-      "Statistics and validation"
-     ]
-    ]
-   },
-   "de": {
-    "seconds": 233,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      14,
-      "Öffnen und lesen"
-     ],
-     [
-      63,
-      "Struktur und Teile bearbeiten"
-     ],
-     [
-      160,
-      "Statistik und Validierung"
-     ]
-    ]
-   }
-  },
-  "xspec": {
-   "en": {
-    "seconds": 223,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      11,
       "Why test"
      ],
      [
-      45,
+      49,
       "A first test"
      ],
      [
-      79,
+      83,
       "Running and reading"
      ],
      [
-      130,
+      134,
       "XQuery, Schematron and the command line"
      ]
     ]
    },
    "de": {
-    "seconds": 230,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      11,
-      "Warum testen"
-     ],
-     [
-      45,
-      "Ein erster Test"
-     ],
-     [
-      82,
-      "Ausführen und lesen"
-     ],
-     [
-      136,
-      "XQuery, Schematron und Kommandozeile"
-     ]
-    ]
-   }
-  },
-  "profiler": {
-   "en": {
-    "seconds": 296,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      11,
-      "A profiling run"
-     ],
-     [
-      195,
-      "Reading the profile"
-     ],
-     [
-      253,
-      "Improving and measuring again"
-     ]
-    ]
-   },
-   "de": {
-    "seconds": 308,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      13,
-      "Ein Profiling-Lauf"
-     ],
-     [
-      203,
-      "Das Profil lesen"
-     ],
-     [
-      263,
-      "Verbessern und neu messen"
-     ]
-    ]
-   }
-  },
-  "xproc": {
-   "en": {
-    "seconds": 214,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      13,
-      "What a pipeline is"
-     ],
-     [
-      41,
-      "A first pipeline"
-     ],
-     [
-      59,
-      "Running and reading"
-     ],
-     [
-      134,
-      "Examples and limits"
-     ]
-    ]
-   },
-   "de": {
-    "seconds": 224,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      13,
-      "Was eine Pipeline ist"
-     ],
-     [
-      42,
-      "Eine erste Pipeline"
-     ],
-     [
-      61,
-      "Ausführen und lesen"
-     ],
-     [
-      140,
-      "Beispiele und Grenzen"
-     ]
-    ]
-   }
-  },
-  "command-line": {
-   "en": {
-    "seconds": 255,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      15,
-      "Why the command line"
-     ],
-     [
-      63,
-      "Validating"
-     ],
-     [
-      116,
-      "Querying and transforming"
-     ],
-     [
-      157,
-      "Projects and CI"
-     ]
-    ]
-   },
-   "de": {
-    "seconds": 261,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      15,
-      "Warum Kommandozeile"
-     ],
-     [
-      65,
-      "Prüfen"
-     ],
-     [
-      117,
-      "Abfragen und Umwandeln"
-     ],
-     [
-      160,
-      "Projekte und CI"
-     ]
-    ]
-   }
-  },
-  "sign-encrypt": {
-   "en": {
-    "seconds": 280,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      14,
-      "The page"
-     ],
-     [
-      33,
-      "Signing"
-     ],
-     [
-      132,
-      "Encrypting"
-     ],
-     [
-      211,
-      "Decrypting and inspecting"
-     ]
-    ]
-   },
-   "de": {
-    "seconds": 291,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      17,
-      "Die Seite"
-     ],
-     [
-      36,
-      "Signieren"
-     ],
-     [
-      140,
-      "Verschlüsseln"
-     ],
-     [
-      220,
-      "Entschlüsseln und untersuchen"
-     ]
-    ]
-   }
-  },
-  "ai-assistant": {
-   "en": {
-    "seconds": 296,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      18,
-      "What the assistant does"
-     ],
-     [
-      38,
-      "Setting up"
-     ],
-     [
-      70,
-      "What is sent"
-     ],
-     [
-      91,
-      "Day to day"
-     ],
-     [
-      205,
-      "The MCP server"
-     ]
-    ]
-   },
-   "de": {
-    "seconds": 303,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      18,
-      "Was der Assistent kann"
-     ],
-     [
-      39,
-      "Einrichten"
-     ],
-     [
-      71,
-      "Was gesendet wird"
-     ],
-     [
-      93,
-      "Im Alltag"
-     ],
-     [
-      214,
-      "Der MCP-Server"
-     ]
-    ]
-   }
-  },
-  "settings": {
-   "en": {
-    "seconds": 246,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      12,
-      "The settings page"
-     ],
-     [
-      32,
-      "Appearance"
-     ],
-     [
-      104,
-      "Editor"
-     ],
-     [
-      152,
-      "Network and privacy"
-     ]
-    ]
-   },
-   "de": {
-    "seconds": 253,
-    "subtitles": true,
-    "chapters": [
-     [
-      0,
-      "Intro"
-     ],
-     [
-      13,
-      "Die Seite Einstellungen"
-     ],
-     [
-      32,
-      "Darstellung"
-     ],
-     [
-      108,
-      "Editor"
-     ],
-     [
-      157,
-      "Netzwerk und Datenschutz"
-     ]
-    ]
-   }
-  },
-  "administration": {
-   "en": {
     "seconds": 242,
     "subtitles": true,
     "chapters": [
@@ -1577,29 +1233,27 @@
       "Intro"
      ],
      [
-      13,
-      "Policies"
+      16,
+      "Warum testen"
      ],
      [
-      86,
-      "Locked settings"
+      49,
+      "Ein erster Test"
      ],
      [
-      124,
-      "Switching features off"
+      87,
+      "Ausführen und lesen"
      ],
      [
-      168,
-      "Installation"
-     ],
-     [
-      206,
-      "Security"
+      141,
+      "XQuery, Schematron und Kommandozeile"
      ]
     ]
-   },
-   "de": {
-    "seconds": 248,
+   }
+  },
+  "profiler": {
+   "en": {
+    "seconds": 307,
     "subtitles": true,
     "chapters": [
      [
@@ -1607,23 +1261,377 @@
       "Intro"
      ],
      [
-      15,
-      "Richtlinien"
+      16,
+      "A profiling run"
      ],
      [
-      93,
-      "Gesperrte Einstellungen"
+      200,
+      "Reading the profile"
      ],
      [
-      132,
-      "Funktionen abschalten"
+      257,
+      "Improving and measuring again"
+     ]
+    ]
+   },
+   "de": {
+    "seconds": 320,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
      ],
      [
-      176,
+      17,
+      "Ein Profiling-Lauf"
+     ],
+     [
+      207,
+      "Das Profil lesen"
+     ],
+     [
+      268,
+      "Verbessern und neu messen"
+     ]
+    ]
+   }
+  },
+  "xproc": {
+   "en": {
+    "seconds": 224,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      18,
+      "What a pipeline is"
+     ],
+     [
+      46,
+      "A first pipeline"
+     ],
+     [
+      64,
+      "Running and reading"
+     ],
+     [
+      138,
+      "Examples and limits"
+     ]
+    ]
+   },
+   "de": {
+    "seconds": 234,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      18,
+      "Was eine Pipeline ist"
+     ],
+     [
+      46,
+      "Eine erste Pipeline"
+     ],
+     [
+      65,
+      "Ausführen und lesen"
+     ],
+     [
+      145,
+      "Beispiele und Grenzen"
+     ]
+    ]
+   }
+  },
+  "command-line": {
+   "en": {
+    "seconds": 267,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      19,
+      "Why the command line"
+     ],
+     [
+      67,
+      "Validating"
+     ],
+     [
+      121,
+      "Querying and transforming"
+     ],
+     [
+      162,
+      "Projects and CI"
+     ]
+    ]
+   },
+   "de": {
+    "seconds": 271,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      20,
+      "Warum Kommandozeile"
+     ],
+     [
+      69,
+      "Prüfen"
+     ],
+     [
+      122,
+      "Abfragen und Umwandeln"
+     ],
+     [
+      164,
+      "Projekte und CI"
+     ]
+    ]
+   }
+  },
+  "sign-encrypt": {
+   "en": {
+    "seconds": 291,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      19,
+      "The page"
+     ],
+     [
+      38,
+      "Signing"
+     ],
+     [
+      136,
+      "Encrypting"
+     ],
+     [
+      216,
+      "Decrypting and inspecting"
+     ]
+    ]
+   },
+   "de": {
+    "seconds": 301,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      21,
+      "Die Seite"
+     ],
+     [
+      41,
+      "Signieren"
+     ],
+     [
+      144,
+      "Verschlüsseln"
+     ],
+     [
+      224,
+      "Entschlüsseln und untersuchen"
+     ]
+    ]
+   }
+  },
+  "ai-assistant": {
+   "en": {
+    "seconds": 307,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      23,
+      "What the assistant does"
+     ],
+     [
+      43,
+      "Setting up"
+     ],
+     [
+      74,
+      "What is sent"
+     ],
+     [
+      96,
+      "Day to day"
+     ],
+     [
+      210,
+      "The MCP server"
+     ]
+    ]
+   },
+   "de": {
+    "seconds": 315,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      23,
+      "Was der Assistent kann"
+     ],
+     [
+      43,
+      "Einrichten"
+     ],
+     [
+      75,
+      "Was gesendet wird"
+     ],
+     [
+      98,
+      "Im Alltag"
+     ],
+     [
+      219,
+      "Der MCP-Server"
+     ]
+    ]
+   }
+  },
+  "settings": {
+   "en": {
+    "seconds": 257,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      17,
+      "The settings page"
+     ],
+     [
+      36,
+      "Appearance"
+     ],
+     [
+      109,
+      "Editor"
+     ],
+     [
+      156,
+      "Network and privacy"
+     ]
+    ]
+   },
+   "de": {
+    "seconds": 264,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      18,
+      "Die Seite Einstellungen"
+     ],
+     [
+      37,
+      "Darstellung"
+     ],
+     [
+      113,
+      "Editor"
+     ],
+     [
+      162,
+      "Netzwerk und Datenschutz"
+     ]
+    ]
+   }
+  },
+  "administration": {
+   "en": {
+    "seconds": 253,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      17,
+      "Policies"
+     ],
+     [
+      91,
+      "Locked settings"
+     ],
+     [
+      128,
+      "Switching features off"
+     ],
+     [
+      172,
       "Installation"
      ],
      [
-      215,
+      211,
+      "Security"
+     ]
+    ]
+   },
+   "de": {
+    "seconds": 260,
+    "subtitles": true,
+    "chapters": [
+     [
+      0,
+      "Intro"
+     ],
+     [
+      20,
+      "Richtlinien"
+     ],
+     [
+      98,
+      "Gesperrte Einstellungen"
+     ],
+     [
+      137,
+      "Funktionen abschalten"
+     ],
+     [
+      181,
+      "Installation"
+     ],
+     [
+      219,
       "Sicherheit"
      ]
     ]
