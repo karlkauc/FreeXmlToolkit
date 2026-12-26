@@ -64,6 +64,7 @@ final class SharedSchemaData {
                 // IntelliSense shows a sample only for the few elements a completion lists: generating
                 // all of them up front took minutes (and memory) on large, pattern-heavy schemas.
                 service.setEagerSampleData(false);
+                service.setSourceSnippets(false);
                 service.processXsd(true);
 
                 Map<Path, DiskStamp> stamps = new HashMap<>();

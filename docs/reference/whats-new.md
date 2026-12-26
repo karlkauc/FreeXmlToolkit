@@ -74,6 +74,8 @@ Below: what the next release brings. The released versions are on [What's new in
 - **Large YAML documents:** moving the cursor no longer pauses while the matching node is looked up.
 - **No pause in auto-completion** for schemas with long documentation texts.
 - **Less than half the memory for large JSON and YAML documents, and for the Tree view of large XML files.**
+- **About 40 % less memory for the schema behind auto-completion**, and an idle application returns unused memory to
+  the system.
 - **About 10 % less memory** for large documents.
 - **Updates:** on Linux the application restarts after an update, and on Windows an updated installation uses the
   startup cache from the first start.

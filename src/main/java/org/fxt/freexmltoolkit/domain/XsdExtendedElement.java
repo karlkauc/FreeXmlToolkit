@@ -55,24 +55,25 @@ public class XsdExtendedElement implements Serializable {
     private String sourceCode;
     private String referencedTypeCode;
     private String referencedTypeName;
-    private List<String> children = new ArrayList<>();
+    // Lists: the shared empty list until something is added - most elements of a large schema have none
+    private List<String> children = Collections.emptyList();
 
     // List and Union type information
     private String listItemType;           // For xs:list - the itemType
     private List<String> unionMemberTypes; // For xs:union - the member types
 
     // Parsed and structured data from the currentNode
-    private List<DocumentationInfo> documentations = new ArrayList<>();
+    private List<DocumentationInfo> documentations = Collections.emptyList();
     private RestrictionInfo restrictionInfo;
     private XsdDocInfo xsdDocInfo;
     private List<String> genericAppInfos;
-    private List<String> exampleValues = new ArrayList<>();
+    private List<String> exampleValues = Collections.emptyList();
 
     // XSD 1.0 and 1.1 advanced features
-    private List<IdentityConstraint> identityConstraints = new ArrayList<>();
-    private List<XsdAssertion> assertions = new ArrayList<>();
-    private List<TypeAlternative> typeAlternatives = new ArrayList<>();
-    private List<Wildcard> wildcards = new ArrayList<>();
+    private List<IdentityConstraint> identityConstraints = Collections.emptyList();
+    private List<XsdAssertion> assertions = Collections.emptyList();
+    private List<TypeAlternative> typeAlternatives = Collections.emptyList();
+    private List<Wildcard> wildcards = Collections.emptyList();
     private OpenContent openContent;  // XSD 1.1 open content on this type
 
     // atrificial sample values:
@@ -689,12 +690,23 @@ public class XsdExtendedElement implements Serializable {
         return sampleData;
     }
 
+    private static <T> List<T> copyOf(List<T> list) {
+        return list == null || list.isEmpty() ? Collections.emptyList() : new ArrayList<>(list);
+    }
+
+    /** The list with the entry added: the same list, or the first real one in place of the shared empty list. */
+    private static <T> List<T> with(List<T> list, T entry) {
+        List<T> target = list.isEmpty() ? new ArrayList<>(2) : list;
+        target.add(entry);
+        return target;
+    }
+
     public List<String> getChildren() {
         return Collections.unmodifiableList(children);
     }
 
     public void setChildren(List<String> children) {
-        this.children = children != null ? new ArrayList<>(children) : new ArrayList<>();
+        this.children = copyOf(children);
     }
 
     /**
@@ -704,7 +716,7 @@ public class XsdExtendedElement implements Serializable {
      */
     public void addChild(String childXPath) {
         if (!children.contains(childXPath)) {
-            children.add(childXPath);
+            children = with(children, childXPath);
         }
     }
 
@@ -713,7 +725,7 @@ public class XsdExtendedElement implements Serializable {
     }
 
     public void setDocumentations(List<DocumentationInfo> documentations) {
-        this.documentations = documentations != null ? new ArrayList<>(documentations) : new ArrayList<>();
+        this.documentations = copyOf(documentations);
     }
 
     /**
@@ -722,14 +734,14 @@ public class XsdExtendedElement implements Serializable {
      * @param docInfo the documentation info to add
      */
     public void addDocumentation(DocumentationInfo docInfo) {
-        documentations.add(docInfo);
+        documentations = with(documentations, docInfo);
     }
 
     /**
      * Clears all documentation entries.
      */
     public void clearDocumentations() {
-        documentations.clear();
+        documentations = Collections.emptyList();
     }
 
     public RestrictionInfo getRestrictionInfo() {
@@ -761,7 +773,7 @@ public class XsdExtendedElement implements Serializable {
     }
 
     public void setExampleValues(List<String> exampleValues) {
-        this.exampleValues = exampleValues != null ? new ArrayList<>(exampleValues) : new ArrayList<>();
+        this.exampleValues = copyOf(exampleValues);
     }
 
     public List<IdentityConstraint> getIdentityConstraints() {
@@ -769,7 +781,7 @@ public class XsdExtendedElement implements Serializable {
     }
 
     public void setIdentityConstraints(List<IdentityConstraint> identityConstraints) {
-        this.identityConstraints = identityConstraints != null ? new ArrayList<>(identityConstraints) : new ArrayList<>();
+        this.identityConstraints = copyOf(identityConstraints);
     }
 
     public List<XsdAssertion> getAssertions() {
@@ -777,7 +789,7 @@ public class XsdExtendedElement implements Serializable {
     }
 
     public void setAssertions(List<XsdAssertion> assertions) {
-        this.assertions = assertions != null ? new ArrayList<>(assertions) : new ArrayList<>();
+        this.assertions = copyOf(assertions);
     }
 
     public List<TypeAlternative> getTypeAlternatives() {
@@ -785,7 +797,7 @@ public class XsdExtendedElement implements Serializable {
     }
 
     public void setTypeAlternatives(List<TypeAlternative> typeAlternatives) {
-        this.typeAlternatives = typeAlternatives != null ? new ArrayList<>(typeAlternatives) : new ArrayList<>();
+        this.typeAlternatives = copyOf(typeAlternatives);
     }
 
     public List<Wildcard> getWildcards() {
@@ -793,7 +805,7 @@ public class XsdExtendedElement implements Serializable {
     }
 
     public void setWildcards(List<Wildcard> wildcards) {
-        this.wildcards = wildcards != null ? new ArrayList<>(wildcards) : new ArrayList<>();
+        this.wildcards = copyOf(wildcards);
     }
 
     public OpenContent getOpenContent() {

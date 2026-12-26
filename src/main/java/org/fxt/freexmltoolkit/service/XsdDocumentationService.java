@@ -138,6 +138,7 @@ public class XsdDocumentationService {
     private final XsdSampleDataGenerator xsdSampleDataGenerator = new XsdSampleDataGenerator();
     /** Generate every element's sample during traversal; {@code false} defers it to the first read. */
     private boolean eagerSampleData = true;
+    private boolean sourceSnippets = true;
     private RandomGenerator random = RandomGenerator.getDefault();
 
     /** Separates the value stream from the choice stream of one seed, so a changed choice does not shift values. */
@@ -736,6 +737,14 @@ public class XsdDocumentationService {
     }
 
     /**
+     * Whether every element carries its source code (the default). Only the documentation prints it: editor schema
+     * loads pass {@code false} and leave {@link XsdExtendedElement#getSourceCode()} {@code null}.
+     */
+    public void setSourceSnippets(boolean sourceSnippets) {
+        this.sourceSnippets = sourceSnippets;
+    }
+
+    /**
      * Compatibility overload of {@link #processXsd(MarkdownMode)}.
      *
      * @param useMarkdownRenderer true maps to {@link MarkdownMode#ALL}, false to
@@ -764,6 +773,10 @@ public class XsdDocumentationService {
 
         // Build the type usage map after traversal
         buildTypeUsageMap();
+        // the data keeps this service alive (type resolver): what only served the traversal goes
+        identityConstraintMemo.clear();
+        sourceSnippetMemo.clear();
+        documentationMemo.clear();
         fullyProcessed = true;
         sampleExpansionKey = null;
     }
@@ -2638,6 +2651,8 @@ public class XsdDocumentationService {
         factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
         factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
         factory.setExpandEntityReferences(false);
+        // the whole tree is read anyway: the deferred form would keep its tables beside the nodes
+        factory.setFeature("http://apache.org/xml/features/dom/defer-node-expansion", false);
 
         return factory.newDocumentBuilder();
     }
@@ -3363,7 +3378,7 @@ public class XsdDocumentationService {
 
     /** The (memoized) source code snippet of a schema node; see {@link #sourceSnippetMemo}. */
     private String sourceSnippet(Node node) {
-        return sourceSnippetMemo.computeIfAbsent(node, this::nodeToString);
+        return !sourceSnippets ? null : sourceSnippetMemo.computeIfAbsent(node, this::nodeToString);
     }
 
     private String nodeToString(Node node) {

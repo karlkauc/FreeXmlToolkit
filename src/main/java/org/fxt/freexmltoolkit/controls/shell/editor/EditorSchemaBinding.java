@@ -1151,6 +1151,7 @@ final class EditorSchemaBinding {
                     var service = new org.fxt.freexmltoolkit.service.XsdDocumentationService();
                     service.setXsdFilePath(xsdFile.getAbsolutePath());
                     service.setEagerSampleData(false);
+                    service.setSourceSnippets(false);
                     service.processXsd(Boolean.TRUE);
                     data = service.xsdDocumentationData;
                 }
