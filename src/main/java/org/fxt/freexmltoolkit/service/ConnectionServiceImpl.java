@@ -432,12 +432,36 @@ public class ConnectionServiceImpl implements ConnectionService {
         return connection;
     }
 
+    /** System property (set by the test task): a request on the FX thread fails instead of only being logged. */
+    static final String FAIL_ON_FX_THREAD = "fxt.network.failOnFxThread";
+    private static final java.util.concurrent.atomic.AtomicBoolean fxThreadReported =
+            new java.util.concurrent.atomic.AtomicBoolean();
+
+    /**
+     * A request on the FX thread freezes the window until the server answers or the timeout is over. Tests fail on
+     * it; for users it is logged once per session, with the stack that shows the caller.
+     */
+    private static void checkNotOnFxThread() {
+        // by name: Platform.isFxApplicationThread() would load the toolkit on the command line
+        if (!"JavaFX Application Thread".equals(Thread.currentThread().getName())) {
+            return;
+        }
+        if (Boolean.getBoolean(FAIL_ON_FX_THREAD)) {
+            // an Error: callers catch Exception and would hide it
+            throw new AssertionError("Network access on the JavaFX Application Thread: run it on a worker");
+        }
+        if (fxThreadReported.compareAndSet(false, true)) {
+            logger.warn("Network access on the FX thread", new IllegalStateException("network access on the FX thread"));
+        }
+    }
+
     /**
      * The one place where the application opens HTTP connections: proxy for this URL (mode,
      * exceptions), proxy authentication (credentials or Windows sign-on, set on this connection
      * only), timeouts, User-Agent and — when switched on — the per-connection certificate bypass.
      */
     HttpURLConnection newConnection(URI uri, Properties properties) throws Exception {
+        checkNotOnFxThread();
         ProxySettings settings = ProxySettings.from(properties);
         Proxy proxy = proxyFor(settings, uri);
         URL url = uri.toURL();

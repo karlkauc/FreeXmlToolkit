@@ -325,6 +325,8 @@ tasks {
         // Tests never write downloaded schemas next to their fixtures (LocalSchemaCopies);
         // the tests of that feature switch it on themselves.
         systemProperty("fxt.schema.localCopies", "false")
+        // A request on the FX thread fails the test (ConnectionServiceImpl); users only get a log entry
+        systemProperty("fxt.network.failOnFxThread", "true")
         // Tests see the English texts whatever the machine's language
         systemProperty("fxt.locale", "en")
         // Telemetry kill switch: tests must never record or send anonymous usage/error
