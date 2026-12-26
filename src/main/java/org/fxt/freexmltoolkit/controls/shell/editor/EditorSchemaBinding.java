@@ -1162,6 +1162,7 @@ final class EditorSchemaBinding {
                 org.fxt.freexmltoolkit.controls.v2.model.XsdSchema model = null;
                 // A translated DTD / RELAX NG schema has no declarations to edit: no model
                 if (!grammar) try {
+                    // off the FX thread: loadXmlSchemaProviderAsync
                     XsdUiParser.Result parsed = XsdUiParser.parseDetailed(
                             org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer.load(xsdFile.toPath()).text(), xsdFile.toPath(), null);
                     model = parsed.schema();
