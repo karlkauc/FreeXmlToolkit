@@ -1033,6 +1033,9 @@ val guiJavaOptions = listOf(
     "-XX:ErgoHeapSizeLimit=31g",
     "-XX:+UseG1GC",
     "-XX:+UseStringDeduplication",
+    // After five minutes without a collection G1 runs a concurrent one and returns the unused heap to the system:
+    // an idle window does not keep the memory of documents closed long ago.
+    "-XX:G1PeriodicGCInterval=300000",
     "-Dprism.forceGPU=false",
     "-Djava.library.path=\$ROOTDIR/runtime/bin",
     // a startup cache that does not fit (other JAR times) is skipped without a message on stdout
