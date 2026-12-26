@@ -4842,10 +4842,15 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
   and transformation results, reports, batch runs and the preview in the browser work in the background.</li>
 <li><strong>Editing large schemas</strong> (from about 1 MB) in the Tree, Graphic and Overview views no longer pauses after every
   change: the text follows in the background, and saving waits for it.</li>
+<li><strong>Closed documents free their memory.</strong> Closed tabs stayed in memory with their text, model and views until the
+  program ended, and every edit of a schema shown in the Graphic view kept another copy of it.</li>
 <li><strong>Opening several files with the same schema</strong> at once, such as a folder of XSD or XSLT files, reads the schema only
   once. It is faster and needs much less memory.</li>
 <li><strong>Large YAML documents:</strong> moving the cursor no longer pauses while the matching node is looked up.</li>
 <li><strong>No pause in auto-completion</strong> for schemas with long documentation texts.</li>
+<li><strong>Less than half the memory for large JSON and YAML documents, and for the Tree view of large XML files.</strong></li>
+<li><strong>About 40 % less memory for the schema behind auto-completion</strong>, and an idle application returns unused memory to
+  the system.</li>
 <li><strong>About 10 % less memory</strong> for large documents.</li>
 <li><strong>Updates:</strong> on Linux the application restarts after an update, and on Windows an updated installation uses the
   startup cache from the first start.</li>
