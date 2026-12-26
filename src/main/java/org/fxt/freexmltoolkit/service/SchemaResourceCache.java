@@ -482,10 +482,13 @@ public class SchemaResourceCache {
                 && entry.usage().referencedBy().contains(namespace)) {
             return true;
         }
+        if (namespace == null || entry.remoteUrl() == null) {
+            return false;
+        }
         try {
             String host = URI.create(namespace).getHost();
             return host != null && host.equalsIgnoreCase(URI.create(entry.remoteUrl()).getHost());
-        } catch (IllegalArgumentException | NullPointerException e) {
+        } catch (IllegalArgumentException e) {
             return false;
         }
     }

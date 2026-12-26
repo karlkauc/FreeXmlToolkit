@@ -107,10 +107,7 @@ public final class LocalUris {
             String path = lower.substring(5).replace('\\', '/');
             return !path.startsWith("//") || path.startsWith("///") && !(windows && path.startsWith("////"));
         }
-        if (lower.matches("^[a-z][a-z0-9+.-]+:.*")) {
-            return false;
-        }
-        return !lower.replace('\\', '/').startsWith("//");
+        return !lower.matches("^[a-z][a-z0-9+.-]+:.*") && !lower.replace('\\', '/').startsWith("//");
     }
 
     /** @return the host of a path that starts with two slashes or backslashes, else {@code null} */

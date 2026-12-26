@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import org.fxt.freexmltoolkit.service.ai.context.Redactor;
 import org.fxt.freexmltoolkit.service.SandboxedQuery;
+import org.fxt.freexmltoolkit.service.ai.context.Redactor;
 import org.fxt.freexmltoolkit.service.ai.provider.CancelToken;
 import org.fxt.freexmltoolkit.service.ai.tool.ToolContext;
 

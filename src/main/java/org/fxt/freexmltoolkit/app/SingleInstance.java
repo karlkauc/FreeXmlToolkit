@@ -360,8 +360,8 @@ public final class SingleInstance implements AutoCloseable {
 
     private void handle(Socket socket) throws IOException {
         socket.setSoTimeout(TIMEOUT_MILLIS);
-        BufferedReader in = new BufferedReader(new InputStreamReader(
-                new org.fxt.freexmltoolkit.util.LimitedInputStream(socket.getInputStream(), MAX_REQUEST), StandardCharsets.UTF_8)); // NOPMD - closed with the socket by the caller
+        BufferedReader in = new BufferedReader(new InputStreamReader( // NOPMD - closed with the socket by the caller
+                new org.fxt.freexmltoolkit.util.LimitedInputStream(socket.getInputStream(), MAX_REQUEST), StandardCharsets.UTF_8));
         String received = in.readLine();
         if (received == null || !MessageDigest.isEqual(
                 token.getBytes(StandardCharsets.UTF_8), received.getBytes(StandardCharsets.UTF_8))) {

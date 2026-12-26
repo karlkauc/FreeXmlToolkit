@@ -160,10 +160,7 @@ public final class DesktopActions {
         try {
             Process process = SystemTools.process(command).redirectErrorStream(true)
                     .redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
-            if (!process.waitFor(5, TimeUnit.SECONDS)) {
-                return true;
-            }
-            return process.exitValue() == 0;
+            return !process.waitFor(5, TimeUnit.SECONDS) || process.exitValue() == 0;
         } catch (IOException e) {
             return false;
         } catch (InterruptedException e) {

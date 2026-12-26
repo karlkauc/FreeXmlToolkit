@@ -26,7 +26,6 @@ import org.fxt.freexmltoolkit.service.PropertiesService;
 import org.fxt.freexmltoolkit.service.SaxonResourceAccess;
 import org.fxt.freexmltoolkit.util.SecureXmlFactory;
 
-import com.xmlcalabash.XmlCalabash;
 
 /**
  * Restrictions for XProc pipelines, which are programs: by default a pipeline may not run operating

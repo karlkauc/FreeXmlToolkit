@@ -105,10 +105,9 @@ public final class OpenAiCompatibleProvider implements ChatProvider {
             if (status / 100 != 2) {
                 throw failure(status, ProviderHttp.errorBody(connection), connection);
             }
-            try (InputStream in = connection.getInputStream()) {
-                JsonObject json = JsonParser.parseString(new String(
-                        new org.fxt.freexmltoolkit.util.LimitedInputStream(in, ProviderHttp.MAX_ANSWER).readAllBytes(), StandardCharsets.UTF_8))
-                        .getAsJsonObject();
+            try (InputStream in = new org.fxt.freexmltoolkit.util.LimitedInputStream(
+                    connection.getInputStream(), ProviderHttp.MAX_ANSWER)) {
+                JsonObject json = JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
                 List<String> ids = new ArrayList<>();
                 if (json.has("data") && json.get("data").isJsonArray()) {
                     for (JsonElement model : json.getAsJsonArray("data")) {
