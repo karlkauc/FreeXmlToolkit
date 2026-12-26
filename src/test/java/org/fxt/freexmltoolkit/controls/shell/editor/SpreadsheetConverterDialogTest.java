@@ -129,7 +129,8 @@ class SpreadsheetConverterDialogTest {
             dialog.refreshPreview();
             return null;
         });
-        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> fx(() -> dialog.previewXml()).contains("<Person>"));
+        // the delimiter is read on a worker; its result starts the preview again
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> fx(() -> dialog.previewXml()).contains("<name>Anna</name>"));
         String xml = fx(() -> dialog.previewXml());
         assertTrue(xml.contains("<People>") && xml.contains("<name>Anna</name>"), xml);
         var settings = fx(() -> dialog.currentSettings());
@@ -137,6 +138,29 @@ class SpreadsheetConverterDialogTest {
         assertEquals(SpreadsheetConverterDialog.Format.CSV, settings.format());
         assertEquals(SpreadsheetConverterDialog.Delimiter.SEMICOLON, settings.delimiter());
         assertEquals("People", settings.config().getRootName());
+    }
+
+    @Test
+    void okWaitsForTheDelimiterAndAChoiceMadeMeanwhileStays(@TempDir Path tmp) throws Exception {
+        File csv = Files.writeString(tmp.resolve("people.csv"), "id;name\n1;Anna\n").toFile();
+        var ok = fx(() -> dialog.getDialogPane().lookupButton(javafx.scene.control.ButtonType.OK));
+        assertTrue(fx(() -> {
+            dialog.setDirection(SpreadsheetConverterDialog.Direction.SPREADSHEET_TO_XML);
+            dialog.setActiveInput(csv);
+            return ok.isDisabled();
+        }), "a conversion now would use the comma");
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> !fx(ok::isDisabled));
+        assertEquals(SpreadsheetConverterDialog.Delimiter.SEMICOLON, fx(() -> dialog.currentSettings()).delimiter());
+
+        File other = Files.writeString(tmp.resolve("other.csv"), "id,name\n").toFile();
+        fx(() -> {
+            dialog.setActiveInput(other);
+            ((javafx.scene.control.ComboBox<SpreadsheetConverterDialog.Delimiter>) (javafx.scene.Node)
+                    dialog.getDialogPane().lookup("#spreadsheet-delimiter")).setValue(SpreadsheetConverterDialog.Delimiter.TAB);
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> !fx(ok::isDisabled));
+        assertEquals(SpreadsheetConverterDialog.Delimiter.TAB, fx(() -> dialog.currentSettings()).delimiter());
     }
 
     @Test

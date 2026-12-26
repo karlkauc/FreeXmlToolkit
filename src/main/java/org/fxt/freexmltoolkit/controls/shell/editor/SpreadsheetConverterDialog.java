@@ -152,12 +152,15 @@ public class SpreadsheetConverterDialog extends Dialog<SpreadsheetConverterDialo
     private final PauseTransition previewDelay = new PauseTransition(Duration.millis(250));
     /** Guards the candidate list while it is refilled (its value listener would start a new preview). */
     private boolean fillingCandidates;
+    /** Delimiter guesses still reading their file. */
+    private final javafx.beans.property.IntegerProperty runningGuesses = new javafx.beans.property.SimpleIntegerProperty();
 
     public SpreadsheetConverterDialog() {
         DialogHelper.prepare(this);
         setTitle(I18n.t("SpreadsheetConverterDialog.spreadsheet-converter"));
         getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
         getDialogPane().setContent(FxmlViews.loadContent(this, "/pages/dialogs/SpreadsheetConverterDialog.fxml"));
+        getDialogPane().lookupButton(ButtonType.OK).disableProperty().bind(runningGuesses.greaterThan(0));
         setResizable(true);
 
         format.getItems().setAll(Format.values());
@@ -288,13 +291,19 @@ public class SpreadsheetConverterDialog extends Dialog<SpreadsheetConverterDialo
         return name.endsWith(".csv") || name.endsWith(".tsv") || name.endsWith(".txt");
     }
 
-    /** Selects the delimiter of {@code csv}, read on a worker thread (this runs while a path is typed). */
+    /**
+     * Selects the delimiter of {@code csv}, read on a worker thread (this runs while a path is typed). OK waits for it:
+     * a conversion with the previous delimiter would put every row into one column. A choice made meanwhile stays.
+     */
     private void chooseDelimiterFor(File csv) {
+        Delimiter before = delimiter.getValue();
+        runningGuesses.set(runningGuesses.get() + 1);
         org.fxt.freexmltoolkit.controls.shell.FileWork.run(null, () -> guessDelimiter(csv), guessed -> {
-            if (csv.equals(inputFileValue())) {
+            if (csv.equals(inputFileValue()) && delimiter.getValue() == before) {
                 delimiter.setValue(guessed);
             }
-        }, e -> { }); // unreadable: the preview says so
+        }, e -> { // unreadable: the preview says so
+        }).whenComplete((ok, error) -> runningGuesses.set(runningGuesses.get() - 1));
     }
 
     /** Worker thread. The delimiter that occurs most often in the first line of {@code csv} (tab for .tsv), comma by default. */
