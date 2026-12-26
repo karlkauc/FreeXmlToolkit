@@ -4,11 +4,12 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.Consumer;
+import java.util.function.Function;
 
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -40,6 +41,7 @@ import javafx.util.Duration;
 
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
 import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
 import org.fxt.freexmltoolkit.controls.shared.PlainTextCodeArea;
 import org.fxt.freexmltoolkit.controls.theme.DesignTokens;
@@ -74,7 +76,7 @@ public final class DiffView extends Tab {
 
     private final String leftDisplayName;
     private final String rightDisplayName;
-    private final Consumer<String> leftSaveHandler;
+    private final Function<String, java.util.concurrent.CompletableFuture<Boolean>> leftSaveHandler;
     private final File rightFile;
 
     private final boolean[] dirty = {false, false};
@@ -116,11 +118,13 @@ public final class DiffView extends Tab {
     /**
      * @param leftDisplayName  name shown above the left pane (typically the editor's file name).
      * @param leftInitialText  initial content of the left pane (current editor text).
-     * @param leftSaveHandler  invoked with the left pane's text when the user saves the left side
+     * @param leftSaveHandler  invoked on the FX thread with the left pane's text when the user saves the left side;
+     *                         writes off the FX thread and completes on it with whether the text was saved
      *                         (delegates write + notifies the underlying editor).
      * @param rightFile        file picked by the user for the right side (read-write).
      */
-    public DiffView(String leftDisplayName, String leftInitialText, Consumer<String> leftSaveHandler,
+    public DiffView(String leftDisplayName, String leftInitialText,
+                    Function<String, java.util.concurrent.CompletableFuture<Boolean>> leftSaveHandler,
                     File rightFile) {
         this(leftDisplayName, leftInitialText, leftSaveHandler, rightFile, readFileSafely(rightFile), false);
     }
@@ -150,7 +154,7 @@ public final class DiffView extends Tab {
      * @return completes on the FX thread with the view (its highlights arrive once the diff is computed)
      */
     public static java.util.concurrent.CompletableFuture<DiffView> open(String leftDisplayName, String leftInitialText,
-                                                                       Consumer<String> leftSaveHandler, File rightFile) {
+            Function<String, java.util.concurrent.CompletableFuture<Boolean>> leftSaveHandler, File rightFile) {
         java.util.concurrent.CompletableFuture<DiffView> result = new java.util.concurrent.CompletableFuture<>();
         org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
             String rightText = readFileSafely(rightFile);
@@ -168,19 +172,13 @@ public final class DiffView extends Tab {
 
     /**
      * Opens a diff of two files on disk; both are read on a worker thread and both sides save back
-     * to their own file (UTF-8, like the right side of {@link #open(String, String, Consumer, File)}).
+     * to their own file (UTF-8, like the right side of {@link #open(String, String, Function, File)}).
      *
      * @return completes on the FX thread with the view
      */
     public static java.util.concurrent.CompletableFuture<DiffView> openFiles(File leftFile, File rightFile) {
         java.util.concurrent.CompletableFuture<DiffView> result = new java.util.concurrent.CompletableFuture<>();
-        Consumer<String> leftSave = text -> {
-            try {
-                Files.writeString(leftFile.toPath(), text, StandardCharsets.UTF_8);
-            } catch (IOException e) {
-                throw new java.io.UncheckedIOException(e);
-            }
-        };
+        var leftSave = savingTo(leftFile.toPath());
         org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
             String leftText = readFileSafely(leftFile);
             String rightText = readFileSafely(rightFile);
@@ -196,7 +194,8 @@ public final class DiffView extends Tab {
         return result;
     }
 
-    private DiffView(String leftDisplayName, String leftInitialText, Consumer<String> leftSaveHandler,
+    private DiffView(String leftDisplayName, String leftInitialText,
+                     Function<String, java.util.concurrent.CompletableFuture<Boolean>> leftSaveHandler,
                      File rightFile, String rightInitialText, boolean computeInBackground) {
         this.leftDisplayName = leftDisplayName;
         this.rightDisplayName = rightFile.getName();
@@ -833,22 +832,43 @@ public final class DiffView extends Tab {
         return text.substring(start, end);
     }
 
-    private void doSaveLeft() {
-        try {
-            if (leftSaveHandler != null) leftSaveHandler.accept(leftArea.getText());
-            setDirty(0, false);
-        } catch (Exception ex) {
-            showError(I18n.t("DiffView.could-not-save-left-side"), ex.getMessage(), ex);
-        }
+    /** Saves the left side; package-private for tests. @return completes on the FX thread with whether it was written */
+    java.util.concurrent.CompletableFuture<Boolean> doSaveLeft() {
+        String text = leftArea.getText();
+        java.util.concurrent.CompletableFuture<Boolean> saved = leftSaveHandler == null
+                ? java.util.concurrent.CompletableFuture.completedFuture(true) : leftSaveHandler.apply(text);
+        return saved.whenComplete((ok, error) -> {
+            if (error != null) {
+                Throwable cause = error instanceof java.util.concurrent.CompletionException && error.getCause() != null
+                        ? error.getCause() : error;
+                showError(I18n.t("DiffView.could-not-save-left-side"), cause.getMessage(), cause);
+            } else if (ok && text.equals(leftArea.getText())) { // else typed meanwhile: still unsaved
+                setDirty(0, false);
+            }
+        });
     }
 
-    private void doSaveRight() {
-        try {
-            Files.writeString(rightFile.toPath(), rightArea.getText(), StandardCharsets.UTF_8);
-            setDirty(1, false);
-        } catch (IOException ex) {
-            showError(I18n.t("DiffView.could-not-save-right-side"), ex.getMessage(), ex);
-        }
+    /** Saves the right side; package-private for tests. @return completes on the FX thread with whether it was written */
+    java.util.concurrent.CompletableFuture<Boolean> doSaveRight() {
+        String text = rightArea.getText();
+        return FileWork.write(null, rightFile.toPath(), p -> Files.writeString(p, text, StandardCharsets.UTF_8), () -> {
+            if (text.equals(rightArea.getText())) {
+                setDirty(1, false);
+            }
+        }, ex -> showError(I18n.t("DiffView.could-not-save-right-side"), ex.getMessage(), ex));
+    }
+
+    /**
+     * A {@code leftSaveHandler} that writes the text to {@code file} (UTF-8) on a worker thread; a failure completes
+     * the future exceptionally, the view shows it.
+     */
+    public static Function<String, java.util.concurrent.CompletableFuture<Boolean>> savingTo(Path file) {
+        return text -> {
+            java.util.concurrent.CompletableFuture<Boolean> result = new java.util.concurrent.CompletableFuture<>();
+            FileWork.write(null, file, p -> Files.writeString(p, text, StandardCharsets.UTF_8),
+                    () -> result.complete(true), result::completeExceptionally);
+            return result;
+        };
     }
 
     private void setDirty(int side, boolean d) {
@@ -887,6 +907,7 @@ public final class DiffView extends Tab {
 
     private static String readFileSafely(File f) {
         try {
+            // off the FX thread: open() and openFiles() read on a worker
             return Files.readString(f.toPath(), StandardCharsets.UTF_8);
         } catch (IOException ex) {
             return "(could not read " + f.getAbsolutePath() + ": " + ex.getMessage() + ")";

@@ -78,7 +78,9 @@ class EditorHostXsltPreviewTest {
 
         WaitForAsyncUtils.waitForAsyncFx(2000,
                 () -> host.openBatchTransform(List.of(a.toFile(), b.toFile()), xslt.toFile()));
-        WaitForAsyncUtils.waitForFxEvents();
+        // the stylesheet is read on a worker
+        WaitForAsyncUtils.waitFor(5, java.util.concurrent.TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> host.lookupAll("*").stream().anyMatch(BatchTransformView.class::isInstance)));
 
         // lookupAll must run on the FX thread (scene graph may still be mutating)
         BatchTransformView view = WaitForAsyncUtils.waitForAsyncFx(2000, () -> (BatchTransformView) host.lookupAll("*").stream()

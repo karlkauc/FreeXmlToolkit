@@ -25,6 +25,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.util.Duration;
 
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
 import org.fxt.freexmltoolkit.FxtGui;
 import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
 import org.fxt.freexmltoolkit.controls.shell.FxmlViews;
@@ -880,35 +881,39 @@ public class TransformPanel extends VBox {
     /** Generate stylesheet… (AI): from the panel's input document and a target sample. */
     @FXML
     public void onGenerateStylesheet() {
-        String source;
         String name;
         File file;
-        try {
-            if (inputOverride != null) {
-                file = inputOverride;
-                name = inputOverride.getName();
-                source = TextEncoding.read(inputOverride.toPath()).text();
-            } else {
-                OpenDocument input = inputDocument().orElse(null);
-                if (input == null) {
-                    org.fxt.freexmltoolkit.util.DialogHelper.showInformation(I18n.t("GenerateStylesheetDialog.title"),
-                            I18n.t("TransformPanel.ai.noInput"), "");
-                    return;
-                }
-                name = input.getDisplayName();
-                file = input.getPath() == null ? null : input.getPath().toFile();
-                source = editorHost.getDocumentText(input).orElse(file != null ? TextEncoding.read(file.toPath()).text() : "");
+        String editorText;
+        if (inputOverride != null) {
+            file = inputOverride;
+            name = inputOverride.getName();
+            editorText = null;
+        } else {
+            OpenDocument input = inputDocument().orElse(null);
+            if (input == null) {
+                org.fxt.freexmltoolkit.util.DialogHelper.showInformation(I18n.t("GenerateStylesheetDialog.title"),
+                        I18n.t("TransformPanel.ai.noInput"), "");
+                return;
             }
-        } catch (java.io.IOException e) {
-            org.fxt.freexmltoolkit.util.DialogHelper.showError(I18n.t("GenerateStylesheetDialog.title"), e.getMessage(), "");
-            return;
+            name = input.getDisplayName();
+            file = input.getPath() == null ? null : input.getPath().toFile();
+            editorText = editorHost.getDocumentText(input).orElse(null);
         }
         OpenDocument stylesheetTab = openStylesheetDocument();
-        String stylesheet = currentStylesheetText(stylesheetTab);
-        new org.fxt.freexmltoolkit.controls.shell.editor.ai.GenerateStylesheetDialog(source, name, file, stylesheet,
-                stylesheetName(), stylesheetTab).showAndWait()
-                .ifPresent(request -> org.fxt.freexmltoolkit.controls.shell.editor.ai.AiActions.generateStylesheet(
-                        editorHost, request));
+        String stylesheetTabText = stylesheetTab == null ? null : editorHost.getDocumentText(stylesheetTab).orElse(null);
+        File stylesheetFile = stylesheetTab == null ? xsltFile : null;
+        String stylesheetName = stylesheetName();
+        record Texts(String source, String stylesheet) {
+        }
+        FileWork.run(null, () -> new Texts(
+                editorText != null ? editorText : file != null ? TextEncoding.read(file.toPath()).text() : "",
+                stylesheetFile != null ? stylesheetFileText(stylesheetFile) : stylesheetTabText),
+                texts -> new org.fxt.freexmltoolkit.controls.shell.editor.ai.GenerateStylesheetDialog(texts.source(), name,
+                        file, texts.stylesheet(), stylesheetName, stylesheetTab).showAndWait()
+                        .ifPresent(request -> org.fxt.freexmltoolkit.controls.shell.editor.ai.AiActions.generateStylesheet(
+                                editorHost, request)),
+                e -> org.fxt.freexmltoolkit.util.DialogHelper.showError(I18n.t("GenerateStylesheetDialog.title"),
+                        e.getMessage(), ""));
     }
 
     /** @return the chosen stylesheet's open tab: the chosen tab, or a tab holding the chosen file; else {@code null} */
@@ -923,19 +928,13 @@ public class TransformPanel extends VBox {
                 .findFirst().orElse(null);
     }
 
-    /** @return the chosen stylesheet's text (its tab's editor text, else the file), or {@code null} when none / unreadable */
-    private String currentStylesheetText(OpenDocument tab) {
-        if (tab != null) {
-            return editorHost.getDocumentText(tab).orElse(null);
+    /** Worker thread. @return the text of a stylesheet file, or {@code null} when it cannot be read */
+    private static String stylesheetFileText(File file) {
+        try {
+            return file.isFile() ? TextEncoding.read(file.toPath()).text() : null;
+        } catch (java.io.IOException | java.io.UncheckedIOException e) {
+            return null;
         }
-        if (xsltFile != null && xsltFile.isFile()) {
-            try {
-                return TextEncoding.read(xsltFile.toPath()).text();
-            } catch (java.io.IOException | java.io.UncheckedIOException e) {
-                return null;
-            }
-        }
-        return null;
     }
 
     @FXML
@@ -1163,36 +1162,35 @@ public class TransformPanel extends VBox {
                 && !isTheStylesheet(inputDocumentOverride) ? inputDocumentOverride : null;
         // Same input as Run Transform: the INPUT override file when one is set (drop, favourite,
         // ◀ / ▶ browsing), otherwise the active document.
-        String xml;
+        String editorXml;
         if (inputOverride != null) {
-            try {
-                xml = TextEncoding.read(inputOverride.toPath()).text();
-            } catch (Exception e) {
-                out.showFailure(I18n.t("TransformPanel.could-not-read-input-file", e.getMessage()));
-                return;
-            }
+            editorXml = null; // read below, on a worker thread
         } else if (pinnedInput != null) {
-            xml = editorHost.getDocumentText(pinnedInput).orElse("");
+            editorXml = editorHost.getDocumentText(pinnedInput).orElse("");
         } else {
             if (editorHost.getActiveDocument().isEmpty()) {
                 out.showError(I18n.t("TransformPanel.no-document-open"));
                 return;
             }
-            xml = editorHost.getActiveText().orElse("");
+            editorXml = editorHost.getActiveText().orElse("");
         }
-        OutputFormat format;
-        try {
-            String text = stylesheetEditorText();
-            format = resolveXsltFormat(text != null ? text : TextEncoding.read(xsltFile.toPath()).text());
-        } catch (Exception e) {
-            format = chosenFormat(OutputFormat.XML);
+        File input = inputOverride;
+        File xslt = xsltFile;
+        String xsltEditorText = stylesheetEditorText();
+        java.util.Map<String, Object> parameters = collectParameters();
+        record Texts(String xml, String stylesheet) {
         }
-        if (inputOverride != null) {
-            editorHost.setDebugInputFile(inputOverride.toPath()); // else: matched to the active document
-        } else if (pinnedInput != null && pinnedInput.getPath() != null) {
-            editorHost.setDebugInputFile(pinnedInput.getPath());
-        }
-        editorHost.startXsltDebug(xsltFile, xml, collectParameters(), format);
+        FileWork.run(null, () -> new Texts(input != null ? TextEncoding.read(input.toPath()).text() : editorXml,
+                xsltEditorText != null ? xsltEditorText : stylesheetFileText(xslt)), texts -> {
+            OutputFormat format = texts.stylesheet() == null ? chosenFormat(OutputFormat.XML)
+                    : resolveXsltFormat(texts.stylesheet());
+            if (input != null) {
+                editorHost.setDebugInputFile(input.toPath()); // else: matched to the active document
+            } else if (pinnedInput != null && pinnedInput.getPath() != null) {
+                editorHost.setDebugInputFile(pinnedInput.getPath());
+            }
+            editorHost.startXsltDebug(xslt, texts.xml(), parameters, format);
+        }, e -> out.showFailure(I18n.t("TransformPanel.could-not-read-input-file", e.getMessage())));
     }
 
     /**
@@ -1205,20 +1203,22 @@ public class TransformPanel extends VBox {
                 .filter(d -> d.getFileType() == EditorFileType.XQUERY)
                 .flatMap(d -> editorHost.getActiveText())
                 .orElse(null);
-        BatchTransformView view;
         if (hasXslt()) {
-            String xsltContent = stylesheetEditorText();
-            try {
-                if (xsltContent == null) {
-                    xsltContent = TextEncoding.read(xsltFile.toPath()).text();
-                }
-            } catch (Exception e) {
-                out.showFailure(I18n.t("TransformPanel.could-not-read-stylesheet", e.getMessage()));
+            String editorText = stylesheetEditorText();
+            java.util.function.Consumer<String> open = xsltContent -> editorHost.openToolTab(
+                    I18n.t("TransformPanel.batch"), "bi-files", new BatchTransformView(BatchTransformView.Kind.XSLT,
+                            xsltContent, stylesheetSystemId(null), collectParameters(), resolveXsltFormat(xsltContent)));
+            if (editorText != null) {
+                open.accept(editorText);
                 return;
             }
-            view = new BatchTransformView(BatchTransformView.Kind.XSLT, xsltContent,
-                    stylesheetSystemId(null), collectParameters(), resolveXsltFormat(xsltContent));
-        } else if (xqueryText != null && !xqueryText.isBlank()) {
+            File xslt = xsltFile;
+            FileWork.run(null, () -> TextEncoding.read(xslt.toPath()).text(), open,
+                    e -> out.showFailure(I18n.t("TransformPanel.could-not-read-stylesheet", e.getMessage())));
+            return;
+        }
+        BatchTransformView view;
+        if (xqueryText != null && !xqueryText.isBlank()) {
             // the editor text runs, under the query file's location so relative module imports resolve
             String querySystemId = editorHost.getActiveDocument()
                     .map(OpenDocument::getPath).map(p -> p.toUri().toString()).orElse(null);
@@ -2114,6 +2114,7 @@ public class TransformPanel extends VBox {
             org.fxt.freexmltoolkit.service.XsltProfile profile = null;
             String profiledXslt = null;
             try {
+                // off the FX thread: the run's worker
                 String xsltContent = xsltEditorText != null ? xsltEditorText
                         : TextEncoding.read(xslt.toPath()).text();
                 // Auto: detect the format from the stylesheet's xsl:output declaration.

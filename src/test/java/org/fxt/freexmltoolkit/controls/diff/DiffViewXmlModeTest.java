@@ -50,7 +50,7 @@ class DiffViewXmlModeTest {
         Path rightFile = tmp.resolve("right.xml");
         Files.writeString(rightFile, right);
         DiffView diff = WaitForAsyncUtils.waitForAsyncFx(10000, () -> {
-            DiffView d = new DiffView("left.xml", left, text -> { }, rightFile.toFile());
+            DiffView d = new DiffView("left.xml", left, text -> java.util.concurrent.CompletableFuture.completedFuture(true), rightFile.toFile());
             tabs.getTabs().add(d);
             tabs.getSelectionModel().select(d);
             return d;
@@ -64,7 +64,7 @@ class DiffViewXmlModeTest {
         Path rightFile = tmp.resolve("right.json");
         Files.writeString(rightFile, "{\"replicas\": 3, \"name\": \"api\"}");
         DiffView diff = WaitForAsyncUtils.waitForAsyncFx(10000, () -> {
-            DiffView d = new DiffView("left.yaml", "# deployment\nname: api\nreplicas: 2\n", text -> { }, rightFile.toFile());
+            DiffView d = new DiffView("left.yaml", "# deployment\nname: api\nreplicas: 2\n", text -> java.util.concurrent.CompletableFuture.completedFuture(true), rightFile.toFile());
             tabs.getTabs().add(d);
             tabs.getSelectionModel().select(d);
             return d;

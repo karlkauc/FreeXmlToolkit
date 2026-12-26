@@ -1926,6 +1926,7 @@ public class LargeFileView extends VBox {
                             return null;
                         }
                     });
+            // off the FX thread: the worker that applied the edit
             DiskStamp stamp = DiskStamp.of(path);
             return Map.entry(result, Map.entry(stamp, next));
         }, done -> {
@@ -2418,6 +2419,7 @@ public class LargeFileView extends VBox {
 
     void checkForChangesForTesting() {
         DiskStamp known = stamp;
+        // file access on the FX thread on purpose: tests only
         if (known != null && !DiskStamp.of(path).equals(known)) {
             showChanged(DiskStamp.of(path));
         }

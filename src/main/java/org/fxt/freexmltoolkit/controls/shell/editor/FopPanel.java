@@ -16,6 +16,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
 import org.fxt.freexmltoolkit.FxtGui;
 import org.fxt.freexmltoolkit.controls.shell.FxmlViews;
 import org.fxt.freexmltoolkit.i18n.I18n;
@@ -261,22 +262,27 @@ public class FopPanel extends VBox {
             PanelStatus.precondition(status, I18n.t("FopPanel.select-an-xsl-fo-stylesheet"));
             return;
         }
-        File xmlFile = inputXmlFile();
-        if (xmlFile == null) {
+        java.util.concurrent.Callable<File> input = inputXml();
+        if (input == null) {
             PanelStatus.precondition(status, I18n.t("FopPanel.no-document-open"));
             return;
         }
-        String xml;
-        try {
-            xml = org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer.load(xmlFile.toPath()).text();
-        } catch (Exception e) {
-            PanelStatus.failure(status, I18n.t("FopPanel.could-not-read-xml"), I18n.t("FopPanel.could-not-read-the-xml", e.getMessage()));
-            return;
-        }
+        File xsl = xslFile;
         java.util.Map<String, Object> parameters = new java.util.HashMap<>(currentOptions().stylesheetParameters());
-        editorHost.setDebugInputFile(xmlFile.toPath()); // the paused context node is shown in it
-        editorHost.startXsltDebug(xslFile, xml, parameters,
-                org.fxt.freexmltoolkit.service.XsltTransformationEngine.OutputFormat.XML, this::onDebugRunFinished);
+        record Input(File file, String xml) {
+        }
+        FileWork.run(null, () -> {
+            File file = input.call();
+            return new Input(file, org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer.load(file.toPath()).text());
+        }, read -> {
+            editorHost.setDebugInputFile(read.file().toPath()); // the paused context node is shown in it
+            editorHost.startXsltDebug(xsl, read.xml(), parameters,
+                    org.fxt.freexmltoolkit.service.XsltTransformationEngine.OutputFormat.XML, this::onDebugRunFinished);
+        }, this::showInputUnreadable);
+    }
+
+    private void showInputUnreadable(Exception e) {
+        PanelStatus.failure(status, I18n.t("FopPanel.could-not-read-xml"), I18n.t("FopPanel.could-not-read-the-xml", e.getMessage()));
     }
 
     /** A debugged run produced its FO: keep it for "Show intermediate FO" / "Render PDF from FO…". */
@@ -318,11 +324,20 @@ public class FopPanel extends VBox {
         }
         String fo = lastResult.foXml();
         FopRunner.PdfOptions options = currentOptions();
-        File contextXml = inputXmlFile();
-        FopRunner.RenderContext context = new FopRunner.RenderContext(
-                contextXml == null ? null : contextXml.toPath(), xslFile == null ? null : xslFile.toPath(), null);
+        java.util.concurrent.Callable<File> input = inputXml();
+        java.nio.file.Path xsl = xslFile == null ? null : xslFile.toPath();
         PanelStatus.info(status, I18n.t("FopPanel.rendering"));
         FxtGui.executorService.submit(() -> {
+            File contextXml = null;
+            try {
+                contextXml = input == null ? null : input.call();
+            } catch (Exception e) {
+                // only the base for relative paths is missing
+                org.apache.logging.log4j.LogManager.getLogger(FopPanel.class)
+                        .warn("Could not write the unsaved document to a temp file for FOP", e);
+            }
+            FopRunner.RenderContext context = new FopRunner.RenderContext(
+                    contextXml == null ? null : contextXml.toPath(), xsl, null);
             long t0 = System.nanoTime();
             FopRunner.FopResult outcome = FopRunner.renderFo(fo, pdfOutput, options, context);
             org.fxt.freexmltoolkit.service.telemetry.UsageEvents.pdfGenerated(t0, outcome.stage(), outcome.failure());
@@ -415,8 +430,8 @@ public class FopPanel extends VBox {
             PanelStatus.precondition(status, I18n.t("FopPanel.select-an-xsl-fo-stylesheet"));
             return;
         }
-        File xmlFile = inputXmlFile();
-        if (xmlFile == null) {
+        java.util.concurrent.Callable<File> input = inputXml();
+        if (input == null) {
             PanelStatus.precondition(status, I18n.t("FopPanel.no-document-open"));
             return;
         }
@@ -439,6 +454,19 @@ public class FopPanel extends VBox {
             PanelStatus.info(status, I18n.t("FopPanel.cancelled"));
         });
         task[0] = FxtGui.executorService.submit(() -> {
+            File xmlFile;
+            try {
+                xmlFile = input.call();
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    if (!abandoned.get()) {
+                        progress.finish();
+                        generateButton.setDisable(false);
+                        showInputUnreadable(e);
+                    }
+                });
+                return;
+            }
             long t0 = System.nanoTime();
             var probe = org.fxt.freexmltoolkit.service.ExecutionStatsService.getInstance().begin(
                     org.fxt.freexmltoolkit.service.ExecutionStats.OperationType.FOP_PDF, pdfOutput.getName());
@@ -508,29 +536,31 @@ public class FopPanel extends VBox {
         return status.getText();
     }
 
-    /** @return the XML input: the override file, or the active document (temp-saved if untitled). */
-    private File inputXmlFile() {
+    /**
+     * @return the XML input, taken now and to be called on a worker thread: the override file, or the active document
+     *         (written to a temporary file there if untitled); {@code null} when no document is open
+     */
+    private java.util.concurrent.Callable<File> inputXml() {
         if (xmlOverride != null) {
-            return xmlOverride;
+            File override = xmlOverride;
+            return () -> override;
         }
         var doc = editorHost.getActiveDocument();
         if (doc.isEmpty()) {
             return null;
         }
         if (doc.get().getPath() != null) {
-            return doc.get().getPath().toFile();
+            File file = doc.get().getPath().toFile();
+            return () -> file;
         }
-        try {
+        java.util.function.Supplier<String> text = editorHost.getActiveTextSupplier().orElse(() -> "");
+        return () -> {
+            // off the FX thread: the caller's worker
             File temp = Files.createTempFile("fxt-fop-", ".xml").toFile();
             temp.deleteOnExit();
-            Files.writeString(temp.toPath(), editorHost.getActiveText().orElse(""), StandardCharsets.UTF_8);
+            Files.writeString(temp.toPath(), text.get(), StandardCharsets.UTF_8);
             return temp;
-        } catch (Exception e) {
-            // the panel then says "No document open"; the failure itself is counted via the log bridge
-            org.apache.logging.log4j.LogManager.getLogger(FopPanel.class)
-                    .warn("Could not write the unsaved document to a temp file for FOP", e);
-            return null;
-        }
+        };
     }
 
     /** Pre-fills the author from the configured user name (best-effort). */

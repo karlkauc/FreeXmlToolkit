@@ -27,6 +27,7 @@ import javafx.scene.control.TreeTableView;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
 import org.fxt.freexmltoolkit.controls.shell.FxmlColumns;
 import org.fxt.freexmltoolkit.controls.shell.FxmlViews;
 import org.fxt.freexmltoolkit.i18n.I18n;
@@ -131,6 +132,7 @@ public class ProfileView extends VBox {
         FxmlColumns.text(lineSelfPercentColumn, l -> profile.percent(l.selfNanos()));
         lines.getItems().setAll(profile.lines().subList(0, Math.min(500, profile.lines().size())));
         lines.setRowFactory(t -> openOnDoubleClick(new TableRow<>(), l -> open(l.systemId(), l.line())));
+        loadSourceLines();
     }
 
     /** Shows Profile Again, which runs {@code action}. */
@@ -179,9 +181,23 @@ public class ProfileView extends VBox {
         }
     }
 
-    /** The text of a stylesheet line (read once per module), trimmed. */
+    /** Reads the modules of the lines shown on a worker thread; the source column fills when they are there. */
+    private void loadSourceLines() {
+        List<String> modules = lines.getItems().stream().map(LineStats::systemId)
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        FileWork.run(null, () -> {
+            java.util.Map<String, List<String>> read = new java.util.HashMap<>();
+            modules.forEach(m -> read.put(m, readLines(m)));
+            return read;
+        }, read -> {
+            sourceLines.putAll(read);
+            lines.refresh();
+        }, e -> { }); // unreadable modules have no source text
+    }
+
+    /** The text of a stylesheet line, trimmed; empty until {@link #loadSourceLines} read the module. */
     private String sourceLine(String systemId, int line) {
-        List<String> text = sourceLines.computeIfAbsent(systemId, ProfileView::readLines);
+        List<String> text = sourceLines.getOrDefault(systemId, List.of());
         return line > 0 && line <= text.size() ? text.get(line - 1).strip() : "";
     }
 
@@ -191,6 +207,7 @@ public class ProfileView extends VBox {
             return List.of();
         }
         try {
+            // off the FX thread: loadSourceLines
             return Files.readAllLines(path, StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException e) {
             return List.of();
@@ -242,13 +259,11 @@ public class ProfileView extends VBox {
         if (file == null) {
             return;
         }
-        try {
-            Files.writeString(file.toPath(), content, StandardCharsets.UTF_8);
-            org.fxt.freexmltoolkit.controls.shell.editor.ExportResult.saved(
-                    getScene() != null ? getScene().getWindow() : null, I18n.t("ProfileView.what"), file);
-        } catch (IOException e) {
-            DialogHelper.showError(I18n.t("ProfileView.export-profile"), I18n.t("ProfileView.the-profile-could-not-be"), e.getMessage(), e);
-        }
+        FileWork.write(null, file.toPath(), p -> Files.writeString(p, content, StandardCharsets.UTF_8),
+                () -> org.fxt.freexmltoolkit.controls.shell.editor.ExportResult.saved(
+                        getScene() != null ? getScene().getWindow() : null, I18n.t("ProfileView.what"), file),
+                e -> DialogHelper.showError(I18n.t("ProfileView.export-profile"),
+                        I18n.t("ProfileView.the-profile-could-not-be"), e.getMessage(), e));
     }
 
     // test access

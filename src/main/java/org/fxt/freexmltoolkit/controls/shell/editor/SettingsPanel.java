@@ -1261,12 +1261,14 @@ public class SettingsPanel extends VBox {
         if (folder == null || folder.isBlank()) {
             return;
         }
-        FolderUsage own = tempFolderUsage();
-        if (org.fxt.freexmltoolkit.util.DialogHelper.showConfirmation(I18n.t("SettingsPanel.clear-temp"),
-                I18n.t("SettingsPanel.clear-temp-header"),
-                I18n.t("SettingsPanel.clear-temp-content", new File(folder).getAbsolutePath(), own.files()))) {
-            clearInBackground(this::clearTempFolder, "SettingsPanel.clearedFiles");
-        }
+        // counted off the FX thread: the folder may hold thousands of files or lie on a network drive
+        org.fxt.freexmltoolkit.controls.shell.FileWork.run(clearTempButton, SettingsPanel::tempFolderUsage, own -> {
+            if (org.fxt.freexmltoolkit.util.DialogHelper.showConfirmation(I18n.t("SettingsPanel.clear-temp"),
+                    I18n.t("SettingsPanel.clear-temp-header"),
+                    I18n.t("SettingsPanel.clear-temp-content", new File(folder).getAbsolutePath(), own.files()))) {
+                clearInBackground(this::clearTempFolder, "SettingsPanel.clearedFiles");
+            }
+        }, e -> tempStatus.setText(org.fxt.freexmltoolkit.service.ErrorExplanations.explain(e).what()));
     }
 
     @FXML
@@ -1343,6 +1345,7 @@ public class SettingsPanel extends VBox {
 
     /** Counts the files of the app's own entries in {@code dir}: what {@link #deleteOwnTempEntries} deletes. */
     static FolderUsage ownTempUsage(File dir) {
+        // off the FX thread: counted and deleted by a worker (onClearTemp, refreshFolderUsage)
         File[] entries = dir.isDirectory() ? dir.listFiles() : null;
         if (entries == null) {
             return FolderUsage.NONE;
@@ -1376,6 +1379,7 @@ public class SettingsPanel extends VBox {
         int[] files = {0};
         long[] bytes = {0};
         try (java.util.stream.Stream<java.nio.file.Path> paths = recursive
+                // off the FX thread: counted by a worker (refreshFolderUsage)
                 ? java.nio.file.Files.walk(dir.toPath())
                 : java.nio.file.Files.list(dir.toPath())) {
             paths.filter(java.nio.file.Files::isRegularFile).forEach(path -> {
@@ -1927,6 +1931,7 @@ public class SettingsPanel extends VBox {
     }
 
     static int deleteContents(File directory) {
+        // off the FX thread: deleted by a worker (clearInBackground)
         File[] files = directory.listFiles();
         if (files == null) {
             return 0;
@@ -1971,6 +1976,7 @@ public class SettingsPanel extends VBox {
 
     /** @return the number of files deleted from the app's own entries in {@code dir} */
     static int deleteOwnTempEntries(File dir) {
+        // off the FX thread: counted and deleted by a worker (onClearTemp, refreshFolderUsage)
         File[] entries = dir.isDirectory() ? dir.listFiles() : null;
         if (entries == null) {
             return 0;

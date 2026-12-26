@@ -44,6 +44,7 @@ import org.apache.logging.log4j.Logger;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.model.StyleSpans;
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
 import org.fxt.freexmltoolkit.controls.shared.EditorFont;
 import org.fxt.freexmltoolkit.controls.shared.PlainTextCodeArea;
 import org.fxt.freexmltoolkit.i18n.I18n;
@@ -666,15 +667,12 @@ public class JsonCodeEditor extends VBox {
                             success = true;
                         } else {
                             // Load file directly
-                            try {
-                                String content = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+                            FileWork.run(null, () -> Files.readString(file.toPath(), StandardCharsets.UTF_8), content -> {
                                 setText(content);
                                 documentPath = file.getAbsolutePath();
-                                success = true;
                                 logger.info("File dropped and loaded: {}", file.getName());
-                            } catch (Exception e) {
-                                logger.error("Error loading dropped file: {}", e.getMessage(), e);
-                            }
+                            }, e -> logger.error("Error loading dropped file: {}", e.getMessage(), e));
+                            success = true;
                         }
                     }
                 }

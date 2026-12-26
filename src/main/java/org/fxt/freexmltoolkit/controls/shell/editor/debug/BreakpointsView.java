@@ -13,6 +13,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
 import org.fxt.freexmltoolkit.debugger.Breakpoint;
 import org.fxt.freexmltoolkit.debugger.DebugSession;
 import org.fxt.freexmltoolkit.i18n.I18n;
@@ -477,13 +478,12 @@ public class BreakpointsView extends VBox {
         if (file == null) {
             return;
         }
-        try {
-            java.nio.file.Files.writeString(file.toPath(), exportText(), java.nio.charset.StandardCharsets.UTF_8);
-            org.fxt.freexmltoolkit.controls.shell.editor.ExportResult.saved(
-                    getScene() == null ? null : getScene().getWindow(), I18n.t("BreakpointsView.what"), file);
-        } catch (java.io.IOException e) {
-            showError(I18n.t("BreakpointsView.could-not-export-the-breakpoints", e.getMessage()));
-        }
+        String text = exportText();
+        FileWork.write(null, file.toPath(),
+                p -> java.nio.file.Files.writeString(p, text, java.nio.charset.StandardCharsets.UTF_8),
+                () -> org.fxt.freexmltoolkit.controls.shell.editor.ExportResult.saved(
+                        getScene() == null ? null : getScene().getWindow(), I18n.t("BreakpointsView.what"), file),
+                e -> showError(I18n.t("BreakpointsView.could-not-export-the-breakpoints", e.getMessage())));
     }
 
     private void importWithChooser() {
@@ -492,11 +492,16 @@ public class BreakpointsView extends VBox {
         if (file == null) {
             return;
         }
-        try {
-            importText(java.nio.file.Files.readString(file.toPath(), java.nio.charset.StandardCharsets.UTF_8));
-        } catch (java.io.IOException | IllegalArgumentException e) {
-            showError(I18n.t("BreakpointsView.could-not-import-the-breakpoints", e.getMessage()));
-        }
+        java.util.function.Consumer<Exception> failed =
+                e -> showError(I18n.t("BreakpointsView.could-not-import-the-breakpoints", e.getMessage()));
+        FileWork.run(null, () -> java.nio.file.Files.readString(file.toPath(), java.nio.charset.StandardCharsets.UTF_8),
+                text -> {
+                    try {
+                        importText(text);
+                    } catch (IllegalArgumentException e) {
+                        failed.accept(e);
+                    }
+                }, failed);
     }
 
     private static javafx.stage.FileChooser breakpointFileChooser(String title) {

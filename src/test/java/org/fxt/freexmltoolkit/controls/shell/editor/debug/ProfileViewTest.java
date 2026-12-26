@@ -94,6 +94,9 @@ class ProfileViewTest {
         List<XsltProfile.LineStats> lines = WaitForAsyncUtils.waitForAsyncFx(2000, view::linesForTesting);
         assertFalse(lines.isEmpty());
         XsltProfile.LineStats hottest = lines.get(0);
+        // read on a worker thread
+        WaitForAsyncUtils.waitFor(5, java.util.concurrent.TimeUnit.SECONDS, () -> !WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> view.sourceLineForTesting(hottest)).isEmpty());
         String source = WaitForAsyncUtils.waitForAsyncFx(2000, () -> view.sourceLineForTesting(hottest));
         assertEquals(Files.readAllLines(xsl).get(hottest.line() - 1).strip(), source);
         assertTrue(opened.isEmpty());

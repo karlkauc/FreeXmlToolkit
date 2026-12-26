@@ -79,6 +79,7 @@ class MergeViewTest {
             view.onSave();
             return null;
         });
+        awaitSaved(view, output);
         assertEquals("<a>\n  <x>2</x>\n  <y>1</y>\n  <z>R</z>\n</a>\n", Files.readString(output));
 
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
@@ -86,6 +87,13 @@ class MergeViewTest {
             return null;
         });
         assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, view::statusForTesting).startsWith("No conflicts · Not well-formed"));
+    }
+
+    /** The file is written on a worker: waits until it holds the view's text. */
+    private static void awaitSaved(MergeView view, Path output) throws Exception {
+        String text = WaitForAsyncUtils.waitForAsyncFx(2000, view::textForTesting);
+        WaitForAsyncUtils.waitFor(5, java.util.concurrent.TimeUnit.SECONDS,
+                () -> Files.exists(output) && Files.readString(output).equals(text));
     }
 
     @Test
@@ -105,6 +113,7 @@ class MergeViewTest {
             view.onSave();
             return null;
         });
+        awaitSaved(view, output);
         String saved = Files.readString(output);
         assertTrue(saved.contains("  <x>2</x>\n  <x>9</x>\n"), saved);
         assertTrue(saved.contains("  <z>1</z>\n"), "Use Base took the base: " + saved);

@@ -162,6 +162,9 @@ class MyUITest {
 | Issue | Cause | Solution |
 |-------|-------|----------|
 | UI freezes | Heavy work on UI thread | Use `executorService` |
+| `FxFileAccessGuardTest` fails | A panel, view or dialog reads or writes a file on the FX thread (freezes on slow network drives) | `controls/shell/FileWork.run(busy, work, done, failed)` / `write(busy, target, writer, done, failed)` (same file: in order); a method that already runs on a worker says so: `// off the FX thread: …`; a justified exception: `// file access on the FX thread on purpose: …` |
+| `AssertionError` "… JavaFX Application Thread" from `ConnectionServiceImpl` | Network request on the FX thread (tests fail via `fxt.network.failOnFxThread`, users get one log entry) | Move the request to a worker |
+| XSD text is behind the model | From `EditorTab.deferredXsdRoundTripChars` (1 MB) edits are written into the text on a worker | Read through `text()` (writes back first) or wait with `EditorHost.whenDocumentTextCurrent(doc)`; never `view.getText()` for the current state |
 | Changes not saved | Direct model modification | Use Command pattern |
 | Infinite loop | Circular XSD references | Check visited nodes |
 | New structural edit produces invalid XSD | Command runs without a rule check | Ask `XsdEditRules` first; resolve with `EditRuleDialogs.resolve` |

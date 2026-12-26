@@ -16,6 +16,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
 import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
 import org.fxt.freexmltoolkit.i18n.I18n;
 
@@ -98,14 +99,11 @@ public class SchematronReportView extends VBox {
         if (file == null) {
             return;
         }
-        try {
-            Files.writeString(file.toPath(), content);
+        FileWork.write(null, file.toPath(), p -> Files.writeString(p, content), () -> {
             status.setText(I18n.t("SchematronReportView.saved", file.getName()));
             ExportResult.saved(getScene() != null ? getScene().getWindow() : null,
                     I18n.t("SchematronReportView.what"), file);
-        } catch (Exception ex) {
-            status.setText(I18n.t("SchematronReportView.save-failed", ex.getMessage()));
-        }
+        }, ex -> status.setText(I18n.t("SchematronReportView.save-failed", ex.getMessage())));
     }
 
     private Button button(String text, String icon, Runnable action) {

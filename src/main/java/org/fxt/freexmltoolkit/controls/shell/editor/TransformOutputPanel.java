@@ -20,6 +20,7 @@ import javafx.stage.FileChooser;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
 import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
 import org.fxt.freexmltoolkit.controls.shared.CodeAreaFontZoom;
 import org.fxt.freexmltoolkit.controls.shared.PlainTextCodeArea;
@@ -537,22 +538,25 @@ public class TransformOutputPanel extends VBox {
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
                 extension.toUpperCase(java.util.Locale.ROOT), "*." + extension));
         File file = org.fxt.freexmltoolkit.util.FileChooserHelper.showSaveDialog(chooser, getScene() != null ? getScene().getWindow() : null);
-        if (file != null && saveResultTo(file)) {
-            ExportResult.saved(getScene() != null ? getScene().getWindow() : null,
-                    I18n.t("TransformOutputPanel.what"), file);
+        if (file != null) {
+            saveResultTo(file).thenAccept(saved -> {
+                if (saved) {
+                    ExportResult.saved(getScene() != null ? getScene().getWindow() : null,
+                            I18n.t("TransformOutputPanel.what"), file);
+                }
+            });
         }
     }
 
-    /** Writes the current result text to {@code file} (UTF-8); also used by tests. @return whether it was written */
-    public boolean saveResultTo(File file) {
-        try {
-            Files.writeString(file.toPath(), resultText(),
-                    StandardCharsets.UTF_8);
-            return true;
-        } catch (Exception e) {
-            statusLabel.setText(I18n.t("TransformOutputPanel.save-error", e.getMessage()));
-            return false;
-        }
+    /**
+     * Writes the current result text to {@code file} (UTF-8) on a worker thread; also used by tests.
+     *
+     * @return completes on the FX thread with whether it was written
+     */
+    public java.util.concurrent.CompletableFuture<Boolean> saveResultTo(File file) {
+        String text = resultText();
+        return FileWork.write(null, file.toPath(), p -> Files.writeString(p, text, StandardCharsets.UTF_8), () -> { },
+                e -> statusLabel.setText(I18n.t("TransformOutputPanel.save-error", e.getMessage())));
     }
 
     /** Writes {@code html} to a temporary {@code .html} file (for the browser preview). */

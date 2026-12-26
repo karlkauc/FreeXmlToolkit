@@ -144,11 +144,14 @@ final class ComponentDetailsPane extends VBox {
 
     @FXML
     public void onBrowse() {
-        if (!(node instanceof XsdSchemaReference)) {
+        if (!(node instanceof XsdSchemaReference reference)) {
             return;
         }
         Path base = overview.host().documentPath();
-        SchemaReferenceDialog.chooseSchemaFile(overview.window(), base).ifPresent(choice -> {
+        SchemaReferenceDialog.chooseSchemaFile(overview.window(), base, choice -> {
+            if (node != reference) {
+                return; // another component was selected while the file was read
+            }
             locationField.setText(choice.location());
             if (node instanceof XsdImport && choice.targetNamespace() != null) {
                 namespaceField.setText(choice.targetNamespace());

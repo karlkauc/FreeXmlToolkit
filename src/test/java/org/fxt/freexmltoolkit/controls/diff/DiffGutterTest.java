@@ -45,7 +45,7 @@ class DiffGutterTest {
         Path rightFile = tmp.resolve("right.txt");
         Files.writeString(rightFile, right);
         DiffView diff = WaitForAsyncUtils.waitForAsyncFx(10000, () -> {
-            DiffView d = new DiffView("left.txt", left.toString(), text -> { }, rightFile.toFile());
+            DiffView d = new DiffView("left.txt", left.toString(), text -> java.util.concurrent.CompletableFuture.completedFuture(true), rightFile.toFile());
             tabs.getTabs().add(d);
             tabs.getSelectionModel().select(d);
             return d;

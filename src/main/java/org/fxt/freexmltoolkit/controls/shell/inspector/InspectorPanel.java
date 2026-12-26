@@ -375,7 +375,8 @@ public class InspectorPanel extends VBox {
     /** Start offset of the HTML element shown (found again in the current text for an edit), or -1. */
     private int htmlElementStart = -1;
     /** Linked style sheets read for the CSS rules: path → {modified, text}. */
-    private final java.util.Map<java.nio.file.Path, Object[]> styleSheetCache = new java.util.HashMap<>();
+    private final java.util.Map<java.nio.file.Path, StyleSheet> styleSheetCache = new java.util.HashMap<>();
+    private final java.util.Set<java.nio.file.Path> styleSheetsLoading = new java.util.HashSet<>();
     /** A link that is plain text: no action and no warning. */
     private static final Runnable PLAIN = () -> { };
     /** Guards the background stylesheet scan against a newer selection. */
@@ -4082,23 +4083,43 @@ public class InspectorPanel extends VBox {
         show(missingAttrBox, !missingAttrPane.getChildren().isEmpty());
     }
 
-    /** A linked style sheet's text (≤ 512 KB), cached until the file changes; {@code null} when unreadable. */
+    /** A linked style sheet as last read: its time stamp (-1 = unreadable), text and when that was checked. */
+    private record StyleSheet(long modified, String css, long checkedNanos) {
+    }
+
+    /** How long a style sheet counts as current before its time stamp is looked at again. */
+    private static final long STYLE_SHEET_CHECK_NANOS = 2_000_000_000L;
+
+    /**
+     * A linked style sheet's text (≤ 512 KB) as last read; {@code null} when unreadable or not read yet. It is read
+     * and checked for changes on a worker thread, a new text refreshes the panel.
+     */
     private String readStyleSheet(java.nio.file.Path path) {
-        try {
-            if (!java.nio.file.Files.isRegularFile(path) || java.nio.file.Files.size(path) > 512 * 1024) {
-                return null;
-            }
-            long modified = java.nio.file.Files.getLastModifiedTime(path).toMillis();
-            Object[] cached = styleSheetCache.get(path);
-            if (cached != null && (long) cached[0] == modified) {
-                return (String) cached[1];
-            }
-            String css = java.nio.file.Files.readString(path);
-            styleSheetCache.put(path, new Object[]{modified, css});
-            return css;
-        } catch (java.io.IOException | RuntimeException e) {
-            return null;
+        StyleSheet cached = styleSheetCache.get(path);
+        if ((cached == null || System.nanoTime() - cached.checkedNanos() > STYLE_SHEET_CHECK_NANOS)
+                && styleSheetsLoading.add(path)) {
+            org.fxt.freexmltoolkit.controls.shell.FileWork.run(null, () -> loadStyleSheet(path, cached), read -> {
+                styleSheetsLoading.remove(path);
+                styleSheetCache.put(path, read);
+                if (htmlMode && !java.util.Objects.equals(read.css(), cached == null ? null : cached.css())) {
+                    refresh();
+                }
+            }, e -> {
+                styleSheetsLoading.remove(path);
+                styleSheetCache.put(path, new StyleSheet(-1, null, System.nanoTime()));
+            });
         }
+        return cached == null ? null : cached.css();
+    }
+
+    /** Worker thread: reads the style sheet, or keeps {@code cached} when the file has not changed. */
+    private static StyleSheet loadStyleSheet(java.nio.file.Path path, StyleSheet cached) throws java.io.IOException {
+        if (!java.nio.file.Files.isRegularFile(path) || java.nio.file.Files.size(path) > 512 * 1024) {
+            return new StyleSheet(-1, null, System.nanoTime());
+        }
+        long modified = java.nio.file.Files.getLastModifiedTime(path).toMillis();
+        String css = cached != null && cached.modified() == modified ? cached.css() : java.nio.file.Files.readString(path);
+        return new StyleSheet(modified, css, System.nanoTime());
     }
 
     // ----- XProc ------------------------------------------------------------------------------

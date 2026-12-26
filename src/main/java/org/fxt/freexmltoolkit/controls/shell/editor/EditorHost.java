@@ -1972,14 +1972,11 @@ public class EditorHost extends BorderPane {
         if (refuseTooLargeToCompare(leftText.length(), rightFile.length())) {
             return CompletableFuture.completedFuture(null);
         }
-        java.util.function.Consumer<String> leftSave = newText -> {
+        java.util.function.Function<String, CompletableFuture<Boolean>> leftSave = newText -> {
             left.view.setText(newText);
             Path path = left.document.getPath();
-            if (path != null) {
-                // Through write() so the disk stamp follows; a failure surfaces via the document
-                // staying dirty (the diff view reports save errors itself).
-                fileSync.write(left, path);
-            }
+            // Through writeAsync() so the disk stamp follows and a failure is told to the user.
+            return path == null ? CompletableFuture.completedFuture(true) : fileSync.writeAsync(left, path);
         };
         return org.fxt.freexmltoolkit.controls.diff.DiffView.open(leftName, leftText, leftSave, rightFile)
                 .thenApply(diff -> {
@@ -1999,41 +1996,48 @@ public class EditorHost extends BorderPane {
     public CompletableFuture<org.fxt.freexmltoolkit.controls.diff.DiffView> openScenarioDiff(
             Path expected, String actual, String actualName,
             org.fxt.freexmltoolkit.service.XmlStructuralDiff.Options options) {
-        String expectedText;
-        File actualFile;
-        try {
-            expectedText = java.nio.file.Files.readString(expected, java.nio.charset.StandardCharsets.UTF_8);
+        CompletableFuture<org.fxt.freexmltoolkit.controls.diff.DiffView> result = new CompletableFuture<>();
+        org.fxt.freexmltoolkit.controls.shell.FileWork.run(null, () -> {
+            String expectedText = java.nio.file.Files.readString(expected, java.nio.charset.StandardCharsets.UTF_8);
             String suffix = actualName.contains(".") ? actualName.substring(actualName.lastIndexOf('.')) : ".xml";
-            actualFile = java.nio.file.Files.createTempFile("fxt-actual-", suffix).toFile();
+            File actualFile = java.nio.file.Files.createTempFile("fxt-actual-", suffix).toFile();
             actualFile.deleteOnExit();
             java.nio.file.Files.writeString(actualFile.toPath(), actual == null ? "" : actual,
                     java.nio.charset.StandardCharsets.UTF_8);
-        } catch (IOException e) {
+            return new ScenarioTexts(expectedText, actualFile, actualFile.length(),
+                    ScenarioCheck.comparesByStructure(expectedText, actual == null ? "" : actual));
+        }, texts -> {
+            if (refuseTooLargeToCompare(texts.expected().length(), texts.actualLength())) {
+                result.complete(null);
+                return;
+            }
+            org.fxt.freexmltoolkit.controls.diff.DiffView.open(expected.getFileName().toString(), texts.expected(),
+                            org.fxt.freexmltoolkit.controls.diff.DiffView.savingTo(expected), texts.actual())
+                    .thenApply(diff -> {
+                        groups.add(diff, false);
+                        selectTab(diff);
+                        if (texts.byStructure()) {
+                            diff.compareAsXml(options);
+                        }
+                        return diff;
+                    }).whenComplete((diff, error) -> {
+                        if (error != null) {
+                            result.completeExceptionally(error);
+                        } else {
+                            result.complete(diff);
+                        }
+                    });
+        }, e -> {
             org.fxt.freexmltoolkit.util.DialogHelper.showActionError(I18n.t("EditorHost.compare"),
                     I18n.t("EditorHost.the-expected-and-the-actual"),
                     org.fxt.freexmltoolkit.util.DialogHelper.Remedies.FILE_UNREADABLE, e);
-            return CompletableFuture.completedFuture(null);
-        }
-        if (refuseTooLargeToCompare(expectedText.length(), actualFile.length())) {
-            return CompletableFuture.completedFuture(null);
-        }
-        java.util.function.Consumer<String> saveExpected = text -> {
-            try {
-                java.nio.file.Files.writeString(expected, text, java.nio.charset.StandardCharsets.UTF_8);
-            } catch (IOException e) {
-                throw new java.io.UncheckedIOException(e);
-            }
-        };
-        return org.fxt.freexmltoolkit.controls.diff.DiffView.open(expected.getFileName().toString(), expectedText,
-                        saveExpected, actualFile)
-                .thenApply(diff -> {
-                    groups.add(diff, false);
-                    selectTab(diff);
-                    if (ScenarioCheck.comparesByStructure(expectedText, actual == null ? "" : actual)) {
-                        diff.compareAsXml(options);
-                    }
-                    return diff;
-                });
+            result.complete(null);
+        });
+        return result;
+    }
+
+    /** What {@link #openScenarioDiff} read on the worker: the expected text and the actual one as a file. */
+    private record ScenarioTexts(String expected, File actual, long actualLength, boolean byStructure) {
     }
 
     /** Shows why two documents are not compared when they are too large; @return whether refused */
@@ -2761,22 +2765,18 @@ public class EditorHost extends BorderPane {
             return;
         }
         rememberRecentXslt(xsltFile);
-        String xsltContent;
-        org.fxt.freexmltoolkit.service.XsltTransformationEngine.OutputFormat format;
-        try {
-            xsltContent = TextEncoding.read(xsltFile.toPath()).text();
-            format = TransformRunner.detectXsltOutputFormat(xsltContent);
-        } catch (IOException e) {
+        org.fxt.freexmltoolkit.controls.shell.FileWork.run(null, () -> TextEncoding.read(xsltFile.toPath()).text(), xsltContent -> {
+            var view = new org.fxt.freexmltoolkit.controls.shell.editor.debug.BatchTransformView(
+                    org.fxt.freexmltoolkit.controls.shell.editor.debug.BatchTransformView.Kind.XSLT,
+                    xsltContent, xsltFile.toURI().toString(), java.util.Map.of(),
+                    TransformRunner.detectXsltOutputFormat(xsltContent));
+            view.addInputFiles(xmlFiles);
+            openToolTab(I18n.t("EditorHost.batch"), "bi-collection", view);
+            view.run();
+        }, e -> {
             org.fxt.freexmltoolkit.service.telemetry.Telemetry.reportError(e, "editor.batch_stylesheet");
             out.showError(I18n.t("EditorHost.could-not-read-stylesheet", e.getMessage()));
-            return;
-        }
-        var view = new org.fxt.freexmltoolkit.controls.shell.editor.debug.BatchTransformView(
-                org.fxt.freexmltoolkit.controls.shell.editor.debug.BatchTransformView.Kind.XSLT,
-                xsltContent, xsltFile.toURI().toString(), java.util.Map.of(), format);
-        view.addInputFiles(xmlFiles);
-        openToolTab(I18n.t("EditorHost.batch"), "bi-collection", view);
-        view.run();
+        });
     }
 
     /** Records {@code path} in the recent-files list (File → Recent, Explorer, Welcome; best-effort). */

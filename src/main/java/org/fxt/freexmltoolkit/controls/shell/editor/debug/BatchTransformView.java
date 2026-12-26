@@ -18,6 +18,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
 import org.fxt.freexmltoolkit.FxtGui;
 import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
 import org.fxt.freexmltoolkit.i18n.I18n;
@@ -121,13 +122,19 @@ public class BatchTransformView extends VBox {
         DirectoryChooser chooser = new DirectoryChooser();
         chooser.setTitle(I18n.t("BatchTransformView.add-a-directory-of-xml"));
         File dir = org.fxt.freexmltoolkit.util.FileChooserHelper.showDialog(chooser, getScene() != null ? getScene().getWindow() : null);
-        if (dir != null && dir.isDirectory()) {
-            File[] xmls = dir.listFiles((d, name) -> name.toLowerCase().endsWith(".xml"));
+        if (dir != null) {
+            addDirectory(dir);
+        }
+    }
+
+    /** Adds the XML files of a folder, listed on a worker thread (package-private for tests). */
+    java.util.concurrent.CompletableFuture<Boolean> addDirectory(File dir) {
+        return FileWork.run(null, () -> dir.listFiles((d, name) -> name.toLowerCase().endsWith(".xml")), xmls -> {
             if (xmls != null) {
                 inputFiles.addAll(List.of(xmls));
                 refreshFileTable();
             }
-        }
+        }, e -> summary.setText(org.fxt.freexmltoolkit.service.ErrorExplanations.explain(e).what()));
     }
 
     private void removeSelected() {

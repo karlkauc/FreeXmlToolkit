@@ -32,6 +32,7 @@ import javafx.stage.FileChooser;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
 import org.fxt.freexmltoolkit.FxtGui;
 import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
 import org.fxt.freexmltoolkit.controls.shared.CodeAreaFontZoom;
@@ -1047,27 +1048,26 @@ public class QueryConsole extends Region {
                 new FileChooser.ExtensionFilter("XML (*.xml)", "*.xml"),
                 new FileChooser.ExtensionFilter(I18n.t("QueryConsole.filter-all"), "*.*"));
         File file = org.fxt.freexmltoolkit.util.FileChooserHelper.showSaveDialog(chooser, getScene() == null ? null : getScene().getWindow());
-        if (file != null && saveResultsToFile(file)) {
-            ExportResult.saved(getScene() == null ? null : getScene().getWindow(), I18n.t("QueryConsole.what"), file);
+        if (file != null) {
+            saveResultsToFile(file).thenAccept(saved -> {
+                if (saved) {
+                    ExportResult.saved(getScene() == null ? null : getScene().getWindow(), I18n.t("QueryConsole.what"), file);
+                }
+            });
         }
     }
 
     /**
-     * Writes the current results text to {@code file} (UTF-8). Used by
+     * Writes the current results text to {@code file} (UTF-8) on a worker thread. Used by
      * {@link #saveResults()} and tests.
      *
      * @param file the destination file
-     * @return {@code true} on success, {@code false} when the write failed
+     * @return completes on the FX thread with {@code true} on success, {@code false} when the write failed
      */
-    boolean saveResultsToFile(File file) {
+    java.util.concurrent.CompletableFuture<Boolean> saveResultsToFile(File file) {
         String text = fullResultsText();
-        try {
-            Files.writeString(file.toPath(), text, StandardCharsets.UTF_8);
-            return true;
-        } catch (Exception e) {
-            setResultsText(I18n.t("QueryConsole.save-failed", e.getMessage()));
-            return false;
-        }
+        return FileWork.write(null, file.toPath(), p -> Files.writeString(p, text, StandardCharsets.UTF_8), () -> { },
+                e -> setResultsText(I18n.t("QueryConsole.save-failed", e.getMessage())));
     }
 
     /** The first {@link #DISPLAY_LIMIT_CHARS} characters of {@code value}, cut at a line end, and a note. */
@@ -1513,10 +1513,10 @@ public class QueryConsole extends Region {
      *
      * @param file    the saved snippet file
      * @param xquery  {@code true} to load into XQuery mode, {@code false} for XPath
+     * @return completes on the FX thread once the text is in the input (read on a worker thread)
      */
-    void loadSnippet(File file, boolean xquery) {
-        try {
-            String content = Files.readString(file.toPath(), StandardCharsets.UTF_8).strip();
+    java.util.concurrent.CompletableFuture<Boolean> loadSnippet(File file, boolean xquery) {
+        return FileWork.run(null, () -> Files.readString(file.toPath(), StandardCharsets.UTF_8).strip(), content -> {
             if (xquery) {
                 xqueryToggle.setSelected(true);
                 updateMode();
@@ -1526,9 +1526,7 @@ public class QueryConsole extends Region {
                 updateMode();
                 setText(xpathField, content);
             }
-        } catch (Exception e) {
-            setResultsText(I18n.t("QueryConsole.snippet-load-failed", e.getMessage()));
-        }
+        }, e -> setResultsText(I18n.t("QueryConsole.snippet-load-failed", e.getMessage())));
     }
 
     // ---------------------------------------------------------------------

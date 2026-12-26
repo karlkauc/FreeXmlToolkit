@@ -15,6 +15,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
 import org.fxt.freexmltoolkit.controls.SchematronErrorDetector.ErrorSeverity;
 import org.fxt.freexmltoolkit.controls.SchematronErrorDetector.SchematronError;
 import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
@@ -82,14 +83,11 @@ public class SchematronCheckResultView extends VBox {
         if (file == null) {
             return;
         }
-        try {
-            Files.writeString(file.toPath(), content);
+        FileWork.write(null, file.toPath(), p -> Files.writeString(p, content), () -> {
             summary.setText(I18n.t("SchematronCheckResultView.exported-issue-s-to", issues.size(), file.getName()));
             ExportResult.saved(getScene() != null ? getScene().getWindow() : null,
                     I18n.t("SchematronCheckResultView.what"), file);
-        } catch (Exception ex) {
-            summary.setText(I18n.t("SchematronCheckResultView.export-failed", ex.getMessage()));
-        }
+        }, ex -> summary.setText(I18n.t("SchematronCheckResultView.export-failed", ex.getMessage())));
     }
 
     private static TableColumn<SchematronError, String> column(String title,

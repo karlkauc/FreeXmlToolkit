@@ -171,6 +171,7 @@ public class FileExplorerTreeItem extends TreeItem<Path> {
         if (this.subdirectoryCount == -1) { // Calculate only on first access
             Path path = getValue();
             if (Files.isDirectory(path)) {
+                // file access on the FX thread on purpose: only without asyncListing, which the shell always sets
                 try (var stream = Files.list(path)) {
                     // Count only the stream entries that are directories.
                     this.subdirectoryCount = stream.filter(Files::isDirectory).count();
@@ -295,6 +296,7 @@ public class FileExplorerTreeItem extends TreeItem<Path> {
             } else if (Files.isDirectory(path)) {
                 // A directory is a "leaf" if it contains NO children that would be displayed.
                 // A child is displayed if it is a directory OR a file matching the filter.
+                // file access on the FX thread on purpose: only without asyncListing, which the shell always sets
                 try (var stream = Files.list(path)) {
                     isLeaf = stream.noneMatch(p -> {
                         if (Files.isDirectory(p)) {
@@ -338,6 +340,7 @@ public class FileExplorerTreeItem extends TreeItem<Path> {
      */
     private static List<Entry> list(Path directory, List<String> allowedExtensions) {
         List<Entry> entries = new java.util.ArrayList<>();
+        // off the FX thread: listInBackground (or without asyncListing, which the shell always sets)
         try (var stream = Files.list(directory)) {
             stream.forEach(p -> {
                 boolean dir;

@@ -365,8 +365,8 @@ public class TypeLibraryPanel extends VBox {
      */
     @FXML
     public void generateSampleXmlForActive() {
-        File xsd = activeXsdFileOrAlert(I18n.t("TypeLibraryPanel.generate-sample"));
-        if (xsd == null) {
+        java.util.concurrent.Callable<File> schema = activeXsdOrAlert(I18n.t("TypeLibraryPanel.generate-sample"));
+        if (schema == null) {
             return;
         }
         var options = new SampleXmlOptionsDialog().showAndWait();
@@ -377,6 +377,10 @@ public class TypeLibraryPanel extends VBox {
         int maxOccurrences = options.get().maxOccurrences();
         boolean realistic = options.get().realistic();
         org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
+            File xsd = fileOrAlert(schema, I18n.t("TypeLibraryPanel.generate-sample"));
+            if (xsd == null) {
+                return;
+            }
             long t0 = System.nanoTime();
             SampleXmlRunner.SampleRun run = SampleXmlRunner.generateResult(xsd, mandatoryOnly, maxOccurrences,
                     realistic, null);
@@ -400,11 +404,15 @@ public class TypeLibraryPanel extends VBox {
     @FXML
     public void generateProfiledSampleForActive() {
         String title = I18n.t("TypeLibraryPanel.generate-sample-advanced");
-        File xsd = activeXsdFileOrAlert(title);
-        if (xsd == null) {
+        java.util.concurrent.Callable<File> schema = activeXsdOrAlert(title);
+        if (schema == null) {
             return;
         }
         org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
+            File xsd = fileOrAlert(schema, title);
+            if (xsd == null) {
+                return;
+            }
             var xpaths = ProfiledSampleRunner.extractXPaths(xsd);
             javafx.application.Platform.runLater(() -> {
                 if (xpaths.isEmpty()) {
@@ -483,25 +491,37 @@ public class TypeLibraryPanel extends VBox {
      * Resolves the active document to an XSD file on disk (its saved path, or a
      * temp copy of the current text for unsaved schemas). Shows an alert and
      * returns {@code null} when the active document is not an XSD.
+     *
+     * @return the file, to be called on a worker thread (see {@link #fileOrAlert}): an unsaved schema is written there
      */
-    private File activeXsdFileOrAlert(String title) {
+    private java.util.concurrent.Callable<File> activeXsdOrAlert(String title) {
         var docOpt = editorHost.getActiveDocument();
         if (docOpt.isEmpty() || docOpt.get().getFileType() != EditorFileType.XSD) {
             alert(javafx.scene.control.Alert.AlertType.WARNING, title, I18n.t("TypeLibraryPanel.open-xsd-first"));
             return null;
         }
-        try {
-            java.nio.file.Path path = docOpt.get().getPath();
-            if (path != null) {
-                // The tool reads the saved file: offer to save editor changes first.
-                return editorHost.ensureSavedBeforeTool(path, title) ? path.toFile() : null;
-            }
+        java.nio.file.Path path = docOpt.get().getPath();
+        if (path != null) {
+            // The tool reads the saved file: offer to save editor changes first.
+            return editorHost.ensureSavedBeforeTool(path, title) ? path::toFile : null;
+        }
+        java.util.function.Supplier<String> text = editorHost.getActiveTextSupplier().orElse(() -> "");
+        return () -> {
+            // off the FX thread: fileOrAlert
             File tmp = java.nio.file.Files.createTempFile("fxt-schema-", ".xsd").toFile();
             tmp.deleteOnExit();
-            java.nio.file.Files.writeString(tmp.toPath(), editorHost.getActiveText().orElse(""));
+            java.nio.file.Files.writeString(tmp.toPath(), text.get());
             return tmp;
+        };
+    }
+
+    /** Worker thread: the file of {@link #activeXsdOrAlert}, or {@code null} after telling the user why not. */
+    private static File fileOrAlert(java.util.concurrent.Callable<File> schema, String title) {
+        try {
+            return schema.call();
         } catch (Exception e) {
-            org.fxt.freexmltoolkit.util.DialogHelper.showError(title, null, e.getMessage(), e);
+            javafx.application.Platform.runLater(
+                    () -> org.fxt.freexmltoolkit.util.DialogHelper.showError(title, null, e.getMessage(), e));
             return null;
         }
     }

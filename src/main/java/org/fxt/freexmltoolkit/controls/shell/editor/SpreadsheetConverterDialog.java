@@ -206,7 +206,7 @@ public class SpreadsheetConverterDialog extends Dialog<SpreadsheetConverterDialo
         inputFile.textProperty().addListener((obs, o, n) -> {
             File file = inputFileValue();
             if (file != null && isCsv(file)) {
-                delimiter.setValue(guessDelimiter(file));
+                chooseDelimiterFor(file);
             }
             changed.run();
         });
@@ -261,7 +261,7 @@ public class SpreadsheetConverterDialog extends Dialog<SpreadsheetConverterDialo
         inputFile.setText(input.getAbsolutePath());
         if (isCsv(input)) {
             format.setValue(Format.CSV);
-            delimiter.setValue(guessDelimiter(input));
+            chooseDelimiterFor(input);
         } else {
             format.setValue(Format.EXCEL);
         }
@@ -288,7 +288,16 @@ public class SpreadsheetConverterDialog extends Dialog<SpreadsheetConverterDialo
         return name.endsWith(".csv") || name.endsWith(".tsv") || name.endsWith(".txt");
     }
 
-    /** The delimiter that occurs most often in the first line of {@code csv} (tab for .tsv), comma by default. */
+    /** Selects the delimiter of {@code csv}, read on a worker thread (this runs while a path is typed). */
+    private void chooseDelimiterFor(File csv) {
+        org.fxt.freexmltoolkit.controls.shell.FileWork.run(null, () -> guessDelimiter(csv), guessed -> {
+            if (csv.equals(inputFileValue())) {
+                delimiter.setValue(guessed);
+            }
+        }, e -> { }); // unreadable: the preview says so
+    }
+
+    /** Worker thread. The delimiter that occurs most often in the first line of {@code csv} (tab for .tsv), comma by default. */
     static Delimiter guessDelimiter(File csv) {
         if (csv.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".tsv")) {
             return Delimiter.TAB;

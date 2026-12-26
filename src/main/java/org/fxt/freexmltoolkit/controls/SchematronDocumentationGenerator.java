@@ -883,17 +883,17 @@ public class SchematronDocumentationGenerator extends VBox {
 
         File file = org.fxt.freexmltoolkit.util.FileChooserHelper.showSaveDialog(fileChooser, this.getScene().getWindow());
         if (file != null) {
-            try {
-                Files.writeString(file.toPath(), generatedDocumentation);
+            String text = generatedDocumentation;
+            org.fxt.freexmltoolkit.controls.shell.FileWork.write(null, file.toPath(), p -> Files.writeString(p, text), () -> {
                 statusLabel.setText(I18n.t("SchematronDocumentationGenerator.documentation-exported-to", file.getName()));
                 logger.info("Documentation exported to: {}", file.getAbsolutePath());
                 org.fxt.freexmltoolkit.controls.shell.editor.ExportResult.saved(getScene() != null ? getScene().getWindow() : null,
                         I18n.t("SchematronDocumentationGenerator.what"), file);
-            } catch (Exception e) {
+            }, e -> {
                 logger.error("Export failed", e);
                 org.fxt.freexmltoolkit.util.DialogHelper.showError(I18n.t("SchematronDocumentationGenerator.export-error"), null,
                         I18n.t("SchematronDocumentationGenerator.failed-to-export-documentation", e.getMessage()), e);
-            }
+            });
         }
     }
 

@@ -292,6 +292,7 @@ public class XsltProcessorDialog extends Dialog<XsltProcessorConfig> {
         if (dir == null) {
             return;
         }
+        // off the FX thread: the test run's own temp folder, deleted by its worker
         try (var files = Files.walk(dir)) {
             files.sorted(java.util.Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
         } catch (IOException ignored) {

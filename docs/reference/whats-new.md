@@ -63,6 +63,11 @@ Below: what the next release brings. The released versions are on [What's new in
 - **Fewer pauses on slow disks:** the first validation, the first keystrokes and the first dialog after a start no
   longer wait for program files to be read; they now come from the startup cache.
 - **No pause when the operating system switches between light and dark.**
+- **Saving, exporting and opening on slow network drives** no longer freezes the window: comparisons and merges, query
+  and transformation results, reports, batch runs and the preview in the browser work in the background.
+- **Editing large schemas** (from about 1 MB) in the Tree, Graphic and Overview views no longer pauses after every
+  change: the text follows in the background, and saving waits for it.
+- **Large YAML documents:** moving the cursor no longer pauses while the matching node is looked up.
 - **No pause in auto-completion** for schemas with long documentation texts.
 - **About 10 % less memory** for large documents.
 - **Updates:** on Linux the application restarts after an update, and on Windows an updated installation uses the

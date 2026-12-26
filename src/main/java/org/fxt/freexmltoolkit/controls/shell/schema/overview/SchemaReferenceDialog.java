@@ -21,6 +21,7 @@ import javafx.scene.control.TextField;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
 import org.fxt.freexmltoolkit.controls.shell.FxmlViews;
 import org.fxt.freexmltoolkit.controls.v2.editor.commands.AddSchemaReferenceCommand.Kind;
 import org.fxt.freexmltoolkit.i18n.I18n;
@@ -119,7 +120,7 @@ public final class SchemaReferenceDialog extends Dialog<SchemaReferenceDialog.An
 
     @FXML
     public void onBrowse() {
-        chooseSchemaFile(getDialogPane().getScene().getWindow(), documentPath).ifPresent(choice -> {
+        chooseSchemaFile(getDialogPane().getScene().getWindow(), documentPath, choice -> {
             locationField.setText(choice.location());
             if (kind == Kind.IMPORT && choice.targetNamespace() != null) {
                 namespaceField.setText(choice.targetNamespace());
@@ -128,12 +129,12 @@ public final class SchemaReferenceDialog extends Dialog<SchemaReferenceDialog.An
     }
 
     /**
-     * Lets the user pick a schema file.
+     * Lets the user pick a schema file; its target namespace is read on a worker thread.
      *
      * @param documentPath the edited schema's file; the location is made relative to its folder
-     * @return the location and the file's target namespace, empty when cancelled
+     * @param chosen       gets the location and the file's target namespace on the FX thread; not called when cancelled
      */
-    public static Optional<Choice> chooseSchemaFile(Window owner, Path documentPath) {
+    public static void chooseSchemaFile(Window owner, Path documentPath, java.util.function.Consumer<Choice> chosen) {
         FileChooser chooser = new FileChooser();
         chooser.setTitle(I18n.t("SchemaReferenceDialog.choose-schema"));
         chooser.getExtensionFilters().addAll(
@@ -144,9 +145,11 @@ public final class SchemaReferenceDialog extends Dialog<SchemaReferenceDialog.An
         }
         File file = chooser.showOpenDialog(owner);
         if (file == null) {
-            return Optional.empty();
+            return;
         }
-        return Optional.of(new Choice(relativeLocation(documentPath, file.toPath()), targetNamespace(file.toPath())));
+        String location = relativeLocation(documentPath, file.toPath());
+        FileWork.run(null, () -> new Choice(location, targetNamespace(file.toPath())), chosen,
+                e -> chosen.accept(new Choice(location, null)));
     }
 
     /** @return {@code target} relative to the folder of {@code documentPath} (forward slashes), else its URI */
@@ -164,6 +167,7 @@ public final class SchemaReferenceDialog extends Dialog<SchemaReferenceDialog.An
 
     /** @return the {@code targetNamespace} of a schema file's root element, or null */
     static String targetNamespace(Path file) {
+        // off the FX thread: chooseSchemaFile
         try (InputStream in = Files.newInputStream(file)) {
             XMLInputFactory factory = XMLInputFactory.newFactory();
             factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);

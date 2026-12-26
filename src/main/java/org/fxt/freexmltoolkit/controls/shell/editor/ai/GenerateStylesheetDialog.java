@@ -123,6 +123,7 @@ public class GenerateStylesheetDialog extends Dialog<AiActions.StylesheetRequest
         String sample = null;
         if (target != null) {
             try {
+                // file access on the FX thread on purpose: the dialog's result needs the sample
                 sample = org.fxt.freexmltoolkit.controls.shell.editor.TextEncoding.read(target.toPath()).text();
             } catch (IOException e) {
                 DialogHelper.showError(I18n.t("GenerateStylesheetDialog.title"), e.getMessage(), "");

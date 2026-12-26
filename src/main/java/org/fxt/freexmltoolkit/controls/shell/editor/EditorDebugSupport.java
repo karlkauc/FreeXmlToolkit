@@ -132,6 +132,7 @@ final class EditorDebugSupport {
         // Read the stylesheet up front: if it cannot be read, surface a clear error and abort
         // rather than silently running Saxon on an empty stylesheet.
         try {
+            // file access on the FX thread on purpose: the debugger starts synchronously, its sources are small
             TextEncoding.read(xsltFile.toPath()).text();
         } catch (Exception e) {
             // debug_run (stage start) carries the failure; the dialog explains it
@@ -281,6 +282,7 @@ final class EditorDebugSupport {
             }
         }
         try {
+            // file access on the FX thread on purpose: the debugger starts synchronously, its sources are small
             return TextEncoding.read(xsltFile.toPath()).text();
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
@@ -672,6 +674,7 @@ final class EditorDebugSupport {
         String xml;
         if (last.inputFile() != null) {
             try {
+                // file access on the FX thread on purpose: the debugger starts synchronously, its sources are small
                 xml = TextEncoding.read(last.inputFile()).text();
             } catch (IOException e) {
                 return I18n.t("EditorDebugSupport.could-not-read-the-input-file", last.inputFile(), e.getMessage());
@@ -696,6 +699,7 @@ final class EditorDebugSupport {
     public String debugWithConfig(File xsltFile, org.fxt.freexmltoolkit.debugger.DebugLaunchConfig config) {
         String xslt;
         try {
+            // file access on the FX thread on purpose: the debugger starts synchronously, its sources are small
             xslt = TextEncoding.read(xsltFile.toPath()).text();
         } catch (IOException e) {
             UsageEvents.debugStartFailed("xslt", org.fxt.freexmltoolkit.service.telemetry.QueryFailure.of(e));
@@ -706,6 +710,7 @@ final class EditorDebugSupport {
         if (!config.inputPath().isEmpty()) {
             input = Path.of(config.inputPath());
             try {
+                // file access on the FX thread on purpose: the debugger starts synchronously, its sources are small
                 xml = TextEncoding.read(input).text();
             } catch (IOException e) {
                 UsageEvents.debugStartFailed("xslt", org.fxt.freexmltoolkit.service.telemetry.QueryFailure.of(e));
@@ -953,6 +958,7 @@ final class EditorDebugSupport {
         }
         if (text == null) {
             try {
+                // file access on the FX thread on purpose: the debugger starts synchronously, its sources are small
                 text = TextEncoding.read(Path.of(path)).text();
             } catch (IOException | RuntimeException e) {
                 return java.util.List.of();
@@ -971,6 +977,7 @@ final class EditorDebugSupport {
         modules.forEach(m -> files.add(Path.of(m)));
         for (Path file : files) {
             try {
+                // file access on the FX thread on purpose: the debugger starts synchronously, its sources are small
                 sb.append(TextEncoding.read(file).text()).append('\n');
             } catch (IOException | RuntimeException ignored) {
                 // a module that cannot be read contributes no suggestions

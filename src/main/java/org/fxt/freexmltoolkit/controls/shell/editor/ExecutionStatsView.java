@@ -34,6 +34,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
 import org.fxt.freexmltoolkit.controls.shell.FxmlColumns;
 import org.fxt.freexmltoolkit.controls.shell.FxmlViews;
 import org.fxt.freexmltoolkit.i18n.I18n;
@@ -157,18 +158,14 @@ public class ExecutionStatsView extends VBox {
         if (file == null) {
             return;
         }
-        try {
-            String content = "csv".equals(format)
-                    ? ExecutionStatsService.toCsv(stats)
-                    : ExecutionStatsService.toJson(stats);
-            Files.writeString(file.toPath(), content, StandardCharsets.UTF_8);
-            ExportResult.saved(getScene() != null ? getScene().getWindow() : null,
-                    I18n.t("ExecutionStatsView.what"), file);
-        } catch (Exception e) {
-            org.fxt.freexmltoolkit.util.DialogHelper.showActionError(I18n.t("ExecutionStatsView.export-failed"),
-                    I18n.t("ExecutionStatsView.the-statistics-could-not-be", file.getName()),
-                    org.fxt.freexmltoolkit.util.DialogHelper.Remedies.EXPORT, e);
-        }
+        FileWork.write(null, file.toPath(), p -> Files.writeString(p, "csv".equals(format)
+                        ? ExecutionStatsService.toCsv(stats)
+                        : ExecutionStatsService.toJson(stats), StandardCharsets.UTF_8),
+                () -> ExportResult.saved(getScene() != null ? getScene().getWindow() : null,
+                        I18n.t("ExecutionStatsView.what"), file),
+                e -> org.fxt.freexmltoolkit.util.DialogHelper.showActionError(I18n.t("ExecutionStatsView.export-failed"),
+                        I18n.t("ExecutionStatsView.the-statistics-could-not-be", file.getName()),
+                        org.fxt.freexmltoolkit.util.DialogHelper.Remedies.EXPORT, e));
     }
 
     /** Full-detail plain-text report for one run (shown in the detail area). */

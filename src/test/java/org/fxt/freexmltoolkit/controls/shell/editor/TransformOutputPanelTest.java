@@ -65,10 +65,7 @@ class TransformOutputPanelTest {
         assertEquals(huge, out.getOutputText());
 
         Path saved = tmp.resolve("result.xml");
-        WaitForAsyncUtils.waitForAsyncFx(5000, () -> {
-            out.saveResultTo(saved.toFile());
-            return null;
-        });
+        assertTrue(WaitForAsyncUtils.waitForAsyncFx(5000, () -> out.saveResultTo(saved.toFile())).get(5, TimeUnit.SECONDS));
         assertEquals(huge, Files.readString(saved));
     }
 
@@ -221,10 +218,7 @@ class TransformOutputPanelTest {
         // saveResult() opens a FileChooser (not scriptable headless) — exercise the
         // write path it delegates to.
         Path target = tmp.resolve("result.xml");
-        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
-            out.saveResultTo(target.toFile());
-            return null;
-        });
+        assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, () -> out.saveResultTo(target.toFile())).get(5, TimeUnit.SECONDS));
         assertTrue(Files.readString(target).contains("<out>Hello</out>"));
     }
 

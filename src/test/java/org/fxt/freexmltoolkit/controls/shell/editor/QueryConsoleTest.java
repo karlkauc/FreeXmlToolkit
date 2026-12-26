@@ -225,14 +225,14 @@ class QueryConsoleTest {
         assertTrue(whole.startsWith(body) && body.endsWith("</item>"), "cut at a line end");
 
         Path out = tmp.resolve("result.txt");
-        assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, () -> console.saveResultsToFile(out.toFile())));
+        assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, () -> console.saveResultsToFile(out.toFile())).get(5, TimeUnit.SECONDS));
         assertEquals(whole, Files.readString(out), "Save writes the whole result");
 
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
             console.showResultsForTest("<item>small</item>");
             return null;
         });
-        assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, () -> console.saveResultsToFile(out.toFile())));
+        assertTrue(WaitForAsyncUtils.waitForAsyncFx(2000, () -> console.saveResultsToFile(out.toFile())).get(5, TimeUnit.SECONDS));
         assertEquals("<item>small</item>", Files.readString(out), "a later small result replaces the whole one");
     }
 
@@ -259,7 +259,7 @@ class QueryConsoleTest {
 
         String results = console.getResultsText();
         Path out = tmp.resolve("results.txt");
-        boolean ok = WaitForAsyncUtils.waitForAsyncFx(2000, () -> console.saveResultsToFile(out.toFile()));
+        boolean ok = WaitForAsyncUtils.waitForAsyncFx(2000, () -> console.saveResultsToFile(out.toFile())).get(5, TimeUnit.SECONDS);
 
         assertTrue(ok, "saving results should succeed");
         assertEquals(results, Files.readString(out), "the saved file must contain the result text");
@@ -286,7 +286,7 @@ class QueryConsoleTest {
     }
 
     @Test
-    void snippetsRoundTripForBothXPathAndXQuery() {
+    void snippetsRoundTripForBothXPathAndXQuery() throws Exception {
         QueryConsole console = WaitForAsyncUtils.waitForAsyncFx(2000, () -> new QueryConsole(host));
         WaitForAsyncUtils.waitForFxEvents();
 
@@ -321,9 +321,8 @@ class QueryConsoleTest {
         // Loading an XPath snippet switches to XPath mode and fills the field.
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
             console.setXQuery("placeholder"); // start in XQuery mode to prove the switch
-            console.loadSnippet(xpathFile, false);
-            return null;
-        });
+            return console.loadSnippet(xpathFile, false);
+        }).get(5, TimeUnit.SECONDS);
         WaitForAsyncUtils.waitForFxEvents();
         assertEquals("//item[@id='1']", console.getXPathTextForTest(),
                 "loading an XPath snippet should fill the XPath field");
@@ -331,9 +330,8 @@ class QueryConsoleTest {
 
         // Loading an XQuery snippet switches to XQuery mode and fills the area.
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
-            console.loadSnippet(xqueryFile, true);
-            return null;
-        });
+            return console.loadSnippet(xqueryFile, true);
+        }).get(5, TimeUnit.SECONDS);
         WaitForAsyncUtils.waitForFxEvents();
         assertEquals("for $x in /root/item return string($x)", console.getXQueryTextForTest(),
                 "loading an XQuery snippet should fill the XQuery area");

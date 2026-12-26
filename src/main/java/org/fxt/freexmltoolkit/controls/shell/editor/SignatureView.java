@@ -22,6 +22,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
 import org.fxt.freexmltoolkit.FxtGui;
 import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
 import org.fxt.freexmltoolkit.controls.shell.FxmlViews;
@@ -1315,14 +1316,11 @@ public class SignatureView extends ScrollPane {
             chooser.setInitialFileName(source.getName().replaceFirst("\\.xml$", "") + ".bin");
             File target = org.fxt.freexmltoolkit.util.FileChooserHelper.showSaveDialog(chooser, window());
             if (target != null) {
-                try {
-                    java.nio.file.Files.write(target.toPath(), result.binary());
+                FileWork.write(null, target.toPath(), p -> java.nio.file.Files.write(p, result.binary()), () -> {
                     PanelStatus.success(status, EncryptionTexts.decryptedBinary(result.binary().length)
                             + " · " + target.getName() + warnings);
                     ExportResult.saved(window(), I18n.t("SignatureView.decrypted-what"), target);
-                } catch (java.io.IOException e) {
-                    PanelStatus.failure(status, I18n.t("SignatureView.decryption-failed"), e.getMessage(), false);
-                }
+                }, e -> PanelStatus.failure(status, I18n.t("SignatureView.decryption-failed"), e.getMessage(), false));
             }
             return;
         }

@@ -24,6 +24,7 @@ import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.model.StyleSpans;
 import org.fxmisc.richtext.model.StyleSpansBuilder;
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
 import org.fxt.freexmltoolkit.controls.shared.PlainTextCodeArea;
 import org.fxt.freexmltoolkit.controls.shell.FxmlViews;
 import org.fxt.freexmltoolkit.i18n.I18n;
@@ -116,6 +117,7 @@ public class MergeView extends VBox {
     }
 
     private static String read(Path file) throws IOException {
+        // off the FX thread: open() reads on a worker
         return Files.readString(file, StandardCharsets.UTF_8);
     }
 
@@ -286,12 +288,11 @@ public class MergeView extends VBox {
         if (!blocks.isEmpty() && !confirmSaveWithConflicts()) {
             return;
         }
-        try {
-            Files.writeString(target, area.getText(), StandardCharsets.UTF_8);
-            status.setText(status.getText() + " · saved to " + target.getFileName());
-        } catch (IOException e) {
-            DialogHelper.showError(I18n.t("MergeView.save-merge-result"), I18n.t("MergeView.the-merge-result-could-not"), e.getMessage(), e);
-        }
+        String text = area.getText();
+        FileWork.write(null, target, p -> Files.writeString(p, text, StandardCharsets.UTF_8),
+                () -> status.setText(status.getText() + " · saved to " + target.getFileName()),
+                e -> DialogHelper.showError(I18n.t("MergeView.save-merge-result"),
+                        I18n.t("MergeView.the-merge-result-could-not"), e.getMessage(), e));
     }
 
     private boolean confirmSaveWithConflicts() {

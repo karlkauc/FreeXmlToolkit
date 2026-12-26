@@ -20,6 +20,7 @@ import javafx.scene.control.TreeTableView;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
 import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
 import org.fxt.freexmltoolkit.controls.shell.FxmlViews;
 import org.fxt.freexmltoolkit.i18n.I18n;
@@ -242,13 +243,9 @@ public class XSpecView extends VBox {
                 .ifPresentOrElse(d -> {
                     editorHost.selectDocument(d);
                     run(editorHost.getActiveText().orElse(""));
-                }, () -> {
-                    try {
-                        run(org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer.load(xspecFile).text());
-                    } catch (IOException e) {
-                        summary.setText(I18n.t("XSpecView.cannot-read", xspecFile, e.getMessage()));
-                    }
-                });
+                }, () -> FileWork.run(null,
+                        () -> org.fxt.freexmltoolkit.controls.shell.editor.search.EncodingSniffer.load(xspecFile).text(),
+                        this::run, e -> summary.setText(I18n.t("XSpecView.cannot-read", xspecFile, e.getMessage()))));
     }
 
     @FXML
@@ -285,12 +282,10 @@ public class XSpecView extends VBox {
         if (target == null) {
             return;
         }
-        try {
-            Files.writeString(target.toPath(), runner.junit(current), StandardCharsets.UTF_8);
-            ExportResult.saved(getScene() != null ? getScene().getWindow() : null, I18n.t("XSpecView.what"), target);
-        } catch (Exception e) {
-            DialogHelper.showError(I18n.t("XSpecView.export-junit-report"), I18n.t("XSpecView.the-report-could-not-be"), e.getMessage(), e);
-        }
+        FileWork.write(null, target.toPath(), p -> Files.writeString(p, runner.junit(current), StandardCharsets.UTF_8),
+                () -> ExportResult.saved(getScene() != null ? getScene().getWindow() : null, I18n.t("XSpecView.what"), target),
+                e -> DialogHelper.showError(I18n.t("XSpecView.export-junit-report"),
+                        I18n.t("XSpecView.the-report-could-not-be"), e.getMessage(), e));
     }
 
     // test access

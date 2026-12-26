@@ -362,6 +362,7 @@ public final class FundsXmlDocumentsDialog {
             return;
         }
         change(xml -> {
+            // off the FX thread: change() runs this on its worker
             byte[] bytes = Files.readAllBytes(file.toPath());
             return List.of(FundsXmlDocuments.embed(xml, new FundsXmlDocuments.NewDocument(bytes, file.getName(),
                     choice.name(), choice.type(), choice.language(), choice.assignment()), LocalDate.now()));
@@ -377,6 +378,7 @@ public final class FundsXmlDocumentsDialog {
         if (file == null || !embeddable(file)) {
             return;
         }
+        // off the FX thread: change() runs this on its worker
         change(xml -> FundsXmlDocuments.toEmbedded(xml, e.index(), Files.readAllBytes(file.toPath()), file.getName()),
                 I18n.t("FundsXmlPanel.documents-embedded-done", file.getName()));
     }
