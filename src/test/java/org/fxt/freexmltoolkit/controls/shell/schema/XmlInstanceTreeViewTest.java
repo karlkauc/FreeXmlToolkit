@@ -2,6 +2,8 @@ package org.fxt.freexmltoolkit.controls.shell.schema;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.ArrayList;
+import java.util.List;
 import javafx.scene.Scene;
 import javafx.scene.control.TreeItem;
 import javafx.stage.Stage;
@@ -108,9 +110,9 @@ class XmlInstanceTreeViewTest {
             return null;
         });
         int created = WaitForAsyncUtils.waitForAsyncFx(2000, () -> tree.createdItemCount());
-        // root, 3,000 open rows, their a and b (closed) and what these two hold (prepared to be shown): 15,001
-        // items - not d, e and its text below (24,001 in all)
-        assertEquals(1 + 3000 * 5, created);
+        // root, 3,000 open rows with their a and b (closed) - what these two hold only for the rows on the screen
+        // (24,001 in all)
+        assertTrue(created >= 1 + 3000 * 3 && created < 1 + 3000 * 3 + 200, "created " + created);
         TreeItem<XmlNode> root = WaitForAsyncUtils.waitForAsyncFx(2000, () -> tree.getRoot());
         assertTrue(root.isExpanded());
         TreeItem<XmlNode> firstRow = WaitForAsyncUtils.waitForAsyncFx(2000, () -> root.getChildren().getFirst());
@@ -148,6 +150,101 @@ class XmlInstanceTreeViewTest {
                 .getChildren().stream().filter(i -> i.getValue() instanceof XmlElement e
                         && "b".equals(e.getQualifiedName())).findFirst().orElseThrow());
         assertFalse(otherB.isExpanded(), "never opened");
+    }
+
+    private static XmlEditorContext largeContext() {
+        StringBuilder xml = new StringBuilder("<root>");
+        for (int i = 0; i < 5000; i++) {
+            xml.append("<row><b><c><d>").append(i).append("</d></c></b></row>");
+        }
+        XmlEditorContext ctx = new XmlEditorContext();
+        ctx.loadDocumentFromString(xml.append("</root>").toString());
+        return ctx;
+    }
+
+    private <T> T fx(java.util.concurrent.Callable<T> action) {
+        T result = WaitForAsyncUtils.waitForAsyncFx(10000, action);
+        WaitForAsyncUtils.waitForFxEvents();
+        return result;
+    }
+
+    /** Items created while a branch opens made the selection jump: a row on the screen has them before. */
+    @Test
+    void openingARowOnTheScreenKeepsTheSelectionBelowIt() {
+        XmlEditorContext ctx = largeContext();
+        fx(() -> { tree.setModel(ctx); return null; });
+        fx(() -> { tree.layout(); return null; });
+        TreeItem<XmlNode> b = fx(() -> tree.getRoot().getChildren().getFirst().getChildren().getFirst());
+        TreeItem<XmlNode> below = fx(() -> tree.getRoot().getChildren().get(1));
+        fx(() -> { tree.getSelectionModel().select(below); return null; });
+
+        fx(() -> { b.setExpanded(true); return null; });
+        assertSame(below, fx(() -> tree.getSelectionModel().getSelectedItem()));
+        assertEquals(fx(() -> tree.getRow(below)), fx(() -> tree.getSelectionModel().getSelectedIndex()));
+
+        TreeItem<XmlNode> c = fx(() -> b.getChildren().getFirst());
+        fx(() -> { c.setExpanded(true); return null; });
+        assertSame(below, fx(() -> tree.getSelectionModel().getSelectedItem()));
+        assertEquals(fx(() -> tree.getRow(below)), fx(() -> tree.getSelectionModel().getSelectedIndex()));
+    }
+
+    @Test
+    void creatingTheItemsOfAShownRowIsNoChangeOfTheTree() {
+        XmlEditorContext ctx = largeContext();
+        fx(() -> { tree.setModel(ctx); return null; });
+        List<Object> changes = new ArrayList<>();
+        fx(() -> {
+            tree.getRoot().addEventHandler(TreeItem.<XmlNode>treeNotificationEvent(), changes::add);
+            return null;
+        });
+        int before = fx(() -> tree.createdItemCount());
+        fx(() -> { tree.scrollTo(600); return null; });
+        fx(() -> { tree.layout(); return null; });
+        assertTrue(fx(() -> tree.createdItemCount()) > before, "the rows shown now got their items");
+        assertEquals(List.of(), changes);
+    }
+
+    @Test
+    void theAsteriskKeyExpandsRowsThatWereNeverShown() {
+        // large by its many empty elements; the row to expand is far below the screen
+        XmlEditorContext ctx = context("<root>" + "<x/>".repeat(XmlInstanceTreeView.LARGE_TREE_NODES)
+                + "<row><b><c><d>deep</d></c></b></row><last/></root>");
+        fx(() -> { tree.setModel(ctx); return null; });
+        TreeItem<XmlNode> last = fx(() -> tree.getRoot().getChildren().getLast());
+        fx(() -> { tree.getSelectionModel().select(last); return null; });
+        fx(() -> {
+            tree.fireEvent(new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "*", "*",
+                    javafx.scene.input.KeyCode.MULTIPLY, false, false, false, false));
+            return null;
+        });
+        TreeItem<XmlNode> row = fx(() -> tree.getRoot().getChildren().get(XmlInstanceTreeView.LARGE_TREE_NODES));
+        TreeItem<XmlNode> d = fx(() -> row.getChildren().getFirst().getChildren().getFirst().getChildren().getFirst());
+        assertTrue(d.isExpanded());
+        assertSame(last, fx(() -> tree.getSelectionModel().getSelectedItem()));
+        assertEquals(fx(() -> tree.getRow(last)), fx(() -> tree.getSelectionModel().getSelectedIndex()),
+                "the selection moved by the rows that appeared");
+    }
+
+    /** What was opened below a row that is closed now is still open after two edits. */
+    @Test
+    void rebuildingRemembersWhatIsOpenBelowAClosedRow() {
+        XmlEditorContext ctx = largeContext();
+        fx(() -> { tree.setModel(ctx); return null; });
+        TreeItem<XmlNode> b = fx(() -> tree.getRoot().getChildren().get(100).getChildren().getFirst());
+        fx(() -> {
+            tree.scrollTo(tree.getRow(b));
+            tree.layout();
+            return null;
+        });
+        fx(() -> { b.setExpanded(true); return null; });
+        fx(() -> { b.getChildren().getFirst().setExpanded(true); return null; });
+        fx(() -> { b.setExpanded(false); return null; });
+        fx(() -> { tree.rebuildPreservingState(ctx); return null; });
+        fx(() -> { tree.rebuildPreservingState(ctx); return null; });
+        TreeItem<XmlNode> newB = fx(() -> tree.getRoot().getChildren().get(100).getChildren().getFirst());
+        assertNotSame(b, newB);
+        assertFalse(newB.isExpanded());
+        assertTrue(fx(() -> newB.getChildren().getFirst().isExpanded()));
     }
 
     @Test

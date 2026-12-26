@@ -1,7 +1,5 @@
 package org.fxt.freexmltoolkit.controls.shell.schema;
 
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -54,12 +52,13 @@ public class XmlInstanceTreeView extends TreeView<XmlNode> {
     static final int LARGE_OPEN_DEPTH = 2;
 
     /** Collapsed nodes to keep collapsed while the items are built again ({@link #rebuildPreservingState}). */
-    private Set<java.util.UUID> keepCollapsed = Set.of();
+    private Set<XmlNode> keepCollapsed = Set.of();
     /** Expanded nodes to keep expanded while the items of a large document are built again. */
-    private Set<java.util.UUID> keepExpanded = Set.of();
+    private Set<XmlNode> keepExpanded = Set.of();
     /** Whether the shown document is large (see {@link #LARGE_TREE_NODES}). */
     private boolean large;
-    private final Map<java.util.UUID, TreeItem<XmlNode>> nodeToItem = new HashMap<>();
+    /** By identity: a node's id is a new object on every call, and one per row adds up. */
+    private final Map<XmlNode, TreeItem<XmlNode>> nodeToItem = new java.util.IdentityHashMap<>();
     /** The element of each attribute row's stand-in (the stand-ins are not in the model). */
     private final Map<XmlAttribute, XmlElement> attributeOwners = new java.util.IdentityHashMap<>();
 
@@ -80,6 +79,12 @@ public class XmlInstanceTreeView extends TreeView<XmlNode> {
                 // an attribute row stands for its element (the inspector edits the attributes there)
                 XmlNode node = newItem.getValue();
                 onSelectionChanged.accept(node instanceof XmlAttribute a && ownerOf(a) != null ? ownerOf(a) : node);
+            }
+        });
+        // * expands the whole tree: rows never shown need their items first (see ElementItem)
+        addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.MULTIPLY && getRoot() instanceof ElementItem root) {
+                root.prepareAll();
             }
         });
         // Delete removes the selected node completely (the shell runs it as one undo step)
@@ -126,9 +131,9 @@ public class XmlInstanceTreeView extends TreeView<XmlNode> {
      * selection when its node still exists.
      */
     public void rebuildPreservingState(XmlEditorContext ctx) {
-        Set<java.util.UUID> collapsed = new HashSet<>();
-        Set<java.util.UUID> expanded = new HashSet<>();
-        for (Map.Entry<java.util.UUID, TreeItem<XmlNode>> e : nodeToItem.entrySet()) {
+        Set<XmlNode> collapsed = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        Set<XmlNode> expanded = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (Map.Entry<XmlNode, TreeItem<XmlNode>> e : nodeToItem.entrySet()) {
             (e.getValue().isExpanded() ? expanded : collapsed).add(e.getKey());
         }
         TreeItem<XmlNode> selected = getSelectionModel().getSelectedItem();
@@ -203,6 +208,13 @@ public class XmlInstanceTreeView extends TreeView<XmlNode> {
                 : countShown(rootElement, LARGE_TREE_NODES) >= LARGE_TREE_NODES;
         TreeItem<XmlNode> root = buildItem(rootElement, 0);
         if (root instanceof ElementItem elementRoot) {
+            // One handler for all items (events bubble up to the root); it runs before the TreeView, which listens
+            // from setRoot on, sees the expansion: the children are shown now, prepare theirs
+            elementRoot.addEventHandler(TreeItem.<XmlNode>branchExpandedEvent(), event -> {
+                if (event.getTreeItem() instanceof ElementItem expandedItem) {
+                    expandedItem.prepareChildren();
+                }
+            });
             // the items to show are created before the tree sees them (see ElementItem)
             if (elementRoot.isExpanded()) {
                 elementRoot.load();
@@ -240,7 +252,7 @@ public class XmlInstanceTreeView extends TreeView<XmlNode> {
 
     /** @return the item of {@code node}, creating the items on the way to it (null if not shown) */
     private TreeItem<XmlNode> itemFor(XmlNode node) {
-        TreeItem<XmlNode> item = nodeToItem.get(node.getId());
+        TreeItem<XmlNode> item = nodeToItem.get(node);
         if (item != null || !(node.getParent() instanceof XmlElement parent)) {
             return item;
         }
@@ -249,7 +261,7 @@ public class XmlInstanceTreeView extends TreeView<XmlNode> {
             return null;
         }
         parentItem.getChildren(); // creates the children's items
-        return nodeToItem.get(node.getId());
+        return nodeToItem.get(node);
     }
 
     /** Re-selects the given model node, expanding its ancestors (no-op if absent). */
@@ -270,57 +282,81 @@ public class XmlInstanceTreeView extends TreeView<XmlNode> {
     }
 
     private TreeItem<XmlNode> buildItem(XmlNode node, int depth) {
-        java.util.UUID id = node.getId();
-        boolean expanded = large ? keepExpanded.contains(id)
+        boolean expanded = large ? keepExpanded.contains(node)
                 || keepExpanded.isEmpty() && keepCollapsed.isEmpty() && depth < LARGE_OPEN_DEPTH
-                : !keepCollapsed.contains(id);
+                : !keepCollapsed.contains(node);
         TreeItem<XmlNode> item;
         if (node instanceof XmlElement element) {
-            ElementItem elementItem = new ElementItem(element, depth);
-            elementItem.setExpanded(expanded);
-            item = elementItem;
+            item = new ElementItem(element, depth);
+            item.setExpanded(expanded);
         } else {
             item = new TreeItem<>(node);
-            item.setExpanded(expanded);
         }
-        nodeToItem.put(id, item);
+        nodeToItem.put(node, item);
         return item;
     }
 
     /**
-     * An element's item; the items below it are created when needed. A shown item always has its children's items
-     * already, and an expanded item has those of its whole expanded subtree: items created while a branch is being
-     * expanded made the selection model shift the selection twice (it lost it). Expanding an item prepares the
-     * level below its children, which is hidden then, so nothing shown changes.
+     * An element's item; the items below it are created when needed. A row on the screen always has its children's
+     * items already, and an expanded item has those of its whole expanded subtree: items created while a branch is
+     * being expanded made the selection model shift the selection twice (it lost it). So the items of a collapsed row
+     * are created when the row is shown or its parent is expanded; they are hidden then, so nothing shown changes
+     * and the tree is not told (with a row selected far down a long list, JavaFX takes seconds per change). For all rows at once they took half the memory of a large document's tree.
      */
     private final class ElementItem extends TreeItem<XmlNode> {
-        private final XmlElement element;
         private final int depth;
         private boolean loaded;
+        /** While hidden items are created: no events from here on up. */
+        private boolean silent;
 
         ElementItem(XmlElement element, int depth) {
             super(element);
-            this.element = element;
             this.depth = depth;
-            addEventHandler(TreeItem.<XmlNode>branchExpandedEvent(), event -> {
-                if (event.getTreeItem() == this) {
-                    // runs before the TreeView sees the expansion: the children are shown now, prepare theirs
-                    for (TreeItem<XmlNode> child : super.getChildren()) {
-                        if (child instanceof ElementItem elementChild) {
-                            elementChild.prepare();
-                        }
-                    }
-                }
-            });
         }
 
-        /** Creates the children's items and loads every expanded child (its items are shown with it). */
+        private XmlElement element() {
+            return (XmlElement) getValue();
+        }
+
+        /** Prepares the items below the children, which are about to be shown. */
+        private void prepareChildren() {
+            for (TreeItem<XmlNode> child : super.getChildren()) {
+                if (child instanceof ElementItem elementChild) {
+                    elementChild.prepare();
+                }
+            }
+        }
+
+        /** Creates every item below this one. */
+        private void prepareAll() {
+            prepare();
+            for (TreeItem<XmlNode> child : super.getChildren()) {
+                if (child instanceof ElementItem elementChild) {
+                    elementChild.prepareAll();
+                }
+            }
+        }
+
+        /** Whether items below this one existed before the tree was built again; their expansion is kept then. */
+        private boolean hadItems() {
+            if (keepExpanded.isEmpty() && keepCollapsed.isEmpty()) {
+                return false;
+            }
+            for (XmlNode child : element().getChildren()) {
+                if (keepExpanded.contains(child) || keepCollapsed.contains(child)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** Creates the children's items and loads every expanded child (its items are visible with it). */
         private void load() {
             for (TreeItem<XmlNode> child : createChildren()) {
                 if (child instanceof ElementItem elementChild) {
                     if (elementChild.isExpanded()) {
                         elementChild.load();
-                    } else {
+                    } else if (elementChild.hadItems()) {
                         elementChild.prepare();
                     }
                 }
@@ -329,11 +365,24 @@ public class XmlInstanceTreeView extends TreeView<XmlNode> {
 
         /** For a hidden or collapsed item: creates its children's items, loading the expanded ones. */
         private void prepare() {
-            for (TreeItem<XmlNode> child : createChildren()) {
-                if (child instanceof ElementItem elementChild && elementChild.isExpanded()) {
-                    elementChild.load();
-                }
+            if (loaded) {
+                return;
             }
+            silent = !isExpanded();
+            try {
+                for (TreeItem<XmlNode> child : createChildren()) {
+                    if (child instanceof ElementItem elementChild && elementChild.isExpanded()) {
+                        elementChild.load();
+                    }
+                }
+            } finally {
+                silent = false;
+            }
+        }
+
+        @Override
+        public javafx.event.EventDispatchChain buildEventDispatchChain(javafx.event.EventDispatchChain tail) {
+            return silent ? tail : super.buildEventDispatchChain(tail);
         }
 
         /** @return the children's new items, or nothing when they exist already */
@@ -342,6 +391,7 @@ public class XmlInstanceTreeView extends TreeView<XmlNode> {
                 return java.util.List.of();
             }
             loaded = true;
+            XmlElement element = element();
             java.util.List<TreeItem<XmlNode>> items = new java.util.ArrayList<>();
             for (Map.Entry<String, String> attr : element.getAttributes().entrySet()) {
                 XmlAttribute standIn = new XmlAttribute(attr.getKey(), attr.getValue());
@@ -353,7 +403,9 @@ public class XmlInstanceTreeView extends TreeView<XmlNode> {
                     items.add(buildItem(child, depth + 1));
                 }
             }
-            super.getChildren().setAll(items);
+            if (!items.isEmpty()) {
+                super.getChildren().setAll(items);
+            }
             return items;
         }
 
@@ -366,8 +418,9 @@ public class XmlInstanceTreeView extends TreeView<XmlNode> {
         @Override
         public boolean isLeaf() {
             if (loaded) {
-                return super.getChildren().isEmpty();
+                return super.isLeaf();
             }
+            XmlElement element = element();
             if (!element.getAttributes().isEmpty()) {
                 return false;
             }
@@ -401,6 +454,9 @@ public class XmlInstanceTreeView extends TreeView<XmlNode> {
                 setGraphic(null);
                 setContextMenu(null);
                 return;
+            }
+            if (getTreeItem() instanceof ElementItem shown) {
+                shown.prepare(); // so it can be expanded
             }
             // "Go to Definition" applies to element rows only (and only when wired).
             setContextMenu(item instanceof XmlElement && onGoToDefinition != null ? cellMenu() : null);
