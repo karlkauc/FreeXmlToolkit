@@ -4998,7 +4998,7 @@ instead of a line number. A match that spans two such rows is not found.</p>
 <tbody>
 <tr>
 <td>Go to an element by its path</td>
-<td>Type it into <strong>Go to</strong> (or press <strong>Ctrl+L</strong>) and press Enter: <code>/orders/order[42]</code>, <code>order[42]/item[2]</code>, <code>*[3]</code> (the third child, whatever its name). A step without a position means the first.</td>
+<td>Type it into <strong>Go to</strong> (or press <strong>Ctrl+L</strong>) and press Enter: <code>/orders/order[42]</code>, <code>order[42]/item[2]</code>, <code>*[3]</code> (the third child, whatever its name). A step without a position means the first. A path without a leading <code>/</code> may start below the root element; <code>//</code> is not supported.</td>
 </tr>
 <tr>
 <td>Go to child number <em>n</em></td>

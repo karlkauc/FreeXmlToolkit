@@ -4846,6 +4846,9 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <li><strong>A right-click into another table of the XML grid</strong> no longer fails when cells of a longer table were selected.</li>
 <li><strong>Pasting cells into the XML grid</strong> works when one of the target cells holds nested elements: that cell stays as it
   is, the others are written. Before, nothing was pasted.</li>
+<li><strong>Large File Viewer:</strong> opening the <strong>Validate</strong> menu no longer pauses while a declared schema is downloaded, and
+  <strong>Go to</strong> accepts paths that start below the root, such as <code>order[42]/item[2]</code>.
+  <a href="../../guides/edit-xml/large-files/">More</a></li>
 <li><strong>Export Problems to Excel after a batch run</strong> holds the problems of every file, with an overview per file.
   <a href="../../guides/validate/folders/#exporting-results">More</a></li>
 <li><strong>Files in other encodings</strong> such as ISO-8859-1 no longer fail when a folder is validated or transformed, as the
