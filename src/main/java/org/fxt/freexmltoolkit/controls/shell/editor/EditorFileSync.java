@@ -554,11 +554,11 @@ final class EditorFileSync {
      *
      * @return completes on the FX thread with whether the file was written
      */
-    private CompletableFuture<Boolean> writeAsync(EditorTab tab, Path target) {
-        if (tab.isXmlTextBehindModel()) {
+    CompletableFuture<Boolean> writeAsync(EditorTab tab, Path target) {
+        if (tab.isTextBehindModel()) {
             // Grid edits of a large document are not in the text yet: write them back off the FX
             // thread first (doing it inside text() blocked the UI for most of a minute at 150 MB).
-            return tab.xmlTextCurrentAsync().thenCompose(ignored -> writeAsync(tab, target));
+            return tab.textCurrentAsync().thenCompose(ignored -> writeAsync(tab, target));
         }
         markEdited(tab);
         // Immutable document state: the text is built on the worker (copying 150 MB took seconds on the FX thread)
@@ -575,6 +575,7 @@ final class EditorFileSync {
             TextEncoding saved = null;
             Throwable failure = null;
             try {
+                // off the FX thread: the worker of writeAsync
                 saved = encoding.write(target, xml ? editedWith(snapshot.getText()) : snapshot.getText(), xml);
                 stamp = DiskStamp.of(target);
             } catch (IOException | RuntimeException | StackOverflowError | OutOfMemoryError e) {
@@ -676,6 +677,7 @@ final class EditorFileSync {
             boolean xml = tab.document.getFileType().isXmlFamily();
             tab.text(); // deferred model edits into the text first
             markEdited(tab);
+            // file access on the FX thread on purpose: "save before the tool runs" has to be done when it returns
             tab.document.setEncoding(encoding.write(target, xml ? editedWith(tab.text()) : tab.text(), xml));
             tab.document.setDirty(false);
             // Our own write must not be reported as an external change.

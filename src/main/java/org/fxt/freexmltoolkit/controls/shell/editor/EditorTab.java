@@ -235,6 +235,7 @@ final class EditorTab extends Tab {
             // A text replaced from outside (reload from disk) wins over grid edits not yet written:
             // the model is re-parsed from it, never serialized over it.
             markXmlTextCurrent();
+            markXsdTextCurrent();
             if (viewMode.isStructured() && !structuredRefreshQueued) {
                 // edits of the text while Tree/Graphic shows (text edits of panel actions, quick fixes,
                 // editor undo): rebuild the view once the change is complete
@@ -360,6 +361,9 @@ final class EditorTab extends Tab {
         flushPendingDiagramRoundTrip();
         if (xmlTextBehindModel && (supportsView(mode) ? mode : ViewMode.TEXT) == ViewMode.TEXT) {
             writeBackXmlModelAsync();
+        }
+        if (xsdWriteBackRunning && (supportsView(mode) ? mode : ViewMode.TEXT) == ViewMode.TEXT) {
+            lockTextUntilWrittenBack();
         }
         ViewMode target = supportsView(mode) ? mode : ViewMode.TEXT;
         pendingViewMode = null;
@@ -722,7 +726,7 @@ final class EditorTab extends Tab {
      * {@code null} when the node is not in this schema's own text (included, or the text too large)
      */
     int[] xsdNodeStartTagLines(XsdNode node) {
-        String text = view.getText();
+        String text = xsdTextBehindModel ? null : view.getText(); // behind: the model's places are not the text's
         if (node == null || text == null || text.length() > TEXT_RANGE_SCAN_LIMIT) {
             return null;
         }
@@ -784,14 +788,19 @@ final class EditorTab extends Tab {
         return org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonTextLocator.pathAt(span, offset);
     }
 
-    /** @return the model node of the JSON / YAML value at a text offset (the shared model must be current) */
-    private org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode jsonNodeAtOffset(int offset) {
-        if (jsonEditorContext == null || jsonEditorContext.getDocument() == null) {
-            return null;
-        }
-        java.util.List<Integer> path = textPathAt(view.getText(), offset,
-                document.getFileType() == EditorFileType.YAML);
-        return path == null ? null
+    /**
+     * From this size on a YAML text is searched on a worker: finding a value means parsing the whole text (0.5 s per
+     * MB; a JSON or XML text of 8 MB is scanned in 40 ms).
+     */
+    static final int YAML_BACKGROUND_SCAN = 64 * 1024;
+
+    private boolean scansInBackground() {
+        return document.getFileType() == EditorFileType.YAML && view.getCodeArea().getLength() >= YAML_BACKGROUND_SCAN;
+    }
+
+    /** @return the model node of the JSON / YAML value at a path of the text (the shared model must be current) */
+    private org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonNode jsonNodeAt(java.util.List<Integer> path) {
+        return path == null || jsonEditorContext == null || jsonEditorContext.getDocument() == null ? null
                 : org.fxt.freexmltoolkit.controls.jsoneditor.model.JsonTextLocator.nodeAt(jsonEditorContext.getDocument(), path);
     }
 
@@ -815,9 +824,27 @@ final class EditorTab extends Tab {
             if (viewMode != ViewMode.TEXT) {
                 return;
             }
-            currentJsonSelection = failedJsonParseRevision == textRevision ? null
-                    : jsonNodeAtOffset(view.getCodeArea().getCaretPosition());
-            selectionCallback.run();
+            int caret = view.getCodeArea().getCaretPosition();
+            boolean yaml = document.getFileType() == EditorFileType.YAML;
+            if (failedJsonParseRevision == textRevision || !scansInBackground()) {
+                currentJsonSelection = failedJsonParseRevision == textRevision ? null
+                        : jsonNodeAt(textPathAt(view.getText(), caret, yaml));
+                selectionCallback.run();
+                return;
+            }
+            long revision = textRevision;
+            var snapshot = view.getCodeArea().getContent().snapshot();
+            org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
+                java.util.List<Integer> path = textPathAt(snapshot.getText(), caret, yaml);
+                Platform.runLater(() -> {
+                    if (isAbandoned(this) || viewMode != ViewMode.TEXT || textRevision != revision
+                            || view.getCodeArea().getCaretPosition() != caret) {
+                        return; // the caret moved on: its own search answers
+                    }
+                    currentJsonSelection = jsonNodeAt(path);
+                    selectionCallback.run();
+                });
+            });
         });
     }
 
@@ -874,10 +901,27 @@ final class EditorTab extends Tab {
     private void revealPathInText(java.util.List<Integer> path) {
         pendingTextReveal = null;
         EditorFileType type = document.getFileType();
+        if (xsdTextBehindModel) {
+            pendingTextReveal = path; // the write-back reveals it (xsdTextWritten)
+            return;
+        }
         if (view.getCodeArea().getLength() > TEXT_RANGE_SCAN_LIMIT) {
             if (type.isXmlFamily() && type != EditorFileType.XSD) {
                 revealLargeXmlPath(path);
             }
+            return;
+        }
+        if (scansInBackground()) {
+            long revision = textRevision;
+            var snapshot = view.getCodeArea().getContent().snapshot();
+            org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
+                int[] range = yamlRangeAt(snapshot.getText(), path);
+                Platform.runLater(() -> {
+                    if (range != null && !isAbandoned(this) && viewMode == ViewMode.TEXT && textRevision == revision) {
+                        placeOnNode(range[0], range[1]);
+                    }
+                });
+            });
             return;
         }
         String text = view.getText();
@@ -895,13 +939,12 @@ final class EditorTab extends Tab {
             start = span.start();
             end = span.end();
         } else if (type == EditorFileType.YAML) {
-            var yaml = org.fxt.freexmltoolkit.service.yaml.YamlDocument.parse(text);
-            var location = yaml.locationOf(java.util.Objects.requireNonNullElse(yaml.segmentsOf(path), java.util.List.of()));
-            if (location == null || path.isEmpty()) {
+            int[] range = yamlRangeAt(text, path);
+            if (range == null) {
                 return;
             }
-            start = location.start();
-            end = location.valueEnd();
+            start = range[0];
+            end = range[1];
         } else if (type.isXmlFamily()) {
             java.util.function.Predicate<String> skip = type == EditorFileType.XSD
                     ? n -> "annotation".equals(n) || "documentation".equals(n) || "appinfo".equals(n)
@@ -916,6 +959,13 @@ final class EditorTab extends Tab {
             return;
         }
         placeOnNode(start, end);
+    }
+
+    /** @return start and end offset of the YAML value at a child-index path, or {@code null}; parses the text */
+    private static int[] yamlRangeAt(String text, java.util.List<Integer> path) {
+        var yaml = org.fxt.freexmltoolkit.service.yaml.YamlDocument.parse(text);
+        var location = yaml.locationOf(java.util.Objects.requireNonNullElse(yaml.segmentsOf(path), java.util.List.of()));
+        return location == null || path.isEmpty() ? null : new int[]{location.start(), location.valueEnd()};
     }
 
     /** Puts the caret on a node's start and tints its lines ({@code start}..{@code end} offsets). */
@@ -1126,7 +1176,7 @@ final class EditorTab extends Tab {
      * up anyway) or when there is undo history a re-parse would discard.
      */
     void onRemoteImportsAvailable(String parsedText) {
-        if (isAbandoned(this) || !java.util.Objects.equals(lastParsedText, parsedText)
+        if (xsdTextBehindModel || isAbandoned(this) || !java.util.Objects.equals(lastParsedText, parsedText)
                 || !java.util.Objects.equals(view.getText(), parsedText)) {
             return;
         }
@@ -1434,6 +1484,9 @@ final class EditorTab extends Tab {
         if (xmlTextBehindModel) {
             roundTripXmlModelToText();
         }
+        if (xsdTextBehindModel) {
+            writeXsdModelNow();
+        }
         return view.getText();
     }
 
@@ -1445,8 +1498,8 @@ final class EditorTab extends Tab {
      *         {@link #text()}.
      */
     java.util.function.Supplier<String> textSupplier() {
-        if (xmlTextBehindModel) {
-            String text = text(); // rare: only after grid edits of a large document
+        if (xmlTextBehindModel || xsdTextBehindModel) {
+            String text = text(); // rare: only after model edits of a large document
             return () -> text;
         }
         var snapshot = view.getCodeArea().getContent().snapshot();
@@ -2212,8 +2265,8 @@ final class EditorTab extends Tab {
      * model side. Falls back to no selection (read-only caret/XPath) when malformed or off-element.
      */
     void resolveCaretXsdNode() {
-        if (viewMode != ViewMode.TEXT || document.getFileType() != EditorFileType.XSD) {
-            return;
+        if (viewMode != ViewMode.TEXT || document.getFileType() != EditorFileType.XSD || xsdTextBehindModel) {
+            return; // behind the model: the write-back maps the caret again
         }
         // Both parses (XSD model, caret map) run off the FX thread; the mapping below is cheap.
         ensureModelParsedAsync(() -> ensureCaretMapAsync(this::applyCaretXsdNode));
@@ -2870,6 +2923,11 @@ final class EditorTab extends Tab {
      * @return whether the node was found in the text (else the caret is left where it is)
      */
     boolean placeCaretOnXsdNode(XsdNode node) {
+        if (xsdTextBehindModel && node != null && inSchemaTree(node)) {
+            pendingCaretNode = node; // placed once the text holds the edit
+            currentSelection = node;
+            return true;
+        }
         String text = view.getText();
         if (node == null || text == null || text.length() > TEXT_RANGE_SCAN_LIMIT || !inSchemaTree(node)) {
             return false;
@@ -2995,46 +3053,240 @@ final class EditorTab extends Tab {
         renderStructured();
     }
 
-    /** Serializes the current model back into the editor text and marks it dirty. */
+    /**
+     * From this size on a schema edit is written into the text on a worker: serializing and merging took 0.4 s for
+     * 5 MB and 2 s for 20 MB on the FX thread, for every single edit.
+     */
+    static int deferredXsdRoundTripChars = 1024 * 1024; // not final: tests lower it
+
+    /** True while edits of a large schema's model are not yet written into the text. */
+    private boolean xsdTextBehindModel;
+    /** Counts the model changes handed to {@link #roundTripModelToText()}; a write-back of an older one is dropped. */
+    private long xsdModelRevision;
+    private boolean xsdWriteBackRunning;
+    /** Whether the document was dirty before the edits now being written back. */
+    private boolean dirtyBeforeXsdWriteBack;
+    /** The Text view is read-only until the write-back ends: typing would make the text win over the model edits. */
+    private boolean textLockedForWriteBack;
+    /** Completes once the model edits are in the text (see {@link #textCurrentAsync()}). */
+    private CompletableFuture<Void> xsdTextCurrent;
+    /** The edited node the Text view puts the caret on once the text holds the edit. */
+    private XsdNode pendingCaretNode;
+
+    /** @return whether model edits (grid, diagram, Inspector) are waiting to be written into the text */
+    boolean isTextBehindModel() {
+        return xmlTextBehindModel || xsdTextBehindModel
+                || roundTripDebounce.getStatus() == javafx.animation.Animation.Status.RUNNING;
+    }
+
+    /**
+     * Writes waiting model edits into the text, off the FX thread for a large document.
+     *
+     * @return completes on the FX thread once the text holds every model edit (at once when it does)
+     */
+    CompletableFuture<Void> textCurrentAsync() {
+        flushPendingDiagramRoundTrip();
+        if (!xsdTextBehindModel) {
+            return xmlTextCurrentAsync();
+        }
+        if (xsdTextCurrent == null) {
+            xsdTextCurrent = new CompletableFuture<>();
+        }
+        return xsdTextCurrent;
+    }
+
+    /** The text no longer lags behind the schema model: written back, or replaced (the text then wins). */
+    private void markXsdTextCurrent() {
+        if (!xsdTextBehindModel) {
+            return;
+        }
+        xsdTextBehindModel = false;
+        if (xsdTextCurrent != null) {
+            CompletableFuture<Void> done = xsdTextCurrent;
+            xsdTextCurrent = null;
+            Platform.runLater(() -> done.complete(null)); // not inline, see markXmlTextCurrent
+        }
+    }
+
+    /** Writes the current model back into the editor text and marks it dirty: at once, or on a worker for a large schema. */
     private void roundTripModelToText() {
+        roundTripDebounce.stop(); // we are doing the work now; cancel any pending run
         if (editorContext == null) {
             return;
         }
-        roundTripDebounce.stop(); // we are doing the work now; cancel any pending run
-        var serializer = new org.fxt.freexmltoolkit.controls.v2.editor.serialization.XsdSerializer();
-        // Keep the xs:include/xs:import directives but never write back the inlined external
-        // content, so editing the main schema does not flatten its includes.
-        serializer.setExcludeIncludedNodes(true);
-        String current = view.getText();
-        // Keep the user's layout: new fragments use the file's indentation, and only what the edit
-        // changed is written into the text (everything else keeps its formatting, attribute order,
-        // quotes and comments). When that cannot be done safely, the serialized schema is used.
-        boolean preserve = current != null && current.length() <= FORMAT_PRESERVING_LIMIT;
-        String unit = preserve ? org.fxt.freexmltoolkit.service.xmledit.FormatPreservingMerge.indentUnit(current) : null;
-        if (unit != null) {
-            serializer.setIndentString(unit);
+        xsdModelRevision++;
+        if (view.getCodeArea().getLength() < deferredXsdRoundTripChars) {
+            writeXsdModelNow();
+            return;
         }
-        String xml = serializer.serialize(editorContext.getSchema());
-        if (preserve) {
-            String merged = org.fxt.freexmltoolkit.service.xmledit.FormatPreservingMerge.merge(current, xml);
-            if (merged != null) {
-                xml = merged;
+        if (!xsdTextBehindModel) {
+            dirtyBeforeXsdWriteBack = document.isDirty();
+            xsdTextBehindModel = true;
+        }
+        document.setDirty(true);
+        writeBackXsdModelAsync();
+    }
+
+    /** Read-only with the loading overlay while the Text view waits for the model edits. */
+    private void lockTextUntilWrittenBack() {
+        if (!textLockedForWriteBack && view.getCodeArea().isEditable()) {
+            textLockedForWriteBack = true;
+            view.getCodeArea().setEditable(false);
+            beginLoading();
+        }
+    }
+
+    /**
+     * {@link #writeXsdModelNow()} on a worker, one at a time. The worker only reads the model; an edit meanwhile is
+     * seen through the revision counters on the FX thread, the result is then dropped and the newer model written.
+     * A synchronous {@link #text()} meanwhile simply wins.
+     */
+    private void writeBackXsdModelAsync() {
+        if (viewMode == ViewMode.TEXT) {
+            lockTextUntilWrittenBack();
+        }
+        if (xsdWriteBackRunning) {
+            return; // it sees the newer revision when it is done
+        }
+        xsdWriteBackRunning = true;
+        var ctx = editorContext;
+        long modelRevision = xsdModelRevision;
+        long revision = textRevision;
+        var snapshot = view.getCodeArea().getContent().snapshot(); // immutable: readable off the FX thread
+        Runnable work = () -> {
+            SchemaText result = null;
+            org.fxt.freexmltoolkit.controls.v2.editor.XmlCodeEditorV2.PreparedText prepared = null;
+            try {
+                result = SchemaText.of(ctx.getSchema(), snapshot.getText());
+                prepared = view.prepareText(result.replacement());
+            } catch (RuntimeException | StackOverflowError e) {
+                result = null; // a model edit raced the read: the revision check below redoes it
             }
+            SchemaText written = result;
+            var doc = prepared;
+            Platform.runLater(() -> {
+                xsdWriteBackRunning = false;
+                if (xsdTextBehindModel && !isAbandoned(this) && ctx == editorContext
+                        && (modelRevision != xsdModelRevision || revision != textRevision)) {
+                    writeBackXsdModelAsync(); // edited meanwhile: once more with the newer model
+                    return;
+                }
+                if (textLockedForWriteBack) {
+                    textLockedForWriteBack = false;
+                    view.getCodeArea().setEditable(true);
+                    endLoading();
+                }
+                if (isAbandoned(this) || !xsdTextBehindModel) {
+                    return; // closed, or written synchronously / overwritten by a text change meanwhile
+                }
+                if (ctx != editorContext) {
+                    markXsdTextCurrent(); // the edited model is gone (parsed again)
+                } else if (written == null) {
+                    writeXsdModelNow();
+                } else {
+                    applySchemaText(written, doc);
+                }
+                xsdTextWritten();
+            });
+        };
+        try {
+            org.fxt.freexmltoolkit.FxtGui.executorService.submit(work);
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            xsdWriteBackRunning = false;
+            writeXsdModelNow();
         }
-        // Thin diff layer (P6): rewrite only the region that actually changed, instead of
-        // replacing the whole document — preserves the editor caret/scroll and avoids
-        // re-styling untouched text.
-        int[] region = TextDiff.minimalReplaceRegion(current, xml);
-        if (region[0] == region[1] && region[0] == region[2]) {
-            lastParsedText = current; // already in sync; nothing to write
+    }
+
+    /** The Text view catches up with what was asked for while the text was behind the model. */
+    private void xsdTextWritten() {
+        XsdNode node = pendingCaretNode;
+        java.util.List<Integer> reveal = pendingTextReveal;
+        pendingCaretNode = null;
+        pendingTextReveal = null;
+        if (viewMode != ViewMode.TEXT) {
+            return;
+        }
+        if (reveal != null) {
+            revealPathInText(reveal);
+        } else if (node != null) {
+            placeCaretOnXsdNode(node);
+        }
+        xmlCaretDebounce.playFromStart();
+    }
+
+    /** Serializes the current model back into the editor text and marks it dirty. */
+    private void writeXsdModelNow() {
+        if (editorContext == null) {
+            markXsdTextCurrent();
+            return;
+        }
+        applySchemaText(SchemaText.of(editorContext.getSchema(), view.getText()), null);
+    }
+
+    /** Writes a serialized schema into the text; {@code prepared} is the replacement built on a worker, or null. */
+    private void applySchemaText(SchemaText schemaText,
+            org.fxt.freexmltoolkit.controls.v2.editor.XmlCodeEditorV2.PreparedText prepared) {
+        boolean deferred = xsdTextBehindModel;
+        markXsdTextCurrent(); // before the replacement: its text change must not look like an overwritten model
+        if (schemaText.unchanged()) {
+            if (deferred && !dirtyBeforeXsdWriteBack) {
+                document.setDirty(false);
+            }
+            lastParsedText = schemaText.xml(); // already in sync; nothing to write
             lastParsedRevision = textRevision;
             return;
         }
-        view.replaceTextRegion(region[0], region[1], xml.substring(region[0], region[2]));
+        if (prepared != null) {
+            view.replaceTextRegion(schemaText.start(), schemaText.end(), prepared);
+        } else {
+            view.replaceTextRegion(schemaText.start(), schemaText.end(), schemaText.replacement());
+        }
         // The text now mirrors the model, so it must not look like an external edit (P2).
         lastParsedText = view.getText();
         lastParsedRevision = textRevision;
         document.setDirty(true);
+    }
+
+    /**
+     * A schema model as text, and the region of the current text it replaces.
+     *
+     * @param start       first offset to replace in the current text
+     * @param end         end of that region
+     * @param replacement what goes there
+     */
+    private record SchemaText(String xml, int start, int end, String replacement) {
+
+        boolean unchanged() {
+            return start == end && replacement.isEmpty();
+        }
+
+        /** Serializes {@code schema} for a document whose text is {@code current}; callable on any thread. */
+        static SchemaText of(org.fxt.freexmltoolkit.controls.v2.model.XsdSchema schema, String current) {
+            var serializer = new org.fxt.freexmltoolkit.controls.v2.editor.serialization.XsdSerializer();
+            // Keep the xs:include/xs:import directives but never write back the inlined external
+            // content, so editing the main schema does not flatten its includes.
+            serializer.setExcludeIncludedNodes(true);
+            // Keep the user's layout: new fragments use the file's indentation, and only what the edit
+            // changed is written into the text (everything else keeps its formatting, attribute order,
+            // quotes and comments). When that cannot be done safely, the serialized schema is used.
+            boolean preserve = current != null && current.length() <= FORMAT_PRESERVING_LIMIT;
+            String unit = preserve ? org.fxt.freexmltoolkit.service.xmledit.FormatPreservingMerge.indentUnit(current) : null;
+            if (unit != null) {
+                serializer.setIndentString(unit);
+            }
+            String xml = serializer.serialize(schema);
+            if (preserve) {
+                String merged = org.fxt.freexmltoolkit.service.xmledit.FormatPreservingMerge.merge(current, xml);
+                if (merged != null) {
+                    xml = merged;
+                }
+            }
+            // Thin diff layer (P6): rewrite only the region that actually changed, instead of
+            // replacing the whole document — preserves the editor caret/scroll and avoids
+            // re-styling untouched text.
+            int[] region = TextDiff.minimalReplaceRegion(current, xml);
+            return new SchemaText(xml, region[0], region[1], xml.substring(region[0], region[2]));
+        }
     }
 
     /** Up to this size a schema edit is merged into the text keeping its formatting (two scans of it). */
@@ -3050,6 +3302,9 @@ final class EditorTab extends Tab {
         flushPendingDiagramRoundTrip();
         if (xmlTextBehindModel) {
             roundTripXmlModelToText();
+        }
+        if (xsdTextBehindModel) {
+            writeXsdModelNow();
         }
     }
 
@@ -3618,17 +3873,17 @@ final class EditorTab extends Tab {
     void openPreviewInBrowser() {
         java.util.function.Consumer<Exception> failed = e -> org.fxt.freexmltoolkit.util.DialogHelper.showError(
                 I18n.t("EditorTab.open-in-browser"), I18n.t("EditorTab.open-in-browser-failed"), String.valueOf(e.getMessage()));
-        try {
-            java.nio.file.Path file = document.getPath();
-            if (file == null || document.isDirty() || markdown()) {
-                file = java.nio.file.Files.createTempFile("fxt-preview-", ".html");
-                file.toFile().deleteOnExit();
-                java.nio.file.Files.writeString(file, previewPage(view.getText()), java.nio.charset.StandardCharsets.UTF_8);
+        java.nio.file.Path saved = document.getPath() == null || document.isDirty() || markdown() ? null : document.getPath();
+        var text = textSupplier();
+        org.fxt.freexmltoolkit.controls.shell.FileWork.run(null, () -> {
+            if (saved != null) {
+                return saved;
             }
-            org.fxt.freexmltoolkit.util.DesktopActions.browseFile(file.toFile(), failed);
-        } catch (java.io.IOException | RuntimeException e) {
-            failed.accept(e);
-        }
+            java.nio.file.Path file = java.nio.file.Files.createTempFile("fxt-preview-", ".html");
+            file.toFile().deleteOnExit();
+            java.nio.file.Files.writeString(file, previewPage(text.get()), java.nio.charset.StandardCharsets.UTF_8);
+            return file;
+        }, file -> org.fxt.freexmltoolkit.util.DesktopActions.browseFile(file.toFile(), failed), failed);
     }
 
     /** Re-renders the preview if the text changed since it was last rendered. */
@@ -3896,6 +4151,7 @@ final class EditorTab extends Tab {
      */
     void replaceContentFromDisk(String content) {
         roundTripDebounce.stop();
+        markXsdTextCurrent();
         int caret = view.getCodeArea().getCaretPosition();
         view.setText(content);
         view.getCodeArea().moveTo(Math.min(caret, view.getCodeArea().getLength()));

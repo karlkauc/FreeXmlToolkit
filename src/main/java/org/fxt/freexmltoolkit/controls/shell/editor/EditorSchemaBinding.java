@@ -364,7 +364,7 @@ final class EditorSchemaBinding {
         // 2.9 s for 1 million lines when the Validation panel followed a tab switch). A reference the grid
         // changed is reconciled again before validation (schemaForValidation).
         Supplier<String> content;
-        if (tab.isXmlTextBehindModel()) {
+        if (tab.isTextBehindModel()) {
             var snapshot = tab.view.getCodeArea().getContent().snapshot();
             content = snapshot::getText;
         } else {
@@ -1147,6 +1147,7 @@ final class EditorSchemaBinding {
                     return; // the element tree did not fit into memory for IntelliSense: no second attempt here
                 }
                 if (data == null) {
+                    // off the FX thread: loadXmlSchemaProviderAsync
                     var service = new org.fxt.freexmltoolkit.service.XsdDocumentationService();
                     service.setXsdFilePath(xsdFile.getAbsolutePath());
                     service.setEagerSampleData(false);

@@ -476,7 +476,7 @@ public class EditorHost extends BorderPane {
     public java.util.concurrent.CompletableFuture<Void> whenDocumentTextCurrent(OpenDocument document) {
         for (Tab tab : allTabs()) {
             if (document != null && tab instanceof EditorTab editorTab && editorTab.document == document) {
-                return editorTab.xmlTextCurrentAsync();
+                return editorTab.textCurrentAsync();
             }
         }
         return java.util.concurrent.CompletableFuture.completedFuture(null);

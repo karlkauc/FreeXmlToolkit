@@ -122,8 +122,7 @@ final class JsonEditorView implements EditorView {
 
     /**
      * Accepts the JSON Schema file when it is readable and parses as JSON.
-     * Cheap and thread-agnostic: called from worker threads (auto-detection)
-     * and the FX thread (manual binding) alike.
+     * Reads the file: called on worker threads only (detection and manual binding, see EditorSchemaBinding).
      */
     @Override
     public boolean loadSchema(File schema) {
