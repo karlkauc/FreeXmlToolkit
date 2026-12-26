@@ -451,6 +451,34 @@ class LargeFileViewTest {
                 () -> view.problemsLabelForTesting().startsWith("The document is well-formed.")));
     }
 
+    /** Telemetry: the menu downloaded the declared schema on the FX thread and froze the window. */
+    @Test
+    void looksForTheDeclaredSchemaOffTheFxThread(@TempDir Path dir) throws Exception {
+        Path xsd = Files.writeString(dir.resolve("orders.xsd"), """
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="orders"/></xs:schema>
+                """);
+        LargeFileView view = open(orders(dir, 30));
+        List<Boolean> onFxThread = new java.util.concurrent.CopyOnWriteArrayList<>();
+        view.declaredSchemaFinder = file -> {
+            onFxThread.add(javafx.application.Platform.isFxApplicationThread());
+            return onFxThread.size() == 1 ? null : xsd.toFile(); // the first look fails, as without a network
+        };
+        var menu = (javafx.scene.control.MenuButton) view.lookup("#large-file-validate");
+        var item = menu.getItems().stream().filter(i -> "large-file-validate-declared".equals(i.getId()))
+                .findFirst().orElseThrow();
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> menu.getOnShowing().handle(null));
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> item.isDisable() && item.getText().endsWith("(none)")));
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> menu.getOnShowing().handle(null));
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> !item.isDisable() && item.getText().equals("Against orders.xsd")));
+
+        WaitForAsyncUtils.waitForAsyncFx(2000, view::onValidateDeclared);
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS, () -> WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> view.problemsLabelForTesting().contains("orders.xsd")));
+        assertEquals(List.of(false, false, false), onFxThread);
+    }
+
     @Test
     void highlightsXml() {
         List<Text> parts = LargeFileView.highlight("<a id=\"1\">x<!-- c --></a>");

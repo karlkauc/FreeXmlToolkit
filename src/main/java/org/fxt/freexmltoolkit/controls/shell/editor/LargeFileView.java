@@ -160,6 +160,11 @@ public class LargeFileView extends VBox {
     @FXML private Label status;
     @FXML private javafx.scene.control.MenuButton validateButton;
     @FXML private MenuItem validateDeclared;
+    /** whether the menu item names the declared schema, or a search for it runs */
+    private boolean declaredShown;
+    /** finds the declared schema, {@code null} = none; never called on the FX thread, replaced by tests */
+    java.util.function.Function<Path, java.io.File> declaredSchemaFinder =
+            file -> LargeFileValidation.declaredSchema(file).orElse(null);
     @FXML private javafx.scene.control.Tab problemsTab;
     @FXML private Label problemsLabel;
     @FXML private javafx.scene.control.TableView<LargeFileValidation.Problem> problems;
@@ -2046,19 +2051,48 @@ public class LargeFileView extends VBox {
             return row;
         });
         validateButton.setOnShowing(e -> {
-            if (validateDeclared.getUserData() == null) {
-                validateDeclared.setUserData(Boolean.TRUE);
-                java.io.File declared = LargeFileValidation.declaredSchema(path).orElse(null);
+            if (declaredShown) {
+                return;
+            }
+            declaredShown = true;
+            validateDeclared.setDisable(true);
+            validateDeclared.setText(I18n.t("LargeFileView.validate-declared-looking"));
+            findDeclaredSchema(declared -> {
+                declaredShown = declared != null; // none found (offline?): look again the next time
                 validateDeclared.setDisable(declared == null);
                 validateDeclared.setText(declared == null ? I18n.t("LargeFileView.validate-declared-none")
                         : I18n.t("LargeFileView.validate-against", declared.getName()));
+            });
+        });
+    }
+
+    /** Looks for the declared schema on a worker thread (it may be downloaded); {@code found} gets it or {@code null}. */
+    private void findDeclaredSchema(Consumer<java.io.File> found) {
+        org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
+            java.io.File declared = null;
+            try {
+                declared = declaredSchemaFinder.apply(path);
+            } catch (RuntimeException e) {
+                logger.warn("Could not look for the declared schema: {}", e.getMessage(), e);
             }
+            java.io.File schema = declared;
+            Platform.runLater(() -> {
+                if (!closed.get()) {
+                    found.accept(schema);
+                }
+            });
         });
     }
 
     @FXML
     public void onValidateDeclared() {
-        validate(LargeFileValidation.declaredSchema(path).orElse(null), true);
+        validateButton.setDisable(true);
+        status.setText(I18n.t("LargeFileView.validate-declared-looking"));
+        findDeclaredSchema(schema -> {
+            validateButton.setDisable(index == null);
+            status.setText("");
+            validate(schema, true);
+        });
     }
 
     @FXML
