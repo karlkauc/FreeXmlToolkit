@@ -151,7 +151,7 @@
   },
   "validate-xml": {
    "en": {
-    "seconds": 390,
+    "seconds": 391,
     "subtitles": true,
     "chapters": [
      [
@@ -175,11 +175,11 @@
       "Make a mistake"
      ],
      [
-      137,
+      138,
       "Read the problem"
      ],
      [
-      185,
+      186,
       "Many problems at a glance"
      ],
      [
@@ -187,7 +187,7 @@
       "Fix with auto-completion"
      ],
      [
-      310,
+      311,
       "Check whole folders"
      ]
     ]
@@ -209,27 +209,27 @@
       "Wie das Schema gefunden wird"
      ],
      [
-      90,
+      91,
       "Mit F8 prüfen"
      ],
      [
-      131,
+      132,
       "Einen Fehler einbauen"
      ],
      [
-      144,
+      145,
       "Das Problem lesen"
      ],
      [
-      196,
+      197,
       "Mehrere Fehler im Griff"
      ],
      [
-      301,
+      302,
       "Beheben mit der Autovervollständigung"
      ],
      [
-      324,
+      325,
       "Ganze Ordner prüfen"
      ]
     ]
