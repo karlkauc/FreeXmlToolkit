@@ -54,7 +54,7 @@ plugins {
     id("org.cyclonedx.bom") version "3.6.1"
 }
 
-version = "3.12.0"
+version = "3.13.0"
 
 // SBOM: only what ships (runtime classpath), not test or code-analysis tools. The release
 // workflow attaches build/reports/cyclonedx-direct/bom.{json,xml} to every GitHub release.
