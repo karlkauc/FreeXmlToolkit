@@ -206,6 +206,16 @@ class LargeXmlStructureTest {
         assertTrue(missing instanceof org.fxt.freexmltoolkit.service.telemetry.UserInputFailure, "counted as invalid input");
         assertTrue(missing.getMessage().contains("a[3]"), missing.getMessage());
         assertThrows(LargeXmlStructure.RequestException.class, () -> structure.resolve("/other", 1000, null, null));
+        // without a leading "/" the path may start below the root, as the user guide says
+        assertEquals(structure.resolve("/p:r/a[2]/x[2]", 1000, null, null).getLast().start(),
+                structure.resolve("a[2]/x[2]", 1000, null, null).getLast().start());
+        assertEquals("b", structure.resolve("*[2]", 1000, null, null).get(1).name());
+        assertEquals(LargeXmlStructure.RequestException.Reason.DESCENDANT,
+                assertThrows(LargeXmlStructure.RequestException.class,
+                        () -> structure.resolve("//a", 1000, null, null)).reason());
+        assertEquals(LargeXmlStructure.RequestException.Reason.NOT_FOUND,
+                assertThrows(LargeXmlStructure.RequestException.class,
+                        () -> structure.resolve("other", 1000, null, null)).reason());
         assertThrows(LargeXmlStructure.RequestException.class, () -> structure.resolve("", 1000, null, null));
     }
 

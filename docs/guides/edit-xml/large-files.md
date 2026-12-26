@@ -116,7 +116,7 @@ Jump to any element:
 
 | Action | How |
 |---|---|
-| Go to an element by its path | Type it into **Go to** (or press **Ctrl+L**) and press Enter: `/orders/order[42]`, `order[42]/item[2]`, `*[3]` (the third child, whatever its name). A step without a position means the first. |
+| Go to an element by its path | Type it into **Go to** (or press **Ctrl+L**) and press Enter: `/orders/order[42]`, `order[42]/item[2]`, `*[3]` (the third child, whatever its name). A step without a position means the first. A path without a leading `/` may start below the root element; `//` is not supported. |
 | Go to child number *n* | Type the number into **Child #** above the table and press Enter |
 
 The tree is expanded down to the element and the page of 1,000 children that contains it is shown,

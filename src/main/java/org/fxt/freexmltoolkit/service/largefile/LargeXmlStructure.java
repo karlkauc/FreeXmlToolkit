@@ -38,8 +38,19 @@ public final class LargeXmlStructure {
             implements org.fxt.freexmltoolkit.service.telemetry.UserInputFailure {
         private static final long serialVersionUID = 1L;
 
-        public RequestException(String message) {
+        /** Why the request cannot be met; the lower-case name is a fixed word of the usage statistics. */
+        public enum Reason { EMPTY, DESCENDANT, SYNTAX, POSITION, ROOT, NOT_FOUND, TOO_LARGE }
+
+        private final Reason reason;
+
+        public RequestException(Reason reason, String message) {
             super(message);
+            this.reason = reason;
+        }
+
+        /** @return why the request cannot be met */
+        public Reason reason() {
+            return reason;
         }
     }
 
@@ -643,7 +654,8 @@ public final class LargeXmlStructure {
     /**
      * Resolves a path of the form {@code /a[1]/b[42]/c}: each step is a name (with prefix as in the
      * file) or {@code *}, optionally with a 1-based position (default 1; with {@code *} the position
-     * among all element siblings). A leading {@code /} is optional.
+     * among all element siblings). Without a leading {@code /} the path may also start below the root:
+     * {@code b[42]/c} is {@code /a/b[42]/c}, {@code *[3]} the root's third child.
      *
      * @return the steps from the root down
      * @throws IOException with a message naming the first step that matches nothing
@@ -651,28 +663,41 @@ public final class LargeXmlStructure {
     public List<Step> resolve(String path, int pageSize, BooleanSupplier cancelled, LongConsumer progress)
             throws IOException {
         String text = path == null ? "" : path.strip();
-        while (text.startsWith("/")) {
+        if (text.contains("//")) {
+            throw new RequestException(RequestException.Reason.DESCENDANT, "\"//\" is not supported here; enter the path from"
+                    + " the root, such as /" + root().name() + "/…, or use Find to look for an element by its name.");
+        }
+        boolean relative = !text.startsWith("/");
+        if (!relative) {
             text = text.substring(1);
         }
         if (text.isEmpty()) {
-            throw new RequestException("Enter a path such as /orders/order[42].");
+            throw new RequestException(RequestException.Reason.EMPTY, "Enter a path such as /orders/order[42].");
         }
         String[] parts = text.split("/");
         List<Step> steps = new ArrayList<>();
         Node current = root();
+        if (relative && startsBelowRoot(parts[0].strip(), current.name())) {
+            String[] full = new String[parts.length + 1];
+            full[0] = current.name();
+            System.arraycopy(parts, 0, full, 1, parts.length);
+            parts = full;
+        }
         for (int i = 0; i < parts.length; i++) {
             Matcher matcher = STEP.matcher(parts[i].strip());
             if (!matcher.matches()) {
-                throw new RequestException("Step " + (i + 1) + " (\"" + parts[i] + "\") is not a name with an optional [position].");
+                throw new RequestException(RequestException.Reason.SYNTAX,
+                        "Step " + (i + 1) + " (\"" + parts[i] + "\") is not a name with an optional [position].");
             }
             String name = matcher.group(1);
             long wanted = matcher.group(2) == null ? 1 : Long.parseLong(matcher.group(2));
             if (wanted < 1) {
-                throw new RequestException("Positions start at 1: \"" + parts[i] + "\".");
+                throw new RequestException(RequestException.Reason.POSITION, "Positions start at 1: \"" + parts[i] + "\".");
             }
             if (i == 0) {
                 if (!(name.equals("*") || name.equals(current.name())) || wanted != 1) {
-                    throw new RequestException("The root element is " + current.name() + ", not " + parts[i] + ".");
+                    throw new RequestException(RequestException.Reason.ROOT,
+                            "The root element is " + current.name() + ", not " + parts[i] + ".");
                 }
                 steps.add(new Step(current.name(), 1, 0, current.start(), null));
                 continue;
@@ -697,7 +722,8 @@ public final class LargeXmlStructure {
                 return true;
             }, cancelled, progress);
             if (match[0] == null) {
-                throw new RequestException(parent.xpath() + " has no child " + name + "[" + wanted + "].");
+                throw new RequestException(RequestException.Reason.NOT_FOUND,
+                        parent.xpath() + " has no child " + name + "[" + wanted + "].");
             }
             long pageStart = match[0].index() / pageSize * pageSize;
             if (page[0] == null || page[0].index() != pageStart) {
@@ -708,6 +734,16 @@ public final class LargeXmlStructure {
             current = match[0];
         }
         return steps;
+    }
+
+    /** Whether the first step of a path without a leading {@code /} names a child of the root, not the root itself. */
+    private static boolean startsBelowRoot(String first, String root) {
+        Matcher step = STEP.matcher(first);
+        if (!step.matches()) {
+            return false; // reported as step 1, the way it was typed
+        }
+        boolean namesRoot = step.group(1).equals("*") || step.group(1).equals(root);
+        return !namesRoot || step.group(2) != null && !step.group(2).equals("1");
     }
 
     /**
@@ -797,7 +833,7 @@ public final class LargeXmlStructure {
     public String text(long start, long end, int maxBytes) throws IOException {
         long length = end - start;
         if (length > maxBytes) {
-            throw new RequestException("The element has " + length + " bytes; at most " + maxBytes + " can be opened.");
+            throw new RequestException(RequestException.Reason.TOO_LARGE, "The element has " + length + " bytes; at most " + maxBytes + " can be opened.");
         }
         return new String(index.read(start, (int) length), charset);
     }

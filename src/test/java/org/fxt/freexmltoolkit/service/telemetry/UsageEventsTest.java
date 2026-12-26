@@ -670,6 +670,14 @@ class UsageEventsTest {
         assertEquals("other", jobs.get(1).meta().get("action"));
         assertEquals("java.io.IOException", jobs.get(1).errorCode());
 
+        UsageEvents.largeViewerJob("go_to_xpath", TelemetryEvent.Status.INVALID_INPUT, 1, 5,
+                new org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.RequestException(
+                        org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.RequestException.Reason.NOT_FOUND,
+                        "SECRET message"));
+        TelemetryEvent refused = telemetry.events("large_viewer_job").get(2);
+        assertEquals("not_found", refused.meta().get("reason"));
+        assertFalse(refused.toString().contains("SECRET"), "the message stays out");
+
         UsageEvents.largeViewerSummary(130_000_000_000L, 2_000_000_000L, 3_600_000,
                 java.util.Map.of("children", 40, "search", 2, "My SECRET job", 1), List.of("text", "structure", "SECRET tab"),
                 "search", 9_000, 1);

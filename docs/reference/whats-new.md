@@ -71,6 +71,9 @@ Below: what the next release brings. The released versions are on [What's new in
 - **A right-click into another table of the XML grid** no longer fails when cells of a longer table were selected.
 - **Pasting cells into the XML grid** works when one of the target cells holds nested elements: that cell stays as it
   is, the others are written. Before, nothing was pasted.
+- **Large File Viewer:** opening the **Validate** menu no longer pauses while a declared schema is downloaded, and
+  **Go to** accepts paths that start below the root, such as `order[42]/item[2]`.
+  [More](../guides/edit-xml/large-files.md)
 - **Export Problems to Excel after a batch run** holds the problems of every file, with an overview per file.
   [More](../guides/validate/folders.md#exporting-results)
 - **Files in other encodings** such as ISO-8859-1 no longer fail when a folder is validated or transformed, as the

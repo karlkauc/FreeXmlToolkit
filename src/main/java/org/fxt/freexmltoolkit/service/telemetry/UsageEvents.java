@@ -1459,7 +1459,8 @@ public final class UsageEvents {
     /**
      * A job of the Large File Viewer ended (indexing, search, structure, window, validation, statistics, export,
      * writing an edit back). Carries the action as a fixed word, how long it took, the file's size and the heap in
-     * use - no path, element name, search text or message. A failure names the exception class only.
+     * use - no path, element name, search text or message. A failure names the exception class only, a request the
+     * file cannot meet also why ({@code meta.reason}, a fixed word).
      *
      * @param action     one of the fixed words of {@link #LARGE_VIEWER_ACTIONS}
      * @param status     {@code OK}, {@code CANCELLED} or {@code ERROR}
@@ -1476,6 +1477,9 @@ public final class UsageEvents {
                     .meta("action", LARGE_VIEWER_ACTIONS.contains(action) ? action : "other").meta("heap_mb", heapMb);
             if (failure != null) {
                 b.errorCode(failure.getClass().getName());
+            }
+            if (failure instanceof org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.RequestException request) {
+                b.meta("reason", request.reason().name().toLowerCase(java.util.Locale.ROOT));
             }
         });
     }
