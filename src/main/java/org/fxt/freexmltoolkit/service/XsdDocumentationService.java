@@ -107,6 +107,9 @@ public class XsdDocumentationService {
      */
     private final java.util.Set<java.nio.file.Path> processedSchemaFiles = new java.util.LinkedHashSet<>();
 
+    /** Whether an {@code xs:include} / {@code xs:import} with a location led to no file. */
+    private boolean unresolvedReferences;
+
     int counter;
     boolean parallelProcessing = true;
 
@@ -320,6 +323,11 @@ public class XsdDocumentationService {
      */
     public java.util.Set<java.nio.file.Path> getProcessedSchemaFiles() {
         return processedSchemaFiles;
+    }
+
+    /** @return whether the processed schema includes or imports a location that could not be resolved */
+    public boolean hasUnresolvedReferences() {
+        return unresolvedReferences;
     }
 
     public ImageOutputMethod getImageOutputMethod() {
@@ -1173,6 +1181,7 @@ public class XsdDocumentationService {
         Map<String, java.util.Optional<Path>> remoteResolutions = new HashMap<>();
         Set<Path> processedFiles = new HashSet<>();
         processedSchemaFiles.clear();
+        unresolvedReferences = false;
 
         while (!filesToProcess.isEmpty()) {
             Path currentFile = filesToProcess.poll();
@@ -1192,6 +1201,7 @@ public class XsdDocumentationService {
                 if (includedFile != null) {
                     filesToProcess.add(includedFile);
                 } else if (!location.isEmpty()) {
+                    unresolvedReferences = true;
                     logger.warn("Included file not found: {} (included from {})", location, currentFile);
                 }
             }
@@ -1205,6 +1215,7 @@ public class XsdDocumentationService {
                 if (importedFile != null) {
                     filesToProcess.add(importedFile);
                 } else if (!location.isEmpty()) {
+                    unresolvedReferences = true;
                     logger.warn("Imported file not found: {} (imported from {})", location, currentFile);
                 }
             }

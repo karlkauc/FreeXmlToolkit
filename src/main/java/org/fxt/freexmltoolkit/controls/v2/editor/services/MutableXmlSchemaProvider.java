@@ -77,7 +77,8 @@ public class MutableXmlSchemaProvider implements XmlSchemaProvider {
      * modify the very element map an FX-thread reader (tooltips, IntelliSense) may be
      * iterating — a re-load of a changed schema reference then threw
      * {@link java.util.ConcurrentModificationException}. Building into a fresh object
-     * and publishing it atomically leaves readers on a consistent old snapshot.
+     * and publishing it atomically leaves readers on a consistent old snapshot. Editors of
+     * the same unchanged schema share one such object ({@link SharedSchemaData}).
      *
      * @param xsdFile the XSD file to load
      * @return true if the schema was loaded (and not cleared meanwhile), false otherwise
@@ -95,16 +96,10 @@ public class MutableXmlSchemaProvider implements XmlSchemaProvider {
                 startGeneration = generation;
             }
             try {
-                XsdDocumentationService xsdDocumentationService = new XsdDocumentationService();
-                xsdDocumentationService.setXsdFilePath(xsdFile.getAbsolutePath());
-                // IntelliSense shows a sample only for the few elements a completion lists: generating
-                // all of them up front took minutes (and memory) on large, pattern-heavy schemas.
-                xsdDocumentationService.setEagerSampleData(false);
-                xsdDocumentationService.processXsd(true);
+                XsdDocumentationData newData = SharedSchemaData.load(xsdFile, xsdDocumentationData);
 
                 File oldFile;
                 XsdDocumentationData oldData;
-                XsdDocumentationData newData = xsdDocumentationService.xsdDocumentationData;
                 synchronized (stateLock) {
                     if (generation != startGeneration) {
                         logger.debug("Schema {} was cleared while loading; not published", xsdFile.getName());
