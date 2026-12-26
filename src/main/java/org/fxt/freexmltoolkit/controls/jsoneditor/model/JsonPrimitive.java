@@ -33,6 +33,7 @@ public class JsonPrimitive extends JsonNode {
      * Creates a new JSON null primitive.
      */
     public JsonPrimitive() {
+        super(false);
         this.type = JsonNodeType.NULL;
         this.value = null;
     }
@@ -43,6 +44,7 @@ public class JsonPrimitive extends JsonNode {
      * @param value the string value
      */
     public JsonPrimitive(String value) {
+        super(false);
         this.type = JsonNodeType.STRING;
         this.value = value;
     }
@@ -53,6 +55,7 @@ public class JsonPrimitive extends JsonNode {
      * @param value the numeric value
      */
     public JsonPrimitive(Number value) {
+        super(false);
         this.type = JsonNodeType.NUMBER;
         this.value = value;
     }
@@ -63,6 +66,7 @@ public class JsonPrimitive extends JsonNode {
      * @param value the boolean value
      */
     public JsonPrimitive(Boolean value) {
+        super(false);
         this.type = JsonNodeType.BOOLEAN;
         this.value = value;
     }
@@ -116,9 +120,9 @@ public class JsonPrimitive extends JsonNode {
             this.type = JsonNodeType.STRING;
         }
 
-        pcs.firePropertyChange("value", oldValue, this.value);
+        firePropertyChange("value", oldValue, this.value);
         if (oldType != this.type) {
-            pcs.firePropertyChange("type", oldType, this.type);
+            firePropertyChange("type", oldType, this.type);
         }
     }
 

@@ -74,7 +74,7 @@ public class JsonArray extends JsonNode {
             JsonNode old = children.set(index, value);
             old.setParent(null);
             value.setParent(this);
-            pcs.firePropertyChange("children", null, children);
+            firePropertyChange("children", null, children);
         }
     }
 

@@ -83,7 +83,7 @@ public class JsonTreeView extends VBox implements PropertyChangeListener,
     private String lastSearchText = "";
     private List<TreeItem<JsonNode>> searchMatches = new ArrayList<>();
     private int currentMatchIndex = -1;
-    private final Map<String, TreeItem<JsonNode>> nodeIdToTreeItem = new HashMap<>();
+    private final Map<Long, TreeItem<JsonNode>> nodeIdToTreeItem = new HashMap<>();
 
     // Selection callback
     private java.util.function.Consumer<JsonNode> onSelectionChanged;
@@ -184,9 +184,9 @@ public class JsonTreeView extends VBox implements PropertyChangeListener,
 
     /** Rebuilds the tree items from the (mutated) model, restoring expansion and selection by node id. */
     public void rebuildPreservingState() {
-        Set<String> expandedIds = new HashSet<>();
-        Set<String> knownIds = new HashSet<>(nodeIdToTreeItem.keySet());
-        for (Map.Entry<String, TreeItem<JsonNode>> e : nodeIdToTreeItem.entrySet()) {
+        Set<Long> expandedIds = new HashSet<>();
+        Set<Long> knownIds = new HashSet<>(nodeIdToTreeItem.keySet());
+        for (Map.Entry<Long, TreeItem<JsonNode>> e : nodeIdToTreeItem.entrySet()) {
             if (e.getValue().isExpanded()) {
                 expandedIds.add(e.getKey());
             }
@@ -203,9 +203,9 @@ public class JsonTreeView extends VBox implements PropertyChangeListener,
     }
 
     /** Expansion to restore on items created after {@link #rebuildPreservingState()} (null = default rule). */
-    private Set<String> restoreExpanded;
+    private Set<Long> restoreExpanded;
     /** Ids that had an item before the rebuild: only their expansion is restored, new nodes use the default. */
-    private Set<String> restoreKnown;
+    private Set<Long> restoreKnown;
 
     public void setDocument(JsonDocument document) {
         // Remove old listener

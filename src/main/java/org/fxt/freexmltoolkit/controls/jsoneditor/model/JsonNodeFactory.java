@@ -23,6 +23,8 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -99,6 +101,11 @@ public class JsonNodeFactory {
      * @return the corresponding JsonNode
      */
     public static JsonNode fromGsonElement(JsonElement element) {
+        return fromGsonElement(element, new HashMap<>());
+    }
+
+    /** @param keys the property names seen so far: records repeat them, each is kept once */
+    private static JsonNode fromGsonElement(JsonElement element, Map<String, String> keys) {
         if (element == null || element.isJsonNull()) {
             return JsonPrimitive.nullValue();
         }
@@ -108,11 +115,11 @@ public class JsonNodeFactory {
         }
 
         if (element.isJsonArray()) {
-            return fromGsonArray(element.getAsJsonArray());
+            return fromGsonArray(element.getAsJsonArray(), keys);
         }
 
         if (element.isJsonObject()) {
-            return fromGsonObject(element.getAsJsonObject());
+            return fromGsonObject(element.getAsJsonObject(), keys);
         }
 
         // Fallback
@@ -158,11 +165,11 @@ public class JsonNodeFactory {
     /**
      * Converts a Gson array to JsonArray.
      */
-    private static JsonArray fromGsonArray(com.google.gson.JsonArray gsonArray) {
+    private static JsonArray fromGsonArray(com.google.gson.JsonArray gsonArray, Map<String, String> keys) {
         JsonArray array = new JsonArray();
 
         for (JsonElement element : gsonArray) {
-            array.add(fromGsonElement(element));
+            array.add(fromGsonElement(element, keys));
         }
 
         return array;
@@ -171,12 +178,12 @@ public class JsonNodeFactory {
     /**
      * Converts a Gson object to JsonObject.
      */
-    private static JsonObject fromGsonObject(com.google.gson.JsonObject gsonObject) {
+    private static JsonObject fromGsonObject(com.google.gson.JsonObject gsonObject, Map<String, String> keys) {
         JsonObject obj = new JsonObject();
 
         for (var entry : gsonObject.entrySet()) {
-            JsonNode value = fromGsonElement(entry.getValue());
-            value.setKey(entry.getKey());
+            JsonNode value = fromGsonElement(entry.getValue(), keys);
+            value.setKey(keys.computeIfAbsent(entry.getKey(), key -> key));
             obj.addChild(value);
         }
 

@@ -23,7 +23,7 @@ import java.beans.PropertyChangeSupport;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Base class for all JSON model nodes.
@@ -31,15 +31,19 @@ import java.util.UUID;
  */
 public abstract class JsonNode {
 
-    /**
-     * Property change support for notifying listeners of property changes.
-     */
-    protected final PropertyChangeSupport pcs = new PropertyChangeSupport(this);
+    // A document has one node per value, so every field counts: what most nodes never use is created on demand.
+
+    private static final AtomicLong IDS = new AtomicLong();
 
     /**
-     * Unique identifier for this node, generated as a UUID string.
+     * Listeners of this node, or {@code null} until the first one is added (almost no node has any).
      */
-    private final String id = UUID.randomUUID().toString();
+    private PropertyChangeSupport pcs;
+
+    /**
+     * Unique identifier for this node within this run of the program.
+     */
+    private final long id = IDS.incrementAndGet();
 
     /**
      * The parent node of this node in the JSON tree hierarchy.
@@ -52,16 +56,22 @@ public abstract class JsonNode {
     private String key;
 
     /**
-     * The child nodes of this node.
+     * The child nodes of this node; a shared empty list for a value that has none.
      */
-    protected final List<JsonNode> children = new ArrayList<>();
+    protected List<JsonNode> children;
 
     /**
-     * Protected constructor for subclasses of JsonNode.
-     * This abstract class cannot be instantiated directly.
+     * Constructor for nodes that hold others (document, object, array).
      */
     protected JsonNode() {
-        // Abstract class constructor
+        this(true);
+    }
+
+    /**
+     * @param container whether the node usually has children; without, it gets a list only when one is added
+     */
+    protected JsonNode(boolean container) {
+        children = container ? new ArrayList<>() : Collections.emptyList();
     }
 
     // Position in the source text (for navigation)
@@ -70,11 +80,11 @@ public abstract class JsonNode {
 
     /**
      * Gets the unique identifier for this node.
-     * Each node is assigned a UUID upon creation that remains constant throughout its lifecycle.
+     * Each node is assigned one upon creation that remains constant throughout its lifecycle.
      *
-     * @return the unique identifier string for this node
+     * @return the unique identifier for this node
      */
-    public String getId() {
+    public long getId() {
         return id;
     }
 
@@ -105,7 +115,7 @@ public abstract class JsonNode {
     public void setParent(JsonNode parent) {
         JsonNode oldParent = this.parent;
         this.parent = parent;
-        pcs.firePropertyChange("parent", oldParent, parent);
+        firePropertyChange("parent", oldParent, parent);
     }
 
     /**
@@ -127,7 +137,7 @@ public abstract class JsonNode {
     public void setKey(String key) {
         String oldKey = this.key;
         this.key = key;
-        pcs.firePropertyChange("key", oldKey, key);
+        firePropertyChange("key", oldKey, key);
     }
 
     /**
@@ -187,9 +197,9 @@ public abstract class JsonNode {
      */
     public void addChild(JsonNode child) {
         if (child != null) {
-            children.add(child);
+            writableChildren().add(child);
             child.setParent(this);
-            pcs.firePropertyChange("children", null, children);
+            firePropertyChange("children", null, children);
         }
     }
 
@@ -203,10 +213,17 @@ public abstract class JsonNode {
      */
     public void addChild(int index, JsonNode child) {
         if (child != null && index >= 0 && index <= children.size()) {
-            children.add(index, child);
+            writableChildren().add(index, child);
             child.setParent(this);
-            pcs.firePropertyChange("children", null, children);
+            firePropertyChange("children", null, children);
         }
+    }
+
+    private List<JsonNode> writableChildren() {
+        if (!(children instanceof ArrayList)) {
+            children = new ArrayList<>(children);
+        }
+        return children;
     }
 
     /**
@@ -221,7 +238,7 @@ public abstract class JsonNode {
         boolean removed = children.remove(child);
         if (removed) {
             child.setParent(null);
-            pcs.firePropertyChange("children", null, children);
+            firePropertyChange("children", null, children);
         }
         return removed;
     }
@@ -238,7 +255,7 @@ public abstract class JsonNode {
         if (index >= 0 && index < children.size()) {
             JsonNode removed = children.remove(index);
             removed.setParent(null);
-            pcs.firePropertyChange("children", null, children);
+            firePropertyChange("children", null, children);
             return removed;
         }
         return null;
@@ -376,12 +393,28 @@ public abstract class JsonNode {
     // ==================== PropertyChangeSupport ====================
 
     /**
+     * Tells the listeners, if there are any, that a property changed.
+     */
+    protected final void firePropertyChange(String property, Object oldValue, Object newValue) {
+        if (pcs != null) {
+            pcs.firePropertyChange(property, oldValue, newValue);
+        }
+    }
+
+    private PropertyChangeSupport listeners() {
+        if (pcs == null) {
+            pcs = new PropertyChangeSupport(this);
+        }
+        return pcs;
+    }
+
+    /**
      * Adds a listener to receive property change events for all properties.
      *
      * @param listener the PropertyChangeListener to add
      */
     public void addPropertyChangeListener(PropertyChangeListener listener) {
-        pcs.addPropertyChangeListener(listener);
+        listeners().addPropertyChangeListener(listener);
     }
 
     /**
@@ -390,7 +423,9 @@ public abstract class JsonNode {
      * @param listener the PropertyChangeListener to remove
      */
     public void removePropertyChangeListener(PropertyChangeListener listener) {
-        pcs.removePropertyChangeListener(listener);
+        if (pcs != null) {
+            pcs.removePropertyChangeListener(listener);
+        }
     }
 
     /**
@@ -400,7 +435,7 @@ public abstract class JsonNode {
      * @param listener     the PropertyChangeListener to add
      */
     public void addPropertyChangeListener(String propertyName, PropertyChangeListener listener) {
-        pcs.addPropertyChangeListener(propertyName, listener);
+        listeners().addPropertyChangeListener(propertyName, listener);
     }
 
     /**
@@ -410,13 +445,15 @@ public abstract class JsonNode {
      * @param listener     the PropertyChangeListener to remove
      */
     public void removePropertyChangeListener(String propertyName, PropertyChangeListener listener) {
-        pcs.removePropertyChangeListener(propertyName, listener);
+        if (pcs != null) {
+            pcs.removePropertyChangeListener(propertyName, listener);
+        }
     }
 
     @Override
     public String toString() {
         return getClass().getSimpleName() + "{" +
-                "id='" + id + '\'' +
+                "id=" + id +
                 ", key='" + key + '\'' +
                 ", type=" + getNodeType() +
                 ", children=" + children.size() +

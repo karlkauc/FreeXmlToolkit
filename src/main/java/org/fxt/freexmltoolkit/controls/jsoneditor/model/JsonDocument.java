@@ -86,7 +86,7 @@ public class JsonDocument extends JsonNode {
         if (rootValue != null) {
             addChild(rootValue);
         }
-        pcs.firePropertyChange("rootValue", null, rootValue);
+        firePropertyChange("rootValue", null, rootValue);
     }
 
     /**
@@ -108,7 +108,7 @@ public class JsonDocument extends JsonNode {
     public void setSourceFile(File sourceFile) {
         File oldFile = this.sourceFile;
         this.sourceFile = sourceFile;
-        pcs.firePropertyChange("sourceFile", oldFile, sourceFile);
+        firePropertyChange("sourceFile", oldFile, sourceFile);
     }
 
     /**
@@ -131,7 +131,7 @@ public class JsonDocument extends JsonNode {
     public void setFormat(String format) {
         String oldFormat = this.format;
         this.format = format;
-        pcs.firePropertyChange("format", oldFormat, format);
+        firePropertyChange("format", oldFormat, format);
     }
 
     @Override
