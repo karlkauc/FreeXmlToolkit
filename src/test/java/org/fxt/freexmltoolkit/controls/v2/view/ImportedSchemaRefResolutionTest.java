@@ -122,9 +122,6 @@ class ImportedSchemaRefResolutionTest {
         assertTrue(xmldsigElementCount > 0, "xmldsig schema should have elements");
         System.out.println("xmldsig schema has " + xmldsigElementCount + " elements");
 
-        // Invalidate cache to ensure fresh build
-        XsdVisualTreeBuilder.invalidateCache();
-
         // Build the visual tree with imported schemas
         XsdVisualTreeBuilder builder = new XsdVisualTreeBuilder();
         VisualNode rootNode = builder.buildFromSchema(schema, null, importedSchemas);
@@ -207,7 +204,6 @@ class ImportedSchemaRefResolutionTest {
         assertTrue(typeCount > 0, "Should have parsed types from xmldsig schema");
 
         // Build visual tree from xmldsig schema directly
-        XsdVisualTreeBuilder.invalidateCache();
         XsdVisualTreeBuilder builder = new XsdVisualTreeBuilder();
         VisualNode rootNode = builder.buildFromSchema(xmldsigSchema, null, null);
 

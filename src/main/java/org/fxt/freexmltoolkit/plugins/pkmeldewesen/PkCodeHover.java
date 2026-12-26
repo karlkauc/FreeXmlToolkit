@@ -19,8 +19,6 @@
 package org.fxt.freexmltoolkit.plugins.pkmeldewesen;
 
 import java.time.Duration;
-import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -42,7 +40,11 @@ import org.fxt.freexmltoolkit.controls.shell.ThemeManager;
  */
 final class PkCodeHover {
 
-    private static final Map<CodeArea, PkCodeHover> INSTALLED = new WeakHashMap<>();
+    /**
+     * Property of the code area that holds its hover. Not a static weak map: the hover refers to its area, so such a
+     * map never let go of a closed document's editor.
+     */
+    private static final Object INSTALLED = PkCodeHover.class;
 
     static final Pattern ROW = Pattern.compile("R\\d{3}-\\d{3}");
     static final Pattern COLUMN = Pattern.compile("(?:Wert_)?(C\\d{3}-\\d{3}|E?C\\d{4}[A-Z]{0,2})");
@@ -77,11 +79,11 @@ final class PkCodeHover {
 
     /** Installs the hover on a code area once (later calls do nothing). */
     static synchronized void installOn(CodeArea area, Supplier<PkDictionary> dictionary) {
-        if (area == null || INSTALLED.containsKey(area)) {
+        if (area == null || area.getProperties().containsKey(INSTALLED)) {
             return;
         }
         PkCodeHover hover = new PkCodeHover(area, dictionary);
-        INSTALLED.put(area, hover);
+        area.getProperties().put(INSTALLED, hover);
         // the generic field-label hover stays away from PK reports: this one knows their codes
         area.getProperties().put(org.fxt.freexmltoolkit.controls.shell.editor.DescriberHover.CUSTOM_HOVER, Boolean.TRUE);
         if (area.getMouseOverTextDelay() == null) {

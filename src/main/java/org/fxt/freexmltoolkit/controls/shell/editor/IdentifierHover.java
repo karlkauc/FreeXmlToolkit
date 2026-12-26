@@ -2,8 +2,6 @@ package org.fxt.freexmltoolkit.controls.shell.editor;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -31,7 +29,11 @@ import org.fxt.freexmltoolkit.service.finance.isin.IsinRecord;
  */
 public final class IdentifierHover {
 
-    private static final Map<CodeArea, IdentifierHover> INSTALLED = new WeakHashMap<>();
+    /**
+     * Property of the code area that holds its hover. Not a static weak map: the hover refers to its area, so such a
+     * map never let go of a closed document's editor.
+     */
+    private static final Object INSTALLED = IdentifierHover.class;
 
     private final CodeArea area;
     private final Popup popup = new Popup();
@@ -62,11 +64,11 @@ public final class IdentifierHover {
 
     /** Installs the hover on a code area once; does nothing when the administrator turned both lookups off. */
     public static synchronized void installOn(CodeArea area) {
-        if (area == null || INSTALLED.containsKey(area) || !(Gleif.allowed() || Isin.allowed())) {
+        if (area == null || area.getProperties().containsKey(INSTALLED) || !(Gleif.allowed() || Isin.allowed())) {
             return;
         }
         IdentifierHover hover = new IdentifierHover(area);
-        INSTALLED.put(area, hover);
+        area.getProperties().put(INSTALLED, hover);
         if (area.getMouseOverTextDelay() == null) {
             area.setMouseOverTextDelay(Duration.ofMillis(500));
         }

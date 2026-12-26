@@ -7,7 +7,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -240,12 +239,6 @@ public class XsdVisualTreeBuilder {
         }
     }
 
-    /**
-     * Indexes per schema, by identity hash code. They persist across tree rebuilds for the same
-     * schema, which saves re-scanning large schemas; structural edits invalidate them.
-     */
-    private static final Map<Integer, SchemaIndex> INDEX_CACHE = new ConcurrentHashMap<>();
-
     private final Map<String, VisualNode> nodeMap = new HashMap<>();
     /** Main schema merged with its imports; read-only once built, shared with lazy loaders. */
     private SchemaIndex index = new SchemaIndex();
@@ -275,25 +268,13 @@ public class XsdVisualTreeBuilder {
     private int cardCount = 0;
 
     /**
-     * Clears the static index cache.
-     * Call this when a schema is modified structurally to ensure
-     * fresh index data is used on next build.
-     */
-    public static void invalidateCache() {
-        INDEX_CACHE.clear();
-        logger.debug("Type resolution cache invalidated");
-    }
-
-    /**
-     * Clears the cache for a specific schema.
+     * Drops the index of a schema that was changed structurally, so the next build reads it anew.
      *
-     * @param schema the schema whose cache should be cleared
+     * @param schema the changed schema
      */
     public static void invalidateCacheFor(XsdSchema schema) {
         if (schema != null) {
-            int schemaId = System.identityHashCode(schema);
-            INDEX_CACHE.remove(schemaId);
-            logger.debug("Type resolution cache invalidated for schema: {}", schemaId);
+            schema.forgetDerived(SchemaIndex.class);
         }
     }
 
@@ -556,8 +537,12 @@ public class XsdVisualTreeBuilder {
         return lazyBuilder;
     }
 
+    /**
+     * The schema's index, kept with the schema across tree rebuilds, which saves re-scanning large schemas;
+     * structural edits drop it ({@link #invalidateCacheFor}).
+     */
     private static SchemaIndex cachedIndex(XsdSchema schema) {
-        return INDEX_CACHE.computeIfAbsent(System.identityHashCode(schema), id -> SchemaIndex.of(schema));
+        return schema.derived(SchemaIndex.class, SchemaIndex::of);
     }
 
     /**

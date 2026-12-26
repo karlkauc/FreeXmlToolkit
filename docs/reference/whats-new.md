@@ -67,6 +67,8 @@ Below: what the next release brings. The released versions are on [What's new in
   and transformation results, reports, batch runs and the preview in the browser work in the background.
 - **Editing large schemas** (from about 1 MB) in the Tree, Graphic and Overview views no longer pauses after every
   change: the text follows in the background, and saving waits for it.
+- **Closed documents free their memory.** Closed tabs stayed in memory with their text, model and views until the
+  program ended, and every edit of a schema shown in the Graphic view kept another copy of it.
 - **Opening several files with the same schema** at once, such as a folder of XSD or XSLT files, reads the schema only
   once. It is faster and needs much less memory.
 - **Large YAML documents:** moving the cursor no longer pauses while the matching node is looked up.

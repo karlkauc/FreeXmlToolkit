@@ -213,8 +213,13 @@ public class EditorHost extends BorderPane {
             // still in the list was only moved (drag reorder) and keeps working.
             while (c.next()) {
                 for (Tab removed : c.getRemoved()) {
+                    if (!groups.contains(removed)) {
+                        // later: "Close" of this very menu may be running
+                        Platform.runLater(() -> releaseMenu(removed));
+                    }
                     if (removed instanceof EditorTab et && !groups.contains(et)) {
                         et.closed.set(true);
+                        forgetClosedTab(et);
                     }
                 }
                 for (Tab added : c.getAddedSubList()) {
@@ -4776,6 +4781,30 @@ public class EditorHost extends BorderPane {
                 }
             }
         });
+    }
+
+    /**
+     * Empties a closed tab's menu. JavaFX keeps the menu of a tab that was added while the tab pane was not shown
+     * (the first document after the welcome page) through a listener on the pane, and the menu refers to its tab.
+     */
+    private void releaseMenu(Tab tab) {
+        javafx.scene.control.ContextMenu menu = tab.getContextMenu();
+        if (menu != null && !groups.contains(tab)) {
+            tab.setContextMenu(null);
+            menu.setOnShowing(null);
+            menu.getItems().clear();
+        }
+    }
+
+    /**
+     * Drops the "most recently active" references to a closed tab: they kept its text, model and views in memory
+     * (about 530 MB for a 10 MB XML file that had been shown in every view).
+     */
+    private void forgetClosedTab(EditorTab tab) {
+        xmlFamilyMru.remove(tab);
+        if (lastEditorTab == tab) {
+            lastEditorTab = null;
+        }
     }
 
     /** Drops the host's bookkeeping for a tab that was closed (by the user or programmatically). */

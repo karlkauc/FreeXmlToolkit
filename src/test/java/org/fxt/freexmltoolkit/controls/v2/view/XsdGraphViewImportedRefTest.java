@@ -32,9 +32,6 @@ class XsdGraphViewImportedRefTest {
 
     @Start
     void start(Stage stage) throws Exception {
-        // The builder caches its type/element indexes per schema identity across instances.
-        XsdVisualTreeBuilder.invalidateCache();
-
         XsdSchema schema = new XsdNodeFactory()
                 .fromFile(Path.of("src/test/resources/schema/import_ref/main.xsd"));
         graph = new XsdGraphView(schema);

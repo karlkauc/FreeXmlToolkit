@@ -3793,9 +3793,12 @@ final class EditorTab extends Tab {
         if (!(page instanceof org.w3c.dom.events.EventTarget target)) {
             return;
         }
+        // WebKit keeps the listener beyond the page's life; it must not keep the closed tab with it
+        var tab = new java.lang.ref.WeakReference<>(this);
         previewClickListener = event -> {
-            if (event.getTarget() instanceof org.w3c.dom.Node node) {
-                selectPreviewElement(node);
+            EditorTab shown = tab.get();
+            if (shown != null && event.getTarget() instanceof org.w3c.dom.Node node) {
+                shown.selectPreviewElement(node);
             }
         };
         target.addEventListener("click", previewClickListener, false);

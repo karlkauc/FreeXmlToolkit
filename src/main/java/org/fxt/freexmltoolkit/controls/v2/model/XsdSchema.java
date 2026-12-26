@@ -36,6 +36,8 @@ public class XsdSchema extends XsdNode {
     private final Map<String, XsdSchema> importedSchemas = new HashMap<>();
     private final Map<String, String> nestedIncludeFailures = new LinkedHashMap<>();
     private final Map<Path, Map<String, String>> namespacesByFile = new HashMap<>();
+    /** What others computed from this schema, see {@link #derived}. */
+    private final Map<Class<?>, Object> derived = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * Creates a new XSD schema.
@@ -44,6 +46,28 @@ public class XsdSchema extends XsdNode {
         super("schema");
         // Default namespace for XSD
         namespaces.put("xs", "http://www.w3.org/2001/XMLSchema");
+    }
+
+    /**
+     * Data computed from this schema and kept as long as the schema itself. A static cache is no place for it: such
+     * data refers to the schema's nodes, so the cache would keep every schema ever parsed in memory. A copy of the
+     * schema starts without it.
+     *
+     * @param type    the data's class, which is also its key
+     * @param compute creates it on the first call and after {@link #forgetDerived}
+     * @return the data
+     */
+    public <T> T derived(Class<T> type, java.util.function.Function<XsdSchema, T> compute) {
+        return type.cast(derived.computeIfAbsent(type, key -> compute.apply(this)));
+    }
+
+    /**
+     * Drops data kept by {@link #derived}, because the schema changed.
+     *
+     * @param type the data's class
+     */
+    public void forgetDerived(Class<?> type) {
+        derived.remove(type);
     }
 
     /**

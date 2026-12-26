@@ -22,7 +22,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.function.Function;
 
 import javafx.animation.PauseTransition;
@@ -50,7 +49,11 @@ public final class DescriberHover {
     /** Longer documents get no hover (the element path needs a scan of the text). */
     static final int MAX_LENGTH = 2_000_000;
 
-    private static final Map<CodeArea, DescriberHover> INSTALLED = new WeakHashMap<>();
+    /**
+     * Property of the code area that holds its hover. Not a static weak map: the hover refers to its area, so such a
+     * map never let go of a closed document's editor.
+     */
+    private static final Object INSTALLED = DescriberHover.class;
 
     private final CodeArea area;
     private final Function<ElementDescriber.ElementInfo, List<String>> describer;
@@ -82,11 +85,11 @@ public final class DescriberHover {
     }
 
     static synchronized void installOn(CodeArea area, Function<ElementDescriber.ElementInfo, List<String>> describer) {
-        if (area == null || INSTALLED.containsKey(area)) {
+        if (area == null || area.getProperties().containsKey(INSTALLED)) {
             return;
         }
         DescriberHover hover = new DescriberHover(area, describer);
-        INSTALLED.put(area, hover);
+        area.getProperties().put(INSTALLED, hover);
         if (area.getMouseOverTextDelay() == null) {
             area.setMouseOverTextDelay(Duration.ofMillis(500));
         }

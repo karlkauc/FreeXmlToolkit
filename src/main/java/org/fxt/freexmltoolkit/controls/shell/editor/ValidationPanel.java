@@ -85,9 +85,10 @@ public class ValidationPanel extends VBox {
     /**
      * What the last finished run of each document read: text revision, schema and Schematron. A live run of the
      * same input is skipped - a caret move or tab switch changes nothing, and on a large document (the PK rules of
-     * a 150 MB report take seconds and gigabytes) every needless run costs as much as a real one.
+     * a 150 MB report take seconds and gigabytes) every needless run costs as much as a real one. Kept as a
+     * property of the tab: the input refers to its tab, so a weak map here never let go of a closed document.
      */
-    private final java.util.Map<EditorTab, RunInput> lastRun = new java.util.WeakHashMap<>();
+    private final Object lastRun = new Object();
     /** The input of the run in progress, or {@code null}; a request for the same input does not start a second run. */
     private RunInput running;
     /** A request that came in while another input was running: run once afterwards ({@code null} = none). */
@@ -448,7 +449,7 @@ public class ValidationPanel extends VBox {
             pendingLive = pendingLive == null ? live : pendingLive && live;
             return;
         }
-        if (live && input != null && input.equals(lastRun.get(runTarget.tab())) && showKeptResult(runTarget)) {
+        if (live && input != null && input.equals(runTarget.tab().getProperties().get(lastRun)) && showKeptResult(runTarget)) {
             return; // nothing changed since the last run (caret move, tab switch): its result stands
         }
         // Deferred grid edits of a large XML document: write them into the text off the FX thread first and
@@ -528,7 +529,7 @@ public class ValidationPanel extends VBox {
                             + (showStats ? " · " + elapsedMs + " ms" : "");
                     var state = result.isEmpty() ? EditorHost.ValidationState.VALID : EditorHost.ValidationState.INVALID;
                     if (input != null && !runResult.failed()) {
-                        lastRun.put(input.target().tab(), input);
+                        input.target().tab().getProperties().put(lastRun, input);
                     }
                     java.util.function.Consumer<ExplicitResult> resultHook = onExplicitResult;
                     if (resultHook != null && !runResult.failed() && (!live || explicitJoined)) {

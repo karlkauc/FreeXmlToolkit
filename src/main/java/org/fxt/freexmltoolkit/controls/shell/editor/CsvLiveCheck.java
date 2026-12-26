@@ -38,7 +38,8 @@ final class CsvLiveCheck {
         return t;
     }, "worker.csvlivecheck");
 
-    private static final java.util.Map<EditorTab, CsvLiveCheck> CHECKS = new java.util.WeakHashMap<>();
+    /** Property of the tab that holds its check (a static weak map never let go of the tab the check refers to). */
+    private static final Object CHECK = CsvLiveCheck.class;
 
     private final EditorHost host;
     private final EditorTab tab;
@@ -63,7 +64,7 @@ final class CsvLiveCheck {
     /** Checks the tab while typing when it holds a CSV file. */
     static void install(EditorHost host, EditorTab tab) {
         if (tab.document.isCsv()) {
-            CHECKS.put(tab, new CsvLiveCheck(host, tab));
+            tab.getProperties().put(CHECK, new CsvLiveCheck(host, tab));
         }
     }
 
@@ -134,8 +135,7 @@ final class CsvLiveCheck {
 
     /** Checks the tab again at once (after the delimiter or header setting changed). */
     static void recheck(EditorTab tab) {
-        CsvLiveCheck check = CHECKS.get(tab);
-        if (check != null) {
+        if (tab.getProperties().get(CHECK) instanceof CsvLiveCheck check) {
             check.pause.stop();
             check.check();
         }
