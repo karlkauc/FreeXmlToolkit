@@ -57,6 +57,8 @@ public class XsdExtendedElement implements Serializable {
     private String referencedTypeName;
     // Lists: the shared empty list until something is added - most elements of a large schema have none
     private List<String> children = Collections.emptyList();
+    /** Adds {@link #children} on the first read when the schema was loaded on demand; {@code null} once they are there. */
+    private transient volatile Runnable contentLoader;
 
     // List and Union type information
     private String listItemType;           // For xs:list - the itemType
@@ -702,7 +704,24 @@ public class XsdExtendedElement implements Serializable {
     }
 
     public List<String> getChildren() {
+        Runnable loader = contentLoader;
+        if (loader != null) {
+            loader.run();
+        }
         return Collections.unmodifiableList(children);
+    }
+
+    /**
+     * @param contentLoader adds the children (and their map entries) when they are first read and then clears itself
+     *                      with {@code null}; it may be run by several threads at once
+     */
+    public void setContentLoader(Runnable contentLoader) {
+        this.contentLoader = contentLoader;
+    }
+
+    /** @return whether the children still have to be loaded */
+    public boolean isContentPending() {
+        return contentLoader != null;
     }
 
     public void setChildren(List<String> children) {

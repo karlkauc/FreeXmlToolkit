@@ -228,10 +228,7 @@ final class EditorSchemaBinding {
      * translation fails the grammar is bound without IntelliSense.
      */
     static boolean loadForIntelliSense(EditorTab tab, File schema) {
-        // A schema too large for IntelliSense (DocBook, TEI as RELAX NG) is still bound: validation does not need
-        // the element tree, like a grammar that cannot be translated at all
-        return intelliSenseXsd(schema).map(xsd -> tab.view.loadSchema(xsd) || tab.view.schemaTooLargeForIntelliSense())
-                .orElse(schema != null);
+        return intelliSenseXsd(schema).map(tab.view::loadSchema).orElse(schema != null);
     }
 
     /** @return the XSD that stands for a schema in IntelliSense; empty when a grammar cannot be translated */
@@ -1160,16 +1157,11 @@ final class EditorSchemaBinding {
                 // The editor view has usually just parsed this very XSD for IntelliSense: share that
                 // model (read-only) instead of running the whole schema pipeline a second time.
                 var data = tab.view instanceof XmlEditorView xmlView ? xmlView.loadedSchemaData(xsdFile) : null;
-                if (data == null && tab.view.schemaTooLargeForIntelliSense()) {
-                    return; // the element tree did not fit into memory for IntelliSense: no second attempt here
-                }
                 if (data == null) {
                     // off the FX thread: loadXmlSchemaProviderAsync
                     var service = new org.fxt.freexmltoolkit.service.XsdDocumentationService();
                     service.setXsdFilePath(xsdFile.getAbsolutePath());
-                    service.setEagerSampleData(false);
-                    service.setSourceSnippets(false);
-                    service.processXsd(Boolean.TRUE);
+                    service.processXsdOnDemand(org.fxt.freexmltoolkit.service.XsdDocumentationService.MarkdownMode.ALL);
                     data = service.xsdDocumentationData;
                 }
                 var adapter = new org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XsdSchemaAdapter();

@@ -15,6 +15,12 @@ Below: what the next release brings. The released versions are on [What's new in
 
 - **Choosing a schema that cannot be loaded** now says why: a message names the schema and, for XML, the line and
   column where it is not well-formed. Before, only the status bar showed an error.
+- **Schemas whose components contain each other** (UBL invoices, SIRI, KML) now offer auto-completion, entry helpers and
+  schema information in the Properties panel, and take little memory: UBL 2.1 loads in a few seconds and about 30 MB,
+  before it filled the memory for minutes and was then bound without these helpers. Other large schemas need less memory
+  too. Elements that may contain themselves are suggested at every depth.
+- **Schemas that declare their elements only in included files** (JATS) offer their elements in the editor; before, the
+  suggestions stayed empty.
 
 ## Released versions
 

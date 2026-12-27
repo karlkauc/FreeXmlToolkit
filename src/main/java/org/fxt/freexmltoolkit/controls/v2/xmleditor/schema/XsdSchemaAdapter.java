@@ -31,6 +31,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.fxt.freexmltoolkit.domain.XsdAttributeLookup;
 import org.fxt.freexmltoolkit.domain.XsdDocumentationData;
+import org.fxt.freexmltoolkit.domain.XsdElementPaths;
 import org.fxt.freexmltoolkit.domain.XsdExtendedElement;
 import org.fxt.freexmltoolkit.i18n.I18n;
 
@@ -334,13 +335,8 @@ public class XsdSchemaAdapter implements XmlSchemaProvider {
         if (steps.length == 0 || steps[0].isBlank()) {
             return null;
         }
-        String rootKey = "/" + localName(steps[0]);
-        XsdExtendedElement current = elementMap.get(rootKey);
-        String currentKey = rootKey;
-        for (int i = 1; current != null && i < steps.length; i++) {
-            currentKey = findChildKey(current, elementMap, localName(steps[i]), new java.util.HashSet<>());
-            current = currentKey == null ? null : elementMap.get(currentKey);
-        }
+        List<String> names = java.util.Arrays.stream(steps).map(XsdSchemaAdapter::localName).toList();
+        XsdExtendedElement current = XsdElementPaths.find(xsdDocumentationData, names);
         if (current != null) {
             return current;
         }
@@ -348,7 +344,11 @@ public class XsdSchemaAdapter implements XmlSchemaProvider {
         // Last resort: a local-name match, but ONLY when it is unambiguous across the whole
         // schema. With several same-named declarations, guessing one showed the wrong
         // element's documentation — return null instead of guessing.
-        String local = localName(steps[steps.length - 1]);
+        String local = names.getLast();
+        if (xsdDocumentationData.isExpandedOnDemand()) {
+            List<XsdExtendedElement> declarations = xsdDocumentationData.declarationsNamed(local);
+            return declarations.size() == 1 ? declarations.getFirst() : null;
+        }
         XsdExtendedElement match = null;
         int count = 0;
         for (Map.Entry<String, XsdExtendedElement> entry : elementMap.entrySet()) {
@@ -360,33 +360,6 @@ public class XsdSchemaAdapter implements XmlSchemaProvider {
             }
         }
         return count == 1 ? match : null;
-    }
-
-    /**
-     * Finds the map key of the child with the given local name, descending transparently
-     * through synthetic compositor children (whose element names are SEQUENCE/CHOICE/ALL/GROUP).
-     */
-    private String findChildKey(XsdExtendedElement parent, Map<String, XsdExtendedElement> elementMap,
-                                String childName, java.util.Set<String> visited) {
-        if (parent == null || parent.getChildren() == null || childName == null) {
-            return null;
-        }
-        for (String childKey : parent.getChildren()) {
-            if (childKey == null || childKey.contains("@") || !visited.add(childKey)) {
-                continue; // attributes / cycles
-            }
-            String childLocal = localName(childKey.substring(childKey.lastIndexOf('/') + 1));
-            if (childName.equals(childLocal)) {
-                return childKey;
-            }
-            if (isCompositorName(childLocal)) {
-                String viaCompositor = findChildKey(elementMap.get(childKey), elementMap, childName, visited);
-                if (viaCompositor != null) {
-                    return viaCompositor;
-                }
-            }
-        }
-        return null;
     }
 
     /** @return true for the synthetic compositor node names the documentation model inserts. */

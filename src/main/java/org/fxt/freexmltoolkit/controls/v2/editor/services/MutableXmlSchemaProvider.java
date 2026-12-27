@@ -25,6 +25,7 @@ import java.io.File;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.fxt.freexmltoolkit.domain.XsdDocumentationData;
+import org.fxt.freexmltoolkit.domain.XsdElementPaths;
 import org.fxt.freexmltoolkit.domain.XsdExtendedElement;
 import org.fxt.freexmltoolkit.service.XsdDocumentationService;
 
@@ -58,14 +59,6 @@ public class MutableXmlSchemaProvider implements XmlSchemaProvider {
         logger.debug("MutableXmlSchemaProvider created");
     }
 
-    /** Whether the last {@link #loadSchema} stopped because the schema did not fit into memory. */
-    private volatile boolean lastLoadTooLarge;
-
-    /** @return whether the last load stopped because the schema's element tree did not fit into memory */
-    public boolean lastLoadTooLarge() {
-        return lastLoadTooLarge;
-    }
-
     /** Why the last {@link #loadSchema} failed, or {@code null}. */
     private volatile Exception lastLoadFailure;
 
@@ -92,7 +85,6 @@ public class MutableXmlSchemaProvider implements XmlSchemaProvider {
      * @return true if the schema was loaded (and not cleared meanwhile), false otherwise
      */
     public boolean loadSchema(File xsdFile) {
-        lastLoadTooLarge = false;
         lastLoadFailure = null;
         if (xsdFile == null || !xsdFile.exists()) {
             logger.warn("Cannot load XSD: file is null or does not exist");
@@ -129,10 +121,6 @@ public class MutableXmlSchemaProvider implements XmlSchemaProvider {
                 pcs.firePropertyChange("hasSchema", oldFile != null, true);
 
                 return true;
-            } catch (org.fxt.freexmltoolkit.service.SchemaTooLargeException e) {
-                logger.warn("No IntelliSense for {}: {}", xsdFile.getName(), e.getMessage());
-                lastLoadTooLarge = true;
-                return false;
             } catch (Exception e) {
                 logger.error("Failed to load XSD schema: {}", e.getMessage(), e);
                 lastLoadFailure = e;
@@ -199,27 +187,6 @@ public class MutableXmlSchemaProvider implements XmlSchemaProvider {
         return xsdFile != null ? xsdFile.getAbsolutePath() : null;
     }
 
-    /** Keys of an element map by their last path segment, for {@link #findBestMatchingElement}. */
-    private record KeyIndex(XsdDocumentationData data, java.util.Map<String, java.util.List<String>> byLocalName) {
-    }
-
-    private volatile KeyIndex localNameIndex;
-
-    /** @return the keys of {@code data}'s element map grouped by last segment, in the map's iteration order */
-    private java.util.Map<String, java.util.List<String>> keysByLocalName(XsdDocumentationData data) {
-        KeyIndex index = localNameIndex;
-        if (index == null || index.data() != data) {
-            java.util.Map<String, java.util.List<String>> byLocalName = new java.util.HashMap<>();
-            for (String key : data.getExtendedXsdElementMap().keySet()) {
-                String last = key.substring(key.lastIndexOf('/') + 1);
-                byLocalName.computeIfAbsent(last, k -> new java.util.ArrayList<>()).add(key);
-            }
-            index = new KeyIndex(data, byLocalName);
-            localNameIndex = index;
-        }
-        return index.byLocalName();
-    }
-
     /** {@code segment.replaceAll("\\[.*\\]", "")}: drops everything from the first '[' to the last ']'. */
     private static String withoutPredicate(String segment) {
         int open = segment.indexOf('[');
@@ -252,112 +219,15 @@ public class MutableXmlSchemaProvider implements XmlSchemaProvider {
             return elementMap.get(xpath);
         }
 
-        // Extract element segments from the input XPath (filtering out empty segments)
-        String[] inputSegments = xpath.split("/");
-        java.util.List<String> cleanSegments = new java.util.ArrayList<>();
-        for (String seg : inputSegments) {
-            String cleaned = withoutPredicate(seg).trim();     // Remove predicates
-            int colon = cleaned.lastIndexOf(':');                 // Map keys use local names
-            if (colon >= 0) {
-                cleaned = cleaned.substring(colon + 1);
-            }
-            if (!cleaned.isEmpty()) {
-                cleanSegments.add(cleaned);
+        java.util.List<String> steps = new java.util.ArrayList<>();
+        for (String segment : xpath.split("/")) {
+            String name = withoutPredicate(segment).trim();
+            name = name.substring(name.lastIndexOf(':') + 1); // the schema's paths use local names
+            if (!name.isEmpty()) {
+                steps.add(name);
             }
         }
-
-        if (cleanSegments.isEmpty()) {
-            return null;
-        }
-
-        // Get the target element name (last segment)
-        String targetElement = cleanSegments.get(cleanSegments.size() - 1);
-
-        // All keys that end with the target element name, from an index built once per loaded schema:
-        // scanning every key (tens of thousands for large schemas) ran on each hover, completion and
-        // inspector refresh. XSD paths include compositor elements like SEQUENCE_X, CHOICE_X which we
-        // need to ignore.
-        java.util.List<String> matchingKeys = keysByLocalName(data).getOrDefault(targetElement, java.util.List.of());
-
-        if (matchingKeys.isEmpty()) {
-            logger.debug("No matching keys found for element: {}", targetElement);
-            return null;
-        }
-
-        // If only one match, return it
-        if (matchingKeys.size() == 1) {
-            logger.debug("Single match found for '{}': {}", xpath, matchingKeys.get(0));
-            return elementMap.get(matchingKeys.get(0));
-        }
-
-        // Multiple matches - find the best one by matching parent path segments
-        // Score each key based on how many parent segments match (ignoring SEQUENCE_X, CHOICE_X, etc.)
-        String bestKey = null;
-        int bestScore = -1;
-
-        for (String key : matchingKeys) {
-            int score = calculatePathMatchScore(cleanSegments, key);
-            if (score > bestScore) {
-                bestScore = score;
-                bestKey = key;
-            }
-        }
-
-        if (bestKey != null) {
-            logger.debug("Best match for '{}': {} (score: {})", xpath, bestKey, bestScore);
-            return elementMap.get(bestKey);
-        }
-
-        // Fallback: return first match
-        logger.debug("Fallback match for '{}': {}", xpath, matchingKeys.get(0));
-        return elementMap.get(matchingKeys.get(0));
-    }
-
-    /**
-     * Calculates a match score between clean path segments and an XSD map key.
-     * Higher score means better match.
-     *
-     * @param cleanSegments the cleaned path segments to match
-     * @param mapKey        the XSD map key to compare against
-     * @return the match score (higher is better)
-     */
-    private int calculatePathMatchScore(java.util.List<String> cleanSegments, String mapKey) {
-        // Extract real element names from the map key (filter out SEQUENCE_X, CHOICE_X, etc.)
-        String[] keyParts = mapKey.split("/");
-        java.util.List<String> keyElements = new java.util.ArrayList<>();
-        for (String part : keyParts) {
-            if (!part.isEmpty() && !isCompositorElement(part)) {
-                keyElements.add(part);
-            }
-        }
-
-        // Count how many segments from cleanSegments appear in keyElements in order
-        int score = 0;
-        int keyIndex = 0;
-        for (String segment : cleanSegments) {
-            for (int i = keyIndex; i < keyElements.size(); i++) {
-                if (keyElements.get(i).equals(segment)) {
-                    score++;
-                    keyIndex = i + 1;
-                    break;
-                }
-            }
-        }
-
-        return score;
-    }
-
-    /**
-     * Checks if an element name is an XSD compositor (SEQUENCE_X, CHOICE_X, ALL_X, etc.).
-     *
-     * @param name the element name to check
-     * @return true if the name represents a compositor element
-     */
-    private boolean isCompositorElement(String name) {
-        return name.startsWith("SEQUENCE_") ||
-               name.startsWith("CHOICE_") ||
-               name.startsWith("ALL_") ||
-               name.startsWith("GROUP_");
+        return steps.isEmpty() ? null : XsdElementPaths.findClosest(data, steps);
     }
 
     /**

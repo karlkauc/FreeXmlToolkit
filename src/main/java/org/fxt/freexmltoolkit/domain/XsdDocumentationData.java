@@ -23,6 +23,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.w3c.dom.Node;
@@ -35,6 +37,9 @@ public class XsdDocumentationData {
 
     // Maps an XPath to its corresponding detailed element information.
     private Map<String, XsdExtendedElement> extendedXsdElementMap = new HashMap<>();
+
+    /** On demand only: the declarations of a local element name anywhere in the schema; {@code null} otherwise. */
+    private Function<String, List<XsdExtendedElement>> declarationLookup;
 
     // Caches which elements use a specific type for faster lookups.
     private Map<String, List<XsdExtendedElement>> typeUsageMap = new HashMap<>();
@@ -161,6 +166,30 @@ public class XsdDocumentationData {
 
     public void setExtendedXsdElementMap(Map<String, XsdExtendedElement> extendedXsdElementMap) {
         this.extendedXsdElementMap = extendedXsdElementMap != null ? new HashMap<>(extendedXsdElementMap) : new HashMap<>();
+    }
+
+    /**
+     * Switches to an element map that holds only what was asked for: reading an element's children adds their entries.
+     * Walk it from a root ({@link XsdElementPaths}); iterating it shows just the part read so far.
+     *
+     * @param declarationLookup finds the declarations of a local element name, wherever they are in the schema
+     */
+    public void expandOnDemand(Function<String, List<XsdExtendedElement>> declarationLookup) {
+        this.extendedXsdElementMap = new ConcurrentHashMap<>();
+        this.declarationLookup = declarationLookup;
+    }
+
+    /** @return whether the element map is filled on demand, so it must not be searched by iterating it */
+    public boolean isExpandedOnDemand() {
+        return declarationLookup != null;
+    }
+
+    /**
+     * @param localName a local element name
+     * @return every declaration of that name in the schema files, global ones first; empty unless expanded on demand
+     */
+    public List<XsdExtendedElement> declarationsNamed(String localName) {
+        return declarationLookup == null || localName == null ? List.of() : declarationLookup.apply(localName);
     }
 
     /**

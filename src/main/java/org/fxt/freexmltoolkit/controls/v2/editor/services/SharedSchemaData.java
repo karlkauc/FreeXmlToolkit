@@ -9,7 +9,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.fxt.freexmltoolkit.controls.shell.editor.DiskStamp;
 import org.fxt.freexmltoolkit.domain.XsdDocumentationData;
-import org.fxt.freexmltoolkit.service.SchemaTooLargeException;
 import org.fxt.freexmltoolkit.service.XsdDocumentationService;
 
 /**
@@ -27,7 +26,6 @@ final class SharedSchemaData {
         private Map<Path, DiskStamp> stamps = Map.of();
         /** Whether a later load may reuse the data; loads that waited for it always may. */
         private boolean lasting;
-        private SchemaTooLargeException tooLarge;
         private long finishedNanos;
     }
 
@@ -47,25 +45,19 @@ final class SharedSchemaData {
         Entry entry = ENTRIES.computeIfAbsent(path, p -> new Entry());
         synchronized (entry) {
             boolean waitedForIt = entry.finishedNanos != 0 && requested - entry.finishedNanos < 0;
-            if (waitedForIt && entry.tooLarge != null) {
-                throw entry.tooLarge;
-            }
             XsdDocumentationData shared = entry.data.get();
             if (shared != null && shared != current && (entry.lasting || waitedForIt) && unchanged(entry.stamps)) {
                 return shared;
             }
             entry.data = new WeakReference<>(null);
-            entry.tooLarge = null;
             long started = System.currentTimeMillis();
             DiskStamp before = DiskStamp.of(path);
             try {
                 XsdDocumentationService service = new XsdDocumentationService();
                 service.setXsdFilePath(xsd.getAbsolutePath());
-                // IntelliSense shows a sample only for the few elements a completion lists: generating
-                // all of them up front took minutes (and memory) on large, pattern-heavy schemas.
-                service.setEagerSampleData(false);
-                service.setSourceSnippets(false);
-                service.processXsd(true);
+                // An editor only asks about the places a document really has: the full tree of schemas whose
+                // components contain each other (UBL, SIRI) does not fit into memory.
+                service.processXsdOnDemand(XsdDocumentationService.MarkdownMode.ALL);
 
                 Map<Path, DiskStamp> stamps = new HashMap<>();
                 boolean stable = before != null;
@@ -81,9 +73,6 @@ final class SharedSchemaData {
                 entry.lasting = stable && !service.hasUnresolvedReferences();
                 entry.data = new WeakReference<>(service.xsdDocumentationData);
                 return service.xsdDocumentationData;
-            } catch (SchemaTooLargeException e) {
-                entry.tooLarge = e;
-                throw e;
             } finally {
                 entry.finishedNanos = System.nanoTime();
             }

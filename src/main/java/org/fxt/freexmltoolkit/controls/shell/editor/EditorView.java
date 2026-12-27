@@ -99,14 +99,6 @@ public interface EditorView {
         return false;
     }
 
-    /**
-     * @return whether the last {@link #loadSchema} failed only because the schema's element tree did not fit into
-     *         memory: the schema can still be bound for validation, without IntelliSense
-     */
-    default boolean schemaTooLargeForIntelliSense() {
-        return false;
-    }
-
     /** @return why the last {@link #loadSchema} failed, for the user; {@code null} if it did not or that is unknown */
     default Exception schemaLoadFailure() {
         return null;

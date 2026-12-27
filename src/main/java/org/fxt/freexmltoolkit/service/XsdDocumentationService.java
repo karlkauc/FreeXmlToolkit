@@ -231,6 +231,15 @@ public class XsdDocumentationService {
      */
     private final Map<String, List<Node>> derivedComplexTypes = new HashMap<>();
 
+    /** Set by {@link #processXsdOnDemand}: what is below an element is added when its children are first read. */
+    private boolean onDemand;
+    /** On demand: named element declarations of all schema files by local name. */
+    private final Map<String, List<Node>> declarationsByName = new HashMap<>();
+    /** On demand: declarations looked up by name, outside of any path from a root. */
+    private final Map<Node, XsdExtendedElement> detachedDeclarations = new IdentityHashMap<>();
+    /** On demand: elements whose content is being added right now. */
+    private final Set<XsdExtendedElement> loadingContent = Collections.newSetFromMap(new IdentityHashMap<>());
+
     /** Set by {@link #processXsd}: every global element is expanded, so sample generation needs no expansion. */
     private boolean fullyProcessed;
     private boolean schemaLoaded;
@@ -782,6 +791,91 @@ public class XsdDocumentationService {
     }
 
     /**
+     * Parses the schema for an editor: only the global elements are in the element map, everything below an element is
+     * added when its children are first read ({@link XsdExtendedElement#getChildren()}). The full tree of
+     * {@link #processXsd(MarkdownMode)} repeats a declaration for every path that leads to it, which for components
+     * that contain each other is a product, not a sum (UBL: 261 declarations, more than eight million paths).
+     * The global elements of included files are roots too (JATS declares all of its elements in one).
+     *
+     * @param markdownMode how the Markdown renderer is applied
+     * @throws Exception if the schema cannot be processed
+     */
+    public void processXsdOnDemand(MarkdownMode markdownMode) throws Exception {
+        onDemand = true;
+        eagerSampleData = false;
+        sourceSnippets = false;
+        loadSchemaDefinitions(markdownMode);
+        resetExpansion();
+        detachedDeclarations.clear();
+        xsdDocumentationData.expandOnDemand(this::declarationsNamed);
+        for (Node globalElement : sampleRootElements()) {
+            traverseNode(globalElement, "/" + getAttributeValue(globalElement, "name"), null, 0, new HashSet<>());
+        }
+    }
+
+    /**
+     * Adds what is below an element of an on-demand schema. One element at a time: the maps and memos of this service
+     * are not thread-safe. The recursion guard starts anew, because expansion stops at the next element anyway.
+     */
+    private synchronized void loadContent(XsdExtendedElement element, Node node, Node typeDefinition, int level,
+                                          String namespacePrefix, String namespaceUri) {
+        if (!element.isContentPending() || !loadingContent.add(element)) {
+            return; // another thread was faster, or this very expansion reads its own element
+        }
+        String outerPrefix = forcedNamespacePrefixThreadLocal.get();
+        String outerUri = forcedNamespaceUriThreadLocal.get();
+        restoreForcedNamespace(namespacePrefix, namespaceUri);
+        try {
+            processElementContent(node, typeDefinition, element.getCurrentXpath(), level, new HashSet<>());
+        } catch (RuntimeException e) {
+            logger.error("Content of element '{}' could not be read from the schema", element.getElementName(), e);
+        } finally {
+            restoreForcedNamespace(outerPrefix, outerUri);
+            loadingContent.remove(element);
+            element.setContentLoader(null);
+        }
+    }
+
+    /** On demand: the declarations of a name, each expanded as a root of its own unless it is one already. */
+    private synchronized List<XsdExtendedElement> declarationsNamed(String localName) {
+        List<XsdExtendedElement> found = new ArrayList<>();
+        XsdExtendedElement root = xsdDocumentationData.getExtendedXsdElementMap().get("/" + localName);
+        if (root != null) {
+            found.add(root);
+        }
+        for (Node declaration : declarationsByName.getOrDefault(localName, List.of())) {
+            boolean global = "schema".equals(declaration.getParentNode().getLocalName());
+            if (global && root != null && instanceNamespace(declaration).equals(instanceNamespace(root.getCurrentNode()))) {
+                continue;
+            }
+            found.add(detachedDeclarations.computeIfAbsent(declaration, node -> {
+                String xpath = "/DECLARATION_" + detachedDeclarations.size() + "/" + localName;
+                traverseNode(node, xpath, null, 0, new HashSet<>());
+                return xsdDocumentationData.getExtendedXsdElementMap().get(xpath);
+            }));
+        }
+        return found;
+    }
+
+    /** Collects every named element declaration of a schema document, global ones before local ones. */
+    private void collectDeclarations(Node parent) {
+        for (Node child : getDirectChildElements(parent)) {
+            String name = "element".equals(child.getLocalName()) ? getAttributeValue(child, "name") : null;
+            if (name != null) {
+                List<Node> sameName = declarationsByName.computeIfAbsent(name, k -> new ArrayList<>(1));
+                if ("schema".equals(parent.getLocalName())) {
+                    sameName.addFirst(child);
+                } else {
+                    sameName.add(child);
+                }
+            }
+            if (!"annotation".equals(child.getLocalName())) {
+                collectDeclarations(child);
+            }
+        }
+    }
+
+    /**
      * Loads the schema - all schema files, the global definition caches and the sample type resolver - without
      * expanding any element. Does nothing but update the Markdown mode when the schema is already loaded. The sample
      * XML methods load on demand; call this directly to get loading errors as exceptions.
@@ -1324,6 +1418,7 @@ public class XsdDocumentationService {
         substitutionMembers.clear();
         derivedComplexTypes.clear();
         samplePrefixes.clear();
+        declarationsByName.clear();
         Path main = new File(this.xsdFilePath).toPath().toAbsolutePath().normalize();
         String mainNamespace = doc != null ? doc.getDocumentElement().getAttribute("targetNamespace") : "";
         for (Path currentFile : schemaFilesToScan()) {
@@ -1331,6 +1426,9 @@ public class XsdDocumentationService {
             Document document = parseXsdFile(currentFile);
             initializeCaches(document);
             collectSampleRootCandidates(document, currentFile.equals(main), mainNamespace);
+            if (onDemand) {
+                collectDeclarations(document.getDocumentElement());
+            }
         }
     }
 
@@ -1415,7 +1513,8 @@ public class XsdDocumentationService {
         if (expansionNodeLimit >= 0 && xsdDocumentationData.getExtendedXsdElementMap().size() > expansionNodeLimit) {
             throw SampleXmlLimits.nodeLimitExceeded(expansionRootName, expansionNodeLimit);
         }
-        if (++nodesSinceMemoryCheck >= MEMORY_CHECK_INTERVAL) {
+        // on demand a call adds one element's content: never worth an exception in the middle of the editor
+        if (!onDemand && ++nodesSinceMemoryCheck >= MEMORY_CHECK_INTERVAL) {
             nodesSinceMemoryCheck = 0;
             if (memoryNearlyFull.getAsBoolean()) {
                 // stop before an OutOfMemoryError, which would leave the whole application broken
@@ -1983,17 +2082,14 @@ public class XsdDocumentationService {
                         addWildcardPlaceholder(child, currentXPath, level + 1);
                     }
                 }
+            } else if (onDemand) {
+                Node typeDefinition = typeDefinitionNode;
+                String namespacePrefix = forcedNamespacePrefixThreadLocal.get();
+                String namespaceUri = forcedNamespaceUriThreadLocal.get();
+                extendedElem.setContentLoader(
+                        () -> loadContent(extendedElem, node, typeDefinition, level, namespacePrefix, namespaceUri));
             } else {
-                Node contentModel = findContentModel(node, typeDefinitionNode);
-                if (contentModel != null) {
-                    // Handle complex content (sequence, choice, extension, etc.)
-                    processComplexContent(contentModel, currentXPath, level, visitedOnPath);
-                }
-
-                // Additionally process attributes that are defined directly on the complexType
-                // (i.e., siblings of <sequence>/<choice>), which are not inside the content model.
-                Node attributeContext = (typeDefinitionNode != null) ? typeDefinitionNode : node;
-                processAttributes(attributeContext, currentXPath, level, visitedOnPath);
+                processElementContent(node, typeDefinitionNode, currentXPath, level, visitedOnPath);
             }
         }
 
@@ -2067,6 +2163,21 @@ public class XsdDocumentationService {
         } else {
             extendedElem.setSampleDataSupplier(() -> lazySample(extendedElem));
         }
+    }
+
+    /** Adds the particles and attributes of an element below {@code currentXPath}. */
+    private void processElementContent(Node node, Node typeDefinitionNode, String currentXPath, int level,
+                                       Set<Node> visitedOnPath) {
+        Node contentModel = findContentModel(node, typeDefinitionNode);
+        if (contentModel != null) {
+            // Handle complex content (sequence, choice, extension, etc.)
+            processComplexContent(contentModel, currentXPath, level, visitedOnPath);
+        }
+
+        // Additionally process attributes that are defined directly on the complexType
+        // (i.e., siblings of <sequence>/<choice>), which are not inside the content model.
+        Node attributeContext = (typeDefinitionNode != null) ? typeDefinitionNode : node;
+        processAttributes(attributeContext, currentXPath, level, visitedOnPath);
     }
 
     /** First-read sample of a lazily loaded schema; the generator is not thread-safe, hence the lock. */

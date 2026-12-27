@@ -94,11 +94,6 @@ final class XmlEditorView implements EditorView {
     }
 
     @Override
-    public boolean schemaTooLargeForIntelliSense() {
-        return schemaProvider.lastLoadTooLarge();
-    }
-
-    @Override
     public Exception schemaLoadFailure() {
         return schemaProvider.lastLoadFailure();
     }
