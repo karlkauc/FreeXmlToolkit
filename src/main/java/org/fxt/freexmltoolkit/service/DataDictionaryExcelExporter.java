@@ -414,14 +414,18 @@ public class DataDictionaryExcelExporter {
         if (element.getCurrentNode() == null) {
             return "1";
         }
-        return getAttributeValue(element.getCurrentNode(), "minOccurs", "1");
+        return XsdDocumentationExportSupport.placesOf(element)
+                .map(place -> getAttributeValue(place.getOccurrenceNode(), "minOccurs", "1"))
+                .distinct().collect(java.util.stream.Collectors.joining(" / "));
     }
 
     private String getMaxOccurs(XsdExtendedElement element) {
         if (element.getCurrentNode() == null) {
             return "1";
         }
-        return getAttributeValue(element.getCurrentNode(), "maxOccurs", "1");
+        return XsdDocumentationExportSupport.placesOf(element)
+                .map(place -> getAttributeValue(place.getOccurrenceNode(), "maxOccurs", "1"))
+                .distinct().collect(java.util.stream.Collectors.joining(" / "));
     }
 
     private String getRestrictionBase(XsdExtendedElement element) {

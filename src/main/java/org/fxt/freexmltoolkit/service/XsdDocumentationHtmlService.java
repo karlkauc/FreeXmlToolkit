@@ -1366,10 +1366,8 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
         if (element == null || element.getCurrentNode() == null) {
             return "1"; // Default
         }
-        return xsdDocumentationData.isDocumentedByDeclaration()
-                ? XsdDocumentationExportSupport.placesOf(element).map(this::cardinalityAt).distinct()
-                        .collect(Collectors.joining(" / "))
-                : cardinalityOf(element.getCurrentNode());
+        return XsdDocumentationExportSupport.placesOf(element).map(this::cardinalityAt).distinct()
+                .collect(Collectors.joining(" / "));
     }
 
     private String cardinalityOf(Node node) {
@@ -1789,7 +1787,7 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
 
     /** The cardinality of one place: a reference's own bounds, not those of the declaration it points to. */
     private String cardinalityAt(XsdExtendedElement place) {
-        return cardinalityOf(place.getCardinalityNode() != null ? place.getCardinalityNode() : place.getCurrentNode());
+        return cardinalityOf(place.getOccurrenceNode());
     }
 
     public String getBreadCrumbs(XsdExtendedElement element) {

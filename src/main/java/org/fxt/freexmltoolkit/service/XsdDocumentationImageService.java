@@ -952,7 +952,7 @@ public class XsdDocumentationImageService {
             double nameWidth = nameBounds.getBounds2D().getWidth();
 
             // Get cardinality string and calculate badge width
-            org.w3c.dom.Node childDomNode = childElement.getCurrentNode();
+            org.w3c.dom.Node childDomNode = childElement.getOccurrenceNode();
             String minOccurs = getAttributeValue(childDomNode, "minOccurs", "1");
             String maxOccurs = getAttributeValue(childDomNode, "maxOccurs", "1");
             String cardinality = getCardinalityString(minOccurs, maxOccurs);
@@ -1007,8 +1007,8 @@ public class XsdDocumentationImageService {
         // Group cardinality
         String groupCardinality = "";
         Node particleNode = null;
-        if (!childElements.isEmpty() && childElements.getFirst().getCurrentNode() != null) {
-            particleNode = childElements.getFirst().getCurrentNode().getParentNode();
+        if (!childElements.isEmpty() && childElements.getFirst().getOccurrenceNode() != null) {
+            particleNode = childElements.getFirst().getOccurrenceNode().getParentNode();
         }
 
         if (particleNode != null) {

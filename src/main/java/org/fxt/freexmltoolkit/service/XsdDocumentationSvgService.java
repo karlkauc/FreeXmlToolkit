@@ -1136,7 +1136,7 @@ public class XsdDocumentationSvgService {
      * Check if element is optional (minOccurs = 0 or use = optional for attributes)
      */
     private boolean isElementOptional(XsdExtendedElement element) {
-        Node node = element.getCurrentNode();
+        Node node = element.getOccurrenceNode();
         if (node == null) {
             return false;
         }
@@ -1154,7 +1154,7 @@ public class XsdDocumentationSvgService {
      * Check if element can repeat (maxOccurs > 1 or unbounded)
      */
     private boolean isElementRepeatable(XsdExtendedElement element) {
-        Node node = element.getCurrentNode();
+        Node node = element.getOccurrenceNode();
         if (node == null) {
             return false;
         }
@@ -1177,7 +1177,7 @@ public class XsdDocumentationSvgService {
     }
 
     private String getCardinality(XsdExtendedElement element) {
-        Node node = element.getCurrentNode();
+        Node node = element.getOccurrenceNode();
         if (node == null) {
             return "";
         }

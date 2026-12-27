@@ -30,6 +30,9 @@ Below: what the next release brings. The released versions are on [What's new in
 - **HTML documentation** covers global elements declared in included files (a schema with nothing else, such as JATS, had
   no start page), and types without a page of their own are no
   longer shown as links that lead nowhere.
+- **Documentation shows how often a referenced element occurs**: for elements and attributes included by `ref`, the HTML
+  pages, the overview diagram and the Excel data dictionary show the bounds of the reference. Before, they showed those of
+  the global declaration, usually `1`.
 - **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
 
 ## Released versions

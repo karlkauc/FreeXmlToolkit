@@ -569,6 +569,16 @@ public class XsdExtendedElement implements Serializable {
         return cardinalityNode;
     }
 
+    /**
+     * The node that says how often the element occurs at its place: the reference when it is included by {@code ref},
+     * otherwise its declaration.
+     *
+     * @return the node with {@code minOccurs}/{@code maxOccurs} or {@code use}
+     */
+    public Node getOccurrenceNode() {
+        return cardinalityNode != null ? cardinalityNode : currentNode;
+    }
+
     public void setCardinalityNode(Node cardinalityNode) {
         this.cardinalityNode = cardinalityNode;
     }
