@@ -4647,6 +4647,12 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <ul>
 <li><strong>Choosing a schema that cannot be loaded</strong> now says why: a message names the schema and, for XML, the line and
   column where it is not well-formed. Before, only the status bar showed an error.</li>
+<li><strong>Schemas whose components contain each other</strong> (UBL invoices, SIRI, KML) now offer auto-completion, entry helpers and
+  schema information in the Properties panel, and take little memory: UBL 2.1 loads in a few seconds and about 30 MB,
+  before it filled the memory for minutes and was then bound without these helpers. Other large schemas need less memory
+  too. Elements that may contain themselves are suggested at every depth.</li>
+<li><strong>Schemas that declare their elements only in included files</strong> (JATS) offer their elements in the editor; before, the
+  suggestions stayed empty.</li>
 </ul>
 <h2 id="released-versions">Released versions<a class="headerlink" href="#released-versions" title="Permanent link">¶</a></h2>
 <ul>
