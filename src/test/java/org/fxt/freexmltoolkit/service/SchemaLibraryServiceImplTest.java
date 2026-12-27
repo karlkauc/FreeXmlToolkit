@@ -24,6 +24,8 @@ class SchemaLibraryServiceImplTest {
     @TempDir Path dir;
     SchemaResourceCache cache;
     SchemaLibraryServiceImpl svc;
+    /** Every instance has its own writer thread, a reloaded one too. */
+    private final java.util.List<SchemaLibraryServiceImpl> created = new java.util.ArrayList<>();
 
     @BeforeEach
     void setUp() {
@@ -34,15 +36,17 @@ class SchemaLibraryServiceImplTest {
     /** Reloads from disk; {@code awaitSave()} first because the writer runs off-thread (I6). */
     SchemaLibraryServiceImpl newService() {
         if (svc != null) svc.awaitSave();
-        return new SchemaLibraryServiceImpl(dir.resolve("schema-library.json"), cache,
+        SchemaLibraryServiceImpl service = new SchemaLibraryServiceImpl(dir.resolve("schema-library.json"), cache,
                 () -> new ByteArrayInputStream(BUNDLED.getBytes(StandardCharsets.UTF_8)));
+        created.add(service);
+        return service;
     }
 
     @org.junit.jupiter.api.AfterEach
     void flushWriter() {
         // The library persists on a background writer thread; wait for it so the @TempDir
         // cleanup does not race with a file still being written.
-        if (svc != null) svc.awaitSave();
+        created.forEach(SchemaLibraryServiceImpl::awaitSave);
     }
 
     @Test
