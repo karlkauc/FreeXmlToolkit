@@ -2,11 +2,15 @@ package org.fxt.freexmltoolkit.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.awt.Color;
+import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+
+import javax.imageio.ImageIO;
 
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -18,7 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Components included by {@code ref} are documented with the bounds of the reference, not with those of the global
- * declaration, which has none.
+ * declaration, which has none. Also: diagrams for Word have no drop shadows.
  */
 class ReferenceOccurrenceDocTest {
 
@@ -98,5 +102,25 @@ class ReferenceOccurrenceDocTest {
         }
         assertTrue(rows.contains("note 0 7 0..7"), rows.toString());
         assertTrue(rows.contains("note 1 1 1"), rows.toString());
+    }
+
+    @Test
+    void diagramsForWordHaveNoShadow(@TempDir Path dir) throws Exception {
+        var elements = service(dir).xsdDocumentationData.getExtendedXsdElementMap();
+        Path png = dir.resolve("order.png");
+        assertNotNull(new XsdDocumentationImageService(elements).generateImage(elements.get("/order"), png.toFile(), 2f));
+        BufferedImage image = ImageIO.read(png.toFile());
+        // The first column that is not white is the box's border; a shadow would put a faint grey one before it
+        for (int x = 0; x < image.getWidth(); x++) {
+            int darkest = 255;
+            for (int y = 0; y < image.getHeight(); y++) {
+                darkest = Math.min(darkest, new Color(image.getRGB(x, y)).getRed());
+            }
+            if (darkest < 255) {
+                assertTrue(darkest < 150, "the border comes first, but column " + x + " is only " + darkest);
+                return;
+            }
+        }
+        fail("nothing was drawn");
     }
 }

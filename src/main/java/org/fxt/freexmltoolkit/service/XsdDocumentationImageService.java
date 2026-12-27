@@ -438,7 +438,7 @@ public class XsdDocumentationImageService {
     /**
      * Writes the diagram of an element as a PNG rendered at {@code scale} times its size, for
      * documents that scale it back down (Word): sharp when printed or zoomed. The PNG export used
-     * elsewhere is unchanged.
+     * elsewhere is unchanged. Drawn without drop shadows, which make the file larger and take longer to draw.
      *
      * <p>A diagram longer than {@link #MAX_PRINT_DIAGRAM_UNITS} is drawn smaller: the document shrinks it to the page
      * anyway, and its full size took hundreds of megabytes.</p>
@@ -459,6 +459,7 @@ public class XsdDocumentationImageService {
                 return null;
             }
             Document optimized = optimizeSvgForPngRendering(svgDocument);
+            removeFilters(optimized.getDocumentElement());
             PNGTranscoder transcoder = new PNGTranscoder();
             transcoder.addTranscodingHint(PNGTranscoder.KEY_BACKGROUND_COLOR, Color.WHITE);
             String width = root.getAttribute("width");
