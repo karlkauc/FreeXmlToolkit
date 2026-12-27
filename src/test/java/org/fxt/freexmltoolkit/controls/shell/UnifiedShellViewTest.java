@@ -520,7 +520,9 @@ class UnifiedShellViewTest {
                 () -> "XSD: schema.xsd".equals(schema.getText())
                         && schema.getStyleClass().contains("fxt-status-schema-ready")
                         && schema.getGraphic() != null
-                        && schema.getTooltip() != null);
+                        // set last: until then the label still has the tooltip of the state before
+                        && schema.getTooltip() != null
+                        && schema.getTooltip().getText().contains("IntelliSense is available"));
         assertTrue(schema.getStyleClass().contains("fxt-status-schema-ready"),
                 "the READY state must carry its status style class, was: " + schema.getStyleClass());
         assertNotNull(schema.getGraphic(), "the READY state must show its status icon");
