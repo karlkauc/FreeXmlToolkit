@@ -1367,6 +1367,28 @@ public final class UsageEvents {
     }
 
     /**
+     * The user chose a schema file for the document. A file that cannot be read or is not well-formed is the
+     * user's input ({@code invalid_input}), anything else an error of the application; {@code reason} names the
+     * kind of failure (a fixed word).
+     *
+     * @param cause why the schema was not bound (nullable: bound, or not known)
+     */
+    public static void schemaChosen(DocKind kind, boolean ok, Throwable cause, long startNanos) {
+        var why = ok || cause == null ? null : org.fxt.freexmltoolkit.service.ErrorExplanations.explain(cause);
+        action("schema_bind", b -> {
+            b.docKind(kind).status(why != null && why.userInput() ? TelemetryEvent.Status.INVALID_INPUT : status(ok))
+                    .meta("source", "manual");
+            if (!ok) {
+                b.meta("failure", "unloadable").meta("ref_kind", "file");
+            }
+            if (why != null) {
+                b.meta("reason", why.kind().name().toLowerCase(java.util.Locale.ROOT));
+            }
+            duration(b, startNanos);
+        });
+    }
+
+    /**
      * Classifies a schema reference by its form only - never by its value:
      * {@code http} (http/https/ftp URL), {@code file} (file: URL or absolute path),
      * {@code urn}, {@code relative} (a path relative to the document) or {@code other}.

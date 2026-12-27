@@ -26,6 +26,8 @@ final class JsonEditorView implements EditorView {
     /** Lines (0-based) of the node a view switch handed over, or -1. */
     private int linkedFirst = -1;
     private int linkedLast = -1;
+    /** Why the last {@link #loadSchema} failed, or {@code null}; written on a worker. */
+    private volatile Exception schemaLoadFailure;
 
     JsonEditorView() {
         this(org.fxt.freexmltoolkit.controls.jsoneditor.editor.CodeSyntax.JSON, false);
@@ -126,23 +128,31 @@ final class JsonEditorView implements EditorView {
      */
     @Override
     public boolean loadSchema(File schema) {
+        schemaLoadFailure = null;
         if (schema == null) {
             editor.setSchema(null);
             return true; // clearing a binding always succeeds
         }
         try {
             String text = Files.readString(schema.toPath(), StandardCharsets.UTF_8);
-            if (new JsonService().validateJson(text) != null) {
-                return false;
+            if (text.isBlank()) {
+                throw new com.google.gson.JsonSyntaxException("The file is empty");
             }
+            new JsonService().parseAuto(text); // JSONC / JSON5 are fine, anything else throws
             // the walkable model for completion, hover and the inspector (files it references load
             // when first followed)
             editor.setSchema(new org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaResolver(
                     org.fxt.freexmltoolkit.service.jsonschema.JsonSchemaDocument.load(schema)));
             return true;
         } catch (Exception e) {
+            schemaLoadFailure = e;
             return false;
         }
+    }
+
+    @Override
+    public Exception schemaLoadFailure() {
+        return schemaLoadFailure;
     }
 
     @Override

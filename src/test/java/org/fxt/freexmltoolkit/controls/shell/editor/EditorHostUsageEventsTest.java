@@ -69,6 +69,38 @@ class EditorHostUsageEventsTest {
     }
 
     @Test
+    void aChosenSchemaThatIsNotWellFormedIsExplainedAndCountsAsInput(@TempDir Path tmp) throws Exception {
+        assertChosenSchemaExplained(tmp, "doc.xml", "<a/>", "secret.xsd", "<xs:schema>");
+    }
+
+    @Test
+    void aChosenJsonSchemaThatIsNoJsonIsExplainedAndCountsAsInput(@TempDir Path tmp) throws Exception {
+        assertChosenSchemaExplained(tmp, "doc.json", "{}", "secret.json", "{ \"type\": ");
+    }
+
+    /** The user saw only "XSD error" in the status bar, and the next validation passed without a schema. */
+    private void assertChosenSchemaExplained(Path tmp, String doc, String text, String schema, String schemaText)
+            throws Exception {
+        Path document = Files.writeString(tmp.resolve(doc), text);
+        Path broken = Files.writeString(tmp.resolve(schema), schemaText);
+        var told = new java.util.concurrent.CompletableFuture<Throwable>();
+        host.schemaBinding.loadFailureHandler = (file, cause) -> told.complete(cause);
+
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.openFile(document));
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> !telemetry.events("schema_bind").isEmpty());
+        assertFalse(WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.setSchemaForActiveDocument(broken.toFile()))
+                .get(30, TimeUnit.SECONDS));
+
+        var explanation = org.fxt.freexmltoolkit.service.ErrorExplanations.explain(told.get(5, TimeUnit.SECONDS));
+        assertEquals(org.fxt.freexmltoolkit.service.ErrorExplanations.Kind.NOT_WELL_FORMED, explanation.kind());
+        TelemetryEvent e = telemetry.events("schema_bind").getLast();
+        assertEquals("manual", e.meta().get("source"));
+        assertEquals(TelemetryEvent.Status.INVALID_INPUT, e.status());
+        assertEquals("not_well_formed", e.meta().get("reason"));
+        assertFalse(e.toJson().toString().contains("secret"), "file names must never be sent");
+    }
+
+    @Test
     void aFileTheSystemHandedOverIsReportedAsSuch(@TempDir Path tmp) throws Exception {
         Path xml = tmp.resolve("handed-over.xml");
         Path sniffed = tmp.resolve("handed-over.gpx"); // unknown extension: its first bytes are read first

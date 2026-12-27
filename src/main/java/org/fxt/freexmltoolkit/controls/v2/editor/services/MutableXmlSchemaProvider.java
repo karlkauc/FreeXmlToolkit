@@ -66,6 +66,14 @@ public class MutableXmlSchemaProvider implements XmlSchemaProvider {
         return lastLoadTooLarge;
     }
 
+    /** Why the last {@link #loadSchema} failed, or {@code null}. */
+    private volatile Exception lastLoadFailure;
+
+    /** @return why the last load failed (missing file, not well-formed, …), {@code null} if it did not */
+    public Exception lastLoadFailure() {
+        return lastLoadFailure;
+    }
+
     /**
      * Loads an XSD schema from a file. Loads are serialized: the Xerces deferred DOM inside
      * {@link XsdDocumentationService} is not thread-safe — concurrent loads corrupted
@@ -85,8 +93,10 @@ public class MutableXmlSchemaProvider implements XmlSchemaProvider {
      */
     public boolean loadSchema(File xsdFile) {
         lastLoadTooLarge = false;
+        lastLoadFailure = null;
         if (xsdFile == null || !xsdFile.exists()) {
             logger.warn("Cannot load XSD: file is null or does not exist");
+            lastLoadFailure = xsdFile == null ? null : new java.nio.file.NoSuchFileException(xsdFile.getPath());
             return false;
         }
 
@@ -125,6 +135,7 @@ public class MutableXmlSchemaProvider implements XmlSchemaProvider {
                 return false;
             } catch (Exception e) {
                 logger.error("Failed to load XSD schema: {}", e.getMessage(), e);
+                lastLoadFailure = e;
                 return false;
             }
         }

@@ -219,6 +219,14 @@ class UsageEventsTest {
     }
 
     @Test
+    void aChosenSchemaThatFailsForAnInternalReasonStaysAnError() {
+        UsageEvents.schemaChosen(DocKind.XML, false, new IllegalStateException("x"), 0);
+        TelemetryEvent e = single("schema_bind");
+        assertEquals(TelemetryEvent.Status.ERROR, e.status());
+        assertEquals("internal", e.meta().get("reason"));
+    }
+
+    @Test
     void successfulSchemaBindingHasNoFailureReason() {
         UsageEvents.schemaBound(DocKind.XML, "catalog", true, "unloadable", 0);
         assertFalse(single("schema_bind").meta().containsKey("failure"));

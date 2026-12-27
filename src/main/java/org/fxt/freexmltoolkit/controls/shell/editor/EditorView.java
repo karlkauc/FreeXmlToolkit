@@ -107,6 +107,11 @@ public interface EditorView {
         return false;
     }
 
+    /** @return why the last {@link #loadSchema} failed, for the user; {@code null} if it did not or that is unknown */
+    default Exception schemaLoadFailure() {
+        return null;
+    }
+
     /** Unbinds the XSD again (the document no longer references one). No-op if unsupported. */
     default void clearSchema() {
     }

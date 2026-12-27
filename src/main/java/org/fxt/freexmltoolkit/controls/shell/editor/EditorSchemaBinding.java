@@ -157,13 +157,14 @@ final class EditorSchemaBinding {
         var bindKind = et.document.getFileType().docKind();
         org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
             boolean bound = false;
+            var failure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
             // Same per-tab lock as the detections: the Xerces DOM behind the schema pipeline is
             // not thread-safe, and holding it until the binding fields are set keeps a validation
             // reconcile from re-detecting over the user's choice in between.
             if (acquireSchemaDetection(et, () -> et.schemaBindRequest.get() != request)) {
                 try {
                     if (et.schemaBindRequest.get() == request) {
-                        bound = loadSchemaSafely(et, xsd);
+                        bound = loadSchemaSafely(et, xsd, failure::set);
                         // re-checked after the (long) parse: a newer bind or a clear may have arrived
                         if (bound && et.schemaBindRequest.get() == request) {
                             et.schemaFile = xsd;
@@ -194,14 +195,21 @@ final class EditorSchemaBinding {
                 }
                 if (origin == SchemaRebindPolicy.SchemaBindingOrigin.MANUAL) {
                     // the automatic bindings report themselves when a document is opened
-                    UsageEvents.schemaBound(bindKind, "manual", applied, applied ? null : "unloadable",
-                            applied ? null : "file", bindStart);
+                    UsageEvents.schemaChosen(bindKind, applied, failure.get(), bindStart);
                 }
                 result.complete(applied);
+                if (!applied && failure.get() != null && origin == SchemaRebindPolicy.SchemaBindingOrigin.MANUAL) {
+                    loadFailureHandler.accept(xsd, failure.get());
+                }
             });
         });
         return result;
     }
+
+    /** Tells the user why the schema they chose was not bound; replaced by tests. */
+    java.util.function.BiConsumer<File, Throwable> loadFailureHandler = (schema, cause) ->
+            org.fxt.freexmltoolkit.util.DialogHelper.showFailure(org.fxt.freexmltoolkit.i18n.I18n.t("EditorSchemaBinding.not-bound.title"),
+                    org.fxt.freexmltoolkit.i18n.I18n.t("EditorSchemaBinding.not-bound.what", schema.getName()), cause, false);
 
     /** FX-thread half of a successful bind or clear: caches, active-schema mirror, status, provider. */
     private void applySchemaBindingUi(EditorTab et, File xsd, SchemaSource source, String sourceDetail) {
@@ -289,12 +297,21 @@ final class EditorSchemaBinding {
         }
     }
 
-    /** {@code view.loadSchema} on a worker thread; an unexpected failure counts as "not bound". */
-    private static boolean loadSchemaSafely(EditorTab tab, File xsd) {
+    /**
+     * {@code view.loadSchema} on a worker thread; an unexpected failure counts as "not bound".
+     *
+     * @param failure receives why the schema was not loaded, when that is known
+     */
+    private static boolean loadSchemaSafely(EditorTab tab, File xsd, java.util.function.Consumer<Throwable> failure) {
         try {
-            return loadForIntelliSense(tab, xsd);
+            boolean loaded = loadForIntelliSense(tab, xsd);
+            if (!loaded) {
+                failure.accept(tab.view.schemaLoadFailure());
+            }
+            return loaded;
         } catch (RuntimeException | StackOverflowError | OutOfMemoryError e) {
             EditorHost.logger.warn("Could not load schema {}: {}", xsd, e.toString());
+            failure.accept(e);
             if (e instanceof OutOfMemoryError) {
                 org.fxt.freexmltoolkit.service.telemetry.Telemetry.reportError(e, "editor.schema_load");
             }
@@ -534,7 +551,7 @@ final class EditorSchemaBinding {
         javax.xml.namespace.QName root = XsdGlobalElements.rootElement(content);
         if (root == null || !xsd.isFile()
                 || !XsdGlobalElements.declares(xsd, root.getNamespaceURI(), root.getLocalPart())
-                || !loadSchemaSafely(tab, xsd)) {
+                || !loadSchemaSafely(tab, xsd, cause -> { })) {
             return null;
         }
         return new SchemaDetection(xsd, SchemaStatus.READY, SchemaSource.DECLARED,
@@ -1222,7 +1239,7 @@ final class EditorSchemaBinding {
             }
             boolean loaded = false;
             try {
-                loaded = tab.schemaBindRequest.get() == request && loadSchemaSafely(tab, xsd);
+                loaded = tab.schemaBindRequest.get() == request && loadSchemaSafely(tab, xsd, cause -> { });
             } finally {
                 tab.schemaDetecting.set(false);
             }

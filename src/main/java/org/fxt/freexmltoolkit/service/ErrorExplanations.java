@@ -101,6 +101,10 @@ public final class ErrorExplanations {
                             xse.getLocation().getColumnNumber()),
                     I18n.t("ErrorExplanations.xml.remedy"), stripLocation(xse.getMessage()), true);
         }
+        if (t instanceof com.google.gson.JsonParseException) {
+            return new Explanation(Kind.NOT_WELL_FORMED, I18n.t("ErrorExplanations.json.what"),
+                    I18n.t("ErrorExplanations.json.remedy"), null, true);
+        }
         if (t instanceof CharacterCodingException) {
             return new Explanation(Kind.ENCODING, I18n.t("ErrorExplanations.encoding.what"),
                     I18n.t("ErrorExplanations.encoding.remedy"), null, true);

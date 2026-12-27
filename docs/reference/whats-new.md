@@ -13,7 +13,8 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
-Nothing yet.
+- **Choosing a schema that cannot be loaded** now says why: a message names the schema and, for XML, the line and
+  column where it is not well-formed. Before, only the status bar showed an error.
 
 ## Released versions
 
