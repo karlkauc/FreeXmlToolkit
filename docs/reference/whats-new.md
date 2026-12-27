@@ -34,6 +34,7 @@ Below: what the next release brings. The released versions are on [What's new in
   pages, the overview diagram and the Excel data dictionary show the bounds of the reference. Before, they showed those of
   the global declaration, usually `1`.
 - **Word documentation** draws its diagrams without drop shadows: the file is smaller and finished sooner.
+- **Large files with Windows line breaks** no longer freeze the window for a moment right after opening.
 - **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
 
 ## Released versions

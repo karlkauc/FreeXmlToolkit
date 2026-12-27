@@ -62,4 +62,23 @@ class XmlCodeEditorV2TextCacheTest {
             return null;
         });
     }
+
+    /**
+     * The area keeps every line break as {@code \n}, so a loaded Windows file is shorter there than on disk: its text
+     * was not remembered and built again by the first reader on the FX thread (2.8 s for 4.6 million lines, telemetry
+     * {@code 2ce8d5665f1ca248}).
+     */
+    @Test
+    void aPreparedLoadWithWindowsLineBreaksIsCachedToo() {
+        String lines = "<x>1</x>\r\n".repeat(XmlCodeEditorV2.PREPARE_THRESHOLD_CHARS / 10 + 1);
+        String big = "<r>\r" + lines + "</r>";
+        XmlCodeEditorV2.PreparedText prepared = editor.prepareText(big);
+        WaitForAsyncUtils.waitForAsyncFx(10_000, () -> {
+            editor.setText(prepared);
+            assertSame(prepared.text(), editor.getText(), "no rebuild on the first read");
+            assertEquals(editor.getCodeArea().getText(), editor.getText(), "the text as the area holds it");
+            assertEquals(big.replace("\r\n", "\n").replace('\r', '\n'), editor.getText());
+            return null;
+        });
+    }
 }

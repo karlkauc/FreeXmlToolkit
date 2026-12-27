@@ -527,7 +527,7 @@ public class XmlCodeEditorV2 extends VBox implements org.fxt.freexmltoolkit.cont
     /**
      * A document built off the FX thread for {@link #setText(PreparedText)}.
      *
-     * @param text     the text
+     * @param text     the text as the area holds it (every line break as {@code \n})
      * @param document the RichTextFX document of {@code text}
      */
     public record PreparedText(String text, StyledDocument<Collection<String>, String, Collection<String>> document) {
@@ -546,8 +546,18 @@ public class XmlCodeEditorV2 extends VBox implements org.fxt.freexmltoolkit.cont
         if (text == null || text.length() < PREPARE_THRESHOLD_CHARS) {
             return null;
         }
-        return new PreparedText(text, ReadOnlyStyledDocument.fromString(text,
+        String shown = withAreaLineBreaks(text);
+        return new PreparedText(shown, ReadOnlyStyledDocument.fromString(shown,
                 codeArea.getInitialParagraphStyle(), codeArea.getInitialTextStyle(), codeArea.getSegOps()));
+    }
+
+    /**
+     * @return {@code text} with every line break as {@code \n}, the way the area holds it. Without this a Windows
+     *         file was longer than the area's text, {@link #rememberLoadedText} did not keep it, and the first reader
+     *         built it again on the FX thread (telemetry {@code 2ce8d5665f1ca248}: 2.8 s for 4.6 million lines).
+     */
+    private static String withAreaLineBreaks(String text) {
+        return text.indexOf('\r') < 0 ? text : text.replace("\r\n", "\n").replace('\r', '\n');
     }
 
     /** Same as {@link #setText(String)} with a document built by {@link #prepareText}. */
