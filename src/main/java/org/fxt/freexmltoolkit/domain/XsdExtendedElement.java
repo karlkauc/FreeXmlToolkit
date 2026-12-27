@@ -60,6 +60,11 @@ public class XsdExtendedElement implements Serializable {
     /** Adds {@link #children} on the first read when the schema was loaded on demand; {@code null} once they are there. */
     private transient volatile Runnable contentLoader;
 
+    /** The place whose entry documents this declaration, when each is documented once; {@code null} if it is this one. */
+    private XsdExtendedElement documentedElement;
+    /** The other places of the declaration this entry documents. */
+    private List<XsdExtendedElement> otherPlaces = Collections.emptyList();
+
     // List and Union type information
     private String listItemType;           // For xs:list - the itemType
     private List<String> unionMemberTypes; // For xs:union - the member types
@@ -360,7 +365,40 @@ public class XsdExtendedElement implements Serializable {
      * @return The page name (e.g., "elementName_hash.html").
      */
     public String getPageName() {
+        if (documentedElement != null) {
+            return documentedElement.getPageName();
+        }
         return org.fxt.freexmltoolkit.util.PageFileNames.of(elementName.replace("@", "attr_")) + "_" + getMD5Hex(currentXpath) + ".html";
+    }
+
+    /** @return the entry that documents this element's declaration: this one, unless it {@link #isRepeated()} */
+    public XsdExtendedElement getDocumentedElement() {
+        return documentedElement != null ? documentedElement : this;
+    }
+
+    /** @return whether another entry documents this declaration; this one then has a place, but no content */
+    public boolean isRepeated() {
+        return documentedElement != null;
+    }
+
+    /** @return the other places of the declaration this entry documents, empty when every path is documented */
+    public List<XsdExtendedElement> getOtherPlaces() {
+        return Collections.unmodifiableList(otherPlaces);
+    }
+
+    /** Makes this entry a mere place of a declaration that {@code first} documents: its content is never read. */
+    public void repeats(XsdExtendedElement first) {
+        documentedElement = first;
+        contentLoader = null;
+        if (first.otherPlaces.isEmpty()) {
+            first.otherPlaces = new ArrayList<>();
+        }
+        first.otherPlaces.add(this);
+        synchronized (this) {
+            if (sampleDataSupplier != null) {
+                sampleDataSupplier = first::getSampleData;
+            }
+        }
     }
 
     public boolean hasChildren() {

@@ -113,6 +113,12 @@
                                         <Label text="%DocumentationView.options.text" styleClass="fxt-sign-section-label"/>
                                         <VBox spacing="8">
                                             <children>
+                                                <Label text="%DocumentationView.element-scope.text" styleClass="fxt-sig-field-label"/>
+                                                <ComboBox fx:id="elementScope" id="docgen-element-scope">
+                                                    <tooltip>
+                                                        <Tooltip text="%DocumentationView.element-scope.tooltip"/>
+                                                    </tooltip>
+                                                </ComboBox>
                                                 <Label text="%DocumentationView.markdown-rendering.text" styleClass="fxt-sig-field-label"/>
                                                 <ComboBox fx:id="markdownMode" id="docgen-markdown-mode">
                                                     <tooltip>

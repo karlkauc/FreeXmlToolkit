@@ -73,6 +73,28 @@ class DocumentationViewTest {
                 "the PROGRESS log must show the pipeline's task messages");
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void theElementsChoiceReachesTheGeneratorAndAnAutomaticSwitchIsReported(@TempDir Path tmp) throws Exception {
+        Path xsd = Files.writeString(tmp.resolve("schema.xsd"), XSD);
+        var choice = (javafx.scene.control.ComboBox<String>) view.lookup("#docgen-element-scope");
+        assertEquals(java.util.List.of("Automatic", "Every path", "Each declaration once"), choice.getItems());
+        assertEquals(XsdDocumentationService.ElementScope.AUTOMATIC, view.currentOptions().elementScope());
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> choice.getSelectionModel().select(2));
+        assertEquals(XsdDocumentationService.ElementScope.DECLARATIONS,
+                DocumentationView.toRunnerOptions(view.currentOptions()).elementScope());
+
+        System.setProperty(XsdDocumentationService.MAX_ELEMENT_PATHS_PROPERTY, "1");
+        try {
+            generateHtml(xsd, tmp.resolve("docs"));
+            WaitForAsyncUtils.waitFor(60, TimeUnit.SECONDS, () -> view.getStatusText().startsWith("Generated")
+                    || view.getStatusText().startsWith("ERROR"));
+        } finally {
+            System.clearProperty(XsdDocumentationService.MAX_ELEMENT_PATHS_PROPERTY);
+        }
+        assertTrue(view.getStatusText().contains("each declaration is documented once"), view.getStatusText());
+    }
+
     /** GitHub issue #61: a folder with the user's files is never emptied; the user decides where to write. */
     @Test
     void aFolderWithOtherFilesIsAskedAboutAndNeverEmptied(@TempDir Path tmp) throws Exception {

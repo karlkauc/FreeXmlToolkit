@@ -249,7 +249,7 @@ public class DataDictionaryExcelExporter {
                 htmlService.getCleanXPath(element),
                 element.getElementName(),
                 element.getElementType(),
-                element.isMandatory(),
+                XsdDocumentationHtmlService.isMandatoryEverywhere(element),
                 getMinOccurs(element),
                 getMaxOccurs(element),
                 htmlService.getCardinality(element),
@@ -589,7 +589,7 @@ public class DataDictionaryExcelExporter {
                 String.valueOf(xsdDocumentationData.getGlobalSimpleTypes().size()));
 
         // Additional calculated statistics
-        long mandatoryCount = elements.stream().filter(XsdExtendedElement::isMandatory).count();
+        long mandatoryCount = elements.stream().filter(XsdDocumentationHtmlService::isMandatoryEverywhere).count();
         long optionalCount = elements.size() - mandatoryCount;
         rowNum = createMetadataRow(sheet, rowNum, "Mandatory Elements", String.valueOf(mandatoryCount));
         rowNum = createMetadataRow(sheet, rowNum, "Optional Elements", String.valueOf(optionalCount));

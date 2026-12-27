@@ -72,6 +72,7 @@ writes there anyway, keeping its files (a file with the name of a documentation 
 |---|---|---|
 | `--language LANG,…` | Only documentation in these languages; documentation without a language is always kept | all |
 | `--fallback-language LANG` | Language the HTML site shows when the reader's language is missing | |
+| `--elements MODE` | What gets an entry: `paths` (every path of an element), `declarations` (each declaration once, with a list of its uses) or `automatic` (every path, unless the schema has too many) | `automatic` |
 | `--markdown MODE` | Render documentation as Markdown: `all`, `marked` (only where `xs:appinfo` sets `markdown="true"`) or `off` | `all` |
 | `--[no-]type-definitions` | Type definitions in the source-code views | on |
 | `--dedupe-data-dictionary` | One data-dictionary row per type instead of per usage | off |

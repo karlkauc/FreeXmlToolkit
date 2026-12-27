@@ -259,11 +259,6 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
     void generateRootPage() {
         generateSearchIndex();
 
-        if (xsdDocumentationData.getGlobalElements().isEmpty()) {
-            logger.error("No global elements found. Cannot generate root page.");
-            return;
-        }
-
         // Filter the list of global elements from the map of all elements.
         // Global elements are those at level 0 that are not container elements.
         List<XsdExtendedElement> globalElements = xsdDocumentationData.getExtendedXsdElementMap().values().stream()
@@ -510,7 +505,7 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
             // Use getFlattenedChildren to skip SEQUENCE/CHOICE/ALL containers
             List<XsdExtendedElement> childElements = new ArrayList<>();
             if (!usedInElements.isEmpty()) {
-                XsdExtendedElement representativeElement = usedInElements.getFirst();
+                XsdExtendedElement representativeElement = usedInElements.getFirst().getDocumentedElement();
                 if (representativeElement != null && representativeElement.hasChildren()) {
                     // Use flattened children to skip containers (SEQUENCE, CHOICE, ALL)
                     getFlattenedChildren(representativeElement).stream()
@@ -579,7 +574,7 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
 
     public void generateDetailPages() {
         logger.debug("Generating detail pages for all elements...");
-        xsdDocumentationData.getExtendedXsdElementMap().values().stream()
+        xsdDocumentationData.getDocumentedElements().stream()
                 .filter(this::isNotContainerElement)
                 .forEach(this::generateDetailPage);
         logger.debug("Finished generating detail pages.");
@@ -587,7 +582,7 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
 
     public void generateDetailsPagesInParallel() {
         logger.debug("Generating detail pages for all elements (in parallel)...");
-        xsdDocumentationData.getExtendedXsdElementMap().values().parallelStream()
+        xsdDocumentationData.getDocumentedElements().parallelStream()
                 .filter(this::isNotContainerElement)
                 .forEach(this::generateDetailPage);
         logger.debug("Finished generating detail pages (in parallel).");
@@ -655,6 +650,7 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
             // Flattened children list (without CHOICE/SEQUENCE/ALL containers)
             context.setVariable("flattenedChildren", getFlattenedChildren(element));
             context.setVariable("incomingConstraints", incomingConstraintsOf(element));
+            context.setVariable("usedIn", usedIn(element));
 
             // Existing variables (derived from other templates)
             context.setVariable("diagramType", xsdDocService.getImageOutputMethod().name());
@@ -792,7 +788,7 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
     void generateDataDictionaryPage() {
         final var context = new Context();
         // Filter out container elements (SEQUENCE, CHOICE, ALL) - they are internal structures
-        List<XsdExtendedElement> filtered = xsdDocumentationData.getExtendedXsdElementMap().values().stream()
+        List<XsdExtendedElement> filtered = xsdDocumentationData.getDocumentedElements().stream()
                 .filter(this::isNotContainerElement)
                 .sorted(Comparator.comparing(XsdExtendedElement::getCounter))
                 .toList();
@@ -837,7 +833,7 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
                 .map(element -> new DataDictionaryRow(
                         element.getPageName(),
                         getCleanXPath(element),
-                        element.isMandatory(),
+                        isMandatoryEverywhere(element),
                         element.getElementType(),
                         getChildDocumentations(element.getCurrentXpath()),
                         getTypeDocumentations(element.getCurrentXpath())))
@@ -1009,7 +1005,7 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
 
     void generateSearchIndex() {
         List<Map<String, String>> searchData = new ArrayList<>();
-        for (XsdExtendedElement element : xsdDocumentationData.getExtendedXsdElementMap().values()) {
+        for (XsdExtendedElement element : xsdDocumentationData.getDocumentedElements()) {
             // Skip container elements (CHOICE, SEQUENCE, ALL) from search index
             if (!isNotContainerElement(element)) {
                 continue;
@@ -1370,8 +1366,13 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
         if (element == null || element.getCurrentNode() == null) {
             return "1"; // Default
         }
+        return xsdDocumentationData.isDocumentedByDeclaration()
+                ? XsdDocumentationExportSupport.placesOf(element).map(this::cardinalityAt).distinct()
+                        .collect(Collectors.joining(" / "))
+                : cardinalityOf(element.getCurrentNode());
+    }
 
-        Node node = element.getCurrentNode();
+    private String cardinalityOf(Node node) {
         // For attributes, the cardinality is determined by "use"
         if ("attribute".equals(node.getLocalName())) {
             String use = getAttributeValue(node, "use", "optional");
@@ -1645,7 +1646,8 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
     public boolean isChildTypeLinkable(String childXPath) {
         XsdExtendedElement childElement = xsdDocumentationData.getExtendedXsdElementMap().get(childXPath);
         if (childElement != null && childElement.getElementType() != null) {
-            return !childElement.getElementType().startsWith("xs:");
+            // built-in types have no page, whatever prefix the schema binds to the XSD namespace
+            return !childElement.getElementType().startsWith("xs:") && !"#".equals(getChildTypePageName(childXPath));
         }
         return false;
     }
@@ -1705,7 +1707,7 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
                 }
             } else {
                 // Element name lookup - find first match
-                targetElement = xsdDocumentationData.getExtendedXsdElementMap().values().stream()
+                targetElement = xsdDocumentationData.getDocumentedElements().stream()
                         .filter(e -> target.equals(e.getElementName()))
                         .findFirst()
                         .orElse(null);
@@ -1735,7 +1737,59 @@ public class XsdDocumentationHtmlService implements org.fxt.freexmltoolkit.servi
                 return element;
             }
         }
-        return null;
+        return xsdDocumentationData.isDocumentedByDeclaration() ? findBelowRepeatedPlaces(cleanXPath) : null;
+    }
+
+    /** Follows a path step by step: below a repeated place the content is that of the declaration's own entry. */
+    private XsdExtendedElement findBelowRepeatedPlaces(String cleanXPath) {
+        String[] steps = cleanXPath.substring(1).split("/");
+        XsdExtendedElement current = xsdDocumentationData.getExtendedXsdElementMap().get("/" + steps[0]);
+        for (int i = 1; i < steps.length && current != null; i++) {
+            String step = steps[i];
+            current = getFlattenedChildren(current.getDocumentedElement()).stream()
+                    .map(xsdDocumentationData.getExtendedXsdElementMap()::get)
+                    .filter(child -> step.equals(child.getElementName()))
+                    .findFirst().orElse(null);
+        }
+        return current;
+    }
+
+    /**
+     * A place an element declaration is used in.
+     *
+     * @param page        page of the element it is used in, {@code null} for a global element itself
+     * @param xpath       path of that element
+     * @param cardinality how often the element may occur there
+     */
+    public record UsedIn(String page, String xpath, String cardinality) { }
+
+    /** The places of an element when each declaration is documented once, in document order; empty otherwise. */
+    private List<UsedIn> usedIn(XsdExtendedElement element) {
+        if (!xsdDocumentationData.isDocumentedByDeclaration()) {
+            return List.of();
+        }
+        return java.util.stream.Stream.concat(java.util.stream.Stream.of(element), element.getOtherPlaces().stream())
+                .sorted(Comparator.comparing(XsdExtendedElement::getCounter))
+                .map(place -> {
+                    XsdExtendedElement parent = place;
+                    do {
+                        parent = parent.getParentXpath() == null ? null
+                                : xsdDocumentationData.getExtendedXsdElementMap().get(parent.getParentXpath());
+                    } while (parent != null && !isNotContainerElement(parent));
+                    return parent == null ? null
+                            : new UsedIn(parent.getPageName(), getCleanXPath(parent), cardinalityAt(place));
+                })
+                .filter(Objects::nonNull).distinct().toList();
+    }
+
+    /** Whether the element is mandatory in every place it is documented for. */
+    static boolean isMandatoryEverywhere(XsdExtendedElement element) {
+        return XsdDocumentationExportSupport.placesOf(element).allMatch(XsdExtendedElement::isMandatory);
+    }
+
+    /** The cardinality of one place: a reference's own bounds, not those of the declaration it points to. */
+    private String cardinalityAt(XsdExtendedElement place) {
+        return cardinalityOf(place.getCardinalityNode() != null ? place.getCardinalityNode() : place.getCurrentNode());
     }
 
     public String getBreadCrumbs(XsdExtendedElement element) {

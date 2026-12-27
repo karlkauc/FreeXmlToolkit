@@ -1147,6 +1147,23 @@ class FxtCliTest {
         }
 
         @Test
+        @DisplayName("--elements chooses what gets an entry; automatic says when it switched")
+        void elements() {
+            String property = org.fxt.freexmltoolkit.service.XsdDocumentationService.MAX_ELEMENT_PATHS_PROPERTY;
+            String switched = "each declaration is documented once";
+            System.setProperty(property, "1");
+            try {
+                assertEquals(ExitCodes.OK, run("xsd-doc", xsd, "-o", dir.resolve("auto")), err);
+                assertTrue(err.contains(switched), err);
+                assertEquals(ExitCodes.OK, run("xsd-doc", xsd, "-o", dir.resolve("paths"), "--elements", "paths"), err);
+                assertFalse(err.contains(switched), err);
+            } finally {
+                System.clearProperty(property);
+            }
+            assertEquals(ExitCodes.USAGE, run("xsd-doc", xsd, "-o", dir.resolve("x"), "--elements", "none"));
+        }
+
+        @Test
         @DisplayName("the command line maps onto the generator options")
         void optionMapping() {
             var commandLine = FxtCli.newCommandLine(new PrintWriter(new StringWriter()), new PrintWriter(new StringWriter()));

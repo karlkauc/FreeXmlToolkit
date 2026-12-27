@@ -40,11 +40,14 @@ final class PdfTypeReferenceBuilder {
 
     /** Section id per global type local name. */
     private final Map<String, String> sectionIds = new HashMap<>();
+    private final XsdDocumentationData data;
+    private boolean typesDrawn;
 
     PdfTypeReferenceBuilder(XsdDocumentationExportSupport support, XsdDocumentationData data, PdfDocumentationConfig config,
                             XsdDocumentationImageService imageService, Path imageDir, Set<String> languages,
                             PdfElementReferenceBuilder elements) {
         this.support = support;
+        this.data = data;
         this.config = config;
         this.imageService = imageService;
         this.imageDir = imageDir;
@@ -103,8 +106,9 @@ final class PdfTypeReferenceBuilder {
         writeDocumentation(doc, section, type);
 
         // The content model, as shown for the first element of this type
-        XsdExtendedElement representative = usage.users().isEmpty() ? null : usage.users().getFirst();
+        XsdExtendedElement representative = representativeOf(usage);
         if (representative != null) {
+            drawTypesAhead();
             writeDiagram(doc, section, representative);
             writeChildren(doc, section, representative);
             for (XsdAssertion assertion : nonNull(representative.getAssertions())) {
@@ -230,9 +234,35 @@ final class PdfTypeReferenceBuilder {
         }
     }
 
+    /** The element whose content stands for the type: the documented entry of the first one that uses it. */
+    private static XsdExtendedElement representativeOf(TypeUsage usage) {
+        return usage.users().isEmpty() ? null : usage.users().getFirst().getDocumentedElement();
+    }
+
+    private boolean drawsDiagram(XsdExtendedElement representative) {
+        return config.isIncludeElementDiagrams() && imageService != null && imageDir != null
+                && !elements.flattenedChildren(representative).isEmpty();
+    }
+
+    /** Draws the diagrams of all complex types in parallel, once, before the first one is written. */
+    private void drawTypesAhead() {
+        if (typesDrawn) {
+            return;
+        }
+        typesDrawn = true;
+        Map<XsdExtendedElement, String> names = new java.util.LinkedHashMap<>();
+        for (Node type : data.getGlobalComplexTypes()) {
+            String name = ((Element) type).getAttribute("name");
+            XsdExtendedElement representative = representativeOf(usageOf(name));
+            if (representative != null && drawsDiagram(representative)) {
+                names.putIfAbsent(representative, sectionIdOf(name));
+            }
+        }
+        elements.drawAhead(names);
+    }
+
     private void writeDiagram(Document doc, Element section, XsdExtendedElement representative) {
-        if (!config.isIncludeElementDiagrams() || imageService == null || imageDir == null
-                || elements.flattenedChildren(representative).isEmpty()) {
+        if (!drawsDiagram(representative)) {
             return;
         }
         elements.addDiagram(doc, section, representative, section.getAttribute("id"));

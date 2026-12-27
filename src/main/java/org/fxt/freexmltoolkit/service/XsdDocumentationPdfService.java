@@ -32,7 +32,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -193,7 +192,7 @@ public class XsdDocumentationPdfService {
         addElement(doc, statistics, "global-elements", String.valueOf(documentationData.getGlobalElements().size()));
         addElement(doc, statistics, "global-complex-types", String.valueOf(documentationData.getGlobalComplexTypes().size()));
         addElement(doc, statistics, "global-simple-types", String.valueOf(documentationData.getGlobalSimpleTypes().size()));
-        addElement(doc, statistics, "total-elements", String.valueOf(documentationData.getExtendedXsdElementMap().size()));
+        addElement(doc, statistics, "total-elements", String.valueOf(documentationData.getDocumentedElements().size()));
 
         // Namespace Overview section
         Element namespaceOverview = doc.createElement("namespace-overview");
@@ -274,8 +273,7 @@ public class XsdDocumentationPdfService {
         Element dataDictionary = doc.createElement("data-dictionary");
         root.appendChild(dataDictionary);
 
-        Map<String, XsdExtendedElement> elementMap = documentationData.getExtendedXsdElementMap();
-        List<XsdExtendedElement> sortedElements = new ArrayList<>(elementMap.values());
+        List<XsdExtendedElement> sortedElements = new ArrayList<>(documentationData.getDocumentedElements());
         // Filter out container elements (SEQUENCE, CHOICE, ALL) - they are internal structures
         sortedElements.removeIf(this::isContainerElement);
         if (deduplicateDataDictionaryByType) {
@@ -299,7 +297,7 @@ public class XsdDocumentationPdfService {
             String declaredType = declaredType(xsdElement);
             addElement(doc, entry, "type", declaredType);
             setRef((Element) entry.getLastChild(), types.sectionIdOf(declaredType));
-            addElement(doc, entry, "cardinality", getCardinality(xsdElement));
+            addElement(doc, entry, "cardinality", support().getCardinalities(xsdElement));
             addElement(doc, entry, "level", String.valueOf(xsdElement.getLevel()));
 
             addElement(doc, entry, "restrictions", breakable(getRestrictionsSummary(xsdElement)));
@@ -334,7 +332,7 @@ public class XsdDocumentationPdfService {
         Set<IndexEntry> indexEntries = new TreeSet<>();
 
         // Add element and attribute names with their location (path without SEQUENCE/CHOICE/ALL)
-        for (XsdExtendedElement element : elementMap.values()) {
+        for (XsdExtendedElement element : documentationData.getDocumentedElements()) {
             if (!isContainerElement(element) && element.getElementName() != null) {
                 String kind = element.getElementName().startsWith("@") ? "Attribute" : "Element";
                 indexEntries.add(new IndexEntry(element.getElementName(), kind, breakable(getCleanXPath(element)),
@@ -1150,7 +1148,7 @@ public class XsdDocumentationPdfService {
         if (!config.isIncludeSchemaDiagram() || tempImageDir == null) {
             return;
         }
-        long elements = documentationData.getExtendedXsdElementMap().values().stream()
+        long elements = documentationData.getDocumentedElements().stream()
                 .filter(e -> !isContainerElement(e)).count();
         Element overview = doc.createElement("overview-diagram");
         root.appendChild(overview);

@@ -366,9 +366,17 @@ final class XsdDocumentationExportSupport {
         return "";
     }
 
-    /**
-     * Gets cardinality string from minOccurs/maxOccurs attributes.
-     */
+    /** The cardinality an entry stands for: every one that occurs in {@link #placesOf}, e.g. {@code 1 / 0..1}. */
+    String getCardinalities(XsdExtendedElement element) {
+        return placesOf(element).map(this::getCardinality).distinct().collect(java.util.stream.Collectors.joining(" / "));
+    }
+
+    /** The element itself and, when each declaration is documented once, the other places it stands for. */
+    static java.util.stream.Stream<XsdExtendedElement> placesOf(XsdExtendedElement element) {
+        return java.util.stream.Stream.concat(java.util.stream.Stream.of(element), element.getOtherPlaces().stream());
+    }
+
+    /** The cardinality of an element at its own place, from its minOccurs and maxOccurs. */
     String getCardinality(XsdExtendedElement element) {
         Node cardNode = element.getCardinalityNode();
         if (cardNode == null) {

@@ -63,9 +63,10 @@ public class DocumentationView extends BorderPane {
                       boolean svgOverview, boolean addMetadata, boolean deduplicateDataDictionaryByType,
                       String imageFormat,
                       Set<String> languages, String fallbackLanguage, boolean openAfter,
-                      File favicon, FormatOptions formatOptions, String siteUrl) {
+                      File favicon, FormatOptions formatOptions, String siteUrl,
+                      XsdDocumentationService.ElementScope elementScope) {
 
-        /** The options without a site address (no sitemap.xml). */
+        /** The options without a site address (no sitemap.xml) and with the automatic element scope. */
         DocOptions(File xsd, File output, String format, XsdDocumentationService.MarkdownMode markdown,
                    boolean includeTypeDefs, boolean showDocInSvg, boolean showConstraintsInSvg,
                    boolean showRootConstraintsInSvg, boolean showConstraintTargets,
@@ -75,7 +76,7 @@ public class DocumentationView extends BorderPane {
             this(xsd, output, format, markdown, includeTypeDefs, showDocInSvg, showConstraintsInSvg,
                     showRootConstraintsInSvg, showConstraintTargets, svgOverview, addMetadata,
                     deduplicateDataDictionaryByType, imageFormat, languages, fallbackLanguage, openAfter, favicon,
-                    formatOptions, null);
+                    formatOptions, null, XsdDocumentationService.ElementScope.AUTOMATIC);
         }
 
         /** @return the same options with another output */
@@ -83,7 +84,7 @@ public class DocumentationView extends BorderPane {
             return new DocOptions(xsd, other, format, markdown, includeTypeDefs, showDocInSvg, showConstraintsInSvg,
                     showRootConstraintsInSvg, showConstraintTargets, svgOverview, addMetadata,
                     deduplicateDataDictionaryByType, imageFormat, languages, fallbackLanguage, openAfter, favicon,
-                    formatOptions, siteUrl);
+                    formatOptions, siteUrl, elementScope);
         }
     }
 
@@ -114,6 +115,26 @@ public class DocumentationView extends BorderPane {
     static final String MARKDOWN_PER_NODE = I18n.t("DocumentationView.markdown-per-node");
     static final String MARKDOWN_OFF = I18n.t("DocumentationView.markdown-off");
 
+    /** The labels of the element scope choice, the default first. */
+    private enum ElementScopeChoice {
+        AUTOMATIC(XsdDocumentationService.ElementScope.AUTOMATIC, "DocumentationView.scope-automatic"),
+        EVERY_PATH(XsdDocumentationService.ElementScope.EVERY_PATH, "DocumentationView.scope-every-path"),
+        DECLARATIONS(XsdDocumentationService.ElementScope.DECLARATIONS, "DocumentationView.scope-declarations");
+
+        private final XsdDocumentationService.ElementScope scope;
+        private final String label;
+
+        ElementScopeChoice(XsdDocumentationService.ElementScope scope, String key) {
+            this.scope = scope;
+            this.label = I18n.t(key);
+        }
+
+        private static ElementScopeChoice of(String label) {
+            return java.util.Arrays.stream(values()).filter(c -> c.label.equals(label)).findFirst().orElse(AUTOMATIC);
+        }
+    }
+
+    @FXML private ComboBox<String> elementScope;
     @FXML private ComboBox<String> markdownMode;
     @FXML private CheckBox includeTypeDefs;
     @FXML private CheckBox showDocInSvg;
@@ -216,6 +237,10 @@ public class DocumentationView extends BorderPane {
         // Where the constraints go only matters while they are shown at all
         showRootConstraintsInSvg.disableProperty().bind(showConstraintsInSvg.selectedProperty().not());
 
+        for (ElementScopeChoice choice : ElementScopeChoice.values()) {
+            elementScope.getItems().add(choice.label);
+        }
+        elementScope.getSelectionModel().selectFirst();
         markdownMode.getItems().addAll(MARKDOWN_ALL, MARKDOWN_PER_NODE, MARKDOWN_OFF);
         markdownMode.getSelectionModel().selectFirst();
         imageFormat.getSelectionModel().selectFirst();
@@ -269,7 +294,7 @@ public class DocumentationView extends BorderPane {
                 svgOverview.isSelected(), addMetadata.isSelected(), dedupDataDictionary.isSelected(),
                 imageFormat.getValue(),
                 languages, fallbackLanguage.getValue(), openAfter.isSelected(), faviconFile, format,
-                siteUrl.getText());
+                siteUrl.getText(), ElementScopeChoice.of(elementScope.getValue()).scope);
     }
 
     /** @return the Markdown mode currently selected in the form. */
@@ -490,9 +515,12 @@ public class DocumentationView extends BorderPane {
             boolean cancelled = false;
             org.fxt.freexmltoolkit.service.telemetry.QueryFailure failure = null;
             try {
-                runGeneration(options, allowNonEmpty);
+                boolean byDeclaration = runGeneration(options, allowNonEmpty);
                 result = I18n.t("DocumentationView.generated-in", options.format(),
                         humanDuration(System.currentTimeMillis() - start), options.output().getAbsolutePath());
+                if (byDeclaration && options.elementScope() == XsdDocumentationService.ElementScope.AUTOMATIC) {
+                    result += " " + I18n.t("DocumentationView.scope-switched");
+                }
                 generated = true;
             } catch (InterruptedException | java.util.concurrent.CancellationException e) {
                 result = I18n.t("DocumentationView.cancelled");
@@ -539,9 +567,9 @@ public class DocumentationView extends BorderPane {
     }
 
     /** Runs the shared pipeline ({@link DocumentationRunner#generate}) with the form's options. */
-    private void runGeneration(DocOptions options, boolean allowNonEmpty) throws Exception {
+    private boolean runGeneration(DocOptions options, boolean allowNonEmpty) throws Exception {
         TaskProgressListener listener = update -> Platform.runLater(() -> recordProgress(update));
-        DocumentationRunner.generate(options.xsd(), options.output(),
+        return DocumentationRunner.generate(options.xsd(), options.output(),
                 toRunnerOptions(options).allowNonEmptyFolder(allowNonEmpty), listener);
     }
 
@@ -553,6 +581,7 @@ public class DocumentationView extends BorderPane {
                     case "Word" -> DocumentationOptions.Format.DOCX;
                     default -> DocumentationOptions.Format.HTML;
                 })
+                .elementScope(options.elementScope())
                 .markdown(options.markdown())
                 .typeDefinitionsInSource(options.includeTypeDefs())
                 .diagramDocumentation(options.showDocInSvg())

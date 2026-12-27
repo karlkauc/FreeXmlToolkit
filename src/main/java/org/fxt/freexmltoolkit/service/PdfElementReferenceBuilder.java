@@ -104,9 +104,9 @@ final class PdfElementReferenceBuilder {
         boolean perDeclaration = config.getElementReference() == PdfDocumentationConfig.ElementReference.DECLARATIONS;
         Map<Node, XsdExtendedElement> byDeclaration = new IdentityHashMap<>();
         for (XsdExtendedElement element : elements) {
-            XsdExtendedElement owner = element;
+            XsdExtendedElement owner = element.getDocumentedElement();
             Node declaration = element.getCurrentNode();
-            if (perDeclaration && declaration != null) {
+            if (perDeclaration && !data.isDocumentedByDeclaration() && declaration != null) {
                 owner = byDeclaration.computeIfAbsent(declaration, d -> element);
             }
             sections.computeIfAbsent(owner, o -> new ArrayList<>()).add(element);
@@ -198,7 +198,9 @@ final class PdfElementReferenceBuilder {
         Element type = property(doc, properties, "Type", typeDisplay(element));
         setRef(type, typeSections.apply(support.declaredType(element)));
         property(doc, properties, attribute ? "Use" : "Cardinality",
-                attribute ? (isRequiredAttribute(element) ? "required" : "optional") : support.getCardinality(element));
+                attribute ? XsdDocumentationExportSupport.placesOf(element)
+                        .map(place -> isRequiredAttribute(place) ? "required" : "optional").distinct()
+                        .collect(java.util.stream.Collectors.joining(" / ")) : support.getCardinalities(element));
         String namespace = element.getSourceNamespace() != null ? element.getSourceNamespace() : data.getTargetNamespace();
         property(doc, properties, "Namespace", namespace == null || namespace.isBlank() ? "(no namespace)" : namespace);
         if (element.getCurrentNode() instanceof Element declaration) {
@@ -232,12 +234,6 @@ final class PdfElementReferenceBuilder {
         if (!drawsDiagrams() || !worthDrawing(element)) {
             return false;
         }
-        Path drawn = prerendered.get(element);
-        if (drawn != null) {
-            Element img = add(doc, section, "image-path", drawn.toUri().toString());
-            setImageSize(img, drawn, config, REFERENCE_DIAGRAM_MAX_HEIGHT_MM);
-            return true;
-        }
         return addDiagram(doc, section, element, sectionIdOf(element.getCurrentXpath()));
     }
 
@@ -264,13 +260,27 @@ final class PdfElementReferenceBuilder {
         if (!drawsDiagrams()) {
             return;
         }
-        List<XsdExtendedElement> toDraw = sections.keySet().stream().filter(this::worthDrawing).toList();
+        Map<XsdExtendedElement, String> names = new LinkedHashMap<>();
+        sections.keySet().stream().filter(this::worthDrawing)
+                .forEach(element -> names.put(element, sectionIdOf(element.getCurrentXpath())));
+        drawAhead(names);
+    }
+
+    /**
+     * Draws the diagrams of the given elements in parallel; {@link #addDiagram} then takes the drawn file. An element
+     * drawn before (a type is shown with the diagram of its first element) is not drawn again.
+     *
+     * @param fileNames the elements with the file name of their diagram, without extension
+     */
+    void drawAhead(Map<XsdExtendedElement, String> fileNames) {
+        List<XsdExtendedElement> toDraw = fileNames.keySet().stream()
+                .filter(element -> !prerendered.containsKey(element)).toList();
         java.util.concurrent.atomic.AtomicInteger drawn = new java.util.concurrent.atomic.AtomicInteger();
         int step = Math.max(1, toDraw.size() / 10);
         toDraw.parallelStream().forEach(element -> {
             try {
                 Path image = drawDiagram(imageService, config, element,
-                        imageDir.resolve(sectionIdOf(element.getCurrentXpath())));
+                        imageDir.resolve(fileNames.get(element)));
                 if (image != null) {
                     prerendered.put(element, image);
                 }
@@ -281,7 +291,7 @@ final class PdfElementReferenceBuilder {
                 progress.accept("Drawing diagrams: " + drawn.get() + " of " + toDraw.size());
             }
         });
-        logger.info("Drew {} diagrams in parallel", prerendered.size());
+        logger.info("Drew {} diagrams in parallel", toDraw.size());
     }
 
     /**
@@ -292,7 +302,8 @@ final class PdfElementReferenceBuilder {
      */
     boolean addDiagram(Document doc, Element section, XsdExtendedElement element, String fileName) {
         try {
-            Path image = drawDiagram(imageService, config, element, imageDir.resolve(fileName));
+            Path drawn = prerendered.get(element);
+            Path image = drawn != null ? drawn : drawDiagram(imageService, config, element, imageDir.resolve(fileName));
             if (image != null) {
                 Element img = add(doc, section, "image-path", image.toUri().toString());
                 setImageSize(img, image, config, REFERENCE_DIAGRAM_MAX_HEIGHT_MM);

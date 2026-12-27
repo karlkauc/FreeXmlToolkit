@@ -49,7 +49,7 @@ public final class IdentityConstraintTargetIndex {
         }
         for (Map.Entry<String, XsdExtendedElement> entry : elementMap.entrySet()) {
             List<IdentityConstraint> constraints = entry.getValue().getIdentityConstraints();
-            if (constraints == null || constraints.isEmpty()) {
+            if (constraints == null || constraints.isEmpty() || entry.getValue().isRepeated()) {
                 continue;
             }
             String base = entry.getKey();
@@ -76,7 +76,7 @@ public final class IdentityConstraintTargetIndex {
                                   IdentityConstraint constraint, String base, String declaringName, String field) {
         XsdExtendedElement targetElement = elementMap.get(target);
         String name = targetElement == null ? null : targetElement.getElementName();
-        String key = target;
+        String key = targetElement == null ? target : targetElement.getDocumentedElement().getCurrentXpath();
         String attribute = null;
         if (name != null && name.startsWith("@")) {
             int slash = target.lastIndexOf('/');

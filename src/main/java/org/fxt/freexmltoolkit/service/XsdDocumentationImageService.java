@@ -432,16 +432,16 @@ public class XsdDocumentationImageService {
         return null;
     }
 
-    /**
-     * Generates an SVG string representation of the XSD element.
-     *
-     * @param rootElement
-     * @return the SVG string representation
-     */
+    /** Longest edge (diagram units, 96 per inch) that is drawn at full scale for a document; longer than an A3 page. */
+    static final float MAX_PRINT_DIAGRAM_UNITS = 2000f;
+
     /**
      * Writes the diagram of an element as a PNG rendered at {@code scale} times its size, for
      * documents that scale it back down (Word): sharp when printed or zoomed. The PNG export used
      * elsewhere is unchanged.
+     *
+     * <p>A diagram longer than {@link #MAX_PRINT_DIAGRAM_UNITS} is drawn smaller: the document shrinks it to the page
+     * anyway, and its full size took hundreds of megabytes.</p>
      *
      * @param rootElement the element the diagram starts from
      * @param file        the PNG file to write
@@ -463,7 +463,10 @@ public class XsdDocumentationImageService {
             transcoder.addTranscodingHint(PNGTranscoder.KEY_BACKGROUND_COLOR, Color.WHITE);
             String width = root.getAttribute("width");
             if (!width.isEmpty()) {
-                transcoder.addTranscodingHint(PNGTranscoder.KEY_WIDTH, Float.parseFloat(width) * scale);
+                String height = root.getAttribute("height");
+                float longEdge = Math.max(Float.parseFloat(width), height.isEmpty() ? 0 : Float.parseFloat(height));
+                float fit = Math.min(1f, MAX_PRINT_DIAGRAM_UNITS / longEdge);
+                transcoder.addTranscodingHint(PNGTranscoder.KEY_WIDTH, Float.parseFloat(width) * scale * fit);
             }
             try (OutputStream out = new BufferedOutputStream(new FileOutputStream(file), 65536)) {
                 transcoder.transcode(new TranscoderInput(optimized), new TranscoderOutput(out));

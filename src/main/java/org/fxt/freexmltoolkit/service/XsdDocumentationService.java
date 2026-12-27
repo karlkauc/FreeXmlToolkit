@@ -623,7 +623,7 @@ public class XsdDocumentationService {
 
     public void generateXsdDocumentation(File outputDirectory) throws Exception {
         logger.debug("Starting documentation generation...");
-        processXsd(this.markdownMode);
+        processForDocumentation(this.markdownMode);
 
         xsdDocumentationHtmlService.setOutputDirectory(outputDirectory);
         xsdDocumentationHtmlService.setDocumentationData(xsdDocumentationData);
@@ -783,7 +783,7 @@ public class XsdDocumentationService {
 
         // Start traversal from global elements
         resetExpansion();
-        for (Node globalElement : xsdDocumentationData.getGlobalElements()) {
+        for (Node globalElement : includedRoots ? sampleRootElements() : xsdDocumentationData.getGlobalElements()) {
             String rootName = getAttributeValue(globalElement, "name");
             traverseNode(globalElement, "/" + rootName, null, 0, new HashSet<>());
         }
@@ -862,6 +862,124 @@ public class XsdDocumentationService {
         xsdDocumentationData.expandOnDemand(this::declarationsNamed);
         for (Node globalElement : sampleRootElements()) {
             traverseNode(globalElement, "/" + getAttributeValue(globalElement, "name"), null, 0, new HashSet<>());
+        }
+    }
+
+    /** Which places of an element declaration the documentation describes. */
+    public enum ElementScope {
+        /** Every path, unless the schema has more than {@link #maxElementPaths()}: then each declaration once. */
+        AUTOMATIC,
+        /** Every path that leads to an element has an entry of its own. */
+        EVERY_PATH,
+        /** Each declaration has one entry, which lists the places it is used in. */
+        DECLARATIONS
+    }
+
+    private ElementScope elementScope = ElementScope.EVERY_PATH;
+    /** Whether {@link #processXsd} also expands the global elements of included files, as the documentation does. */
+    private boolean includedRoots;
+
+    public void setElementScope(ElementScope elementScope) {
+        this.elementScope = elementScope != null ? elementScope : ElementScope.EVERY_PATH;
+    }
+
+    /**
+     * Builds the documentation model in the {@linkplain #setElementScope chosen scope}.
+     *
+     * @throws Exception if the schema cannot be processed
+     */
+    public void processForDocumentation(MarkdownMode markdownMode) throws Exception {
+        if (elementScope != ElementScope.DECLARATIONS) {
+            includedRoots = true;
+            try {
+                processXsdWithin(markdownMode, elementScope == ElementScope.AUTOMATIC ? maxElementPaths() : -1);
+                return;
+            } catch (SchemaTooLargeException e) {
+                if (elementScope == ElementScope.EVERY_PATH) {
+                    throw e;
+                }
+                logger.info("{}; each declaration is documented once", e.getMessage());
+            } finally {
+                includedRoots = false;
+            }
+        }
+        processDeclarations(markdownMode);
+    }
+
+    /**
+     * Expands each declaration once, at the place closest to a root. Its other places are entries without content that
+     * {@linkplain XsdExtendedElement#getDocumentedElement() point} to the first. The size grows with the schema, not
+     * with the number of paths (UBL: 7,000 entries instead of more than eight million).
+     */
+    private void processDeclarations(MarkdownMode markdownMode) throws Exception {
+        boolean eagerSamples = eagerSampleData;
+        onDemand = true;
+        eagerSampleData = false; // a sample reads the element's content, which is not there yet
+        try {
+            loadSchema(markdownMode);
+            xsdDocumentationData.setExtendedXsdElementMap(null); // what an attempt with every path has left
+            resetExpansion();
+            xsdDocumentationData.setDocumentedByDeclaration(true);
+            Map<String, XsdExtendedElement> map = xsdDocumentationData.getExtendedXsdElementMap();
+            java.util.ArrayDeque<XsdExtendedElement> open = new java.util.ArrayDeque<>();
+            List<XsdExtendedElement> roots = new ArrayList<>();
+            for (Node globalElement : sampleRootElements()) {
+                String xpath = "/" + getAttributeValue(globalElement, "name");
+                traverseNode(globalElement, xpath, null, 0, new HashSet<>());
+                roots.add(map.get(xpath));
+            }
+            open.addAll(roots);
+            record Declaration(Node node, String namespace) { }
+            Map<Declaration, XsdExtendedElement> first = new HashMap<>();
+            while (!open.isEmpty()) {
+                XsdExtendedElement element = open.poll();
+                if (!"(container)".equals(element.getElementType())) {
+                    XsdExtendedElement documented = first.putIfAbsent(
+                            new Declaration(element.getCurrentNode(), namespaceOf(element)), element);
+                    if (documented != null && documented != element) {
+                        element.repeats(documented);
+                        continue;
+                    }
+                }
+                for (String child : element.getChildren()) {
+                    if (map.get(child) != null) {
+                        open.add(map.get(child));
+                    }
+                }
+                if (++nodesSinceMemoryCheck >= MEMORY_CHECK_INTERVAL) {
+                    nodesSinceMemoryCheck = 0;
+                    if (memoryNearlyFull.getAsBoolean()) {
+                        throw new SchemaTooLargeException("The schema's declarations do not fit into memory");
+                    }
+                }
+            }
+            int[] position = {0};
+            roots.forEach(root -> numberInDocumentOrder(root, map, position));
+            buildTypeUsageMap();
+            identityConstraintMemo.clear();
+            sourceSnippetMemo.clear();
+            documentationMemo.clear();
+            sampleExpansionKey = null;
+        } finally {
+            onDemand = false;
+            eagerSampleData = eagerSamples;
+        }
+    }
+
+    /** The namespace an entry belongs to; a global element carries none, a reference to it names the target namespace. */
+    private String namespaceOf(XsdExtendedElement element) {
+        String namespace = element.getSourceNamespace();
+        return namespace != null && !namespace.isBlank() ? namespace
+                : Objects.requireNonNullElse(xsdDocumentationData.getTargetNamespace(), "");
+    }
+
+    /** The entries were added level by level; the exports sort by counter. */
+    private static void numberInDocumentOrder(XsdExtendedElement element, Map<String, XsdExtendedElement> map, int[] position) {
+        element.setCounter(position[0]++);
+        for (String child : element.getChildren()) {
+            if (map.get(child) != null) {
+                numberInDocumentOrder(map.get(child), map, position);
+            }
         }
     }
 
@@ -1510,7 +1628,8 @@ public class XsdDocumentationService {
         String mainNamespace = doc != null ? doc.getDocumentElement().getAttribute("targetNamespace") : "";
         for (Path currentFile : schemaFilesToScan()) {
             logger.debug("Initializing caches from: {}", currentFile);
-            Document document = parseXsdFile(currentFile);
+            // the same tree as the global elements, so an element and a reference to it lead to the same node
+            Document document = doc != null && currentFile.equals(main) ? doc : parseXsdFile(currentFile);
             initializeCaches(document);
             collectSampleRootCandidates(document, currentFile.equals(main), mainNamespace);
             if (onDemand) {

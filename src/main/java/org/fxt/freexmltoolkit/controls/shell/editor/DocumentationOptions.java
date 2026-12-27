@@ -28,6 +28,7 @@ public final class DocumentationOptions {
     private boolean typeDefinitionsInSource = true;
     private boolean deduplicateDataDictionary;
     private boolean parallel = true;
+    private XsdDocumentationService.ElementScope elementScope = XsdDocumentationService.ElementScope.AUTOMATIC;
 
     private XsdDocumentationService.ImageOutputMethod imageFormat = XsdDocumentationService.ImageOutputMethod.SVG;
     private boolean diagramDocumentation;
@@ -106,6 +107,16 @@ public final class DocumentationOptions {
 
     public DocumentationOptions deduplicateDataDictionary(boolean value) {
         this.deduplicateDataDictionary = value;
+        return this;
+    }
+
+    /** Whether every path of an element is documented or each declaration once. */
+    public XsdDocumentationService.ElementScope elementScope() {
+        return elementScope;
+    }
+
+    public DocumentationOptions elementScope(XsdDocumentationService.ElementScope elementScope) {
+        this.elementScope = elementScope == null ? XsdDocumentationService.ElementScope.AUTOMATIC : elementScope;
         return this;
     }
 

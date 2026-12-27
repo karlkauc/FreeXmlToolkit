@@ -23,6 +23,13 @@ Below: what the next release brings. The released versions are on [What's new in
   suggestions stayed empty.
 - **Sample XML with Options** works with schemas whose components contain each other. The table lists the paths closest to
   the root, deeper ones can be typed in. A rule inside nested choices now always selects its branch; before, chance decided.
+- **Documentation of schemas whose components contain each other** (UBL, SIRI, KML) no longer runs out of memory: each
+  declaration gets one page that lists where it is used. This happens by itself when a schema has too many paths; the new
+  option **Elements** (`fxt-cli xsd-doc --elements`) selects it for any schema. It applies to HTML, PDF, Word and the
+  Excel data dictionary.
+- **HTML documentation** covers global elements declared in included files (a schema with nothing else, such as JATS, had
+  no start page), and types without a page of their own are no
+  longer shown as links that lead nowhere.
 - **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
 
 ## Released versions

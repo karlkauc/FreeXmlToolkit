@@ -30,7 +30,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import org.apache.logging.log4j.LogManager;
@@ -619,7 +618,7 @@ public class XsdDocumentationWordService {
         setTableCell(statsTable.getRow(2), 1, String.valueOf(documentationData.getGlobalSimpleTypes().size()), false);
 
         setTableCell(statsTable.getRow(3), 0, "Total Elements Documented", true);
-        setTableCell(statsTable.getRow(3), 1, String.valueOf(documentationData.getExtendedXsdElementMap().size()), false);
+        setTableCell(statsTable.getRow(3), 1, String.valueOf(documentationData.getDocumentedElements().size()), false);
 
         // Page break
         XWPFParagraph breakPara = document.createParagraph();
@@ -818,9 +817,7 @@ public class XsdDocumentationWordService {
     private void createDataDictionarySection(XWPFDocument document) {
         createHeading(document, "Data Dictionary", 1);
 
-        Map<String, XsdExtendedElement> elementMap = documentationData.getExtendedXsdElementMap();
-
-        if (elementMap.isEmpty()) {
+        if (documentationData.getDocumentedElements().isEmpty()) {
             XWPFParagraph emptyPara = document.createParagraph();
             XWPFRun emptyRun = emptyPara.createRun();
             emptyRun.setText("No elements documented in this schema.");
@@ -829,7 +826,7 @@ public class XsdDocumentationWordService {
         }
 
         // Sort elements by clean XPath and filter out container elements
-        List<XsdExtendedElement> sortedElements = new ArrayList<>(elementMap.values());
+        List<XsdExtendedElement> sortedElements = new ArrayList<>(documentationData.getDocumentedElements());
         // Filter out container elements (SEQUENCE, CHOICE, ALL) - they are internal structures
         sortedElements.removeIf(XsdDocumentationExportSupport::isContainerElement);
         if (deduplicateDataDictionaryByType) {
@@ -860,7 +857,7 @@ public class XsdDocumentationWordService {
             // Full values: the cells wrap, nothing is cut off
             String path = support.getCleanXPath(element);
             String type = support.declaredType(element);
-            String cardinality = support.getCardinality(element);
+            String cardinality = support.getCardinalities(element);
             String restrictions = support.getRestrictionsSummary(element);
             String description = support.getFirstDocumentation(element);
             if (restrictions != null && restrictions.isEmpty()) {
@@ -902,7 +899,7 @@ public class XsdDocumentationWordService {
         record IndexEntry(String name, String kind, String location, String ref) {
         }
         List<IndexEntry> entries = new ArrayList<>();
-        for (XsdExtendedElement element : documentationData.getExtendedXsdElementMap().values()) {
+        for (XsdExtendedElement element : documentationData.getDocumentedElements()) {
             if (!XsdDocumentationExportSupport.isContainerElement(element) && element.getElementName() != null) {
                 String kind = element.getElementName().startsWith("@") ? "Attribute" : "Element";
                 entries.add(new IndexEntry(element.getElementName(), kind, support.getCleanXPath(element),

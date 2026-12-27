@@ -31,9 +31,10 @@ public final class DocumentationRunner {
      * @param output   the output folder (HTML) or file (PDF, Word)
      * @param options  every generator option
      * @param listener progress of the pipeline steps (nullable)
+     * @return whether each declaration was documented once, chosen or because the schema has too many paths
      * @throws Exception when the schema cannot be read or the output cannot be written
      */
-    public static void generate(File xsd, File output, DocumentationOptions options,
+    public static boolean generate(File xsd, File output, DocumentationOptions options,
                                 TaskProgressListener listener) throws Exception {
         XsdDocumentationService service = new XsdDocumentationService();
         service.setXsdFilePath(xsd.getAbsolutePath());
@@ -62,9 +63,10 @@ public final class DocumentationRunner {
             service.setProgressListener(listener);
         }
 
+        service.setElementScope(options.elementScope());
         switch (options.format()) {
             case PDF -> {
-                service.processXsd(options.markdown());
+                service.processForDocumentation(options.markdown());
                 XsdDocumentationPdfService pdf = new XsdDocumentationPdfService();
                 if (listener != null) {
                     pdf.setProgressListener(listener);
@@ -78,7 +80,7 @@ public final class DocumentationRunner {
                 pdf.generatePdfDocumentation(output, service.xsdDocumentationData);
             }
             case DOCX -> {
-                service.processXsd(options.markdown());
+                service.processForDocumentation(options.markdown());
                 XsdDocumentationWordService word = new XsdDocumentationWordService();
                 if (listener != null) {
                     word.setProgressListener(listener);
@@ -102,6 +104,7 @@ public final class DocumentationRunner {
                 org.fxt.freexmltoolkit.service.DocumentationOutputFolder.finish(run);
             }
         }
+        return service.xsdDocumentationData.isDocumentedByDeclaration();
     }
 
     /** The diagram renderer of PDF and Word, with the diagram options of the HTML site. */

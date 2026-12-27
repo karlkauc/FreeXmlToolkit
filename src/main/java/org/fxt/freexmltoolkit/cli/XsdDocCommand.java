@@ -62,6 +62,19 @@ final class XsdDocCommand implements Callable<Integer> {
     /** Documentation formats. */
     enum DocFormat { HTML, PDF, DOCX }
 
+    /** Which places of an element get an entry. */
+    enum ElementsArg {
+        automatic(XsdDocumentationService.ElementScope.AUTOMATIC),
+        paths(XsdDocumentationService.ElementScope.EVERY_PATH),
+        declarations(XsdDocumentationService.ElementScope.DECLARATIONS);
+
+        final XsdDocumentationService.ElementScope scope;
+
+        ElementsArg(XsdDocumentationService.ElementScope scope) {
+            this.scope = scope;
+        }
+    }
+
     /** Markdown rendering of the documentation texts. */
     enum MarkdownArg {
         all(XsdDocumentationService.MarkdownMode.ALL),
@@ -263,6 +276,12 @@ final class XsdDocCommand implements Callable<Integer> {
         @Option(names = "--fallback-language", paramLabel = "LANG",
                 description = "Language the HTML site shows when the reader's language is missing.")
         String fallbackLanguage;
+
+        @Option(names = "--elements", paramLabel = "MODE", defaultValue = "automatic",
+                description = "What gets an entry: every path of an element (paths), each declaration once with a "
+                        + "list of its uses (declarations), or automatic: every path, unless the schema has too "
+                        + "many. Default: ${DEFAULT-VALUE}.")
+        ElementsArg elements = ElementsArg.automatic;
 
         @Option(names = "--markdown", paramLabel = "MODE", defaultValue = "all",
                 description = "Render documentation as Markdown: all, marked (only where xs:appinfo sets "
@@ -481,8 +500,9 @@ final class XsdDocCommand implements Callable<Integer> {
         boolean quiet = parent != null && parent.quiet;
         TaskProgressListener progress = parent != null && parent.verbose ? this::printProgress : null;
         File out = output.toAbsolutePath().toFile();
+        boolean byDeclaration;
         try {
-            DocumentationRunner.generate(schema, out, options, progress);
+            byDeclaration = DocumentationRunner.generate(schema, out, options, progress);
         } catch (org.fxt.freexmltoolkit.service.DocumentationOutputFolder.FolderNotEmptyException e) {
             commandLine.getErr().println(e.getMessage());
             commandLine.getErr().println("Choose an empty or new folder (e.g. -o "
@@ -493,6 +513,9 @@ final class XsdDocCommand implements Callable<Integer> {
         if (!quiet) {
             File written = target == DocFormat.HTML ? new File(out, "index.html") : out;
             commandLine.getErr().println("Wrote " + written.getPath());
+            if (byDeclaration && options.elementScope() == XsdDocumentationService.ElementScope.AUTOMATIC) {
+                commandLine.getErr().println("The schema has too many element paths: each declaration is documented once.");
+            }
         }
         return ExitCodes.OK;
     }
@@ -530,6 +553,7 @@ final class XsdDocCommand implements Callable<Integer> {
                 })
                 .languages(c.languages == null ? null : new LinkedHashSet<>(c.languages))
                 .fallbackLanguage(c.fallbackLanguage)
+                .elementScope(c.elements.scope)
                 .markdown(c.markdown.mode)
                 .typeDefinitionsInSource(c.typeDefinitions)
                 .deduplicateDataDictionary(c.dedupe)

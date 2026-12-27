@@ -41,6 +41,8 @@ public class XsdDocumentationData {
     /** On demand only: the declarations of a local element name anywhere in the schema; {@code null} otherwise. */
     private Function<String, List<XsdExtendedElement>> declarationLookup;
 
+    private boolean documentedByDeclaration;
+
     // Caches which elements use a specific type for faster lookups.
     private Map<String, List<XsdExtendedElement>> typeUsageMap = new HashMap<>();
 
@@ -162,6 +164,24 @@ public class XsdDocumentationData {
 
     public Map<String, XsdExtendedElement> getExtendedXsdElementMap() {
         return Collections.unmodifiableMap(extendedXsdElementMap);
+    }
+
+    /**
+     * The elements that are documented: every path, or, when each declaration is documented once, the first place of
+     * each. Compositors are included.
+     */
+    public java.util.Collection<XsdExtendedElement> getDocumentedElements() {
+        java.util.Collection<XsdExtendedElement> all = getExtendedXsdElementMap().values();
+        return documentedByDeclaration ? all.stream().filter(element -> !element.isRepeated()).toList() : all;
+    }
+
+    /** @return whether each declaration is documented once instead of every path that leads to it */
+    public boolean isDocumentedByDeclaration() {
+        return documentedByDeclaration;
+    }
+
+    public void setDocumentedByDeclaration(boolean documentedByDeclaration) {
+        this.documentedByDeclaration = documentedByDeclaration;
     }
 
     public void setExtendedXsdElementMap(Map<String, XsdExtendedElement> extendedXsdElementMap) {

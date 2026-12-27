@@ -50,17 +50,35 @@ public final class IdentityConstraintPaths {
             }
             String[] segments = steps.split("/");
             if (descendants) {
-                String prefix = baseXpath + "/";
-                for (Map.Entry<String, XsdExtendedElement> entry : elementMap.entrySet()) {
-                    if (entry.getKey().startsWith(prefix) && nameMatches(entry.getValue(), segments[0])) {
-                        resolveSegments(entry.getKey(), segments, 1, elementMap, result);
-                    }
-                }
+                resolveDescendants(baseXpath, segments, elementMap, result, new java.util.HashSet<>());
             } else {
                 resolveSegments(baseXpath, segments, 0, elementMap, result);
             }
         }
         return new ArrayList<>(result);
+    }
+
+    /** Below an element whose declaration is documented elsewhere the search goes on there, once per declaration. */
+    private static void resolveDescendants(String baseXpath, String[] segments, Map<String, XsdExtendedElement> elementMap,
+                                           Set<String> result, Set<String> searched) {
+        if (!searched.add(baseXpath)) {
+            return;
+        }
+        String prefix = baseXpath + "/";
+        List<String> elsewhere = new ArrayList<>();
+        for (Map.Entry<String, XsdExtendedElement> entry : elementMap.entrySet()) {
+            if (entry.getKey().startsWith(prefix)) {
+                if (nameMatches(entry.getValue(), segments[0])) {
+                    resolveSegments(entry.getKey(), segments, 1, elementMap, result);
+                }
+                if (entry.getValue().isRepeated()) {
+                    elsewhere.add(entry.getValue().getDocumentedElement().getCurrentXpath());
+                }
+            }
+        }
+        for (String documented : elsewhere) {
+            resolveDescendants(documented, segments, elementMap, result, searched);
+        }
     }
 
     private static void resolveSegments(String currentXpath, String[] segments, int index,
@@ -70,6 +88,10 @@ public final class IdentityConstraintPaths {
                 result.add(currentXpath);
             }
             return;
+        }
+        XsdExtendedElement place = elementMap.get(currentXpath);
+        if (place != null && place.isRepeated()) {
+            currentXpath = place.getDocumentedElement().getCurrentXpath(); // its content is there
         }
         String segment = segments[index].trim();
         // Direct concatenation, for maps whose parents do not list their children

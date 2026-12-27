@@ -66,6 +66,7 @@ language switch work as well.
 
 | Option                                          | Description                                                        |
 |-------------------------------------------------|--------------------------------------------------------------------|
+| **Elements**                                    | *Automatic* (default), *Every path* or *Each declaration once* - see [Schemas with very many paths](#schemas-with-very-many-paths) |
 | **Markdown rendering**                          | *All documentation* (default), *Per node (`@markdown`)*, or *Off* - see below      |
 | **Include type definitions in source code**     | Show the type's XSD source on the detail pages (on by default)     |
 | **Show documentation in diagrams**              | Print the documentation text inside the SVG element boxes (off by default) |
@@ -98,6 +99,26 @@ general options:
 | **Watermark**                       | PDF        | None (default), Draft, Confidential or Internal Use Only, printed across every page |
 | **Page numbers**                    | PDF        | Page numbers in the footer (on by default) |
 | **PDF bookmarks**                   | PDF        | A bookmark tree for the chapters and every element and type section (on by default) |
+
+### Schemas with very many paths
+
+By default every path of an element gets its own entry: the `name` of a buyer and the `name` of a seller have a page
+each. In some schemas the components contain each other - in UBL a party has an agent, which is a party again. Such a
+schema has a few hundred declarations, but millions of paths. **Elements** says how to deal with that, for HTML, PDF,
+Word and the Excel data dictionary:
+
+| Choice | Meaning |
+|---|---|
+| **Automatic** *(default)* | Every path, as long as the schema has at most 250,000 of them; otherwise each declaration once. The result says so when it switched |
+| **Every path** | Always every path. Stops with a message when the memory does not suffice |
+| **Each declaration once** | One entry per element or attribute declaration, for a shorter documentation of any schema |
+
+With *Each declaration once*:
+
+- the HTML page of an element has a **Used In** list: the elements it occurs in, with the cardinality it has there;
+- children, diagrams, search and links lead to that one page, whichever path you come from;
+- the data dictionary has one row per declaration; cardinalities that differ between the places are all listed, such as
+  `1 / 0..*`, and an element counts as mandatory only if it is mandatory everywhere.
 
 ### Element reference (PDF and Word)
 
