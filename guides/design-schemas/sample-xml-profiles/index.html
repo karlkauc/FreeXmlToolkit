@@ -5245,7 +5245,7 @@
 <p>There is no preview inside the dialog: the result opens as a new editor tab (single document) or is written to a folder you choose (batch) once you press <strong>OK</strong> -- see <a href="#what-happens-after-ok">What Happens After OK</a>.</p>
 <hr>
 <h2 id="the-rules-table">The Rules Table<a class="headerlink" href="#the-rules-table" title="Permanent link">¶</a></h2>
-<p>The table is pre-filled from the schema; you cannot add or remove rows. Each row is one element or attribute path in schema order:</p>
+<p>The table is pre-filled from the schema. Each row is one element or attribute path in schema order:</p>
 <table>
 <thead>
 <tr>
@@ -5278,6 +5278,11 @@
 </tbody>
 </table>
 <p>Only rows whose strategy is <em>not</em> <strong>Auto</strong> become rules. Everything else is generated as usual.</p>
+<p><strong>Schemas with too many paths.</strong> In some schemas (UBL, SIRI, KML) the components contain each other, which gives millions
+of paths. The table then lists the 20,000 paths closest to the root, and a field below it takes deeper ones: type the
+path and click <strong>Add Path</strong>. Write it like the paths in the table; an element referenced from another namespace appears
+there as two steps, for example <code>/Invoice/cac:OrderReference/OrderReference</code>. The sample holds the optional content of
+each element once, plus everything a rule needs.</p>
 <h3 id="strategies">Strategies<a class="headerlink" href="#strategies" title="Permanent link">¶</a></h3>
 <table>
 <thead>
@@ -5389,7 +5394,7 @@
 <li><strong>Sequence</strong> and <strong>Enum Cycle</strong> keep one counter per XPath. Repeating elements therefore get consecutive values, and the counters continue across batch files.</li>
 <li><strong>XPath Reference</strong> and <code>{ref:...}</code> only find values that were generated <em>earlier</em> in the same document (document order); otherwise the result is empty. The lookup uses the generator's internal path, so it is reliable for elements and attributes directly under the root element (such as <code>/order/@id</code>); paths nested inside <code>xs:sequence</code>/<code>xs:choice</code> groups may not resolve.</li>
 <li><strong>Omit</strong>, <strong>Empty</strong>, <strong>Null</strong> and <strong>Fixed Value</strong> are applied literally -- they can produce XML that does not validate (missing mandatory element, empty number, <code>xsi:nil</code> on a non-nillable element).</li>
-<li>Rules inside an <code>xs:choice</code> steer the choice: if one option of a choice has a non-Auto rule somewhere in its subtree, the generator picks that option instead of a random one.</li>
+<li>Rules inside an <code>xs:choice</code> steer the choice: if one option of a choice has a non-Auto rule somewhere in its subtree, the generator picks that option instead of a random one, also when choices are nested.</li>
 <li>Elements with a <code>fixed</code> or <code>default</code> value in the schema keep that value under <strong>Auto</strong>.</li>
 </ul>
 <hr>
@@ -5443,7 +5448,7 @@
 </ol>
 <p>Saving under an existing name overwrites that profile. The file name is derived from the profile name; characters other than letters, digits, <code>_</code> and <code>-</code> are replaced with <code>_</code>, so <code>My Profile</code> and <code>My_Profile</code> refer to the same file.</p>
 <h3 id="load">Load<a class="headerlink" href="#load" title="Permanent link">¶</a></h3>
-<p>Select a profile in the drop-down and click <strong>Load</strong>. Every row is first reset to <strong>Auto</strong>; then each rule of the profile whose XPath matches a row sets that row's strategy and value. Rules for paths that do not exist in the current schema are ignored (and are dropped when you press OK or save again). The options are restored as well.</p>
+<p>Select a profile in the drop-down and click <strong>Load</strong>. Every row is first reset to <strong>Auto</strong>; then each rule of the profile whose XPath matches a row sets that row's strategy and value. Rules for paths that do not exist in the current schema are ignored (and are dropped when you press OK or save again); if the table does not list every path of the schema, they are added as rows instead. The options are restored as well.</p>
 <h3 id="where-profiles-are-stored">Where Profiles Are Stored<a class="headerlink" href="#where-profiles-are-stored" title="Permanent link">¶</a></h3>
 <p>Profiles are JSON files in <code>generation-profiles</code> inside your FreeXmlToolkit user folder:</p>
 <ul>

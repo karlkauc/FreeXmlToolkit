@@ -4653,6 +4653,16 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
   too. Elements that may contain themselves are suggested at every depth.</li>
 <li><strong>Schemas that declare their elements only in included files</strong> (JATS) offer their elements in the editor; before, the
   suggestions stayed empty.</li>
+<li><strong>Sample XML with Options</strong> works with schemas whose components contain each other. The table lists the paths closest to
+  the root, deeper ones can be typed in. A rule inside nested choices now always selects its branch; before, chance decided.</li>
+<li><strong>Documentation of schemas whose components contain each other</strong> (UBL, SIRI, KML) no longer runs out of memory: each
+  declaration gets one page that lists where it is used. This happens by itself when a schema has too many paths; the new
+  option <strong>Elements</strong> (<code>fxt-cli xsd-doc --elements</code>) selects it for any schema. It applies to HTML, PDF, Word and the
+  Excel data dictionary.</li>
+<li><strong>HTML documentation</strong> covers global elements declared in included files (a schema with nothing else, such as JATS, had
+  no start page), and types without a page of their own are no
+  longer shown as links that lead nowhere.</li>
+<li><strong>Scan languages</strong> on the Documentation page only reads the schema files and also works with such schemas.</li>
 </ul>
 <h2 id="released-versions">Released versions<a class="headerlink" href="#released-versions" title="Permanent link">¶</a></h2>
 <ul>

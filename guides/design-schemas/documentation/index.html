@@ -1714,6 +1714,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#schemas-with-very-many-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Schemas with very many paths
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#element-reference-pdf-and-word" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4739,6 +4750,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#schemas-with-very-many-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Schemas with very many paths
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#element-reference-pdf-and-word" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4914,6 +4936,10 @@ the generator never modifies your schema file or writes into its folder.</p>
 </thead>
 <tbody>
 <tr>
+<td><strong>Elements</strong></td>
+<td><em>Automatic</em> (default), <em>Every path</em> or <em>Each declaration once</em> - see <a href="#schemas-with-very-many-paths">Schemas with very many paths</a></td>
+</tr>
+<tr>
 <td><strong>Markdown rendering</strong></td>
 <td><em>All documentation</em> (default), <em>Per node (<code>@markdown</code>)</em>, or <em>Off</em> - see below</td>
 </tr>
@@ -5045,6 +5071,40 @@ general options:</p>
 </tr>
 </tbody>
 </table>
+<h3 id="schemas-with-very-many-paths">Schemas with very many paths<a class="headerlink" href="#schemas-with-very-many-paths" title="Permanent link">¶</a></h3>
+<p>By default every path of an element gets its own entry: the <code>name</code> of a buyer and the <code>name</code> of a seller have a page
+each. In some schemas the components contain each other - in UBL a party has an agent, which is a party again. Such a
+schema has a few hundred declarations, but millions of paths. <strong>Elements</strong> says how to deal with that, for HTML, PDF,
+Word and the Excel data dictionary:</p>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Automatic</strong> <em>(default)</em></td>
+<td>Every path, as long as the schema has at most 250,000 of them; otherwise each declaration once. The result says so when it switched</td>
+</tr>
+<tr>
+<td><strong>Every path</strong></td>
+<td>Always every path. Stops with a message when the memory does not suffice</td>
+</tr>
+<tr>
+<td><strong>Each declaration once</strong></td>
+<td>One entry per element or attribute declaration, for a shorter documentation of any schema</td>
+</tr>
+</tbody>
+</table>
+<p>With <em>Each declaration once</em>:</p>
+<ul>
+<li>the HTML page of an element has a <strong>Used In</strong> list: the elements it occurs in, with the cardinality it has there;</li>
+<li>children, diagrams, search and links lead to that one page, whichever path you come from;</li>
+<li>the data dictionary has one row per declaration; cardinalities that differ between the places are all listed, such as
+  <code>1 / 0..*</code>, and an element counts as mandatory only if it is mandatory everywhere.</li>
+</ul>
 <h3 id="element-reference-pdf-and-word">Element reference (PDF and Word)<a class="headerlink" href="#element-reference-pdf-and-word" title="Permanent link">¶</a></h3>
 <p>The PDF and the Word document are built from the same chapters, each one switched by the options
 above: cover page, table of contents, <strong>Schema Overview</strong>, <strong>Namespace Overview</strong>,
