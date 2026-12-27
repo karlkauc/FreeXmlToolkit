@@ -79,12 +79,22 @@ public class ProfiledSampleDialog extends Dialog<GenerationProfile> {
     @FXML private TableColumn<RuleRow, String> typeCol;
     @FXML private TableColumn<RuleRow, GenerationStrategy> stratCol;
     @FXML private TableColumn<RuleRow, String> configCol;
+    @FXML private javafx.scene.layout.VBox morePathsBox;
+    @FXML private TextField morePath;
     @FXML private Spinner<Integer> batchCount;
     @FXML private TextField fileNamePattern;
     @FXML private CheckBox mandatoryOnly;
     @FXML private Spinner<Integer> maxOccurrences;
 
     public ProfiledSampleDialog(List<XPathInfo> xpaths) {
+        this(xpaths, true);
+    }
+
+    /**
+     * @param xpaths   the paths to offer
+     * @param complete whether these are all paths of the schema; otherwise deeper ones can be typed in
+     */
+    public ProfiledSampleDialog(List<XPathInfo> xpaths, boolean complete) {
         DialogHelper.prepare(this);
         setTitle(I18n.t("ProfiledSampleDialog.generate-sample-xml-advanced"));
         setResizable(true);
@@ -96,6 +106,8 @@ public class ProfiledSampleDialog extends Dialog<GenerationProfile> {
 
         getDialogPane().setContent(FxmlViews.loadContent(this, "/pages/dialogs/ProfiledSampleDialog.fxml"));
         refreshProfileNames(profileCombo);
+        morePathsBox.setVisible(!complete);
+        morePathsBox.setManaged(!complete);
 
         table.setItems(rows);
         xpathCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getXpath()));
@@ -108,6 +120,30 @@ public class ProfiledSampleDialog extends Dialog<GenerationProfile> {
         configCol.setOnEditCommit(e -> e.getRowValue().configProperty().set(e.getNewValue()));
 
         setResultConverter(button -> button == ButtonType.OK ? currentProfile() : null);
+    }
+
+    /** Adds the typed path as a row, or selects the row that already has it. */
+    @FXML
+    public void onAddPath() {
+        String path = morePath.getText() == null ? "" : morePath.getText().trim();
+        if (path.length() < 2 || !path.startsWith("/")) {
+            return;
+        }
+        RuleRow row = rowOf(path);
+        table.getSelectionModel().clearSelection();
+        table.getSelectionModel().select(row);
+        table.scrollTo(row);
+        morePath.clear();
+    }
+
+    /** The row of a path; a path that is not listed gets a new one at the end. */
+    private RuleRow rowOf(String path) {
+        return rows.stream().filter(row -> row.getXpath().equals(path)).findFirst().orElseGet(() -> {
+            RuleRow row = new RuleRow(new XPathInfo(path, "", false,
+                    path.substring(path.lastIndexOf('/') + 1).startsWith("@"), rows.size()));
+            rows.add(row);
+            return row;
+        });
     }
 
     /** Loads the saved profile selected in the profile bar (backed by {@link GenerationProfileService}). */
@@ -174,6 +210,9 @@ public class ProfiledSampleDialog extends Dialog<GenerationProfile> {
             row.configProperty().set("");
         }
         for (XPathRule rule : profile.getRules()) {
+            if (morePathsBox.isManaged() && rule.getXpath() != null) {
+                rowOf(rule.getXpath()); // deeper than the listed paths, not unknown
+            }
             for (RuleRow row : rows) {
                 if (row.getXpath().equals(rule.getXpath())) {
                     row.strategyProperty().set(rule.getStrategy());

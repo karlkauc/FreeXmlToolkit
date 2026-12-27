@@ -47,6 +47,21 @@
             </columns>
         </TableView>
 
+        <!-- Only for schemas with more paths than the table can list -->
+        <VBox fx:id="morePathsBox" id="profiled-more-paths" spacing="6">
+            <children>
+                <Label text="%ProfiledSampleDialog.more-paths.text" wrapText="true" styleClass="fxt-inspector-hint"/>
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <children>
+                        <TextField fx:id="morePath" id="profiled-more-path" onAction="#onAddPath" HBox.hgrow="ALWAYS"
+                                   promptText="%ProfiledSampleDialog.morePath.promptText"
+                                   accessibleText="%ProfiledSampleDialog.morePath.promptText"/>
+                        <Button text="%ProfiledSampleDialog.add-path.text" onAction="#onAddPath"/>
+                    </children>
+                </HBox>
+            </children>
+        </VBox>
+
         <Label text="%ProfiledSampleDialog.set-a-strategy-per-xpath.text"
                wrapText="true" styleClass="fxt-inspector-hint"/>
 

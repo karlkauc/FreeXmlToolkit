@@ -51,7 +51,7 @@ There is no preview inside the dialog: the result opens as a new editor tab (sin
 
 ## The Rules Table
 
-The table is pre-filled from the schema; you cannot add or remove rows. Each row is one element or attribute path in schema order:
+The table is pre-filled from the schema. Each row is one element or attribute path in schema order:
 
 | Column | Editable | Description |
 |--------|----------|-------------|
@@ -61,6 +61,12 @@ The table is pre-filled from the schema; you cannot add or remove rows. Each row
 | **Value / Pattern** | yes | One free-text cell whose meaning depends on the strategy (fixed value, pattern, list, or reference). Double-click to edit, press Enter to commit. |
 
 Only rows whose strategy is *not* **Auto** become rules. Everything else is generated as usual.
+
+**Schemas with too many paths.** In some schemas (UBL, SIRI, KML) the components contain each other, which gives millions
+of paths. The table then lists the 20,000 paths closest to the root, and a field below it takes deeper ones: type the
+path and click **Add Path**. Write it like the paths in the table; an element referenced from another namespace appears
+there as two steps, for example `/Invoice/cac:OrderReference/OrderReference`. The sample holds the optional content of
+each element once, plus everything a rule needs.
 
 ### Strategies
 
@@ -97,7 +103,7 @@ Example: `INV-{seq:4}-{date:yyyy}` produces `INV-0001-2026`, `INV-0002-2026`, ..
 - **Sequence** and **Enum Cycle** keep one counter per XPath. Repeating elements therefore get consecutive values, and the counters continue across batch files.
 - **XPath Reference** and `{ref:...}` only find values that were generated *earlier* in the same document (document order); otherwise the result is empty. The lookup uses the generator's internal path, so it is reliable for elements and attributes directly under the root element (such as `/order/@id`); paths nested inside `xs:sequence`/`xs:choice` groups may not resolve.
 - **Omit**, **Empty**, **Null** and **Fixed Value** are applied literally -- they can produce XML that does not validate (missing mandatory element, empty number, `xsi:nil` on a non-nillable element).
-- Rules inside an `xs:choice` steer the choice: if one option of a choice has a non-Auto rule somewhere in its subtree, the generator picks that option instead of a random one.
+- Rules inside an `xs:choice` steer the choice: if one option of a choice has a non-Auto rule somewhere in its subtree, the generator picks that option instead of a random one, also when choices are nested.
 - Elements with a `fixed` or `default` value in the schema keep that value under **Auto**.
 
 ---
@@ -141,7 +147,7 @@ Saving under an existing name overwrites that profile. The file name is derived 
 
 ### Load
 
-Select a profile in the drop-down and click **Load**. Every row is first reset to **Auto**; then each rule of the profile whose XPath matches a row sets that row's strategy and value. Rules for paths that do not exist in the current schema are ignored (and are dropped when you press OK or save again). The options are restored as well.
+Select a profile in the drop-down and click **Load**. Every row is first reset to **Auto**; then each rule of the profile whose XPath matches a row sets that row's strategy and value. Rules for paths that do not exist in the current schema are ignored (and are dropped when you press OK or save again); if the table does not list every path of the schema, they are added as rows instead. The options are restored as well.
 
 ### Where Profiles Are Stored
 

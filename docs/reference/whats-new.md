@@ -21,6 +21,9 @@ Below: what the next release brings. The released versions are on [What's new in
   too. Elements that may contain themselves are suggested at every depth.
 - **Schemas that declare their elements only in included files** (JATS) offer their elements in the editor; before, the
   suggestions stayed empty.
+- **Sample XML with Options** works with schemas whose components contain each other. The table lists the paths closest to
+  the root, deeper ones can be typed in. A rule inside nested choices now always selects its branch; before, chance decided.
+- **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
 
 ## Released versions
 

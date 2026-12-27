@@ -247,6 +247,14 @@ public class XsdDocumentationService {
     private String sampleExpansionKey;
     /** Node limit while expanding for a sample; -1 outside such an expansion. */
     private int expansionNodeLimit = -1;
+    /** System property: how many element paths the full tree of a schema may have, see {@link #maxElementPaths()}. */
+    public static final String MAX_ELEMENT_PATHS_PROPERTY = "fxt.xsd.maxElementPaths";
+    /** Path limit of the running {@link #processXsdWithin}; -1 without one. */
+    private int pathLimit = -1;
+    /** Paths the current sample expansion keeps although they are optional: those of the profile's rules. */
+    private Set<String> keptSamplePaths = Set.of();
+    private static final java.util.regex.Pattern CONTAINER_OR_INDEX =
+            java.util.regex.Pattern.compile("/(?:SEQUENCE|CHOICE|ALL)_\\d+(?=/|$)|\\[(?:\\d+|\\*)]");
     /** Nodes added since the last {@link MemoryGuard} check. */
     private int nodesSinceMemoryCheck;
     /** How many new nodes pass between two {@link MemoryGuard} checks. */
@@ -791,6 +799,50 @@ public class XsdDocumentationService {
     }
 
     /**
+     * @return how many element paths a schema may have before its full tree is no longer built. FundsXML has about
+     *         51,000; schemas whose components contain each other have millions (UBL, SIRI, KML)
+     */
+    public static int maxElementPaths() {
+        return Integer.getInteger(MAX_ELEMENT_PATHS_PROPERTY, 250_000);
+    }
+
+    /**
+     * Like {@link #processXsd(MarkdownMode)}, but gives up early when the schema has more paths than that. This
+     * service is unusable afterwards; continue with a new one.
+     *
+     * @param markdownMode how the Markdown renderer is applied
+     * @param maxPaths     the most paths to build
+     * @throws SchemaTooLargeException if the schema has more paths
+     * @throws Exception               if the schema cannot be processed
+     */
+    public void processXsdWithin(MarkdownMode markdownMode, int maxPaths) throws Exception {
+        pathLimit = maxPaths;
+        try {
+            processXsd(markdownMode);
+        } finally {
+            pathLimit = -1;
+        }
+    }
+
+    /**
+     * Reads the languages of the documentation in the schema files, without building the element tree.
+     *
+     * @return the {@code xml:lang} values in lower case; {@code default} stands for documentation without one
+     * @throws Exception if the schema cannot be loaded
+     */
+    public Set<String> readLanguages() throws Exception {
+        loadSchema(MarkdownMode.OFF);
+        Set<String> languages = new LinkedHashSet<>();
+        for (Path file : schemaFilesToScan()) {
+            NodeList documentation = parseXsdFile(file).getElementsByTagNameNS(NS_URI, "documentation");
+            for (int i = 0; i < documentation.getLength(); i++) {
+                languages.add(getAttributeValue(documentation.item(i), "xml:lang", "default").toLowerCase(java.util.Locale.ROOT));
+            }
+        }
+        return languages;
+    }
+
+    /**
      * Parses the schema for an editor: only the global elements are in the element map, everything below an element is
      * added when its children are first read ({@link XsdExtendedElement#getChildren()}). The full tree of
      * {@link #processXsd(MarkdownMode)} repeats a declaration for every path that leads to it, which for components
@@ -941,10 +993,22 @@ public class XsdDocumentationService {
      * @throws Exception                             if the schema cannot be loaded
      */
     public void expandForSample(String rootElementName, boolean mandatoryOnly, MarkdownMode markdownMode) throws Exception {
+        expandForSample(rootElementName, mandatoryOnly, markdownMode, List.of());
+    }
+
+    /**
+     * Like {@link #expandForSample(String, boolean, MarkdownMode)}, for a generation with profile rules: what leads to
+     * a rule's path is expanded even where the sample would leave it out.
+     *
+     * @param rulePaths the XPaths of the rules; descendant patterns ({@code //name}) apply to what is expanded anyway
+     */
+    public void expandForSample(String rootElementName, boolean mandatoryOnly, MarkdownMode markdownMode,
+                                java.util.Collection<String> rulePaths) throws Exception {
         if (fullyProcessed) {
             return;
         }
-        String key = rootElementName + '|' + mandatoryOnly + '|' + markdownMode;
+        Set<String> kept = withAncestors(rulePaths);
+        String key = rootElementName + '|' + mandatoryOnly + '|' + markdownMode + '|' + kept;
         if (key.equals(sampleExpansionKey)) {
             return;
         }
@@ -962,6 +1026,7 @@ public class XsdDocumentationService {
         expansionRootName = rootElementName;
         pruneOptionalParticles = mandatoryOnly;
         sampleExpansion = true;
+        keptSamplePaths = kept;
         sampleOptionalContentExpanded.clear();
         try {
             traverseNode(globalElement, "/" + rootElementName, null, 0, new HashSet<>());
@@ -969,9 +1034,31 @@ public class XsdDocumentationService {
             expansionNodeLimit = -1;
             pruneOptionalParticles = false;
             sampleExpansion = false;
+            keptSamplePaths = Set.of();
             sampleOptionalContentExpanded.clear();
         }
         sampleExpansionKey = key;
+    }
+
+    /** The paths and everything above them, without compositors and indexes. */
+    private static Set<String> withAncestors(java.util.Collection<String> paths) {
+        Set<String> all = new java.util.TreeSet<>();
+        for (String path : paths) {
+            if (path == null || path.startsWith("//")) {
+                continue;
+            }
+            String clean = CONTAINER_OR_INDEX.matcher(path).replaceAll("");
+            for (int end = clean.length(); end > 0; end = clean.lastIndexOf('/', end - 1)) {
+                all.add(clean.substring(0, end));
+            }
+        }
+        return all;
+    }
+
+    /** @return whether a sample leaves out the particle at {@code xpath}: optional, and no rule needs it */
+    private boolean isPruned(Node particle, String xpath) {
+        return pruneOptionalParticles && isOptionalParticle(particle) && !(xpath != null && !keptSamplePaths.isEmpty()
+                && keptSamplePaths.contains(CONTAINER_OR_INDEX.matcher(xpath).replaceAll("")));
     }
 
     /**
@@ -1513,6 +1600,10 @@ public class XsdDocumentationService {
         if (expansionNodeLimit >= 0 && xsdDocumentationData.getExtendedXsdElementMap().size() > expansionNodeLimit) {
             throw SampleXmlLimits.nodeLimitExceeded(expansionRootName, expansionNodeLimit);
         }
+        if (pathLimit >= 0 && xsdDocumentationData.getExtendedXsdElementMap().size() > pathLimit) {
+            throw new SchemaTooLargeException(String.format(java.util.Locale.ROOT,
+                    "The schema has more than %,d element paths", pathLimit));
+        }
         // on demand a call adds one element's content: never worth an exception in the middle of the editor
         if (!onDemand && ++nodesSinceMemoryCheck >= MEMORY_CHECK_INTERVAL) {
             nodesSinceMemoryCheck = 0;
@@ -1523,7 +1614,7 @@ public class XsdDocumentationService {
                         xsdDocumentationData.getExtendedXsdElementMap().size()));
             }
         }
-        if (pruneOptionalParticles && level > 0 && isOptionalParticle(node)) {
+        if (level > 0 && isPruned(node, currentXPath)) {
             return;
         }
         // A type reached again through a different element declaration repeats its compositor, which is no recursion:
@@ -2284,7 +2375,7 @@ public class XsdDocumentationService {
      */
     private void processGroupReference(Node groupRef, String parentXPath, int level, Set<Node> visitedOnPath) {
         String ref = getAttributeValue(groupRef, "ref");
-        if (ref == null || ref.isBlank() || (pruneOptionalParticles && isOptionalParticle(groupRef))) {
+        if (ref == null || ref.isBlank() || isPruned(groupRef, parentXPath)) {
             return;
         }
         Node group = findReferencedNode("group", ref, groupRef);
@@ -2327,7 +2418,7 @@ public class XsdDocumentationService {
         if ("choice".equals(localName) || "sequence".equals(localName) || "all".equals(localName)) {
             // A compositor reached here bypasses traverseNode, so prune it the same way (JATS mixed content:
             // <complexType mixed="true"><choice minOccurs="0" maxOccurs="unbounded">)
-            if (pruneOptionalParticles && isOptionalParticle(contentNode)) {
+            if (isPruned(contentNode, parentXPath)) {
                 return;
             }
             // Create a wrapper element for this compositor

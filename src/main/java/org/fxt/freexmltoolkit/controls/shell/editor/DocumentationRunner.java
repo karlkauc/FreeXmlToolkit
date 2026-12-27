@@ -123,8 +123,7 @@ public final class DocumentationRunner {
     public static Set<String> discoverLanguages(File xsd) throws Exception {
         XsdDocumentationService service = new XsdDocumentationService();
         service.setXsdFilePath(xsd.getAbsolutePath());
-        service.processXsd(false);
-        return new LinkedHashSet<>(service.getDiscoveredLanguages());
+        return new LinkedHashSet<>(service.readLanguages()); // off the FX thread: started by the page's worker
     }
 
     /** Generates an HTML documentation site with the default options. @return {@code "OK: <index.html>"} or error. */

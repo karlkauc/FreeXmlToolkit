@@ -35,6 +35,27 @@ class ProfiledSampleDialogTest {
     }
 
     @Test
+    void deeperPathsCanBeAddedWhenNotAllAreListed() {
+        WaitForAsyncUtils.waitForAsyncFx(3000, () -> {
+            assertFalse(dialog.getDialogPane().lookup("#profiled-more-paths").isManaged(), "every path is listed");
+            ProfiledSampleDialog partial = new ProfiledSampleDialog(XPATHS, false);
+            assertTrue(partial.getDialogPane().lookup("#profiled-more-paths").isManaged());
+            var field = (javafx.scene.control.TextField) partial.getDialogPane().lookup("#profiled-more-path");
+            for (String typed : new String[]{"/order/customer/name", "/order/country", "name"}) {
+                field.setText(typed);
+                partial.onAddPath();
+            }
+            assertEquals(3, partial.getRows().size(), "one new path, one listed, one that is none");
+
+            GenerationProfile saved = new GenerationProfile("saved");
+            saved.addRule(new XPathRule("/order/a/b/c", GenerationStrategy.FIXED, java.util.Map.of("value", "x")));
+            partial.applyProfile(saved);
+            assertEquals("/order/a/b/c", partial.currentProfile().getRules().getFirst().getXpath());
+            return null;
+        });
+    }
+
+    @Test
     void buildsProfileWithPerXPathRulesAndBatchOptions() {
         GenerationProfile profile = WaitForAsyncUtils.waitForAsyncFx(3000, () -> {
             // one rule row per extracted XPath

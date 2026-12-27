@@ -311,6 +311,54 @@ public class ProfiledXmlGeneratorService {
         return xpaths;
     }
 
+    /**
+     * The paths closest to the roots of a schema that is expanded on demand, level by level until {@code limit}.
+     *
+     * @param data  data of {@link XsdDocumentationService#processXsdOnDemand}
+     * @param limit the most paths to list
+     * @return the paths in schema order
+     */
+    public List<XPathInfo> extractXPaths(XsdDocumentationData data, int limit) {
+        Map<String, XsdExtendedElement> map = data.getExtendedXsdElementMap();
+        List<XsdExtendedElement> roots = map.values().stream()
+                .sorted(Comparator.comparing(XsdExtendedElement::getCounter)).toList();
+        Set<XsdExtendedElement> listed = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        java.util.ArrayDeque<XsdExtendedElement> queue = new java.util.ArrayDeque<>(roots);
+        int paths = 0;
+        while (!queue.isEmpty() && paths < limit) {
+            XsdExtendedElement element = queue.poll();
+            listed.add(element);
+            if (!isContainer(element)) {
+                paths++;
+            }
+            for (String child : element.getChildren()) {
+                if (map.get(child) != null) {
+                    queue.add(map.get(child));
+                }
+            }
+        }
+        List<XPathInfo> result = new ArrayList<>(paths);
+        roots.forEach(root -> addListed(root, map, listed, result));
+        return result;
+    }
+
+    private static void addListed(XsdExtendedElement element, Map<String, XsdExtendedElement> map,
+                                  Set<XsdExtendedElement> listed, List<XPathInfo> result) {
+        if (element == null || !listed.contains(element)) {
+            return;
+        }
+        if (!isContainer(element)) {
+            result.add(new XPathInfo(stripContainers(element.getCurrentXpath()),
+                    element.getElementType() != null ? element.getElementType() : "", element.isMandatory(),
+                    element.getElementName().startsWith("@"), result.size()));
+        }
+        element.getChildren().forEach(child -> addListed(map.get(child), map, listed, result));
+    }
+
+    private static boolean isContainer(XsdExtendedElement element) {
+        return "(container)".equals(element.getElementType());
+    }
+
     // ---- Internal XML building ----
 
     private String buildXmlDocument(GenerationProfile profile, XsdDocumentationData data,
@@ -520,7 +568,7 @@ public class ProfiledXmlGeneratorService {
                 // can steer CHOICE selection by adding rules for the option they want
                 // (e.g. FIXED rules on Bond/Nominal → generator picks Bond, not Future).
                 List<XsdExtendedElement> preferred = choiceOptions.stream()
-                        .filter(opt -> hasRuleInSubtree(opt, rules))
+                        .filter(opt -> leadsToRule(opt, rules, elementMap))
                         .toList();
                 // In mandatoryOnly mode an optional CHOICE (minOccurs=0) yields repeatCount=0
                 // from calculateChoiceRepeatCount. When the user has rules targeting a
@@ -870,6 +918,20 @@ public class ProfiledXmlGeneratorService {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether a choice option holds the target of a rule. A nested compositor has no path of its own - without its
+     * containers it is its parent's - so its particles decide; otherwise every nested option would seem to match.
+     */
+    private static boolean leadsToRule(XsdExtendedElement option, List<XPathRule> rules,
+                                       Map<String, XsdExtendedElement> elementMap) {
+        if (option == null) {
+            return false;
+        }
+        return isContainer(option)
+                ? option.getChildren().stream().anyMatch(child -> leadsToRule(elementMap.get(child), rules, elementMap))
+                : hasRuleInSubtree(option, rules);
     }
 
     /**

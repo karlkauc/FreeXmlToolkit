@@ -413,14 +413,14 @@ public class TypeLibraryPanel extends VBox {
             if (xsd == null) {
                 return;
             }
-            var xpaths = ProfiledSampleRunner.extractXPaths(xsd);
+            var offered = ProfiledSampleRunner.offeredPaths(xsd);
             javafx.application.Platform.runLater(() -> {
-                if (xpaths.isEmpty()) {
+                if (offered.paths().isEmpty()) {
                     alert(javafx.scene.control.Alert.AlertType.WARNING, title,
                             I18n.t("TypeLibraryPanel.no-xpaths"));
                     return;
                 }
-                var profileOpt = new ProfiledSampleDialog(xpaths).showAndWait();
+                var profileOpt = new ProfiledSampleDialog(offered.paths(), offered.complete()).showAndWait();
                 profileOpt.ifPresent(profile -> runProfiledGeneration(xsd, profile, title));
             });
         });

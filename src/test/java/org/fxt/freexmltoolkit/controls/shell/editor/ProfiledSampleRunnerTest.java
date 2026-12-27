@@ -66,6 +66,87 @@ class ProfiledSampleRunnerTest {
                 "the FIXED rule value must appear in the generated XML, was:\n" + xml);
     }
 
+    /** Ten types that each contain all others: far more paths than fit into memory. */
+    private static File entangled(Path tmp) throws Exception {
+        StringBuilder xsd = new StringBuilder("<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">"
+                + "<xs:element name=\"root\" type=\"T0\"/>");
+        for (int type = 0; type < 10; type++) {
+            xsd.append("<xs:complexType name=\"T").append(type).append("\"><xs:sequence>")
+                    .append("<xs:element name=\"value\" type=\"xs:string\" minOccurs=\"0\"/>");
+            for (int child = 0; child < 10; child++) {
+                xsd.append("<xs:element name=\"e").append(child).append("\" type=\"T").append(child)
+                        .append("\" minOccurs=\"0\"/>");
+            }
+            xsd.append("</xs:sequence></xs:complexType>");
+        }
+        return Files.writeString(tmp.resolve("entangled.xsd"), xsd.append("</xs:schema>")).toFile();
+    }
+
+    @Test
+    void aRuleReachesDeepIntoTypesThatContainEachOther(@TempDir Path tmp) throws Exception {
+        File xsd = entangled(tmp);
+        for (boolean mandatoryOnly : new boolean[]{true, false}) {
+            GenerationProfile profile = new GenerationProfile("deep");
+            profile.setMandatoryOnly(mandatoryOnly);
+            profile.setMaxOccurrences(1);
+            profile.addRule(new XPathRule("/root/e3/e7/e2/e9/value", GenerationStrategy.FIXED,
+                    java.util.Map.of("value", "deep down")));
+            String xml = ProfiledSampleRunner.generate(xsd, profile);
+            assertTrue(xml.contains("<value>deep down</value>"), xml.substring(0, Math.min(500, xml.length())));
+        }
+    }
+
+    @Test
+    void aSchemaWithTooManyPathsOffersThoseNearTheRoot(@TempDir Path tmp) throws Exception {
+        ProfiledSampleRunner.OfferedPaths offered = ProfiledSampleRunner.offeredPaths(entangled(tmp));
+        assertFalse(offered.complete());
+        assertEquals(ProfiledSampleRunner.MAX_OFFERED_PATHS, offered.paths().size());
+        List<String> paths = offered.paths().stream().map(XPathInfo::xpath).toList();
+        assertEquals(List.of("/root", "/root/value", "/root/e0", "/root/e0/value"), paths.subList(0, 4));
+        assertTrue(paths.contains("/root/e9/e9/value"));
+        assertTrue(ProfiledSampleRunner.offeredPaths(writeXsd(tmp)).complete());
+    }
+
+    @Test
+    void aRuleSelectsItsBranchInNestedChoices(@TempDir Path tmp) throws Exception {
+        StringBuilder branches = new StringBuilder();
+        for (int i = 0; i < 12; i++) {
+            branches.append("<xs:choice><xs:element name=\"a").append(i).append("\" type=\"xs:string\"/><xs:element name=\"b")
+                    .append(i).append("\" type=\"xs:string\"/></xs:choice>");
+        }
+        Path xsd = Files.writeString(tmp.resolve("choices.xsd"), "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">"
+                + "<xs:element name=\"root\"><xs:complexType><xs:choice>" + branches
+                + "</xs:choice></xs:complexType></xs:element></xs:schema>");
+        GenerationProfile profile = new GenerationProfile("branch");
+        profile.addRule(new XPathRule("/root/b7", GenerationStrategy.FIXED, java.util.Map.of("value", "chosen")));
+        for (int run = 0; run < 10; run++) {
+            String xml = ProfiledSampleRunner.generate(xsd.toFile(), profile);
+            assertTrue(xml.contains("<b7>chosen</b7>"), xml);
+        }
+    }
+
+    @Test
+    void elementsOfAnIncludedFileAreOffered(@TempDir Path tmp) throws Exception {
+        writeXsd(tmp);
+        Path main = Files.writeString(tmp.resolve("main.xsd"), "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">"
+                + "<xs:include schemaLocation=\"order.xsd\"/></xs:schema>");
+        ProfiledSampleRunner.OfferedPaths offered = ProfiledSampleRunner.offeredPaths(main.toFile());
+        assertTrue(offered.complete());
+        assertEquals(java.util.Set.of("/order", "/order/country", "/order/@id"),
+                offered.paths().stream().map(XPathInfo::xpath).collect(java.util.stream.Collectors.toSet()));
+    }
+
+    @Test
+    void theLanguagesAreReadWithoutBuildingTheTree(@TempDir Path tmp) throws Exception {
+        String text = Files.readString(entangled(tmp).toPath());
+        Files.writeString(tmp.resolve("types.xsd"), text.replace("<xs:element name=\"root\" type=\"T0\"/>",
+                "<xs:annotation><xs:documentation xml:lang=\"DE\">x</xs:documentation></xs:annotation>"));
+        Path main = Files.writeString(tmp.resolve("main.xsd"), "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">"
+                + "<xs:include schemaLocation=\"types.xsd\"/><xs:element name=\"root\" type=\"T0\"><xs:annotation>"
+                + "<xs:documentation>y</xs:documentation></xs:annotation></xs:element></xs:schema>");
+        assertEquals(java.util.Set.of("default", "de"), DocumentationRunner.discoverLanguages(main.toFile()));
+    }
+
     @Test
     void batchGeneratesMultipleNamedFiles(@TempDir Path tmp) throws Exception {
         File xsd = writeXsd(tmp);

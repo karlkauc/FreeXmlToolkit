@@ -6,8 +6,10 @@ import java.util.List;
 import org.fxt.freexmltoolkit.domain.GeneratedFile;
 import org.fxt.freexmltoolkit.domain.GenerationProfile;
 import org.fxt.freexmltoolkit.domain.XPathInfo;
+import org.fxt.freexmltoolkit.domain.XPathRule;
 import org.fxt.freexmltoolkit.domain.XsdDocumentationData;
 import org.fxt.freexmltoolkit.service.ProfiledXmlGeneratorService;
+import org.fxt.freexmltoolkit.service.SchemaTooLargeException;
 import org.fxt.freexmltoolkit.service.XsdDocumentationService;
 
 /**
@@ -21,20 +23,43 @@ public final class ProfiledSampleRunner {
     private ProfiledSampleRunner() {
     }
 
+    /** How many paths are offered of a schema that has too many to list. */
+    static final int MAX_OFFERED_PATHS = 20_000;
+
+    /**
+     * The paths rules can be set for.
+     *
+     * @param paths    the element and attribute XPaths in schema order; empty if the schema cannot be parsed
+     * @param complete whether these are all; otherwise the ones closest to the root
+     */
+    public record OfferedPaths(List<XPathInfo> paths, boolean complete) { }
+
     /**
      * @return the element/attribute XPaths of the schema, for building per-XPath rules; an empty
      * list if the schema is missing or cannot be parsed.
      */
     public static List<XPathInfo> extractXPaths(File xsd) {
-        XsdDocumentationData data = process(xsd);
-        if (data == null) {
-            return List.of();
+        return offeredPaths(xsd).paths();
+    }
+
+    /** As {@link #extractXPaths(File)}, additionally telling whether the schema has more paths than are listed. */
+    public static OfferedPaths offeredPaths(File xsd) {
+        if (xsd == null || !xsd.isFile()) {
+            return new OfferedPaths(List.of(), true);
         }
         try {
-            return new ProfiledXmlGeneratorService().extractXPaths(data);
+            ProfiledXmlGeneratorService generator = new ProfiledXmlGeneratorService();
+            XsdDocumentationData fullTree = fullTree(xsd);
+            if (fullTree != null) {
+                return new OfferedPaths(generator.extractXPaths(fullTree), true);
+            }
+            XsdDocumentationService service = serviceFor(xsd);
+            service.processXsdOnDemand(XsdDocumentationService.MarkdownMode.ALL);
+            List<XPathInfo> nearest = generator.extractXPaths(service.xsdDocumentationData, MAX_OFFERED_PATHS);
+            return new OfferedPaths(nearest, nearest.size() < MAX_OFFERED_PATHS);
         } catch (Exception e) {
             LOGGER.error("Could not extract the XPaths of {}", xsd, e);
-            return List.of();
+            return new OfferedPaths(List.of(), true);
         }
     }
 
@@ -57,7 +82,7 @@ public final class ProfiledSampleRunner {
                     org.fxt.freexmltoolkit.service.telemetry.QueryFailure.invalidInput("file_not_found"));
         }
         try {
-            XsdDocumentationData data = process(xsd);
+            XsdDocumentationData data = process(xsd, profile);
             if (data == null) {
                 return new SampleXmlRunner.SampleRun("ERROR: could not parse schema: " + xsd.getName(),
                         org.fxt.freexmltoolkit.service.telemetry.QueryFailure.invalidInput("schema_not_parsed"));
@@ -92,7 +117,7 @@ public final class ProfiledSampleRunner {
             return List.of();
         }
         try {
-            XsdDocumentationData data = process(xsd);
+            XsdDocumentationData data = process(xsd, profile);
             if (data == null) {
                 return List.of();
             }
@@ -128,19 +153,53 @@ public final class ProfiledSampleRunner {
         return written;
     }
 
-    /** Parses the XSD into the documentation data the generator needs; {@code null} on failure. */
-    private static XsdDocumentationData process(File xsd) {
+    /**
+     * Parses the XSD into the documentation data the generator needs; {@code null} on failure. Of a schema with too
+     * many paths only what the sample shows and the profile's rules name is expanded.
+     */
+    private static XsdDocumentationData process(File xsd, GenerationProfile profile) {
         if (xsd == null || !xsd.isFile()) {
             return null;
         }
         try {
-            XsdDocumentationService service = new XsdDocumentationService();
-            service.setXsdFilePath(xsd.getAbsolutePath());
-            service.processXsd(Boolean.TRUE);
+            XsdDocumentationData fullTree = fullTree(xsd);
+            if (fullTree != null) {
+                return fullTree;
+            }
+            XsdDocumentationService service = serviceFor(xsd);
+            service.loadSchema(XsdDocumentationService.MarkdownMode.ALL);
+            String root = service.getDefaultRootElementName();
+            if (root == null) {
+                return null;
+            }
+            service.expandForSample(root, profile.isMandatoryOnly(), XsdDocumentationService.MarkdownMode.ALL,
+                    profile.getEnabledRules().stream().map(XPathRule::getXpath).toList());
             return service.xsdDocumentationData;
         } catch (Exception e) {
             LOGGER.warn("Could not parse {} for sample generation", xsd, e);
             return null;
         }
+    }
+
+    /**
+     * Every path of the schema, or {@code null} when it has too many, or none because all of its global elements are
+     * in included files (JATS).
+     */
+    private static XsdDocumentationData fullTree(File xsd) throws Exception {
+        XsdDocumentationService service = serviceFor(xsd);
+        try {
+            service.processXsdWithin(XsdDocumentationService.MarkdownMode.ALL, XsdDocumentationService.maxElementPaths());
+        } catch (SchemaTooLargeException e) {
+            LOGGER.info("{}: {}", xsd.getName(), e.getMessage());
+            return null;
+        }
+        XsdDocumentationData data = service.xsdDocumentationData;
+        return data.getExtendedXsdElementMap().isEmpty() ? null : data;
+    }
+
+    private static XsdDocumentationService serviceFor(File xsd) {
+        XsdDocumentationService service = new XsdDocumentationService();
+        service.setXsdFilePath(xsd.getAbsolutePath());
+        return service;
     }
 }
