@@ -75,6 +75,16 @@ jobs:
           path: build/reports/tests/test/
           retention-days: 7
 
+      # A test JVM that dies (exit value 134) leaves its reason only in this file.
+      - name: Upload JVM crash logs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: jvm-crash-shard-${{ matrix.shard }}
+          path: hs_err_pid*.log
+          retention-days: 14
+          if-no-files-found: ignore
+
   report:
     name: Test report and coverage
     needs: test
