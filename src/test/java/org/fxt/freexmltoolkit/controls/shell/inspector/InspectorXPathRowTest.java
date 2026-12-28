@@ -54,11 +54,31 @@ class InspectorXPathRowTest {
         // Move the caret into <child> so the inspector resolves its XPath.
         int caret = XML.indexOf("child") + 2;
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.moveActiveCaretTo(caret));
-        Label value = (Label) inspector.lookup("#inspector-xpath-value");
+        Label value = WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> (Label) inspector.lookup("#inspector-xpath-value"));
         assertNotNull(value, "the XPath value label must exist");
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS,
                 () -> value.getText() != null && value.getText().startsWith("/root"));
 
+        // Wait until the caret-selected model node is fully resolved (not just the transient
+        // text-mode XPath), so the displayed value and the copy source are the same.
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS,
+                () -> "child".equals(inspector.getNodeNameText()));
+
+        // On the FX thread: a lookup from the test thread can miss a node while a pulse changes the scene.
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> assertXPathBlockLayout(value));
+
+        // Clicking the value copies the XPath to the system clipboard.
+        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+            value.getOnMouseClicked().handle(null);
+            return null;
+        });
+        String clipboard = WaitForAsyncUtils.waitForAsyncFx(2000,
+                () -> javafx.scene.input.Clipboard.getSystemClipboard().getString());
+        assertEquals(value.getText(), clipboard, "a click on the XPath value must copy it");
+    }
+
+    private void assertXPathBlockLayout(Label value) {
         // Layout (Figma 33:2): an "XPATH" sub-label, then a code box holding the value and the
         // Copy XPath / Copy Node buttons; "Copy Node (XML)" is in the top bar's ⋮ menu as well.
         assertInstanceOf(HBox.class, value.getParent(), "the XPath value sits in its code box");
@@ -74,19 +94,6 @@ class InspectorXPathRowTest {
         javafx.scene.control.MenuButton more = (javafx.scene.control.MenuButton) inspector.lookup("#inspector-more");
         assertTrue(more.getItems().stream().anyMatch(i -> "Copy Node (XML)".equals(i.getText())),
                 "Copy Node (XML) is in the ⋮ menu");
-
-        // Wait until the caret-selected model node is fully resolved (not just the transient
-        // text-mode XPath), so the displayed value and the copy source are the same.
-        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS,
-                () -> "child".equals(inspector.getNodeNameText()));
-        // Clicking the value copies the XPath to the system clipboard.
-        WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
-            value.getOnMouseClicked().handle(null);
-            return null;
-        });
-        String clipboard = WaitForAsyncUtils.waitForAsyncFx(2000,
-                () -> javafx.scene.input.Clipboard.getSystemClipboard().getString());
-        assertEquals(value.getText(), clipboard, "a click on the XPath value must copy it");
     }
 
     @Test
