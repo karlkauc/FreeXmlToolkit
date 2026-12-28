@@ -9,7 +9,7 @@
     <xsl:key name="asset-by-id" match="Asset" use="UniqueID"/>
 
     <xsl:template match="/FundsXML4">
-        <html>
+        <html lang="en">
             <head>
                 <meta charset="UTF-8"/>
                 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>

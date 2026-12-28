@@ -8,7 +8,7 @@
     <xsl:param name="currency" as="xs:string" select="'EUR'"/>
 
     <xsl:template match="/order">
-        <html>
+        <html lang="en">
             <head><title>Order <xsl:value-of select="@id"/></title></head>
             <body>
                 <h1>Order <xsl:value-of select="@id"/></h1>

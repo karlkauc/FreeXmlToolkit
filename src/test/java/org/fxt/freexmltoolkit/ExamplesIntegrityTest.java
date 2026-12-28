@@ -86,6 +86,23 @@ class ExamplesIntegrityTest {
         assertFalse(template.getContent().isBlank());
     }
 
+    /** A page without a language is marked by the application's own HTML check when it opens. */
+    @Test
+    void htmlExamples_nameTheLanguageOfThePage() throws IOException {
+        var pageStart = java.util.regex.Pattern.compile("<html\\b[^>]*>");
+        for (Path folder : java.util.List.of(EXAMPLES.resolve("xquery"), EXAMPLES.resolve("xslt"),
+                Path.of("src/main/resources/examples/getting-started"))) {
+            try (var files = Files.walk(folder)) {
+                for (Path file : files.filter(f -> f.toString().matches(".*\\.(xq|xsl|xslt)")).toList()) {
+                    var page = pageStart.matcher(Files.readString(file));
+                    while (page.find()) {
+                        assertTrue(page.group().contains(" lang="), file + ": " + page.group());
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     void jsonExportStylesheet_producesJson() throws IOException {
         var result = XsltTransformationEngine.getInstance().transform(

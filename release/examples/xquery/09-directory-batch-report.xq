@@ -70,7 +70,7 @@ let $currentAnalysis := local:analyze-document(root($currentDoc))
    In real batch mode, use collection() to get multiple documents :)
 
 return
-<html>
+<html lang="en">
     <head>
         <title>FundsXML Batch Analysis Report</title>
         <style>

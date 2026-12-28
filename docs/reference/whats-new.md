@@ -35,6 +35,8 @@ Below: what the next release brings. The released versions are on [What's new in
   the global declaration, usually `1`.
 - **Word documentation** draws its diagrams without drop shadows: the file is smaller and finished sooner.
 - **Large files with Windows line breaks** no longer freeze the window for a moment right after opening.
+- **The FundsXML data quality report** and the HTML pages of the shipped example stylesheets and queries name their
+  language. Before, the check of the opened report marked the page for a missing `lang` attribute.
 - **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
 
 ## Released versions

@@ -252,7 +252,7 @@ public final class FundsXmlDataQuality {
         long failed = results.stream().filter(Result::failed).count();
         long hints = results.stream().filter(r -> !r.passed() && !r.failed()).count();
         StringBuilder html = new StringBuilder("""
-                <!DOCTYPE html><html><head><meta charset="UTF-8"><title>FundsXML data quality</title><style>
+                <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>FundsXML data quality</title><style>
                 body{font-family:system-ui,sans-serif;margin:24px;color:#1a1d21}
                 h1{font-size:20px} .summary{margin:8px 0 16px;color:#5a6472}
                 table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid #dde1e7;padding:6px 8px;text-align:left;vertical-align:top}

@@ -166,7 +166,7 @@ let $checksPassed := (
 let $overallScore := round($checksPassed div $checksTotal * 100)
 
 return
-<html>
+<html lang="en">
     <head>
         <title>Comprehensive Data Quality Report</title>
         <style>

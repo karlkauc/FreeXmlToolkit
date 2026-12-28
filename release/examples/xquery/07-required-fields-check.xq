@@ -47,7 +47,7 @@ let $controlDataFields := (
 )
 
 return
-<html>
+<html lang="en">
     <head>
         <title>Required Fields Check Report</title>
         <style>

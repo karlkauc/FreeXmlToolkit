@@ -50,7 +50,7 @@ let $contentDate := local:parse-date($controlData/ContentDate/text())
 let $today := current-date()
 
 return
-<html>
+<html lang="en">
     <head>
         <title>Date Validation Report</title>
         <style>

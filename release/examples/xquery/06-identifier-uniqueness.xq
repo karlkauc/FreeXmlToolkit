@@ -30,7 +30,7 @@ let $doc := /FundsXML4
 let $funds := $doc//Fund
 
 return
-<html>
+<html lang="en">
     <head>
         <title>Identifier Uniqueness Report</title>
         <style>

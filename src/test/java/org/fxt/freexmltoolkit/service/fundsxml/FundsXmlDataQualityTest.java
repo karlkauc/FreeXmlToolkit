@@ -139,6 +139,17 @@ class FundsXmlDataQualityTest {
     }
 
     @Test
+    @DisplayName("the report passes the application's own HTML check, with and without findings")
+    void theReportPassesTheHtmlCheck() throws Exception {
+        for (var results : List.of(FundsXmlDataQuality.run(fixture()),
+                FundsXmlDataQuality.checks().stream().map(c -> new FundsXmlDataQuality.Result(c, List.of("a finding"), null)).toList())) {
+            String html = FundsXmlDataQuality.htmlReport(results, "fund.xml");
+            assertEquals(List.of(), org.fxt.freexmltoolkit.service.html.HtmlLint.check(
+                    org.fxt.freexmltoolkit.service.html.HtmlIndex.of(html), java.nio.file.Path.of(".")));
+        }
+    }
+
+    @Test
     @DisplayName("Position elements outside a portfolio and assets used by earnings are no findings")
     void otherPositionsAndEarnings() throws Exception {
         String xml = fixture()

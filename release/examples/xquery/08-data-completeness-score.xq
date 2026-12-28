@@ -71,7 +71,7 @@ let $doc := /FundsXML4
 let $funds := $doc//Fund
 
 return
-<html>
+<html lang="en">
     <head>
         <title>Data Completeness Score Report</title>
         <style>

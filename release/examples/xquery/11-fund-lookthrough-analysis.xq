@@ -49,7 +49,7 @@ let $funds := $doc//Funds/Fund
 let $assets := $doc//AssetMasterData/Asset
 
 return
-<html>
+<html lang="en">
     <head>
         <title>Fund Look-Through Analysis</title>
         <style>

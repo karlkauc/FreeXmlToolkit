@@ -48,7 +48,7 @@ let $doc := /FundsXML4
 let $funds := $doc//Fund
 
 return
-<html>
+<html lang="en">
     <head>
         <title>Bond Calculation Check Report</title>
         <style>
