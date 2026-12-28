@@ -172,7 +172,7 @@ MICs are reported as "not checked" - the other checks still run.
 **Forget answers** empties the caches (`~/.freeXmlToolkit/gleif/cache.json`, `~/.freeXmlToolkit/isin/cache.json`);
 the MIC list is a file of its own (see above).
 Requests go through the proxy of *Settings → HTTP Proxy*. Limits: GLEIF 60 requests a minute (the application sends
-at most one a second, 200 LEIs each); FIRDS one request a second with 100 ISINs; OpenFIGI without an API key 25
+at most one a second, 200 LEIs each); FIRDS one request a second with 100 ISINs (fewer when ESMA is too slow to answer that many); OpenFIGI without an API key 25
 requests a minute with 10 ISINs each, with a key (free at [openfigi.com](https://www.openfigi.com/api)) 100 ISINs per
 request and shorter pauses.
 

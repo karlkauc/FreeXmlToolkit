@@ -34,6 +34,11 @@ public final class IsinLookup {
 
     /** ISINs per FIRDS request. */
     static final int FIRDS_BATCH = 100;
+    /**
+     * Smaller requests after a gateway error: the time FIRDS needs grows with the number of ISINs, and its gateway gives
+     * up after 20 s - which 100 widely traded shares can take.
+     */
+    private static final int[] SMALLER_FIRDS_BATCHES = {25, 10};
     /** Jobs per OpenFIGI request without / with an API key. */
     static final int OPENFIGI_BATCH = 10;
     static final int OPENFIGI_BATCH_WITH_KEY = 100;
@@ -127,15 +132,30 @@ public final class IsinLookup {
         }
         List<String> all = new ArrayList<>(valid);
         Map<String, IsinRecord> result = new LinkedHashMap<>();
-        int firdsRequests = (all.size() + FIRDS_BATCH - 1) / FIRDS_BATCH;
+        int batchLimit = FIRDS_BATCH;
+        int firdsRequests = requests(all.size(), batchLimit);
+        int n = 1;
         List<String> missing = new ArrayList<>();
-        for (int i = 0; i < all.size(); i += FIRDS_BATCH) {
-            List<String> batch = all.subList(i, Math.min(all.size(), i + FIRDS_BATCH));
-            int n = i / FIRDS_BATCH + 1;
+        boolean retried = false;
+        for (int i = 0; i < all.size();) {
+            List<String> batch = all.subList(i, Math.min(all.size(), i + batchLimit));
             progress.checkCancelled();
             progress.message(I18n.t("Progress.firds-request", n, firdsRequests, i + 1, i + batch.size(), all.size()));
             progress.progress(n - 1L, firdsRequests);
-            Map<String, IsinRecord> found = firds(batch, progress);
+            Response answer = firdsRequest(batch, progress);
+            if (org.fxt.freexmltoolkit.service.NetworkErrors.isGatewayError(answer.status())) {
+                int smaller = smallerBatch(batch.size());
+                if (smaller < batch.size() || !retried) {
+                    // no answer in time: once more, with fewer ISINs when there are several (also for the rest)
+                    retried = true;
+                    batchLimit = Math.min(batchLimit, smaller);
+                    firdsRequests = n - 1 + requests(all.size() - i, batchLimit);
+                    progress.sleep(GATEWAY_RETRY_MILLIS);
+                    continue;
+                }
+            }
+            retried = false;
+            Map<String, IsinRecord> found = firdsRecords(answer);
             Map<String, IsinRecord> settled = new LinkedHashMap<>();
             Instant now = clock.instant();
             for (String isin : batch) {
@@ -151,6 +171,8 @@ public final class IsinLookup {
             result.putAll(settled);
             partial.accept(settled);
             progress.progress(n, firdsRequests);
+            i += batch.size();
+            n++;
         }
         if (openFigi && !missing.isEmpty()) {
             int batchSize = apiKey == null ? OPENFIGI_BATCH : OPENFIGI_BATCH_WITH_KEY;
@@ -161,11 +183,11 @@ public final class IsinLookup {
             }
             for (int i = 0; i < missing.size(); i += batchSize) {
                 List<String> batch = missing.subList(i, Math.min(missing.size(), i + batchSize));
-                int n = i / batchSize + 1;
+                int request = i / batchSize + 1;
                 progress.checkCancelled();
-                progress.message(I18n.t("Progress.openfigi-request", n, figiRequests, missing.size(),
-                        remaining((figiRequests - n + 1) * interval)));
-                progress.progress(firdsRequests + n - 1L, firdsRequests + figiRequests);
+                progress.message(I18n.t("Progress.openfigi-request", request, figiRequests, missing.size(),
+                        remaining((figiRequests - request + 1) * interval)));
+                progress.progress(firdsRequests + request - 1L, firdsRequests + figiRequests);
                 Map<String, IsinRecord> found = openFigi(batch, progress);
                 Map<String, IsinRecord> settled = new LinkedHashMap<>();
                 Instant now = clock.instant();
@@ -174,7 +196,7 @@ public final class IsinLookup {
                 }
                 result.putAll(settled);
                 partial.accept(settled);
-                progress.progress(firdsRequests + (long) n, firdsRequests + figiRequests);
+                progress.progress(firdsRequests + (long) request, firdsRequests + figiRequests);
             }
         }
         Map<String, IsinRecord> ordered = new LinkedHashMap<>();
@@ -202,7 +224,21 @@ public final class IsinLookup {
 
     // ------------------------------------------------------------------ FIRDS
 
-    /** Pause before the one more try after a gateway error (502/503/504). */
+    private static int requests(int isins, int batchSize) {
+        return (isins + batchSize - 1) / batchSize;
+    }
+
+    /** @return the next smaller request size, {@code size} itself when there is none */
+    private static int smallerBatch(int size) {
+        for (int smaller : SMALLER_FIRDS_BATCHES) {
+            if (smaller < size) {
+                return smaller;
+            }
+        }
+        return size;
+    }
+
+    /** Pause before the next try after a gateway error (502/503/504). */
     static long GATEWAY_RETRY_MILLIS = 5_000;
 
     private Response firdsGet(URI uri) throws LookupException {
@@ -213,19 +249,17 @@ public final class IsinLookup {
         }
     }
 
-    private Map<String, IsinRecord> firds(List<String> batch, Progress progress) throws LookupException {
+    private Response firdsRequest(List<String> batch, Progress progress) throws LookupException {
         lastFirds = throttle(lastFirds, 1_000, progress);
         String query = "isin:(" + String.join(" OR ", batch) + ")";
         URI uri = URI.create(FIRDS + "?q=" + enc(query) + "&fq=" + enc("type_s:parent") + "&wt=json&rows=" + batch.size()
                 + "&group=true&group.field=isin&group.limit=1&group.sort=" + enc("status desc")
                 + "&facet=true&facet.pivot=isin,status&facet.limit=-1&fl="
                 + enc("id,isin,gnr_full_name,gnr_short_name,gnr_cfi_code,lei,gnr_notional_curr_code,status,mrkt_trdng_trmination_date"));
-        Response r = firdsGet(uri);
-        if (org.fxt.freexmltoolkit.service.NetworkErrors.isGatewayError(r.status())) {
-            // a proxy / ESMA's gateway that got no answer in time: usually passes on a second try
-            progress.sleep(GATEWAY_RETRY_MILLIS);
-            r = firdsGet(uri);
-        }
+        return firdsGet(uri);
+    }
+
+    private Map<String, IsinRecord> firdsRecords(Response r) throws LookupException {
         if (r.status() != 200) {
             throw new LookupException(org.fxt.freexmltoolkit.service.NetworkErrors.httpStatus("ESMA FIRDS", r.status()), null);
         }

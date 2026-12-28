@@ -37,6 +37,8 @@ Below: what the next release brings. The released versions are on [What's new in
 - **Large files with Windows line breaks** no longer freeze the window for a moment right after opening.
 - **The FundsXML data quality report** and the HTML pages of the shipped example stylesheets and queries name their
   language. Before, the check of the opened report marked the page for a missing `lang` attribute.
+- **Looking up many ISINs online** no longer gives up when the ESMA register is too slow for a full request (HTTP 504,
+  for example with 100 widely traded shares): the lookup goes on with fewer ISINs per request.
 - **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
 
 ## Released versions

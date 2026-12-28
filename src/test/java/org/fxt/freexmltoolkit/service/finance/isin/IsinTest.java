@@ -125,6 +125,72 @@ class IsinTest {
     }
 
     @Test
+    void aRequestTooBigForTheGatewayIsAskedInSmallerOnes() throws Exception {
+        String emptyFirds = "{\"grouped\":{\"isin\":{\"groups\":[]}}}";
+        List<String> isins = isins(230);
+        long pause = IsinLookup.GATEWAY_RETRY_MILLIS;
+        IsinLookup.GATEWAY_RETRY_MILLIS = 1;
+        try {
+            for (int limit : new int[] {25, 10}) {
+                List<Integer> sizes = new ArrayList<>();
+                IsinLookup busy = new IsinLookup(uri -> {
+                    int size = uri.getQuery().split("\\+OR\\+").length;
+                    sizes.add(size);
+                    return size > limit ? new IsinLookup.Response(504, new byte[0])
+                            : new IsinLookup.Response(200, emptyFirds.getBytes(StandardCharsets.UTF_8));
+                }, null, steppingClock(), false, null);
+                assertEquals(isins, List.copyOf(busy.lookup(isins).keySet()), "every ISIN is answered");
+                assertEquals(limit == 25 ? List.of(100, 25, 25) : List.of(100, 25, 10), sizes.subList(0, 3));
+                assertEquals(230, sizes.stream().filter(s -> s <= limit).mapToInt(s -> s).sum(), "the rest stays small");
+            }
+            int[] calls = {0};
+            IsinLookup down = new IsinLookup(uri -> {
+                calls[0]++;
+                return new IsinLookup.Response(504, new byte[0]);
+            }, null, steppingClock(), false, null);
+            assertThrows(IsinLookup.LookupException.class, () -> down.lookup(isins));
+            assertEquals(3, calls[0], "100, 25 and 10 ISINs, then it gives up");
+        } finally {
+            IsinLookup.GATEWAY_RETRY_MILLIS = pause;
+        }
+    }
+
+    /** Every look at the clock is two seconds later, so the pause between requests costs no time. */
+    private static Clock steppingClock() {
+        long[] now = {CLOCK.millis()};
+        return new Clock() {
+            @Override
+            public java.time.ZoneId getZone() {
+                return ZoneOffset.UTC;
+            }
+
+            @Override
+            public Clock withZone(java.time.ZoneId zone) {
+                return this;
+            }
+
+            @Override
+            public Instant instant() {
+                return Instant.ofEpochMilli(now[0] += 2_000);
+            }
+        };
+    }
+
+    /** @return made up ISINs with valid check digits */
+    private static List<String> isins(int count) {
+        List<String> isins = new ArrayList<>();
+        for (int i = 0; isins.size() < count; i++) {
+            String body = "AT%09d".formatted(i);
+            for (int digit = 0; digit < 10; digit++) {
+                if (org.fxt.freexmltoolkit.service.finance.FinancialIdentifiers.checkIsin(body + digit) == null) {
+                    isins.add(body + digit);
+                }
+            }
+        }
+        return isins;
+    }
+
+    @Test
     void scannerFindsIsinsWithCountryAndCheckDigit() {
         String text = "<a>\n <ISIN>" + APPLE + "</ISIN>;" + ETF + "\nXX0378331005 DE0000000001 AB" + APPLE + "\n</a>";
         var found = IsinScanner.scan(text);

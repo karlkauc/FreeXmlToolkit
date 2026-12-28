@@ -22,7 +22,7 @@ ANNULLED… = error, LAPSED/INACTIVE = warning, PENDING = info), `LeiCache` (`~/
 `LeiScanner`, `GleifCheck`, `Gleif` (shared cache + `setCache`, `gleif.onValidation` / `gleif.hover` / `gleif.cacheHours`,
 policy `gleif.allowed`, `setValidationOverride`).
 ISINs, `service/finance/isin/`: `IsinLookup` (ESMA FIRDS Solr `registers.esma.europa.eu/solr/esma_registers_firds/select`,
-100 ISINs per request grouped by isin + `facet.pivot=isin,status` (TERM/CANC = ended venues); the rest at OpenFIGI
+100 ISINs per request, 25 then 10 for the rest after a gateway error (its gateway gives up after 20 s), grouped by isin + `facet.pivot=isin,status` (TERM/CANC = ended venues); the rest at OpenFIGI
 `POST api.openfigi.com/v3/mapping` - 10 jobs/request and 25 requests/min without key, 100 with `X-OPENFIGI-APIKEY` via
 `ConnectionService.postJson(…, headers)` (32 MB answers)), `IsinRecord` (+ `problem()`: unknown to both = warning, no EU
 venue / not in FIRDS without OpenFIGI = info), `IsinScanner` (country prefix + check digit), `IsinPairs` (XML: CFI-named element with a 6-letter value, or a valid LEI
