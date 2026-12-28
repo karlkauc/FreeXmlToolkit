@@ -95,8 +95,8 @@ python3 scripts/make-video.py --series fundsxml-business --set fundsxml --lang e
 | 8 | `dev-query` | Query, transform and integrate | recorded (`FundsXmlDevQueryDocVideo`) |
 
 Files over 10 MiB are copied to `FXT-Videos` as a split zip in the standard Info-ZIP format
-(`<name>.zip` with `<name>.z01`, … of 10 MiB each; open the `.zip` with 7-Zip, WinRAR or unzip, all
-parts in one folder), because the folder is copied over WebDAV, which takes files below 20 MB only. In
+(`<name>.zip` with `<name>.z01`, … of 10 MiB each; open the `.zip` with 7-Zip or WinRAR, all parts in
+one folder; Info-ZIP's `unzip` cannot, and `zip -s 0` joins them wrongly), because the folder is copied over WebDAV, which takes files below 20 MB only. In
 a set, the copies start with the film's number across its series in watching order (`01-biz-why-en.mp4`,
 `06-dev-setup-en.mp4`), so a file list shows them in order. `positions_csv.xslt` comes from
 github.com/fundsxml/examples.
@@ -131,6 +131,24 @@ python3 scripts/make-video.py validate-xml --lang en --steps compose   # only cu
 | Scenario: what happens on screen in each scene (same scene ids) | `src/test/java/org/fxt/freexmltoolkit/screenshots/<Name>DocVideo.java` |
 | Recorder: screen grab, pointer, clicks, typing, zoom regions → `events.json` | `DocVideoRecorder.java` (same folder) |
 | Speech, recording run, cut, subtitles, upload text | `scripts/make-video.py` |
+
+### Editing a finished film by hand (FilmCraft)
+
+```bash
+python3 scripts/make-video.py validate-xml --lang de --project   # → build/videos/validate-xml-de-projekt/
+```
+
+writes a finished film as a project for [FilmCraft](https://github.com/storytold/filmcraft) or another video
+editor: the picture as it is in the film (not encoded again, so zoom, click rings and key caps are part of it), cut
+where the scenes begin; the narration per scene and the pieces of music with their volume curve on tracks of their
+own; chapters as markers; the subtitles. The timeline is a Final Cut Pro 7 XML file with relative paths
+(`scripts/video_project.py`). With `filmcraft-cli` on the `PATH` or in `$FILMCRAFT_CLI` a `.fcproj` with everything
+in it is saved as well. The guide in the folder is `videos/filmcraft.md`. The folder is also copied to `FXT-Videos` as
+a split zip.
+
+It works for every film in `build/videos/` with its `.srt` and needs no recording. When the storyboard was changed after
+the film was made, it stops and says so. A later run of `make-video.py` knows nothing of cuts made by hand.
+Tests: `python3 -m unittest discover -s scripts -p 'test_*.py'`.
 
 ### Opening, closing and music (`videos/brand/`)
 

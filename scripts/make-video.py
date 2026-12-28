@@ -4,6 +4,7 @@ all generated - nobody records, speaks or edits.
 
     python3 scripts/make-video.py validate-xml --lang de          # all three steps
     python3 scripts/make-video.py validate-xml --lang en --steps compose
+    python3 scripts/make-video.py validate-xml --lang de --project     # finished film for a video editor
     python3 scripts/make-video.py --series --lang de                # all films of videos/series.json in one
     python3 scripts/make-video.py --series fundsxml-business --set fundsxml   # one series of a set
     python3 scripts/make-video.py dev-setup --set fundsxml         # a storyboard of videos/fundsxml/
@@ -47,11 +48,14 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import wave
 import zipfile
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
+
+import video_project
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = Path(os.environ.get("FXT_VIDEO_CACHE", Path.home() / ".cache" / "fxt-video"))
@@ -1062,6 +1066,25 @@ def ramps(points):
     return f"if(lt(t,{points[0][0]:.3f}),{points[0][1]:.4f},{expr})"
 
 
+def music_parts(brand, intro_len, intro, outro, outro_at, finale_at, total, timing):
+    """The music of a film: (file, start, end, volume curve [(second from its start, gain)]). As loud as this
+    film's voice where nobody speaks, MUSIC_BELOW under it where somebody does."""
+    full = 10 ** ((loudness(timing[intro["id"]]["wav"]) - MUSIC_LUFS) / 20)
+    low = full * 10 ** (-MUSIC_BELOW / 20)
+    said = intro["_at"] + timing[intro["id"]]["duration"]
+    intro_end = brand["open_len"] + intro_len
+    last_word = outro["_at"] + timing[outro["id"]]["duration"]
+    return [
+        (brand["intro"], 0.0, seconds_of(brand["intro"]), [(0, full)]),
+        (brand["bed"], BED_FROM, intro_end + 0.8,
+         [(0, full), (intro["_at"] - 0.55 - BED_FROM, full), (intro["_at"] + 0.05 - BED_FROM, low),
+          (said - BED_FROM, low), (intro_end + 0.8 - BED_FROM, 0)]),
+        (brand["bed"], outro_at, finale_at + 0.06,
+         [(0, 0), (LEAD, low), (last_word - outro_at, low), (min(last_word + 1.2, finale_at) - outro_at, full),
+          (finale_at - outro_at, full), (finale_at + 0.06 - outro_at, 0)]),
+        (brand["outro"], finale_at, total, [(0, full)])]
+
+
 def compose(board, lang, work, out, branded=True):
     """Cuts the film from segments in the storyboard's order: the title card, slides, runs of the
     screen recording (between slides), the closing card. A storyboard without slides has one run."""
@@ -1235,6 +1258,7 @@ def compose(board, lang, work, out, branded=True):
     else:
         graph.append(faded("1:v", outro_len, "outro"))
     total = at
+    music = music_parts(brand, intro_len, intro, outro, outro_at, finale_at, total, timing) if brand else []
     # cards and recording are converted with ffmpeg's default matrix (BT.601): the film says so, for true colours
     tag = ",setparams=range=tv:colorspace=smpte170m:color_primaries=bt709:color_trc=bt709" if brand else ""
     graph.append("".join(f"[{s}]" for s in segments) + f"concat=n={len(segments)}:v=1:a=0{tag}[v]")
@@ -1250,21 +1274,7 @@ def compose(board, lang, work, out, branded=True):
         mix.append(f"[a{n}]")
         n += 1
     if brand:
-        # music as loud as this film's voice where nobody speaks, MUSIC_BELOW under it where somebody does
-        full = 10 ** ((loudness(timing[intro["id"]]["wav"]) - MUSIC_LUFS) / 20)
-        low = full * 10 ** (-MUSIC_BELOW / 20)
-        said = intro["_at"] + timing[intro["id"]]["duration"]
-        intro_end = brand["open_len"] + intro_len
-        last_word = outro["_at"] + timing[outro["id"]]["duration"]
-        for file, start, end, points in (
-                (brand["intro"], 0.0, seconds_of(brand["intro"]), [(0, full)]),
-                (brand["bed"], BED_FROM, intro_end + 0.8,
-                 [(0, full), (intro["_at"] - 0.55 - BED_FROM, full), (intro["_at"] + 0.05 - BED_FROM, low),
-                  (said - BED_FROM, low), (intro_end + 0.8 - BED_FROM, 0)]),
-                (brand["bed"], outro_at, finale_at + 0.06,
-                 [(0, 0), (LEAD, low), (last_word - outro_at, low), (min(last_word + 1.2, finale_at) - outro_at, full),
-                  (finale_at - outro_at, full), (finale_at + 0.06 - outro_at, 0)]),
-                (brand["outro"], finale_at, total, [(0, full)])):
+        for file, start, end, points in music:
             loop = ["-stream_loop", "-1"] if file == brand["bed"] else []
             inputs += [*loop, "-i", file]
             graph.append(f"[{n}:a]atrim=end={end - start:.3f},asetpts=PTS-STARTPTS,aresample=48000,"
@@ -1310,6 +1320,130 @@ def compose(board, lang, work, out, branded=True):
     out.with_suffix(".txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {out} ({total:.0f} s), {srt.name}, {out.with_suffix('.txt').name}")
     publish(out, board["id"])
+
+
+def scene_times(board, lang, srt, timing):
+    """When every scene's narration begins in a finished film, from its subtitles: they are cut the same way
+    from the same text. Ends when film, storyboard and speech do not belong together."""
+    cues = re.findall(r"(\d+):(\d+):(\d+),(\d+) --> (\d+):(\d+):(\d+),(\d+)\n(.+?)(?:\n\n|\Z)",
+                      srt.read_text(encoding="utf-8"), re.S)
+    at, out = 0, {}
+    for scene in board["scenes"]:
+        text, first = "", at
+        wanted = "".join(written(scene["say"][lang]).split())
+        while at < len(cues) and len(text) < len(wanted):
+            text += "".join(cues[at][8].split())
+            at += 1
+        h, m, sec, ms = map(int, cues[min(first, len(cues) - 1)][:4])
+        start = h * 3600 + m * 60 + sec + ms / 1000
+        h, m, sec, ms = map(int, cues[at - 1][4:8])
+        end = h * 3600 + m * 60 + sec + ms / 1000
+        if text != wanted or abs(end - start - timing[scene["id"]]["duration"]) > 0.15:
+            sys.exit(f"{srt.name} does not match the storyboard in scene {scene['id']}: cut the film again first")
+        out[scene["id"]] = start
+    return out
+
+
+def write_project(board, lang, film, folder):
+    """Writes the finished film as parts and a timeline for a video editor into `folder`: its picture as it is,
+    cut where the scenes begin, the narration per scene, the pieces of music, the subtitles and <film>.xml.
+    Needs no recording, so it works for every film whose storyboard has not changed since."""
+    if not film.exists() or not film.with_suffix(".srt").exists():
+        sys.exit(f"{film} and its .srt are needed: make the film first")
+    shutil.rmtree(folder, ignore_errors=True)
+    for sub in ("video", "sprache", "musik"):
+        (folder / sub).mkdir(parents=True)
+    with tempfile.TemporaryDirectory() as speech:
+        tts(board, lang, Path(speech))
+        timing = json.loads((Path(speech) / "timing.json").read_text())["scenes"]
+    at = scene_times(board, lang, film.with_suffix(".srt"), timing)
+    shutil.copy2(film.with_suffix(".srt"), folder)
+
+    media = {}
+    picture_file = "video/film.mp4"
+    run(["ffmpeg", "-y", "-loglevel", "warning", "-i", film, "-map", "0:v:0", "-map_chapters", "-1", "-c", "copy",
+         "-movflags", "+faststart", folder / picture_file])
+    total = frames_of(folder / picture_file)
+    media[picture_file] = video_project.Media(True)
+    about = film.parent / board["id"] / lang / "brand.json"
+    lengths = json.loads(about.read_text()) if about.exists() else {}
+    brand = brand_files(lang) if lengths else None
+    finale_at = total / FPS - lengths.get("closing", 0)
+
+    # a card or slide begins LEAD before its narration, a run of recorded scenes 0.4 s before the first one's
+    cuts, drawn = [(0, "Vorspann")] if brand else [], True
+    for scene in board["scenes"]:
+        is_drawn = "card" in scene or "slide" in scene
+        begin = at[scene["id"]] - (LEAD if is_drawn else 0.4 if drawn else 0)
+        name = {"title": "Titelkarte", "outro": "Schlusskarte"}.get(scene.get("card"), scene["id"])
+        cuts.append((round(begin * FPS) if cuts else 0, name))
+        drawn = is_drawn
+    if brand:
+        cuts.append((round(finale_at * FPS), "Abspann"))
+    ends = [frame for frame, _ in cuts[1:]] + [total]
+    picture = [video_project.Clip(name, picture_file, begin, end - begin, total, begin)
+               for (begin, name), end in zip(cuts, ends)]
+
+    voice = []
+    for i, scene in enumerate(board["scenes"], 1):
+        sid = scene["id"]
+        name = f"sprache/{i:02}-{sid}.wav"
+        # one channel, at the level it has in the film with music, whose narration goes to two
+        gain = ",volume=0.70711" if brand else ""
+        run(["ffmpeg", "-y", "-loglevel", "error", "-i", timing[sid]["wav"], "-af", "aresample=48000" + gain,
+             "-c:a", "pcm_s16le", folder / name])
+        length = math.floor(wav_seconds(folder / name) * FPS)
+        media[name] = video_project.Media(False, 1)
+        voice.append(video_project.Clip(sid, name, round(at[sid] * FPS), length, length))
+
+    tracks = [[], []]   # the opening's and closing's music; the loop, which overlaps the opening's
+    if brand:
+        for scene in board["scenes"]:
+            scene["_at"] = at[scene["id"]]
+        cards = {s["card"]: s for s in board["scenes"] if "card" in s}
+        intro, outro = cards["title"], cards["outro"]
+        intro_len = LEAD + timing[intro["id"]]["duration"] + INTRO_TAIL
+        for i, (file, start, end, points) in enumerate(music_parts(
+                brand, intro_len, intro, outro, outro["_at"] - LEAD, finale_at, total / FPS, timing), 1):
+            name = f"musik/{i:02}-{file.stem}.wav"
+            looped = file.stem == "music-bed"
+            run(["ffmpeg", "-y", "-loglevel", "warning", *(["-stream_loop", "-1"] if looped else []), "-i", file,
+                 "-t", f"{end - start:.3f}", "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", folder / name])
+            begin = round(start * FPS)
+            length = min(math.floor(wav_seconds(folder / name) * FPS), total - begin)
+            media[name] = video_project.Media(False, 2)
+            keys = [k for k in video_project.levels(points, FPS) if k[0] <= length]
+            tracks[looped].append(video_project.Clip(file.stem, name, begin, length, length, levels=keys))
+
+    markers = [(round(at[s["id"]] * FPS), s["chapter"][lang]) for s in board["scenes"] if "chapter" in s]
+    (folder / f"{film.stem}.xml").write_text(video_project.xmeml(
+        board["title"][lang], FPS, (W, H), [picture], [voice, *[t for t in tracks if t]], media, markers),
+        encoding="utf-8")
+    shutil.copy2(ROOT / "videos" / "filmcraft.md", folder / "LIESMICH.md")
+    filmcraft_project(folder, film.stem, lang)
+    print(f"wrote {folder} ({total / FPS:.0f} s, {len(picture)} video clips, {len(voice)} narration clips)")
+
+
+def filmcraft_project(folder, film, lang):
+    """Also saves the timeline with its subtitles as a FilmCraft project when filmcraft-cli is there
+    (FILMCRAFT_CLI, else on the PATH); without it the .xml and the .srt are imported by hand."""
+    cli = os.environ.get("FILMCRAFT_CLI") or shutil.which("filmcraft-cli")
+    if not cli:
+        print("  no filmcraft-cli: import the .xml and the .srt by hand")
+        return
+    with tempfile.TemporaryDirectory() as data:
+        project = folder / f"{film}.fcproj"
+        run([cli, "--data-dir", data, "--save-as", project, "import", folder / f"{film}.xml"])
+        run([cli, "--data-dir", data, "--project", project, "--save", "exec", "captions.import",
+             json.dumps({"path": str(folder / f"{film}.srt"), "language": lang})])
+        (folder / f".{film}.fcproj.lock").unlink(missing_ok=True)
+
+
+def frames_of(path):
+    """The number of pictures in a video file."""
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=nb_frames",
+                          "-of", "csv=p=0", str(path)], check=True, capture_output=True, text=True).stdout
+    return int(out.strip().strip(","))
 
 
 def chapter_names(board, lang):
@@ -1392,8 +1526,8 @@ def copy_name(source, film_id):
 def copy_file(source, target, name=None):
     """Copies a file into the collection folder as `name`; one larger than SPLIT_MB (a WebDAV share
     takes no more) goes there as a split zip archive (stored, not compressed) in the standard format
-    of Info-ZIP: <name>.zip with <name>.z01, .z02, … of SPLIT_MB each. 7-Zip, WinRAR and unzip open
-    it from the .zip file, with all parts in the same folder."""
+    of Info-ZIP: <name>.zip with <name>.z01, .z02, … of SPLIT_MB each. 7-Zip and WinRAR open it
+    from the .zip file, with all parts in the same folder."""
     name = name or source.name
     for stale in [target / name, target / (name + ".zip"), *target.glob(name + ".z[0-9][0-9]"),
                   *target.glob(name + ".zip.[0-9][0-9][0-9]")]:
@@ -1414,6 +1548,23 @@ def copy_file(source, target, name=None):
         shutil.move(str(part), target / part.name)
     shutil.rmtree(staging, ignore_errors=True)
     print(f"  {name} is larger than {SPLIT_MB} MB: copied as a split zip of {len(parts)} parts")
+
+
+def copy_folder(folder):
+    """A project folder into the collection folder, as a zip archive in parts of SPLIT_MB (see copy_file)."""
+    target = copy_target()
+    if target is None:
+        return
+    target.mkdir(parents=True, exist_ok=True)
+    name = folder.name + ".zip"
+    for stale in [target / name, *target.glob(folder.name + ".z[0-9][0-9]")]:
+        stale.unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory(dir=folder.parent) as staging:
+        run(["zip", "-q", "-r", "-s", f"{SPLIT_MB}m", Path(staging) / name, folder.name], cwd=folder.parent)
+        parts = sorted(Path(staging).iterdir())
+        for part in parts:
+            shutil.move(str(part), target / part.name)
+    print(f"copied to {target}: {name} in {len(parts)} parts")
 
 
 def copy_target():
@@ -1531,6 +1682,8 @@ def main():
                     help="join the films of a series into one (its id; without one: every series of the set)")
     ap.add_argument("--set", help="a series of its own in videos/<set>/ (e.g. fundsxml)")
     ap.add_argument("--no-brand", action="store_true", help="without the opening, the closing and the music")
+    ap.add_argument("--project", action="store_true",
+                    help="the finished film as parts and a timeline for FilmCraft or another video editor")
     args = ap.parse_args()
     global BOARDS, SET
     if args.set:
@@ -1548,6 +1701,11 @@ def main():
         ap.error("a storyboard id or --series is needed")
     board = json.loads((BOARDS / f"{args.storyboard}.json").read_text(encoding="utf-8"))
     work = ROOT / "build" / "videos" / board["id"] / args.lang
+    if args.project:
+        folder = ROOT / "build" / "videos" / f"{board['id']}-{args.lang}-projekt"
+        write_project(board, args.lang, ROOT / "build" / "videos" / f"{board['id']}-{args.lang}.mp4", folder)
+        copy_folder(folder)
+        return
     steps = args.steps.split(",")
     if "tts" in steps:
         tts(board, args.lang, work)
