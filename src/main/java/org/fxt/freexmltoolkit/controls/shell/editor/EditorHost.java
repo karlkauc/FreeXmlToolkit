@@ -218,6 +218,7 @@ public class EditorHost extends BorderPane {
                     }
                     if (removed instanceof EditorTab et && !groups.contains(et)) {
                         et.closed.set(true);
+                        et.releaseLoadWaiters();
                         forgetClosedTab(et);
                     }
                 }
@@ -484,6 +485,16 @@ public class EditorHost extends BorderPane {
             }
         }
         return java.util.concurrent.CompletableFuture.completedFuture(null);
+    }
+
+    /**
+     * Like {@link #whenDocumentTextCurrent}, but also waits for a file that is still being read: right after
+     * {@link #openFile(Path)} the document is open and its text still empty.
+     */
+    public java.util.concurrent.CompletableFuture<Void> whenDocumentReady(OpenDocument document) {
+        EditorTab tab = document == null ? null : editorTabOf(document);
+        return tab == null ? java.util.concurrent.CompletableFuture.completedFuture(null)
+                : tab.loadedAsync().thenCompose(v -> whenDocumentTextCurrent(document));
     }
 
     /** @return the text of the given (possibly non-active) open document, or empty if closed. */

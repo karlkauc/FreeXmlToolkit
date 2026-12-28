@@ -1035,12 +1035,34 @@ public class TransformPanel extends VBox {
      * not) until another input is chosen or the tab is closed.
      */
     public void useInputDocument(OpenDocument document) {
-        this.inputOverride = null;
-        this.inputDocumentOverride = document;
-        refreshInputName();
+        chooseInputDocument(document);
         if (readyToAutoRun()) {
             transform();
         }
+    }
+
+    /** Chooses both editor tabs and runs once (choosing them one by one would run after each). */
+    void useDocuments(OpenDocument stylesheet, OpenDocument input) {
+        chooseStylesheetDocument(stylesheet);
+        chooseInputDocument(input);
+        transform();
+    }
+
+    private void chooseInputDocument(OpenDocument document) {
+        this.inputOverride = null;
+        this.inputDocumentOverride = document;
+        refreshInputName();
+    }
+
+    /** @return how many transforms were started so far. */
+    long runsStartedForTest() {
+        return latestRun.get();
+    }
+
+    /** @return the names in the parameter rows, offered or typed. */
+    List<String> parameterNamesForTest() {
+        return paramRows.getChildren().stream().filter(ParamRow.class::isInstance)
+                .map(n -> ((ParamRow) n).name()).toList();
     }
 
     /** @return the open tab chosen as the input, or {@code null} (for tests). */
@@ -1269,6 +1291,13 @@ public class TransformPanel extends VBox {
      * saved or not (a generated stylesheet, a file opened from the menu or the Explorer).
      */
     public void useStylesheetDocument(OpenDocument document) {
+        chooseStylesheetDocument(document);
+        if (readyToAutoRun()) {
+            transform();
+        }
+    }
+
+    private void chooseStylesheetDocument(OpenDocument document) {
         releaseStylesheetDocument();
         xsltDocument = document;
         document.displayNameProperty().addListener(xsltDocumentNameListener);
@@ -1282,9 +1311,6 @@ public class TransformPanel extends VBox {
         refreshXsltName();
         refreshInputName(); // the stylesheet is never the input
         refreshStylesheetInfo();
-        if (readyToAutoRun()) {
-            transform();
-        }
     }
 
     /**
@@ -1293,6 +1319,14 @@ public class TransformPanel extends VBox {
      */
     public void refreshStylesheetInfo() {
         int scan = ++stylesheetScan;
+        // a stylesheet tab that was just opened is still empty: its parameters are read once the text is there
+        editorHost.whenDocumentReady(stylesheetDocument()).thenRun(() -> readStylesheetInfo(scan));
+    }
+
+    private void readStylesheetInfo(int scan) {
+        if (scan != stylesheetScan) {
+            return; // another stylesheet was chosen meanwhile
+        }
         String editorText = stylesheetEditorText();
         File file = xsltFile;
         if (editorText == null && file == null) {
@@ -1967,8 +2001,9 @@ public class TransformPanel extends VBox {
     }
 
     /**
-     * Waits until the input document's text holds its deferred grid edits (written back off the FX
-     * thread for a large document), then transforms.
+     * Waits until input and stylesheet are read and hold their deferred grid edits (written back off the
+     * FX thread for a large document), then transforms. A tab that was just opened is empty for a moment;
+     * running then reported "not well-formed" for files that are fine.
      *
      * @param live triggered by live preview / stylesheet watch (only affects usage statistics)
      */
@@ -1978,8 +2013,8 @@ public class TransformPanel extends VBox {
             OpenDocument active = editorHost.getActiveDocument().orElse(null);
             input = active != null && active == out.getResultDocument() ? sourceDocument : inputDocument().orElse(null);
         }
-        editorHost.whenDocumentTextCurrent(input)
-                .thenCompose(v -> editorHost.whenDocumentTextCurrent(stylesheetDocument()))
+        editorHost.whenDocumentReady(input)
+                .thenCompose(v -> editorHost.whenDocumentReady(stylesheetDocument()))
                 .thenRun(() -> transformNow(live)).exceptionally(e -> {
             org.apache.logging.log4j.LogManager.getLogger(TransformPanel.class).error("Transform failed", e);
             return null;

@@ -39,6 +39,8 @@ Below: what the next release brings. The released versions are on [What's new in
   language. Before, the check of the opened report marked the page for a missing `lang` attribute.
 - **Looking up many ISINs online** no longer gives up when the ESMA register is too slow for a full request (HTTP 504,
   for example with 100 widely traded shares): the lookup goes on with fewer ISINs per request.
+- **XSLT Workbench** with a file chosen on opening, or reopened at the next start: it now waits until the files are read.
+  Before, it briefly reported a well-formed file as not well-formed and could miss the stylesheet's parameters.
 - **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
 
 ## Released versions

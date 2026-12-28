@@ -90,6 +90,51 @@ class XsltWorkbenchTest {
     }
 
     @Test
+    void waitsForFilesThatAreStillBeingRead(@TempDir Path tmp) throws Exception {
+        Path xmlFile = Files.writeString(tmp.resolve("doc.xml"), "<greeting>Hello</greeting>");
+        Path xsltFile = Files.writeString(tmp.resolve("t.xslt"), XSLT.replace("<xsl:output",
+                "<xsl:param name=\"who\" select=\"'x'\"/><xsl:output"));
+        fx(() -> {
+            // as after "Browse…" and at the next start: both tabs are open, their text not there yet
+            host.openFile(xmlFile);
+            OpenDocument xml = host.getActiveDocument().orElseThrow();
+            host.openFile(xsltFile);
+            OpenDocument xslt = host.getActiveDocument().orElseThrow();
+            assertTrue(host.editorTabOf(xslt).loading, "precondition: still being read");
+            assertTrue(host.xsltWorkbench().open(xml, xslt));
+            assertEquals(0, panel.runsStartedForTest(), "nothing runs on empty texts");
+            return null;
+        });
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> panel.getOutputText().contains("<out>Hello</out>"));
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> fx(() -> panel.parameterNamesForTest().contains("who")));
+    }
+
+    @Test
+    void opensWithOneRun(@TempDir Path tmp) throws Exception {
+        OpenDocument xml = open(tmp, "doc.xml", "<greeting>Hello</greeting>");
+        OpenDocument xslt = open(tmp, "t.xslt", XSLT);
+        assertEquals(1L, (long) fx(() -> {
+            long before = panel.runsStartedForTest();
+            host.xsltWorkbench().open(xml, xslt);
+            return panel.runsStartedForTest() - before;
+        }));
+    }
+
+    @Test
+    void closingATabThatIsStillBeingReadReleasesThoseWaiting(@TempDir Path tmp) throws Exception {
+        Path file = Files.writeString(tmp.resolve("doc.xml"), "<a/>");
+        var ready = fx(() -> {
+            host.openFile(file);
+            OpenDocument document = host.getActiveDocument().orElseThrow();
+            var waiting = host.whenDocumentReady(document);
+            assertFalse(waiting.isDone(), "precondition: still being read");
+            host.closeTab(host.editorTabOf(document));
+            return waiting;
+        });
+        ready.get(5, TimeUnit.SECONDS);
+    }
+
+    @Test
     void closingOneOfTheDocumentsClosesTheWorkbench(@TempDir Path tmp) throws Exception {
         OpenDocument xml = open(tmp, "doc.xml", "<a/>");
         OpenDocument xslt = open(tmp, "t.xslt", XSLT);

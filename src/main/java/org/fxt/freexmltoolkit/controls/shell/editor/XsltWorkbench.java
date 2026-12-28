@@ -186,8 +186,6 @@ public final class XsltWorkbench {
         }
         updateNames();
 
-        panel.useStylesheetDocument(xslt);
-        panel.useInputDocument(xml);
         panel.setLivePreview(true);
         liveToggle.selectedProperty().bindBidirectional(panel.livePreviewProperty());
         boundLive = panel;
@@ -195,7 +193,7 @@ public final class XsltWorkbench {
         watchText(xml);
         watchText(xslt);
         host.getOpenDocuments().addListener(closeWatch);
-        panel.transform();
+        panel.useDocuments(xslt, xml);
         remember(true);
         return true;
     }

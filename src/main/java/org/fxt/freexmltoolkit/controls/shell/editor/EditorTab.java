@@ -4013,6 +4013,39 @@ final class EditorTab extends Tab {
         loadDelay.stop();
         loadingOverlay.setVisible(false);
         loadingOverlay.setManaged(false);
+        releaseLoadWaiters();
+    }
+
+    /** Completes once the file's text is in the editor (see {@link #loadedAsync()}). */
+    private CompletableFuture<Void> loaded;
+
+    /**
+     * @return completes on the FX thread once the file being read is shown (or could not be read, or the tab
+     *         was closed); at once when nothing is loading
+     */
+    CompletableFuture<Void> loadedAsync() {
+        if (!loading || closed.get()) {
+            return CompletableFuture.completedFuture(null);
+        }
+        if (loaded == null) {
+            loaded = new CompletableFuture<>();
+        }
+        return loaded;
+    }
+
+    /** Lets those waiting for {@link #loadedAsync()} go on, after the pulse that sets text and state. */
+    void releaseLoadWaiters() {
+        if (loaded == null) {
+            return;
+        }
+        Platform.runLater(() -> {
+            // the overlay also ends for other reasons while the file is still being read
+            if (loaded != null && (!loading || closed.get())) {
+                CompletableFuture<Void> done = loaded;
+                loaded = null;
+                done.complete(null);
+            }
+        });
     }
 
     /** The tab's content: the views' stack, overlays above it (scroll markers, loading spinner). */
