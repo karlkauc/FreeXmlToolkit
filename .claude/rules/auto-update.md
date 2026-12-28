@@ -29,6 +29,8 @@ updater dispatch:
   `RESULT <code> [folder=<top folder>]` line to `~/fxt-update-helper.log` (`src/result.rs`; before
   the restart, so the new process can read it); on `version_mismatch` the next start reports it as
   `meta.helper_result` / `helper_folder` (`service/update/HelperResult`, `UpdateFunnel.reportInstalled`).
+  A run without a `RESULT` line is reported by its last step (`stopped_waiting`, `stopped_copying`, from the
+  messages "UpdateHelper started" / "Copying from: " in `main.rs`); `none` = the helper wrote nothing at all.
   After the copy the helper calls `SHChangeNotify(SHCNE_ASSOCCHANGED)` and starts `ie4uinit.exe -show`
   (`src/icons.rs`, best effort) so pins, Start menu and associated files show a changed icon at once;
   `WindowsAssociationStrategy` does the same after registering / removing file types.

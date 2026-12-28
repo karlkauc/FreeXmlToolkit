@@ -202,8 +202,8 @@ public final class UpdateFunnel {
     /**
      * As {@link #reportInstalled(PropertiesService, String, TelemetryService, Clock)}; when the old
      * version still runs, the helper's {@code RESULT} line in {@code helperLog} (Windows) tells why:
-     * {@code meta.helper_result} (a fixed code, {@code none} when the helper wrote none for this
-     * update) and {@code meta.helper_folder} (top-level install folder of a failed copy).
+     * {@code meta.helper_result} (a fixed code, {@code stopped_waiting} / {@code stopped_copying}
+     * for a run that ended without a result, {@code none} when the helper wrote nothing for this update) and {@code meta.helper_folder} (top-level install folder of a failed copy).
      *
      * @param helperLog the Windows update helper's log, or {@code null} on other platforms
      */
