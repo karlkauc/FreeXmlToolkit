@@ -62,6 +62,36 @@ class FacetsPanelNamedBaseTest {
         assertFalse(offered.contains(XsdFacetType.MAX_INCLUSIVE), offered.toString());
     }
 
+    /** Types {@code text} into the maxLength field of a type with maxLength 5; the facet's value afterwards. */
+    @SuppressWarnings("unchecked")
+    private static String maxLengthAfterTyping(String text) throws Exception {
+        XsdSchema schema = new XsdNodeFactory().fromString("""
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+                  <xs:simpleType name="Five"><xs:restriction base="xs:string"><xs:maxLength value="5"/></xs:restriction></xs:simpleType>
+                </xs:schema>
+                """);
+        XsdRestriction restriction = (XsdRestriction) schema.getChildren().getFirst().getChildren().getFirst();
+        return WaitForAsyncUtils.waitForAsyncFx(10_000, () -> {
+            XsdEditorContext context = new XsdEditorContext(schema);
+            context.setEditMode(true);
+            FacetsPanel panel = new FacetsPanel(context);
+            panel.setRestriction(restriction);
+            var field = (javafx.scene.control.Spinner<Integer>) panel.controlForTest(XsdFacetType.MAX_LENGTH);
+            field.getEditor().setText(text);
+            field.getEditor().fireEvent(new javafx.event.ActionEvent());
+            var facet = restriction.getFacetByType(XsdFacetType.MAX_LENGTH);
+            return facet == null ? null : facet.getValue();
+        });
+    }
+
+    @Test
+    void lettersKeepTheFacetAndAnEmptyFieldRemovesIt() throws Exception {
+        assertEquals("5", maxLengthAfterTyping("many"));
+        assertEquals("5", maxLengthAfterTyping("99999999999"));
+        assertEquals("7", maxLengthAfterTyping("7"));
+        assertNull(maxLengthAfterTyping(""), "emptying the field deletes the facet");
+    }
+
     @Test
     void aUnionKeepsItsFacetsInTheirOwnTabs() throws Exception {
         assertEquals(Set.of(), offered("SomeId"));

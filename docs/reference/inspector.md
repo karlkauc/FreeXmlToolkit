@@ -427,6 +427,8 @@ The **node header** names the kind and the type that matters for it - *Element Â
 - **Block** and **Final** are checkboxes - *extension*, *restriction* and, for an element's
   block, *substitution*. `#all` checks all of them. A simple type's final is the checkbox
   **#all**.
+- **Use**, **Form**, the wildcard's **Process contents** and the schema's form defaults list
+  their two or three valid values and take no other text.
 - The wildcard's **Namespace** offers `##any`, `##other`, `##targetNamespace` and `##local`.
 
 ### Definition rows {#xsd-definition}

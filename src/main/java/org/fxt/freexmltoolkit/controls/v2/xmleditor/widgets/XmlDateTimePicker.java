@@ -31,6 +31,7 @@ import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.util.StringConverter;
 
+import org.fxt.freexmltoolkit.controls.shared.SpinnerInput;
 import org.fxt.freexmltoolkit.controls.v2.xmleditor.schema.XmlSchemaProvider.ValidationResult;
 import org.fxt.freexmltoolkit.i18n.I18n;
 
@@ -125,6 +126,7 @@ public class XmlDateTimePicker implements TypeAwareWidgetFactory.EditWidget {
         Spinner<Integer> spinner = new Spinner<>();
         spinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, max, 0));
         spinner.setEditable(true);
+        SpinnerInput.keepValueOnInvalidText(spinner);
         spinner.setPrefWidth(55);
         return spinner;
     }

@@ -22,6 +22,7 @@ import javafx.scene.layout.VBox;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
+import org.fxt.freexmltoolkit.controls.shared.SpinnerInput;
 import org.fxt.freexmltoolkit.controls.shell.schema.SchemaFacets;
 import org.fxt.freexmltoolkit.controls.v2.editor.XsdEditorContext;
 import org.fxt.freexmltoolkit.controls.v2.editor.commands.AddFacetCommand;
@@ -380,18 +381,21 @@ public class FacetsPanel extends VBox {
             case TOTAL_DIGITS -> {
                 Spinner<Integer> spinner = new Spinner<>(1, 999, parseIntOrDefault(currentValue, 1));
                 spinner.setEditable(true);
+                SpinnerInput.keepValueOnLetters(spinner); // an empty field removes the facet
                 spinner.setPrefWidth(200);
                 yield spinner;
             }
             case FRACTION_DIGITS -> {
                 Spinner<Integer> spinner = new Spinner<>(0, 99, parseIntOrDefault(currentValue, 0));
                 spinner.setEditable(true);
+                SpinnerInput.keepValueOnLetters(spinner); // an empty field removes the facet
                 spinner.setPrefWidth(200);
                 yield spinner;
             }
             case LENGTH, MIN_LENGTH, MAX_LENGTH -> {
                 Spinner<Integer> spinner = new Spinner<>(0, 999999, parseIntOrDefault(currentValue, 0));
                 spinner.setEditable(true);
+                SpinnerInput.keepValueOnLetters(spinner); // an empty field removes the facet
                 spinner.setPrefWidth(200);
                 yield spinner;
             }
@@ -519,6 +523,11 @@ public class FacetsPanel extends VBox {
                 logger.info("Added {} facet with value '{}'", facetType.getXmlName(), newValue);
             }
         }
+    }
+
+    /** @return the input control of a facet, {@code null} when it is not offered */
+    Node controlForTest(XsdFacetType facetType) {
+        return facetControls.get(facetType);
     }
 
     /**

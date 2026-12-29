@@ -144,6 +144,36 @@ class TypedEditWidgetsTest {
         assertEquals("", fx(() -> new XmlDatePicker("", null, null).getValue()));
     }
 
+    /** The first spinner (hours) gets {@code text} and is confirmed. */
+    @SuppressWarnings("unchecked")
+    private static void typeHour(javafx.scene.Node picker, String text) {
+        Spinner<Integer> hour = (Spinner<Integer>) ((HBox) picker).getChildren().stream()
+                .filter(Spinner.class::isInstance).findFirst().orElseThrow();
+        hour.getEditor().setText(text);
+        hour.getEditor().fireEvent(new javafx.event.ActionEvent());
+    }
+
+    @Test
+    void anEmptiedOrUnreadableHourKeepsTheTime() {
+        for (String typed : new String[] {"", "ab", "99999999999"}) {
+            assertEquals("14:30:00", fx(() -> {
+                XmlTimePicker w = new XmlTimePicker("14:30:00", null);
+                typeHour(w.getNode(), typed);
+                return w.getValue();
+            }), "time after '" + typed + "'");
+            assertEquals("2024-01-31T14:30:00", fx(() -> {
+                XmlDateTimePicker w = new XmlDateTimePicker("2024-01-31T14:30:00", null);
+                typeHour(w.getNode(), typed);
+                return w.getValue();
+            }), "date and time after '" + typed + "'");
+        }
+        assertEquals("15:30:00", fx(() -> {
+            XmlTimePicker w = new XmlTimePicker("14:30:00", null);
+            typeHour(w.getNode(), "15");
+            return w.getValue();
+        }));
+    }
+
     @Test
     void timePickerAlwaysWritesSecondsAndKeepsTheRest() {
         assertEquals("12:01:00", fx(() -> {

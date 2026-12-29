@@ -63,7 +63,11 @@ class InspectorEditTest {
     }
 
     private void selectInTree(String name, Path xsd) throws Exception {
-        Files.writeString(xsd, XSD);
+        selectInTree(name, xsd, XSD);
+    }
+
+    private void selectInTree(String name, Path xsd, String schema) throws Exception {
+        Files.writeString(xsd, schema);
         WaitForAsyncUtils.waitForAsyncFx(2000, () -> host.openFile(xsd));
         WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS,
                 () -> host.getActiveText().map(t -> t.contains("complexType")).orElse(false));
@@ -139,6 +143,30 @@ class InspectorEditTest {
                         && ((ComboBox<?>) inspector.sectionNodeForTest("inspector-use")).isVisible());
         assertTrue(((ComboBox<?>) inspector.sectionNodeForTest("inspector-use")).isVisible(),
                 "Use must be visible for attributes");
+    }
+
+    /** At most three values are valid: they are picked, free text would make the schema invalid. */
+    @Test
+    void fieldsWithAFewFixedValuesTakeNoFreeText() {
+        for (String id : List.of("inspector-use", "inspector-form", "inspector-wildcard-process",
+                "inspector-schema-elementform", "inspector-schema-attrform")) {
+            ComboBox<?> combo = (ComboBox<?>) inspector.sectionNodeForTest(id);
+            assertFalse(combo.isEditable(), id);
+            assertTrue(combo.getItems().size() <= 3, id);
+        }
+        for (String id : List.of("inspector-ref", "inspector-subst", "inspector-wildcard-ns")) {
+            assertTrue(((ComboBox<?>) inspector.sectionNodeForTest(id)).isEditable(), id + " takes any name");
+        }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void anInvalidUseFromTheFileIsShownAndNotChanged(@TempDir Path tmp) throws Exception {
+        selectInTree("id", tmp.resolve("schema.xsd"), XSD.replace("use=\"required\"", "use=\"sometimes\""));
+        WaitForAsyncUtils.waitForFxEvents();
+        ComboBox<String> use = (ComboBox<String>) inspector.sectionNodeForTest("inspector-use");
+        assertEquals("sometimes", WaitForAsyncUtils.waitForAsyncFx(2000, use::getValue));
+        assertTrue(host.getActiveText().orElse("").contains("use=\"sometimes\""));
     }
 
     @Test

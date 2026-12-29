@@ -389,13 +389,13 @@
                                         <HBox fx:id="useRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
                                             <children>
                                                 <Label text="%InspectorPanel.use.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
-                                                <ComboBox fx:id="useCombo" id="inspector-use" editable="true" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
+                                                <ComboBox fx:id="useCombo" id="inspector-use" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
                                             </children>
                                         </HBox>
                                         <HBox fx:id="formRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
                                             <children>
                                                 <Label text="%InspectorPanel.form.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
-                                                <ComboBox fx:id="formCombo" id="inspector-form" editable="true" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
+                                                <ComboBox fx:id="formCombo" id="inspector-form" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
                                             </children>
                                         </HBox>
                                         <!-- Read-only cardinality of a schema-bound XML instance element -->
@@ -807,7 +807,7 @@
                                         <HBox fx:id="wildcardProcessRow" alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
                                             <children>
                                                 <Label text="%InspectorPanel.process.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
-                                                <ComboBox fx:id="wildcardProcessCombo" id="inspector-wildcard-process" editable="true" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
+                                                <ComboBox fx:id="wildcardProcessCombo" id="inspector-wildcard-process" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
                                             </children>
                                         </HBox>
                                     </children>
@@ -835,13 +835,13 @@
                                         <HBox alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
                                             <children>
                                                 <Label text="%InspectorPanel.element-form.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
-                                                <ComboBox fx:id="schemaElementFormCombo" id="inspector-schema-elementform" editable="true" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
+                                                <ComboBox fx:id="schemaElementFormCombo" id="inspector-schema-elementform" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
                                             </children>
                                         </HBox>
                                         <HBox alignment="CENTER_LEFT" styleClass="fxt-inspector-row">
                                             <children>
                                                 <Label text="%InspectorPanel.attr-form.text" minWidth="-Infinity" styleClass="fxt-inspector-key"/>
-                                                <ComboBox fx:id="schemaAttributeFormCombo" id="inspector-schema-attrform" editable="true" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
+                                                <ComboBox fx:id="schemaAttributeFormCombo" id="inspector-schema-attrform" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="fxt-inspector-edit"/>
                                             </children>
                                         </HBox>
                                         <!-- xs:import / xs:include directives with add/delete -->

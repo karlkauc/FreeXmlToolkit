@@ -43,6 +43,10 @@ Below: what the next release brings. The released versions are on [What's new in
   Before, it briefly reported a well-formed file as not well-formed and could miss the stylesheet's parameters.
 - **Number fields** (such as Min and Max occurs in the Properties panel, and those in Settings) keep their value when
   they are emptied or hold letters. Before, emptying one could cause an internal error, and the field stayed empty.
+  This also holds for the time fields of the grid, where an emptied hour became `00`, and for facet values.
+- **Properties panel**: Use, Form, Process contents and the schema's form defaults are picked from their two or three
+  valid values and no longer take free text. An invalid Use or Form from a file stays until you
+  pick another value.
 - **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
 
 ## Released versions

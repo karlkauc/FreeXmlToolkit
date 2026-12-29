@@ -19,15 +19,24 @@ public final class SpinnerInput {
 
     /** Guards {@code spinner}, also when it gets its value factory later. Only number spinners are changed. */
     public static <T> void keepValueOnInvalidText(Spinner<T> spinner) {
-        guard(spinner, spinner.getValueFactory());
-        spinner.valueFactoryProperty().addListener((obs, old, factory) -> guard(spinner, factory));
+        install(spinner, false);
     }
 
-    private static <T> void guard(Spinner<T> spinner, SpinnerValueFactory<T> factory) {
+    /** Like {@link #keepValueOnInvalidText}, but an emptied field still means "no value" ({@code null}). */
+    public static <T> void keepValueOnLetters(Spinner<T> spinner) {
+        install(spinner, true);
+    }
+
+    private static <T> void install(Spinner<T> spinner, boolean emptyAllowed) {
+        guard(spinner, spinner.getValueFactory(), emptyAllowed);
+        spinner.valueFactoryProperty().addListener((obs, old, factory) -> guard(spinner, factory, emptyAllowed));
+    }
+
+    private static <T> void guard(Spinner<T> spinner, SpinnerValueFactory<T> factory, boolean emptyAllowed) {
         boolean numbers = factory instanceof SpinnerValueFactory.IntegerSpinnerValueFactory
                 || factory instanceof SpinnerValueFactory.DoubleSpinnerValueFactory;
         if (numbers && !(factory.getConverter() instanceof KeepingConverter<T>)) {
-            factory.setConverter(new KeepingConverter<>(spinner, factory, factory.getConverter()));
+            factory.setConverter(new KeepingConverter<>(spinner, factory, factory.getConverter(), emptyAllowed));
         }
     }
 
@@ -36,11 +45,14 @@ public final class SpinnerInput {
         private final Spinner<T> spinner;
         private final SpinnerValueFactory<T> factory;
         private final StringConverter<T> original;
+        private final boolean emptyAllowed;
 
-        KeepingConverter(Spinner<T> spinner, SpinnerValueFactory<T> factory, StringConverter<T> original) {
+        KeepingConverter(Spinner<T> spinner, SpinnerValueFactory<T> factory, StringConverter<T> original,
+                         boolean emptyAllowed) {
             this.spinner = spinner;
             this.factory = factory;
             this.original = Objects.requireNonNull(original);
+            this.emptyAllowed = emptyAllowed;
         }
 
         @Override
@@ -51,7 +63,7 @@ public final class SpinnerInput {
         @Override
         public T fromString(String text) {
             T value = read(text);
-            if (value != null) {
+            if (value != null || emptyAllowed && (text == null || text.isBlank())) {
                 return value;
             }
             // The value does not change, so the spinner would leave the unreadable text in the field
