@@ -96,6 +96,28 @@ class InspectorEditTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void anEmptiedOccursFieldKeepsItsValue(@TempDir Path tmp) throws Exception {
+        selectInTree("child", tmp.resolve("schema.xsd"));
+        for (String id : List.of("inspector-min", "inspector-max")) {
+            for (String typed : List.of("", "many")) {
+                // throws here when the commit fails on the FX thread
+                String shown = WaitForAsyncUtils.waitForAsyncFx(2000, () -> {
+                    Spinner<Integer> field = (Spinner<Integer>) inspector.sectionNodeForTest(id);
+                    field.getEditor().setText(typed);
+                    field.commitValue();
+                    assertEquals(1, field.getValue(), id + " after '" + typed + "'");
+                    return field.getEditor().getText();
+                });
+                assertEquals("1", shown, id + " shows its value again after '" + typed + "'");
+            }
+        }
+        WaitForAsyncUtils.waitForFxEvents();
+        assertTrue(host.getActiveText().orElse("").contains("minOccurs=\"1\" maxOccurs=\"1\""),
+                "an unreadable number must not change the schema");
+    }
+
+    @Test
     void useFieldIsAttributeOnly(@TempDir Path tmp) throws Exception {
         selectInTree("child", tmp.resolve("schema.xsd")); // element
         // Wait for the element selection to settle into "Use hidden" (the inspector refresh is

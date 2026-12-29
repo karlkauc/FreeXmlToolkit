@@ -5,6 +5,9 @@ import java.net.URL;
 
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
+import javafx.scene.control.Spinner;
+
+import org.fxt.freexmltoolkit.controls.shared.SpinnerInput;
 
 /**
  * Loads the static layout of a view from its FXML file under {@code /pages/}. The layout
@@ -58,9 +61,20 @@ public final class FxmlViews {
 
     private static <T> T run(FXMLLoader loader, String resource) {
         try {
-            return loader.load();
+            T root = loader.load();
+            guardSpinners(loader);
+            return root;
         } catch (IOException e) {
             throw new IllegalStateException("Failed to load " + resource, e);
+        }
+    }
+
+    /** Number fields keep their value when they are emptied or hold letters (every spinner with an fx:id). */
+    private static void guardSpinners(FXMLLoader loader) {
+        for (Object node : loader.getNamespace().values()) {
+            if (node instanceof Spinner<?> spinner) {
+                SpinnerInput.keepValueOnInvalidText(spinner);
+            }
         }
     }
 }
