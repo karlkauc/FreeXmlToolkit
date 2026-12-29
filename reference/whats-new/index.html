@@ -4674,7 +4674,11 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <li><strong>XSLT Workbench</strong> with a file chosen on opening, or reopened at the next start: it now waits until the files are read.
   Before, it briefly reported a well-formed file as not well-formed and could miss the stylesheet's parameters.</li>
 <li><strong>Number fields</strong> (such as Min and Max occurs in the Properties panel, and those in Settings) keep their value when
-  they are emptied or hold letters. Before, emptying one could cause an internal error, and the field stayed empty.</li>
+  they are emptied or hold letters. Before, emptying one could cause an internal error, and the field stayed empty.
+  This also holds for the time fields of the grid, where an emptied hour became <code>00</code>, and for facet values.</li>
+<li><strong>Properties panel</strong>: Use, Form, Process contents and the schema's form defaults are picked from their two or three
+  valid values and no longer take free text. An invalid Use or Form from a file stays until you
+  pick another value.</li>
 <li><strong>Scan languages</strong> on the Documentation page only reads the schema files and also works with such schemas.</li>
 </ul>
 <h2 id="released-versions">Released versions<a class="headerlink" href="#released-versions" title="Permanent link">¶</a></h2>
