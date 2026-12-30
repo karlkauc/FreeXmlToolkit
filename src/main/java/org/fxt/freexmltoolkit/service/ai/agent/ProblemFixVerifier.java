@@ -9,15 +9,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.fxt.freexmltoolkit.service.ai.context.ValidationProblemFacts;
 import org.fxt.freexmltoolkit.service.ai.provider.CancelToken;
 import org.fxt.freexmltoolkit.service.ai.tool.ToolContext;
-import org.fxt.freexmltoolkit.service.ai.tool.ToolLimits;
-import org.fxt.freexmltoolkit.service.ai.tool.ToolRegistry;
-import org.fxt.freexmltoolkit.service.ai.tool.ToolResult;
 import org.fxt.freexmltoolkit.service.xmledit.EditPlan;
 import org.fxt.freexmltoolkit.service.xmledit.XPathMatchLocator;
 import org.fxt.freexmltoolkit.service.xmledit.XPathReplacePlanner;
-
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 
 /**
  * Checks a proposed fix of a validation problem. The model answers with a {@code FixProposal} (JSON: xpath,
@@ -33,10 +27,7 @@ public final class ProblemFixVerifier implements FixVerifier {
 
     private final String xml;
     private final ValidationProblemFacts problem;
-    private final Path schema;
-    private final Path schematron;
-    private final ToolRegistry tools = ToolRegistry.standard();
-    private final ToolContext context;
+    private final DocumentValidation validation;
     private final Map<String, EditPlan> plans = new ConcurrentHashMap<>();
     private ProblemComparison.Report before;
 
@@ -44,12 +35,7 @@ public final class ProblemFixVerifier implements FixVerifier {
                               ToolContext context) {
         this.xml = xml;
         this.problem = problem;
-        this.schema = schema;
-        this.schematron = schematron;
-        // every problem is compared, so none may be left out; the limit is for answers to a model
-        ToolLimits limits = context.limits();
-        this.context = ToolContext.of(context.files(), new ToolLimits(limits.timeout(), limits.maxOutputChars(),
-                limits.maxInputBytes(), Integer.MAX_VALUE));
+        this.validation = new DocumentValidation(schema, schematron, context);
     }
 
     @Override
@@ -73,7 +59,7 @@ public final class ProblemFixVerifier implements FixVerifier {
         }
         checks.add(new Check("No content removed", true, ""));
         if (before == null) {
-            before = validate(xml);
+            before = validation.run(xml);
         }
         if (!before.ran()) {
             return notCheckable(checks, before.notRunReason());
@@ -82,7 +68,7 @@ public final class ProblemFixVerifier implements FixVerifier {
             return notCheckable(checks, "the validation does not report this problem, so it cannot confirm that it is "
                     + "gone");
         }
-        ProblemComparison.Report revalidated = validate(proposal.changed());
+        ProblemComparison.Report revalidated = validation.run(proposal.changed());
         if (!revalidated.ran()) {
             return notCheckable(checks, revalidated.notRunReason());
         }
@@ -98,36 +84,7 @@ public final class ProblemFixVerifier implements FixVerifier {
         return new Verification(Verification.Status.NOT_CHECKABLE, checks, "");
     }
 
-    private ProblemComparison.Report validate(String document) {
-        JsonObject args = new JsonObject();
-        args.addProperty("xml_content", document);
-        args.addProperty("declared_schema", schema == null);
-        if (schema != null) {
-            args.addProperty("xsd_path", schema.toString());
-        }
-        if (schematron != null) {
-            args.addProperty("schematron_path", schematron.toString());
-        }
-        ToolResult result = tools.call("validate", args, context);
-        JsonObject report = result.structured();
-        if (report == null || !report.has("problems")) {
-            return new ProblemComparison.Report(List.of(), result.text()); // refused, crashed or over the time limit
-        }
-        if (report.get("not_run").getAsBoolean()) {
-            return new ProblemComparison.Report(List.of(), FixProposal.string(report, "not_run_reason"));
-        }
-        List<ProblemComparison.Found> found = new ArrayList<>();
-        for (JsonElement p : report.getAsJsonArray("problems")) {
-            JsonObject o = p.getAsJsonObject();
-            found.add(new ProblemComparison.Found(o.get("severity").getAsString(), o.get("message").getAsString(),
-                    o.get("line").getAsInt(), o.get("column").getAsInt()));
-        }
-        return new ProblemComparison.Report(found, null);
-    }
-
     private boolean sameProblem(ProblemComparison.Found found) {
         return found.message().contains(problem.message());
     }
-
-
 }

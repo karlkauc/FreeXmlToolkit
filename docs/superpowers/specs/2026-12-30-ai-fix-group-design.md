@@ -58,7 +58,8 @@ its own selection differs. The XPath of a single fix goes the same way from now 
 | Outline of the document | *Structure* |
 | The lines around up to three places, 2,000 characters each | *Excerpts* |
 
-Feedback of a repair round below *Excerpts*: numbers, rule codes and the failed check, no values, no computed text.
+Feedback of a repair round below *Excerpts*: only which checks failed. A number of places or problems could have been
+computed from values, since the model wrote the expression.
 
 ## Limits
 

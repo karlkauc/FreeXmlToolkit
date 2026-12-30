@@ -36,6 +36,11 @@ public final class ContextBuilder {
     private static final int EXCERPT_LINES = 12;
     /** Most characters of an excerpt: a document on one line is one line, and must not leave as a whole. */
     private static final int EXCERPT_CHARS = 6_000;
+    private static final int GROUP_MESSAGES = 5;
+    private static final int GROUP_PATHS = 20;
+    private static final int GROUP_EXCERPTS = 3;
+    private static final int GROUP_EXCERPT_LINES = 3;
+    private static final int GROUP_EXCERPT_CHARS = 2_000;
     private static final int OUTLINE_PATHS = 200;
     private static final int KNOWLEDGE_CHARS = 6_000;
     /** Elements looked up for a question; those the document does not have are left out where it may be read. */
@@ -117,6 +122,45 @@ public final class ContextBuilder {
             parts.add(new Part("excerpt", block("document-data", excerpt(xml, problem.line(), problem.column())), 1));
         }
         return assemble(system, parts, dropped);
+    }
+
+    /** One change that fixes all of {@code problems}, which are of the same kind. */
+    public AiContext forProblemGroup(String xml, Path schemaFile, Path schematronFile,
+                                     List<ValidationProblemFacts> problems) {
+        boolean values = level.allows(DataLevel.EXCERPTS);
+        ValidationProblemFacts first = problems.getFirst();
+        List<Part> parts = new ArrayList<>();
+        // different messages first: they show how the wrong values differ
+        Map<String, ValidationProblemFacts> examples = new java.util.LinkedHashMap<>();
+        problems.forEach(p -> examples.putIfAbsent(values ? p.message() : Redactor.message(p.message()), p));
+        parts.add(new Part("problems", "<problems source=\"" + first.source() + "\" number=\"" + problems.size()
+                + "\">\n" + String.join("\n", examples.keySet().stream().limit(GROUP_MESSAGES).toList())
+                + (first.rule() != null ? "\nrule: " + first.rule() : "") + "\n</problems>", 0));
+        Map<String, Integer> places = ProblemPlaces.paths(xml, problems);
+        if (!places.isEmpty()) {
+            parts.add(new Part("paths", "Elements with these problems:\n" + String.join("\n", places.entrySet().stream()
+                    .sorted(Map.Entry.<String, Integer>comparingByValue().reversed()).limit(GROUP_PATHS)
+                    .map(e -> e.getKey() + " (" + e.getValue() + " problems)").toList()), 0));
+        }
+        SchematronRuleText.of(schematronFile, first).ifPresent(rule -> parts.add(new Part("Schematron rule",
+                "The Schematron rule that reported them (expressions in braces):\n" + block("schema-data", rule),
+                RULE_TEXT)));
+        Optional<String> elementPath = elementPathAt(xml, first.line(), first.column());
+        schemaSlice(schemaFile, elementPath).ifPresent(slice -> parts.add(new Part("schema slice", slice, 3)));
+        elementPath.flatMap(p -> knowledge.forDocument(xml).flatMap(k -> k.describe("/" + String.join("/",
+                XsdInstanceLocator.instancePath(p)), language).map(d -> k.name() + ":\n" + d)))
+                .ifPresent(text -> parts.add(new Part("knowledge", block("schema-data", head(text, KNOWLEDGE_CHARS)),
+                        KNOWLEDGE)));
+        if (level.allows(DataLevel.STRUCTURE)) {
+            parts.add(new Part("outline", block("document-data", outline(xml, false)), 2));
+        }
+        if (values) {
+            List<String> excerpts = examples.values().stream().limit(GROUP_EXCERPTS)
+                    .map(p -> excerpt(xml, p.line(), p.column(), GROUP_EXCERPT_LINES, GROUP_EXCERPT_CHARS)).toList();
+            parts.add(new Part("excerpt", block("document-data", String.join("\n", excerpts)), 1));
+        }
+        return assemble("You are an XML expert inside FreeXmlToolkit. " + DATA_RULE + "\n" + GROUP_FIX_INSTRUCTIONS,
+                parts, new ArrayList<>());
     }
 
     /**
@@ -381,6 +425,17 @@ public final class ContextBuilder {
             + "declared in namespaces), REPLACE_FRAGMENT replaces the selected element by the well-formed XML in "
             + "replacement, SET_VALUE sets the text or attribute value. Then one sentence that explains the change.";
 
+    static final String GROUP_FIX_INSTRUCTIONS = "Many places of the XML document have the same problem. Propose one "
+            + "change that corrects all of them and nothing else. Answer with a single ```json block holding "
+            + "{\"xpath\": \"…\", \"namespaces\": {\"prefix\": \"uri\"}, \"mode\": \"COMPUTE_VALUE\" | \"SET_VALUE\" | "
+            + "\"REPLACE_FRAGMENT\" | \"DELETE\", \"replacement\": \"…\"}. xpath selects all nodes to change and only "
+            + "those with a wrong value; for elements in a namespace use prefixes declared in namespaces, or *:name. "
+            + "COMPUTE_VALUE: replacement is an XPath 3.1 expression that computes the new text from the old one, which "
+            + "is the context item, for example {\"xpath\": \"//*:price[contains(., ',')]\", \"mode\": "
+            + "\"COMPUTE_VALUE\", \"replacement\": \"translate(., ',', '.')\"}. Use it whenever the wrong values differ. "
+            + "SET_VALUE: replacement is one text for all nodes, only right when all have the same wrong value. Do not "
+            + "remove content. Then one sentence that explains the change.";
+
     private static final String CODE_FIX_RULES = "Correct the cause of the error: do not remove the element or the "
             + "instruction, and do not replace a test or an expression by a constant. Prefer SET_VALUE on the attribute "
             + "that holds the wrong expression, for example xpath \"/xsl:stylesheet/xsl:template[2]/xsl:value-of[1]/"
@@ -514,23 +569,27 @@ public final class ContextBuilder {
      * a long line is cut around the column, then the neighbours are added outwards while there is room.
      */
     private static String excerpt(String xml, int line, int column) {
+        return excerpt(xml, line, column, EXCERPT_LINES, EXCERPT_CHARS);
+    }
+
+    private static String excerpt(String xml, int line, int column, int maxLines, int maxChars) {
         String[] lines = SchemaLocations.inText(xml).split("\\R", -1);
         int center = Math.clamp(line - 1L, 0, lines.length - 1);
-        int half = EXCERPT_CHARS / 2;
+        int half = maxChars / 2;
         String own = lines[center];
-        if (own.length() > EXCERPT_CHARS) {
+        if (own.length() > maxChars) {
             // a shortened schema location moves the column of what follows it on the line
             int original = xml.split("\\R", -1)[center].length();
             int place = Math.clamp((long) column - 1 - (original - own.length()), 0, own.length());
-            int from = Math.clamp((long) place - half, 0, own.length() - EXCERPT_CHARS);
-            own = (from > 0 ? "…" : "") + own.substring(from, from + EXCERPT_CHARS)
-                    + (from + EXCERPT_CHARS < own.length() ? "…" : "");
+            int from = Math.clamp((long) place - half, 0, own.length() - maxChars);
+            own = (from > 0 ? "…" : "") + own.substring(from, from + maxChars)
+                    + (from + maxChars < own.length() ? "…" : "");
         }
-        int room = EXCERPT_CHARS - own.length();
+        int room = maxChars - own.length();
         int first = center;
         int last = center;
         StringBuilder out = new StringBuilder((center + 1) + ": " + own + "\n");
-        for (int i = 1; i <= EXCERPT_LINES; i++) {
+        for (int i = 1; i <= maxLines; i++) {
             if (first == center - i + 1 && center - i >= 0 && lines[center - i].length() <= room) {
                 first = center - i;
                 room -= lines[first].length();

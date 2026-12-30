@@ -163,6 +163,13 @@ record FixProposal(EditPlan plan, String changed, boolean deletes, int removedEl
         return new Selection(paths, values);
     }
 
+    /** The prefixes the root element declares: a fragment of the same file may use them. */
+    static Map<String, String> rootPrefixes(String text) {
+        Map<String, String> prefixes = new LinkedHashMap<>(XPathMatchLocator.extractRootNamespaces(text));
+        prefixes.keySet().removeIf(String::isEmpty); // a default namespace would change what the xpath selects
+        return prefixes;
+    }
+
     /** The passed check of a proposal that can be applied. */
     Check applied() {
         return new Check("Fix can be applied", true, sizeOf(plan));

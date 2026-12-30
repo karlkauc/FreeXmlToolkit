@@ -21,7 +21,6 @@ import org.fxt.freexmltoolkit.service.ai.context.ValidationProblemFacts;
 import org.fxt.freexmltoolkit.service.ai.provider.CancelToken;
 import org.fxt.freexmltoolkit.service.ai.tool.ToolLimits;
 import org.fxt.freexmltoolkit.service.xmledit.EditPlan;
-import org.fxt.freexmltoolkit.service.xmledit.XPathMatchLocator;
 import org.fxt.freexmltoolkit.util.SecureXmlFactory;
 
 /**
@@ -87,7 +86,7 @@ public final class CodeFixVerifier implements FixVerifier {
 
     @Override
     public Verification verify(String candidate, CancelToken cancel) {
-        FixProposal proposal = FixProposal.of(code, candidate, rootPrefixes(code));
+        FixProposal proposal = FixProposal.of(code, candidate, FixProposal.rootPrefixes(code));
         if (proposal.failure() != null) {
             return proposal.failure();
         }
@@ -161,13 +160,6 @@ public final class CodeFixVerifier implements FixVerifier {
 
     private <T> T limited(java.util.function.Supplier<T> work) throws TimeLimit.NotFinishedException {
         return TimeLimit.run(limits.timeout(), work);
-    }
-
-    /** The prefixes the root element declares: a fragment of the same file may use them. */
-    private static Map<String, String> rootPrefixes(String text) {
-        Map<String, String> prefixes = new java.util.LinkedHashMap<>(XPathMatchLocator.extractRootNamespaces(text));
-        prefixes.keySet().removeIf(String::isEmpty); // a default namespace would change what the xpath selects
-        return prefixes;
     }
 
     /** How many {@code @test} attributes hold a constant. */

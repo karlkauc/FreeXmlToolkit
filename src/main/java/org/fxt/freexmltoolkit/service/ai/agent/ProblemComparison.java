@@ -91,15 +91,26 @@ final class ProblemComparison {
 
     /** The errors that occur more often than before, once per additional occurrence. */
     static List<String> newErrors(List<Found> was, List<Found> is) {
-        Map<String, Integer> known = new java.util.HashMap<>();
-        was.forEach(f -> known.merge(f.text(), 1, Integer::sum));
+        return newProblems(was, is, java.util.Set.of("error"));
+    }
+
+    /** The problems of these severities that occur more often than before, once per additional occurrence. */
+    static List<String> newProblems(List<Found> was, List<Found> is, java.util.Set<String> severities) {
+        Map<String, Integer> known = count(was);
         List<String> fresh = new ArrayList<>();
         for (Found f : is) {
-            if (f.severity().equals("error") && known.merge(f.text(), -1, Integer::sum) < 0) {
+            if (severities.contains(f.severity()) && known.merge(f.text(), -1, Integer::sum) < 0) {
                 fresh.add(f.text());
             }
         }
         return fresh;
+    }
+
+    /** How often each text is reported. */
+    static Map<String, Integer> count(List<Found> found) {
+        Map<String, Integer> number = new java.util.HashMap<>();
+        found.forEach(f -> number.merge(f.text(), 1, Integer::sum));
+        return number;
     }
 
     private static long countBetween(List<Found> found, int from, int to) {
