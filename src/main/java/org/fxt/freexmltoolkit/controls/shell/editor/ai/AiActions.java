@@ -92,8 +92,9 @@ public final class AiActions {
         if (snapshot == null) {
             return;
         }
+        File schematron = host.getActiveSchematron();
         start(host, "explain", I18n.t("AiActions.explain.heading"), snapshot, (builder, schema) -> builder.forProblem(
-                snapshot.text, schema, facts(problem), false), null, null, (conversation, outcome) ->
+                snapshot.text, schema, path(schematron), facts(problem), false), null, null, (conversation, outcome) ->
                 conversation.view().show(new AiProposalView.Proposal(outcome.answer(), null, null, outcome.answer(),
                         null, null, null, null), outcome.status() == VerifiedGeneration.Status.VERIFIED
                         ? withTruncation(I18n.t("AiActions.explained"), outcome) : statusOf(conversation, outcome)), List.of(),
@@ -109,9 +110,9 @@ public final class AiActions {
         ProblemFixVerifier[] verifier = new ProblemFixVerifier[1];
         File schematron = host.getActiveSchematron();
         start(host, "fix_problem", I18n.t("AiActions.fix.heading"), snapshot,
-                (builder, schema) -> builder.forProblem(snapshot.text, schema, facts(problem), true),
+                (builder, schema) -> builder.forProblem(snapshot.text, schema, path(schematron), facts(problem), true),
                 CandidateExtractor.json(), (context, schema) -> verifier[0] = new ProblemFixVerifier(snapshot.text,
-                        facts(problem), schema, schematron == null ? null : schematron.toPath(), context),
+                        facts(problem), schema, path(schematron), context),
                 (conversation, outcome) -> {
                     AiProposalView view = conversation.view();
                     EditPlan plan = outcome.candidate() == null ? null : verifier[0].planFor(outcome.candidate());
@@ -378,6 +379,10 @@ public final class AiActions {
 
     static List<Path> projectFolders() {
         return ProjectService.getInstance().current().map(FxtProject::folders).orElse(List.of());
+    }
+
+    private static Path path(File file) {
+        return file == null ? null : file.toPath();
     }
 
     private static ValidationProblemFacts facts(ValidationProblem p) {

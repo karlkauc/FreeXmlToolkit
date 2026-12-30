@@ -32,15 +32,3 @@ g10e EXCERPTS path Asset/UniqueID
 t05 SCHEMA path Transaction/TransactionID
 t05 SCHEMA path Transaction/TransactionKind
 t05 SCHEMA path Transaction/Expenses/Amount
-f06 SCHEMA rule Portfolio/Positions/Position
-f06 SCHEMA rule TotalNetAssetValue
-f06 SCHEMA rule div $fundValue * 100
-f06 SCHEMA rule Das Gewicht der Position
-f06 STRUCTURE rule div $fundValue * 100
-f06 STRUCTURE rule Das Gewicht der Position
-f06 EXCERPTS rule div $fundValue * 100
-f07 SCHEMA rule ShareClass/Prices/Price[SubscriptionPrice]
-f07 SCHEMA rule Der Ausgabepreis darf nicht unter dem Nettoinventarwert
-f07 STRUCTURE rule ShareClass/Prices/Price[SubscriptionPrice]
-f07 STRUCTURE rule Der Ausgabepreis darf nicht unter dem Nettoinventarwert
-f07 EXCERPTS rule ShareClass/Prices/Price[SubscriptionPrice]

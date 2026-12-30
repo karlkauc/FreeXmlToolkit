@@ -262,7 +262,8 @@ class AiActionsUiTest {
                   </sch:rule></sch:pattern><sch:ns prefix="xs" uri="http://www.w3.org/2001/XMLSchema"/></sch:schema>"""
                 .replaceAll("(?s)(<sch:pattern>.*</sch:pattern>)(<sch:ns[^>]*/>)", "$2$1"));
         WaitForAsyncUtils.waitForAsyncFx(5000, () -> host.setActiveSchematron(schematron.toFile()));
-        ValidationProblem rule = new ValidationProblem("Schematron", "error", 3, "n must be a number");
+        ValidationProblem rule = new ValidationProblem("Schematron", "error", 3, "n must be a number",
+                ". castable as xs:integer", "/root/n[2]");
         // a change that leaves the rule broken, four times, then the right one
         for (int i = 0; i < 4; i++) {
             server.reply(answer(FIX.replace("\\\"2\\\"}", "\\\"y\\\"}")));
@@ -270,6 +271,7 @@ class AiActionsUiTest {
         WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.fixProblem(host, rule));
         waitForVisible("#ai-proposal-apply-unverified");
         assertTrue(lookupText("#ai-proposal-status").startsWith("Not verified after"), lookupText("#ai-proposal-status"));
+        assertTrue(server.last().body().contains("rule context: n"), "the rule was sent: " + server.last().body());
         server.reply(answer(FIX));
         WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.fixProblem(host, rule));
         waitForVisible("#ai-proposal-apply");

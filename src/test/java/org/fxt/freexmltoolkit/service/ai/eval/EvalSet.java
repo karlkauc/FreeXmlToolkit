@@ -118,7 +118,7 @@ final class EvalSet {
                     : builder.forQuery(c.xml(), c.schema(), c.question(), "xquery".equals(c.kind()));
             case "xslt" -> builder.lacksSchema(c.schema()) || builder.lacksSchema(c.targetSchema()) ? null
                     : builder.forStylesheet(c.xml(), c.schema(), c.target(), c.targetSchema(), c.question(), "3.0", null);
-            default -> builder.forProblem(c.xml(), c.schema(), c.problem(), true);
+            default -> builder.forProblem(c.xml(), c.schema(), c.schematron(), c.problem(), true);
         };
     }
 

@@ -57,6 +57,15 @@ public final class ContextBuilder {
 
     /** Explain or fix one validation problem of {@code xml}. */
     public AiContext forProblem(String xml, Path schemaFile, ValidationProblemFacts problem, boolean fix) {
+        return forProblem(xml, schemaFile, null, problem, fix);
+    }
+
+    /**
+     * Explain or fix one validation problem of {@code xml}; for a Schematron finding the rule as written in
+     * {@code schematronFile} goes along (also at level {@code SCHEMA}: it holds expressions, no document values).
+     */
+    public AiContext forProblem(String xml, Path schemaFile, Path schematronFile, ValidationProblemFacts problem,
+                                boolean fix) {
         List<String> dropped = new ArrayList<>();
         String system = "You are an XML expert inside FreeXmlToolkit. " + DATA_RULE + "\n"
                 + (fix ? FIX_INSTRUCTIONS : "Explain the validation problem in at most six sentences: what the schema "
@@ -68,6 +77,8 @@ public final class ContextBuilder {
                 + (problem.rule() != null ? "\nrule: " + problem.rule() : "") + "\n</problem>", 0));
         Optional<String> elementPath = elementPathAt(xml, problem.line(), problem.column());
         elementPath.ifPresent(p -> parts.add(new Part("path", "Element at the problem: " + p, 0)));
+        SchematronRuleText.of(schematronFile, problem).ifPresent(rule -> parts.add(new Part("Schematron rule",
+                "The Schematron rule that reported it (expressions in braces):\n" + block("schema-data", rule), RULE_TEXT)));
         schemaSlice(schemaFile, elementPath).ifPresent(slice -> parts.add(new Part("schema slice", slice, 3)));
         if (level.allows(DataLevel.STRUCTURE)) {
             parts.add(new Part("outline", block("document-data", outline(xml, false)), 2));
@@ -316,11 +327,15 @@ public final class ContextBuilder {
     private record Part(String label, String text, int dropRank) {
     }
 
+    /** The rank of the Schematron rule: an addition, so it goes before anything else does. */
+    private static final int RULE_TEXT = 4;
+    /** The order in which ranks are dropped. */
+    private static final List<Integer> DROP_ORDER = List.of(RULE_TEXT, 1, 2, 3);
+
     private AiContext assemble(String system, List<Part> parts, List<String> dropped) {
         List<Part> kept = new ArrayList<>(parts);
         int limit = budget.maxCharacters() - system.length();
-        for (int rank = 1; rank <= 3 && size(kept) > limit; rank++) {
-            final int r = rank;
+        for (int r : DROP_ORDER) {
             for (Part part : List.copyOf(kept)) {
                 if (part.dropRank() == r && size(kept) > limit) {
                     kept.remove(part);

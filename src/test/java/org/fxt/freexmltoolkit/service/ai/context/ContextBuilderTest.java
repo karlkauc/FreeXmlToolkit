@@ -334,4 +334,90 @@ class ContextBuilderTest {
         assertTrue(text.contains("38: <n>line38</n>") && text.contains("62: <n>line62</n>"), text);
         assertFalse(text.contains("<n>line37</n>") || text.contains("<n>line63</n>"), text);
     }
+
+    // ---------------------------------------------------------------- Schematron rules
+
+    private static final String RULES = """
+            <sch:schema xmlns:sch="http://purl.oclc.org/dsdl/schematron" queryBinding="xslt2">
+              <!-- a private remark -->
+              <sch:include href="parts/shared.sch"/>
+              <sch:let name="limit" value="10"/>
+              <sch:let name="unused" value="99"/>
+              <sch:pattern>
+                <sch:rule context="root/n">
+                  <sch:let name="max" value="$limit * 2"/>
+                  <sch:assert test="number(.) le $max" diagnostics="why">n is <sch:value-of select="."/>, at
+                    most <sch:value-of select="$max"/> is allowed</sch:assert>
+                </sch:rule>
+                <sch:rule context="root/first"><sch:assert test="@code">first needs a code</sch:assert></sch:rule>
+                <sch:rule context="root/second"><sch:assert test="@code">second needs a code</sch:assert></sch:rule>
+              </sch:pattern>
+              <sch:diagnostics><sch:diagnostic id="why">The limit comes from the contract.</sch:diagnostic></sch:diagnostics>
+            </sch:schema>""";
+
+    private static AiContext ruleContext(Path rules, String message, String test, DataLevel level) {
+        return new ContextBuilder(level, ContextBudget.DEFAULT).forProblem(XML, schema, rules,
+                new ValidationProblemFacts("Schematron", "error", 3, 0, message, test, "/root/n[2]"), true);
+    }
+
+    @Test
+    void theSchematronRuleIsSentAsWrittenWithoutDocumentValues(@TempDir Path folder) throws Exception {
+        Path rules = Files.writeString(folder.resolve("r.sch"), RULES);
+        for (DataLevel level : DataLevel.values()) {
+            String text = ruleContext(rules, "n is " + MARKER + ", at most 20 is allowed", "number(.) le $max", level)
+                    .userText();
+            assertTrue(text.contains("rule context: root/n\n"), text);
+            assertTrue(text.contains("variable $max = $limit * 2") && text.contains("variable $limit = 10"), text);
+            assertTrue(text.contains("must be true: number(.) le $max"), text);
+            assertTrue(text.contains("message: n is {.}, at most {$max} is allowed"), text);
+            assertTrue(text.contains("note: The limit comes from the contract."), text);
+            assertFalse(text.contains("unused") || text.contains("private remark"), text);
+            assertEquals(level.allows(DataLevel.EXCERPTS), text.contains(MARKER), level + ": " + text);
+        }
+    }
+
+    @Test
+    void theMessageTellsRulesWithTheSameTestApart(@TempDir Path folder) throws Exception {
+        Path rules = Files.writeString(folder.resolve("r.sch"), RULES);
+        String text = ruleContext(rules, "second needs a code", "@code", DataLevel.SCHEMA).userText();
+        assertTrue(text.contains("rule context: root/second"), text);
+        assertFalse(text.contains("root/first"), text);
+    }
+
+    @Test
+    void anIncludedRuleIsFoundOnlyBelowTheFolderOfTheRuleFile(@TempDir Path folder) throws Exception {
+        String shared = "<sch:pattern xmlns:sch='http://purl.oclc.org/dsdl/schematron'><sch:rule context='root'>"
+                + "<sch:assert test='n'>%s</sch:assert></sch:rule></sch:pattern>";
+        Files.createDirectories(folder.resolve("rules/parts"));
+        Files.writeString(folder.resolve("rules/parts/shared.sch"), shared.formatted("n is missing"));
+        Files.writeString(folder.resolve("outside.sch"), shared.formatted("from outside"));
+        Path inside = Files.writeString(folder.resolve("rules/r.sch"), RULES);
+        assertTrue(ruleContext(inside, "n is missing", "n", DataLevel.SCHEMA).userText().contains("message: n is missing"));
+        Path escaping = Files.writeString(folder.resolve("rules/e.sch"), RULES.replace("parts/shared.sch",
+                "../outside.sch"));
+        assertFalse(ruleContext(escaping, "from outside", "n", DataLevel.SCHEMA).userText().contains("must be true"));
+    }
+
+    @Test
+    void aFindingOfAnotherSchematronIsSentAsBefore(@TempDir Path folder) throws Exception {
+        Path rules = Files.writeString(folder.resolve("r.sch"), RULES);
+        String without = ruleContext(null, "other", "x = 1", DataLevel.EXCERPTS).userText();
+        assertEquals(without, ruleContext(rules, "other", "x = 1", DataLevel.EXCERPTS).userText());
+        assertEquals(without, ruleContext(folder.resolve("missing.sch"), "other", "x = 1", DataLevel.EXCERPTS).userText());
+        Path broken = Files.writeString(folder.resolve("broken.sch"), "<sch:schema");
+        assertEquals(without, ruleContext(broken, "other", "x = 1", DataLevel.EXCERPTS).userText());
+    }
+
+    @Test
+    void theRuleGoesBeforeTheExcerptWhenThereIsNoRoom(@TempDir Path folder) throws Exception {
+        Path rules = Files.writeString(folder.resolve("r.sch"), RULES);
+        ValidationProblemFacts finding = new ValidationProblemFacts("Schematron", "error", 3, 0, "n is 1, at most 20 is "
+                + "allowed", "number(.) le $max", "/root/n[2]");
+        String xml = XML.replace("</root>", "  <!-- " + "long ".repeat(400) + "-->\n</root>");
+        int full = new ContextBuilder(DataLevel.EXCERPTS, ContextBudget.DEFAULT).forProblem(xml, schema, rules, finding,
+                true).characters();
+        AiContext context = new ContextBuilder(DataLevel.EXCERPTS, new ContextBudget(full - 50)).forProblem(xml, schema,
+                rules, finding, true);
+        assertEquals(List.of("Schematron rule"), context.dropped());
+    }
 }
