@@ -98,11 +98,11 @@ public final class AiActions {
             return;
         }
         ProblemFixVerifier[] verifier = new ProblemFixVerifier[1];
+        File schematron = host.getActiveSchematron();
         start(host, "fix_problem", I18n.t("AiActions.fix.heading"), snapshot,
                 (builder, schema) -> builder.forProblem(snapshot.text, schema, facts(problem), true),
                 CandidateExtractor.json(), (context, schema) -> verifier[0] = new ProblemFixVerifier(snapshot.text,
-                        facts(problem), schema, host.getActiveSchematron() == null ? null
-                        : host.getActiveSchematron().toPath(), context),
+                        facts(problem), schema, schematron == null ? null : schematron.toPath(), context),
                 (conversation, outcome) -> {
                     AiProposalView view = conversation.view();
                     EditPlan plan = outcome.candidate() == null ? null : verifier[0].planFor(outcome.candidate());
@@ -120,7 +120,8 @@ public final class AiActions {
                                 host.getQuickFixController().fixApplied();
                             }, () -> snapshot.staleReason(host), null);
                     view.show(proposal, statusOf(conversation, outcome));
-                }, List.of(), conversation -> conversation.setFollowUpBlocker(() -> snapshot.staleReason(host)));
+                }, java.util.Arrays.asList(schematron), // its folder may be read too, else the check is refused
+                conversation -> conversation.setFollowUpBlocker(() -> snapshot.staleReason(host)));
     }
 
     /**
@@ -350,6 +351,7 @@ public final class AiActions {
         String status = switch (outcome.status()) {
             case VERIFIED -> I18n.t("AiActions.verified", outcome.repairRounds());
             case FAILED -> I18n.t("AiActions.unverified", outcome.repairRounds());
+            case NOT_CHECKABLE -> I18n.t("AiActions.notCheckable");
             case REFUSED -> I18n.t("AiActions.refused");
             case CANCELLED -> I18n.t("AiActions.cancelled");
         };
@@ -367,7 +369,7 @@ public final class AiActions {
     static String outcomeOf(VerifiedGeneration.Status status) {
         return switch (status) {
             case VERIFIED -> "verified";
-            case FAILED -> "unverified";
+            case FAILED, NOT_CHECKABLE -> "unverified";
             case REFUSED -> "refused";
             case CANCELLED -> "cancelled";
         };

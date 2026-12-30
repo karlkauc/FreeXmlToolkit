@@ -27,8 +27,10 @@ import com.google.gson.JsonParser;
  * namespaces, mode, replacement); it is planned with the editor's formatting-preserving machinery
  * ({@link XPathMatchLocator} → {@link XPathReplacePlanner} → {@link EditPlan}), applied to a copy, and the copy is
  * validated the same way as the document: the problem must be gone, no new problem may appear, and no element may
- * disappear unless the mode is {@code DELETE}. The {@link EditPlan} of every applicable candidate is kept for applying
- * (one undo step).
+ * disappear unless the mode is {@code DELETE}. "Gone" needs proof: a validation that did not run, or that does not
+ * report the problem before the change either (messages of the live checks of XSLT, Schematron and XProc), makes the
+ * fix {@link Verification.Status#NOT_CHECKABLE}. The {@link EditPlan} of every applicable candidate is kept for
+ * applying (one undo step).
  */
 public final class ProblemFixVerifier implements Verifier {
 
@@ -41,7 +43,7 @@ public final class ProblemFixVerifier implements Verifier {
     private final ToolRegistry tools = ToolRegistry.standard();
     private final ToolContext context;
     private final Map<String, EditPlan> plans = new ConcurrentHashMap<>();
-    private List<String> before;
+    private Validation before;
 
     public ProblemFixVerifier(String xml, ValidationProblemFacts problem, Path schema, Path schematron,
                               ToolContext context) {
@@ -118,12 +120,23 @@ public final class ProblemFixVerifier implements Verifier {
         }
         checks.add(new Check("No content removed", true, ""));
         if (before == null) {
-            before = problems(xml);
+            before = validate(xml);
         }
-        List<String> after = problems(changed);
-        boolean gone = after.stream().noneMatch(p -> sameProblem(p));
+        if (!before.ran()) {
+            return notCheckable(checks, before.notRunReason());
+        }
+        if (before.problems().stream().noneMatch(this::sameProblem)) {
+            return notCheckable(checks, "the validation does not report this problem, so it cannot confirm that it is "
+                    + "gone");
+        }
+        Validation revalidated = validate(changed);
+        if (!revalidated.ran()) {
+            return notCheckable(checks, revalidated.notRunReason());
+        }
+        List<String> after = revalidated.problems();
+        boolean gone = after.stream().noneMatch(this::sameProblem);
         List<String> fresh = new ArrayList<>(after);
-        fresh.removeAll(before);
+        fresh.removeAll(before.problems());
         fresh.removeIf(p -> !p.startsWith("error"));
         checks.add(new Check("The problem is gone", gone, gone ? "" : "still reported"));
         checks.add(new Check("No new problem", fresh.isEmpty(), fresh.isEmpty() ? "" : String.join("\n", fresh)));
@@ -140,8 +153,24 @@ public final class ProblemFixVerifier implements Verifier {
         return new Verification(Verification.Status.FAILED, checks, feedback.toString(), valueFree);
     }
 
-    /** The document's problems as comparable lines "severity: message" (line numbers move with edits). */
-    private List<String> problems(String document) {
+    private static Verification notCheckable(List<Check> checks, String reason) {
+        checks.add(new Check("The fix could be checked", false, reason));
+        return new Verification(Verification.Status.NOT_CHECKABLE, checks, "");
+    }
+
+    /**
+     * One validation of the document or of its changed copy.
+     *
+     * @param problems     comparable lines "severity: message" (line numbers move with edits)
+     * @param notRunReason why the document was not validated, or {@code null}: no problems then means nothing
+     */
+    private record Validation(List<String> problems, String notRunReason) {
+        boolean ran() {
+            return notRunReason == null;
+        }
+    }
+
+    private Validation validate(String document) {
         JsonObject args = new JsonObject();
         args.addProperty("xml_content", document);
         args.addProperty("declared_schema", schema == null);
@@ -152,14 +181,19 @@ public final class ProblemFixVerifier implements Verifier {
             args.addProperty("schematron_path", schematron.toString());
         }
         ToolResult result = tools.call("validate", args, context);
-        List<String> lines = new ArrayList<>();
-        if (result.structured() != null && result.structured().has("problems")) {
-            for (JsonElement p : result.structured().getAsJsonArray("problems")) {
-                JsonObject o = p.getAsJsonObject();
-                lines.add(o.get("severity").getAsString() + ": " + o.get("message").getAsString());
-            }
+        JsonObject report = result.structured();
+        if (report == null || !report.has("problems")) {
+            return new Validation(List.of(), result.text()); // refused, crashed or over the time limit
         }
-        return lines;
+        if (report.get("not_run").getAsBoolean()) {
+            return new Validation(List.of(), string(report, "not_run_reason"));
+        }
+        List<String> lines = new ArrayList<>();
+        for (JsonElement p : report.getAsJsonArray("problems")) {
+            JsonObject o = p.getAsJsonObject();
+            lines.add(o.get("severity").getAsString() + ": " + o.get("message").getAsString());
+        }
+        return new Validation(lines, null);
     }
 
     private boolean sameProblem(String line) {

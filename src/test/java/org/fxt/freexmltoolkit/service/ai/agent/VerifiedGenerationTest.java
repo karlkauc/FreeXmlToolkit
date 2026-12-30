@@ -247,4 +247,16 @@ class VerifiedGenerationTest {
         assertTrue(config("127.8.8.8").isLocal(List.of()));
         assertTrue(config("[::1]").isLocal(List.of()));
     }
+
+    @Test
+    void whatCannotBeCheckedEndsWithoutRepair() throws Exception {
+        ScriptedProvider provider = new ScriptedProvider("```xpath\n//a\n```");
+        VerifiedGeneration.Outcome outcome = new VerifiedGeneration().run(provider, first(), CandidateExtractor.xpath(),
+                (candidate, cancel) -> new Verification(Verification.Status.NOT_CHECKABLE,
+                        List.of(new Check("The fix could be checked", false, "no validation")), ""), 3, null,
+                CancelToken.none());
+        assertEquals(VerifiedGeneration.Status.NOT_CHECKABLE, outcome.status());
+        assertEquals(1, provider.requests().size());
+        assertEquals("//a", outcome.candidate(), "still offered, as not checked");
+    }
 }

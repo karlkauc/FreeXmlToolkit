@@ -68,7 +68,8 @@ Right-click a problem in the **Problems** list or the Validation panel → **Fix
 - *Explain* answers in a few sentences what the schema expects there (not verified — it is an explanation).
 - *Fix* asks for the smallest change. The application applies it to a copy, validates the copy against the same
   schema (and Schematron), and accepts it only when **the problem is gone, no new problem appeared and no content was
-  removed**. The AI panel at the bottom shows the change side by side and the checks; **Apply** makes it one edit
+  removed**. When it cannot tell, the fix is marked **not checked** (see
+  [below](#not-verified)). The AI panel at the bottom shows the change side by side and the checks; **Apply** makes it one edit
   (Ctrl+Z undoes it). Quick fixes from the Schematron stay first in the menu: they are deterministic.
 
 ![A fix proposed by the model, verified against the schema and shown side by side in the AI panel](../img/ai-assistant-proposal.png)
@@ -112,10 +113,15 @@ If you inserted or applied a result and then **changed it yourself**, the follow
 model continues from it rather than from its own last answer. A follow-up goes through the same data level and request
 preview as the first request; only the new message is added.
 
-### When the checks do not pass
+### When the checks do not pass {#not-verified}
 
 After three repair rounds the panel shows the last proposal as **not verified** with the report. **Apply
 unverified…** asks once more; use it only after checking the proposal yourself.
+
+A fix is shown as **not checked** when the application has no way to confirm it: the validation did not run (the schema
+or Schematron cannot be loaded, or the time limit was reached), or it does not report the problem before the change
+either. The latter applies to the messages the editor shows while you type in XSLT, Schematron and XProc documents. The model is
+not asked again in this case; the reason is listed below the proposal.
 
 ## Local models (Ollama) {#local-models}
 

@@ -26,6 +26,7 @@ Design: `docs/superpowers/specs/2026-11-10-ai-integration-design.md`.
 | `fxt-cli mcp` writes only protocol messages to stdout | Anything else breaks the client | `StdoutGuardTest` |
 | No prompt, response, tool argument, host or user-entered model name in telemetry or in logs above DEBUG | The application promises that document content is never sent | `UsageEventsTest.aiActionsCarryFixedValuesOnly`, `*ProviderTest.theKeyIsInNoLogLine` (`LogCapture`) |
 | At data levels SCHEMA and STRUCTURE no document value is in a request | The data-level promise of Settings → AI | `ContextBuilderTest`, `RedactorTest` (marker values) |
+| A fix is `VERIFIED` only after a validation that ran and reported the problem before the change; a refused, failed or timed-out tool call or `not_run` is `NOT_CHECKABLE` (own text, no repair round) | "Verified" is the promise of the feature | `VerifiersTest`, `VerifiedGenerationTest.whatCannotBeCheckedEndsWithoutRepair` |
 | An AI proposal is applied only by the user and never to a changed document | D8 | `AiActionsUiTest` |
 | With `ai.allowed=false` no AI control exists; `ai.mcp.allowed=false` refuses the command | Administrators must be able to remove the feature | policy tests |
 | Tool names, arguments and result fields are public API | External agents depend on them | `ToolSurfaceSnapshotTest` |

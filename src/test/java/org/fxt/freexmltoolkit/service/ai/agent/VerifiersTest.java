@@ -134,4 +134,55 @@ class VerifiersTest {
             return files.filter(Files::isRegularFile).sorted().toList();
         }
     }
+
+    @Test
+    void aProblemTheValidationNeverReportsIsNotCheckable() {
+        // a live-check message of a stylesheet: the validate tool does not know it, so its absence says nothing
+        String xslt = "<xsl:stylesheet version=\"3.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\">\n"
+                + "  <xsl:template match=\"/\"><a><xsl:value-of select=\"//i[\"/></a></xsl:template>\n</xsl:stylesheet>";
+        ProblemFixVerifier verifier = new ProblemFixVerifier(xslt, new ValidationProblemFacts("XSLT", "error", 2, 5,
+                "XPST0003 expected \"]\", found \"<eof>\"", null, null), null, null, context);
+        String unrelated = "{\"xpath\": \"/*/@version\", \"mode\": \"SET_VALUE\", \"replacement\": \"2.0\"}";
+        Verification v = verifier.verify(unrelated, CancelToken.none());
+        assertEquals(Verification.Status.NOT_CHECKABLE, v.status(), v.toString());
+        assertNotNull(verifier.planFor(unrelated), "it can still be applied unverified");
+    }
+
+    @Test
+    void aSchematronThatMayNotBeReadIsNotCheckableAndIsCheckedWithItsFolder(@TempDir Path rules) throws IOException {
+        Path schematron = Files.writeString(rules.resolve("rules.sch"), """
+                <sch:schema xmlns:sch="http://purl.oclc.org/dsdl/schematron" queryBinding="xslt2">
+                  <sch:pattern><sch:rule context="n"><sch:assert test="number(.) lt 10">n must be small</sch:assert>
+                  </sch:rule></sch:pattern></sch:schema>""");
+        String xml = "<root>\n  <n>1</n>\n  <n>50</n>\n</root>";
+        ValidationProblemFacts problem = new ValidationProblemFacts("Schematron", "error", 3, 0, "n must be small", null,
+                null);
+        String wrong = "{\"xpath\": \"/root/n[2]\", \"mode\": \"SET_VALUE\", \"replacement\": \"60\"}";
+        String right = "{\"xpath\": \"/root/n[2]\", \"mode\": \"SET_VALUE\", \"replacement\": \"6\"}";
+        Verification refused = new ProblemFixVerifier(xml, problem, schema, schematron, context).verify(wrong,
+                CancelToken.none());
+        assertEquals(Verification.Status.NOT_CHECKABLE, refused.status(), refused.toString());
+
+        ToolContext withRules = InAppToolContext.forFiles(List.of(schema.toFile(), schematron.toFile()), List.of(),
+                ToolLimits.DEFAULTS);
+        ProblemFixVerifier verifier = new ProblemFixVerifier(xml, problem, schema, schematron, withRules);
+        assertEquals(Verification.Status.FAILED, verifier.verify(wrong, CancelToken.none()).status());
+        assertTrue(verifier.verify(right, CancelToken.none()).verified());
+    }
+
+    @Test
+    void aValidationThatDoesNotFinishOrDoesNotRunIsNotCheckable() throws IOException {
+        String fix = "{\"xpath\": \"/root/n[2]\", \"mode\": \"SET_VALUE\", \"replacement\": \"2\"}";
+        ValidationProblemFacts problem = new ValidationProblemFacts("XSD", "error", 3, 10,
+                "cvc-datatype-valid.1.2.1: 'x' is not a valid value for 'integer'.", null, null);
+        ToolContext noTime = InAppToolContext.forFiles(List.of(schema.toFile()), List.of(),
+                new ToolLimits(java.time.Duration.ofNanos(1), 64 * 1024, 64L * 1024 * 1024, 200));
+        Verification late = new ProblemFixVerifier(XML, problem, schema, null, noTime).verify(fix, CancelToken.none());
+        assertEquals(Verification.Status.NOT_CHECKABLE, late.status(), late.toString());
+
+        Path broken = Files.writeString(temp.resolve("broken.xsd"), "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">"
+                + "<xs:element name=\"root\" type=\"Missing\"/></xs:schema>");
+        Verification notRun = new ProblemFixVerifier(XML, problem, broken, null, context).verify(fix, CancelToken.none());
+        assertEquals(Verification.Status.NOT_CHECKABLE, notRun.status(), notRun.toString());
+    }
 }

@@ -252,6 +252,42 @@ class AiActionsUiTest {
         assertTrue(AiActions.problemItems(host, problem()).isEmpty());
     }
 
+    @Test
+    void aSchematronInAnotherFolderChecksTheFix(@TempDir Path rules) throws Exception {
+        configure();
+        openDocument();
+        Path schematron = Files.writeString(rules.resolve("rules.sch"), """
+                <sch:schema xmlns:sch="http://purl.oclc.org/dsdl/schematron" queryBinding="xslt2">
+                  <sch:pattern><sch:rule context="n"><sch:assert test=". castable as xs:integer">n must be a number</sch:assert>
+                  </sch:rule></sch:pattern><sch:ns prefix="xs" uri="http://www.w3.org/2001/XMLSchema"/></sch:schema>"""
+                .replaceAll("(?s)(<sch:pattern>.*</sch:pattern>)(<sch:ns[^>]*/>)", "$2$1"));
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> host.setActiveSchematron(schematron.toFile()));
+        ValidationProblem rule = new ValidationProblem("Schematron", "error", 3, "n must be a number");
+        // a change that leaves the rule broken, four times, then the right one
+        for (int i = 0; i < 4; i++) {
+            server.reply(answer(FIX.replace("\\\"2\\\"}", "\\\"y\\\"}")));
+        }
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.fixProblem(host, rule));
+        waitForVisible("#ai-proposal-apply-unverified");
+        assertTrue(lookupText("#ai-proposal-status").startsWith("Not verified after"), lookupText("#ai-proposal-status"));
+        server.reply(answer(FIX));
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.fixProblem(host, rule));
+        waitForVisible("#ai-proposal-apply");
+        assertTrue(lookupText("#ai-proposal-status").startsWith("Verified"), lookupText("#ai-proposal-status"));
+    }
+
+    @Test
+    void aFixTheApplicationCannotCheckSaysSoAndIsNotRepaired() throws Exception {
+        configure();
+        openDocument();
+        server.reply(answer(FIX));
+        ValidationProblem live = new ValidationProblem("XSLT", "error", 3, "a message only the live check reports");
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.fixProblem(host, live));
+        waitForVisible("#ai-proposal-apply-unverified");
+        assertTrue(lookupText("#ai-proposal-status").startsWith("Not checked"), lookupText("#ai-proposal-status"));
+        assertEquals(1, server.requests().size(), "no repair round");
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private Button waitForVisible(String id) throws Exception {
