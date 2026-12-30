@@ -6,12 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import org.fxt.freexmltoolkit.service.ai.context.DataLevel;
 import org.fxt.freexmltoolkit.service.ai.provider.CancelToken;
 import org.fxt.freexmltoolkit.service.ai.tool.ToolLimits;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 /** Each check of a rule written by a model, with a rule that would pass without that check. */
 class SchematronRuleVerifierTest {

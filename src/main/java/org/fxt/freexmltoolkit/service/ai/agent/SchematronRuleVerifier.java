@@ -10,8 +10,6 @@ import java.util.stream.Collectors;
 
 import javax.xml.stream.XMLStreamException;
 
-import com.google.gson.JsonObject;
-
 import org.fxt.freexmltoolkit.controls.shell.editor.SchematronCheckRunner;
 import org.fxt.freexmltoolkit.service.SaxonResourceAccess;
 import org.fxt.freexmltoolkit.service.SchematronRule;
@@ -19,6 +17,8 @@ import org.fxt.freexmltoolkit.service.SchematronService;
 import org.fxt.freexmltoolkit.service.SchematronServiceImpl;
 import org.fxt.freexmltoolkit.service.ai.provider.CancelToken;
 import org.fxt.freexmltoolkit.service.ai.tool.ToolLimits;
+
+import com.google.gson.JsonObject;
 
 /**
  * Checks a Schematron rule a model wrote from a description: it holds rules only, compiles, matches something in a

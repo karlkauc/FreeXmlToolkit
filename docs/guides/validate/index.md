@@ -171,6 +171,7 @@ FundsXML extension is enabled).
 |-----|--------------|
 | **Rule Templates** | Insert ready-made Schematron rule patterns |
 | **Schematron Tester** | Run the Schematron rules against an XML file |
+| **Schematron Rule with AI…** | Write a rule from a description, checked against a correct and a wrong document (only while the [AI assistant](../ai-assistant.md) is on) |
 | **Rule Builder** | Build rules visually |
 | **Check Rules** | Run an error detector over the Schematron itself and show a categorised issue table |
 | **Schematron Documentation** | Open the Schematron documentation generator |

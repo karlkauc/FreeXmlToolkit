@@ -71,6 +71,10 @@ public record SchematronRule(Map<String, String> namespaces, List<Element> varia
         NotMergeableException(String message) {
             super(message);
         }
+
+        NotMergeableException(String message, Throwable cause) {
+            super(message, cause);
+        }
     }
 
     /** @throws XMLStreamException when {@code schematron} is not well-formed */
@@ -230,7 +234,7 @@ public record SchematronRule(Map<String, String> namespaces, List<Element> varia
                 outline.afterPatterns = Math.max(outline.afterVariables, outline.after(matches, start, Set.of("title",
                         "ns", "p", "let", "phase", "pattern", "group", "include"), Set.of("diagnostics", "properties")));
             } catch (XMLStreamException | XPathMatchLocator.XPathEditException e) {
-                throw new NotMergeableException("that Schematron is not well-formed");
+                throw new NotMergeableException("that Schematron is not well-formed", e);
             }
             return outline;
         }

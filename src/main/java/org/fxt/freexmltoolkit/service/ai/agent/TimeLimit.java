@@ -20,8 +20,8 @@ final class TimeLimit {
     static final class NotFinishedException extends Exception {
         private static final long serialVersionUID = 1L;
 
-        NotFinishedException(String message) {
-            super(message);
+        NotFinishedException(String message, Throwable cause) {
+            super(message, cause);
         }
     }
 
@@ -39,13 +39,13 @@ final class TimeLimit {
             return future.get(limit.toNanos(), TimeUnit.NANOSECONDS);
         } catch (TimeoutException e) {
             worker.interrupt();
-            throw new NotFinishedException("the check did not finish within " + limit.toSeconds() + " s");
+            throw new NotFinishedException("the check did not finish within " + limit.toSeconds() + " s", e);
         } catch (InterruptedException e) {
             worker.interrupt();
             Thread.currentThread().interrupt();
-            throw new NotFinishedException("the check was cancelled");
+            throw new NotFinishedException("the check was cancelled", e);
         } catch (ExecutionException e) {
-            throw new NotFinishedException("the check failed: " + e.getCause().getClass().getSimpleName());
+            throw new NotFinishedException("the check failed: " + e.getCause().getClass().getSimpleName(), e);
         }
     }
 }
