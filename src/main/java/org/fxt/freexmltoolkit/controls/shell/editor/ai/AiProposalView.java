@@ -213,6 +213,10 @@ public class AiProposalView extends VBox {
                 checks.getChildren().add(row);
             }
         }
+        // a long list of changes would push the checks out of sight
+        boolean checksFirst = p.content() instanceof AiChangeList;
+        ((VBox) checks.getParent()).getChildren().setAll(checksFirst ? List.of(checks, answer, contentHost)
+                : List.of(answer, contentHost, checks));
         boolean verified = p.verification() != null && p.verification().verified();
         boolean canApply = p.apply() != null && p.applyLabel() != null;
         show(applyButton, canApply && verified);

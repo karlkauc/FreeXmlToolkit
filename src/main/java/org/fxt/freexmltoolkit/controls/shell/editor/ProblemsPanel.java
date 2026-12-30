@@ -1052,6 +1052,7 @@ public class ProblemsPanel extends VBox {
                         () -> copyToClipboard(describeAll(problems, documentName()))),
                 menuItem("problems-group-export", I18n.t("ProblemsPanel.export-group"), "bi-file-earmark-spreadsheet",
                         () -> export(problems, "group \"" + titleOf(value) + "\"")));
+        menu.getItems().addAll(org.fxt.freexmltoolkit.controls.shell.editor.ai.AiActions.groupItems(editorHost, problems));
         menu.getItems().addAll(pluginItems(problems));
         return menu;
     }

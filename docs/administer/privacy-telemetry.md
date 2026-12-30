@@ -79,7 +79,7 @@ the server refuses or that cannot be reached (Open from URL), a view too large f
 Image copies the visible area instead) and stopping the debugger.
 
 An **AI action** (`ai_action`, see [AI Assistant](../guides/ai-assistant.md)) carries only fixed values: `meta.action`
-(`explain`, `fix_problem`, `ask_xpath`, `ask_xquery`, `generate_xslt`), `meta.provider` (`local`,
+(`explain`, `fix_problem`, `fix_group`, `ask_xpath`, `ask_xquery`, `generate_xslt`), `meta.provider` (`local`,
 `openai_compatible`, `anthropic`), `meta.outcome` (`verified`, `unverified`, `refused`, `failed`, `cancelled`),
 `meta.repairs` (0–9), `meta.turn` (1 = the first request, 2–9 = a follow-up in the AI panel) and the duration. The request, the answer, the model and host names never leave your computer
 as telemetry — the request itself goes only to the provider you configured.

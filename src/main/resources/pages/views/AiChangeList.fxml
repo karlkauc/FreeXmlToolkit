@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Every place a fix for a group of problems changes (AiChangeList), shown in the AI panel. -->
+<fx:root type="javafx.scene.layout.VBox" spacing="4"
+         xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+    <children>
+        <Label fx:id="count" id="ai-changes-count" styleClass="fxt-output-status"/>
+        <TableView fx:id="table" id="ai-changes" styleClass="fxt-analysis-table" prefHeight="220">
+            <columns>
+                <TableColumn fx:id="lineColumn" text="%AiChangeList.lineColumn.text" prefWidth="70"/>
+                <TableColumn fx:id="pathColumn" text="%AiChangeList.pathColumn.text" prefWidth="360"/>
+                <TableColumn fx:id="beforeColumn" text="%AiChangeList.beforeColumn.text" prefWidth="220"/>
+                <TableColumn fx:id="afterColumn" text="%AiChangeList.afterColumn.text" prefWidth="220"/>
+            </columns>
+        </TableView>
+    </children>
+</fx:root>

@@ -16,6 +16,7 @@ import org.fxt.freexmltoolkit.controls.shell.editor.EditorFileType;
 import org.fxt.freexmltoolkit.controls.shell.editor.EditorHost;
 import org.fxt.freexmltoolkit.controls.shell.editor.FundsXmlPlugin;
 import org.fxt.freexmltoolkit.controls.shell.editor.OpenDocument;
+import org.fxt.freexmltoolkit.controls.shell.editor.ProblemGroups;
 import org.fxt.freexmltoolkit.controls.shell.editor.ValidationProblem;
 import org.fxt.freexmltoolkit.controls.shell.editor.ValidationRunner;
 import org.fxt.freexmltoolkit.i18n.I18n;
@@ -24,6 +25,7 @@ import org.fxt.freexmltoolkit.service.ai.AiSettings;
 import org.fxt.freexmltoolkit.service.ai.agent.CandidateExtractor;
 import org.fxt.freexmltoolkit.service.ai.agent.CodeFixVerifier;
 import org.fxt.freexmltoolkit.service.ai.agent.FixVerifier;
+import org.fxt.freexmltoolkit.service.ai.agent.GroupFixVerifier;
 import org.fxt.freexmltoolkit.service.ai.agent.ProblemFixVerifier;
 import org.fxt.freexmltoolkit.service.ai.agent.QueryVerifier;
 import org.fxt.freexmltoolkit.service.ai.agent.VerifiedGeneration;
@@ -78,6 +80,32 @@ public final class AiActions {
         }
         MenuItem fix = item("problems-ctx-ai-fix", I18n.t("AiActions.fix"), "bi-stars", () -> fixProblem(host, problem));
         return List.of(new SeparatorMenuItem(), explain, fix);
+    }
+
+    /** Most problems one change is proposed for. */
+    static final int MAX_GROUP = 5_000;
+
+    /**
+     * Fix group with AI for the menu of a group of problems: only for problems of one kind that a validation of an XML
+     * document reported, because the same validation has to confirm that all are gone.
+     */
+    public static List<MenuItem> groupItems(EditorHost host, List<ValidationProblem> problems) {
+        EditorFileType type = host.getActiveDocument().map(OpenDocument::getFileType).orElse(null);
+        if (!AiState.available() || problems.size() < 2 || type == null || !type.isXmlFamily()
+                || type == EditorFileType.XSLT || type == EditorFileType.SCHEMATRON) {
+            return List.of();
+        }
+        String kind = ProblemGroups.ruleKey(problems.getFirst());
+        boolean validated = problems.stream().allMatch(p -> p.line() > 0 && kind.equals(ProblemGroups.ruleKey(p))
+                && ("XSD".equals(p.source()) || "Schematron".equals(p.source())));
+        if (!validated) {
+            return List.of();
+        }
+        boolean tooMany = problems.size() > MAX_GROUP;
+        MenuItem fix = item("problems-group-ai-fix", tooMany ? I18n.t("AiActions.fixGroup.tooMany", MAX_GROUP)
+                : I18n.t("AiActions.fixGroup"), "bi-stars", () -> fixGroup(host, problems));
+        fix.setDisable(tooMany);
+        return List.of(new SeparatorMenuItem(), fix);
     }
 
     private static MenuItem item(String id, String text, String icon, Runnable action) {
@@ -152,6 +180,34 @@ public final class AiActions {
                             }, () -> snapshot.staleReason(host), null);
                     view.show(proposal, statusOf(conversation, outcome));
                 }, java.util.Arrays.asList(schematron), // its folder may be read too, else the check is refused
+                conversation -> conversation.setFollowUpBlocker(() -> snapshot.staleReason(host)));
+    }
+
+    /** One verified change for all problems of a group, applied as one undo step on request. */
+    public static void fixGroup(EditorHost host, List<ValidationProblem> problems) {
+        Snapshot snapshot = Snapshot.of(host);
+        if (snapshot == null) {
+            return;
+        }
+        GroupFixVerifier[] verifier = new GroupFixVerifier[1];
+        File schematron = host.getActiveSchematron();
+        List<ValidationProblemFacts> facts = problems.stream().map(AiActions::facts).toList();
+        start(host, "fix_group", I18n.t("AiActions.fixGroup.heading", facts.size()), snapshot,
+                (builder, schema) -> builder.forProblemGroup(snapshot.text, schema, path(schematron), facts),
+                CandidateExtractor.json(), (context, schema) -> verifier[0] = new GroupFixVerifier(snapshot.text, facts,
+                        schema, path(schematron), context),
+                (conversation, outcome) -> {
+                    EditPlan plan = outcome.candidate() == null ? null : verifier[0].planFor(outcome.candidate());
+                    boolean applicable = plan != null;
+                    conversation.view().show(new AiProposalView.Proposal(outcome.answer(), outcome.verification(),
+                            applicable ? new AiChangeList(verifier[0].changesFor(outcome.candidate())) : null,
+                            applicable ? plan.applyTo(snapshot.text) : null,
+                            applicable ? I18n.t("AiActions.applyFix") : null, applicable ? () -> {
+                                host.replaceActiveTextEdits(plan.edits());
+                                host.getQuickFixController().fixApplied();
+                            } : null, applicable ? () -> snapshot.staleReason(host) : null, null),
+                            statusOf(conversation, outcome));
+                }, java.util.Arrays.asList(schematron),
                 conversation -> conversation.setFollowUpBlocker(() -> snapshot.staleReason(host)));
     }
 

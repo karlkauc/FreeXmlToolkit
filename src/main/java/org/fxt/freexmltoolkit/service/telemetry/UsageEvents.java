@@ -1196,7 +1196,7 @@ public final class UsageEvents {
     }
 
     private static final java.util.Set<String> AI_ACTIONS =
-            java.util.Set.of("explain", "fix_problem", "ask_xpath", "ask_xquery", "generate_xslt");
+            java.util.Set.of("explain", "fix_problem", "fix_group", "ask_xpath", "ask_xquery", "generate_xslt");
     private static final java.util.Set<String> AI_PROVIDER_KINDS = java.util.Set.of("local", "openai_compatible", "anthropic");
     private static final java.util.Set<String> AI_OUTCOMES =
             java.util.Set.of("verified", "unverified", "refused", "failed", "cancelled");
@@ -1221,7 +1221,7 @@ public final class UsageEvents {
      * An AI action ended. Only fixed values are sent — never a prompt, an answer, a model or host name, or anything of
      * the document (see docs/administer/privacy-telemetry.md).
      *
-     * @param actionId     {@code explain | fix_problem | ask_xpath | ask_xquery | generate_xslt}
+     * @param actionId     {@code explain | fix_problem | fix_group | ask_xpath | ask_xquery | generate_xslt}
      * @param providerKind {@code local | openai_compatible | anthropic}
      * @param outcome      {@code verified | unverified | refused | failed | cancelled}
      * @param repairRounds repair rounds used (0–9)

@@ -245,6 +245,62 @@ class AiActionsUiTest {
                 "no new document when refining a tab");
     }
 
+    private static final String GROUP_XML = XML.replace("<n>1</n>", "<n>1,0</n>").replace("<n>x</n>", "<n>2,0</n>");
+
+    private List<ValidationProblem> openGroup() throws Exception {
+        Files.writeString(temp.resolve("s.xsd"), XSD);
+        Path xml = Files.writeString(temp.resolve("group.xml"), GROUP_XML);
+        WaitForAsyncUtils.waitForAsyncFx(10_000, () -> host.openFile(xml));
+        waitFor(() -> host.getActiveText().map(t -> t.contains("2,0")).orElse(false));
+        return List.of(groupProblem(2, "1,0"), groupProblem(3, "2,0"));
+    }
+
+    private static ValidationProblem groupProblem(int line, String value) {
+        return new ValidationProblem("XSD", "error", line, "cvc-datatype-valid.1.2.1: '" + value
+                + "' is not a valid value for 'integer'.").withColumn(13);
+    }
+
+    @Test
+    void aGroupIsFixedWithOneChangeAndEveryPlaceIsListed() throws Exception {
+        configure();
+        List<ValidationProblem> group = openGroup();
+        server.reply(answer("```json\\n{\\\"xpath\\\": \\\"//n\\\", \\\"mode\\\": \\\"COMPUTE_VALUE\\\", "
+                + "\\\"replacement\\\": \\\"substring-before(., ',')\\\"}\\n```\\nWhole numbers."));
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.groupItems(host, group).getLast().fire());
+        Button apply = waitForVisible("#ai-proposal-apply");
+        assertTrue(lookupText("#ai-proposal-status").contains("Verified"), lookupText("#ai-proposal-status"));
+        var table = (javafx.scene.control.TableView<?>) stage.getScene().lookup("#ai-changes");
+        assertEquals(2, table.getItems().size());
+        var checks = stage.getScene().lookup("#ai-proposal-checks");
+        assertEquals(0, checks.getParent().getChildrenUnmodifiable().indexOf(checks), "the checks come before the list");
+        assertTrue(table.getItems().getLast().toString().contains("before=2,0, after=2"), table.getItems().toString());
+        WaitForAsyncUtils.waitForAsyncFx(5000, apply::fire);
+        waitFor(() -> host.getActiveText().map(t -> t.contains("<n>2</n>")).orElse(false));
+        assertEquals(GROUP_XML.replace("1,0", "1").replace("2,0", "2"), host.getActiveText().orElseThrow());
+        WaitForAsyncUtils.waitForAsyncFx(5000, host::undoActive);
+        waitFor(() -> host.getActiveText().map(GROUP_XML::equals).orElse(false)); // one undo step for both places
+    }
+
+    @Test
+    void aGroupFixIsOfferedOnlyForOneKindOfValidationProblems() throws Exception {
+        configure();
+        List<ValidationProblem> group = openGroup();
+        assertEquals(2, AiActions.groupItems(host, group).size());
+        assertTrue(AiActions.groupItems(host, group.subList(0, 1)).isEmpty(), "one problem is no group");
+        assertTrue(AiActions.groupItems(host, List.of(group.getFirst(), new ValidationProblem("XSD", "error", 3,
+                "cvc-complex-type.2.4.a: other"))).isEmpty(), "two kinds");
+        assertTrue(AiActions.groupItems(host, List.of(new ValidationProblem("Plugin", "error", 2, "m"),
+                new ValidationProblem("Plugin", "error", 3, "m"))).isEmpty(), "the validation cannot confirm it");
+        var tooMany = AiActions.groupItems(host, java.util.Collections.nCopies(AiActions.MAX_GROUP + 1,
+                group.getFirst()));
+        assertTrue(tooMany.getLast().isDisable());
+        assertTrue(tooMany.getLast().getText().contains("5000"), tooMany.getLast().getText());
+        set(AiSettings.KEY_ENABLED, "false");
+        AiState.refresh();
+        WaitForAsyncUtils.waitForFxEvents();
+        assertTrue(AiActions.groupItems(host, group).isEmpty());
+    }
+
     @Test
     void withoutAiTheProblemMenuHasNoAiItems() throws Exception {
         AiState.refresh();
