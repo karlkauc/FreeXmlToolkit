@@ -138,11 +138,7 @@ final class XsltLiveCheck {
 
     /** A diagnostic as a PROBLEMS row: a module's finding names the module and has no line in this document. */
     static ValidationProblem problem(XsltDiagnostic d) {
-        String message = d.inMain() ? d.message() : d.message() + " (" + d.positionLabel() + ")";
-        if (d.hint() != null) {
-            message = message + "\n" + d.hint();
-        }
-        return new ValidationProblem(SOURCE, d.warning() ? "warning" : "error", d.inMain() ? d.line() : 0, message,
+        return new ValidationProblem(SOURCE, d.warning() ? "warning" : "error", d.inMain() ? d.line() : 0, d.problemText(),
                 d.code(), null, List.of(), d.inMain() ? Math.max(0, d.column()) : 0);
     }
 }

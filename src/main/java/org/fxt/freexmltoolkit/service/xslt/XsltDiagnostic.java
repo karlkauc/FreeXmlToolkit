@@ -65,6 +65,12 @@ public record XsltDiagnostic(String code, boolean warning, String message, Strin
         return sb.toString();
     }
 
+    /** @return the text of a problem row: the message, for a module's finding with its place there, and the hint */
+    public String problemText() {
+        String text = inMain() ? message : message + " (" + positionLabel() + ")";
+        return hint == null ? text : text + "\n" + hint;
+    }
+
     /** @return the {@code xsl:message}-like level of the diagnostic for message lists: ERROR / WARNING [code] */
     public String level() {
         return (warning ? "WARNING" : "ERROR") + (code == null ? "" : " [" + code + "]");

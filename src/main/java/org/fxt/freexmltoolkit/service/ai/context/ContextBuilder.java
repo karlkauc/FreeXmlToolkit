@@ -119,6 +119,34 @@ public final class ContextBuilder {
         return assemble(system, parts, dropped);
     }
 
+    /**
+     * Fix an error in a stylesheet or a Schematron. The file is the user's document, so the lines around the error need
+     * the level {@code EXCERPTS}; without them there is nothing to correct, and the caller sends nothing.
+     *
+     * @param language "XSLT stylesheet" or "Schematron schema"
+     * @throws IllegalStateException below {@code EXCERPTS}
+     */
+    public AiContext forCodeProblem(String code, String language, ValidationProblemFacts problem) {
+        if (!level.allows(DataLevel.EXCERPTS)) {
+            throw new IllegalStateException("the data level does not allow code");
+        }
+        String system = "You are an expert for XSLT and Schematron inside FreeXmlToolkit. " + DATA_RULE + "\n"
+                + FIX_INSTRUCTIONS.replace("the XML document", "the " + language) + "\n" + CODE_FIX_RULES;
+        List<Part> parts = new ArrayList<>();
+        parts.add(new Part("problem", "The check of the " + language + " reports:\n<problem line=\"" + problem.line()
+                + "\" column=\"" + problem.column() + "\">\n" + (problem.rule() == null ? "" : problem.rule() + ": ")
+                + problem.message() + "\n</problem>", 0));
+        elementPathAt(code, problem.line(), problem.column()).ifPresent(p -> parts.add(new Part("path",
+                "Element at the problem: " + p, 0)));
+        String declarations = CodeDeclarations.of(code);
+        if (!declarations.isEmpty()) {
+            parts.add(new Part("declarations", "What the " + language + " declares:\n" + block("document-data",
+                    head(declarations, EXCERPT_CHARS)), 2));
+        }
+        parts.add(new Part("excerpt", block("document-data", excerpt(code, problem.line(), problem.column())), 0));
+        return assemble(system, parts, new ArrayList<>());
+    }
+
     /** Natural language → an XPath 3.1 expression or an XQuery 3.1 query against {@code xml}. */
     public AiContext forQuery(String xml, Path schemaFile, String question, boolean xquery) {
         return forQuery(xml, schemaFile, question, xquery, null);
@@ -352,6 +380,11 @@ public final class ContextBuilder {
             + "| \"SET_VALUE\" | \"DELETE\", \"replacement\": \"…\"} — xpath selects the node to change (use prefixes "
             + "declared in namespaces), REPLACE_FRAGMENT replaces the selected element by the well-formed XML in "
             + "replacement, SET_VALUE sets the text or attribute value. Then one sentence that explains the change.";
+
+    private static final String CODE_FIX_RULES = "Correct the cause of the error: do not remove the element or the "
+            + "instruction, and do not replace a test or an expression by a constant. Prefer SET_VALUE on the attribute "
+            + "that holds the wrong expression, for example xpath \"/xsl:stylesheet/xsl:template[2]/xsl:value-of[1]/"
+            + "@select\". Use only variables, templates and functions that are declared.";
 
     // ---------------------------------------------------------------- knowledge
 
