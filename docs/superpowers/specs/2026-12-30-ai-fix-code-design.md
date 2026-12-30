@@ -32,7 +32,8 @@ Tried on the current code on 2026-12-30:
    - the check ran on the original and reported the problem there;
    - it ran on the changed copy, and the problem is gone (same rules as for validation: number and place);
    - there is no error that was not there before;
-   - Schematron: the copy compiles with SchXslt2, if the original did not compile or did compile alike;
+   - Schematron: the copy compiles with SchXslt2, or fails with the same message as the original did (an error the fix
+     has nothing to do with);
    - no element was removed, also not with mode `DELETE`;
    - no `@test` became a constant (`true()`, `false()`, a number or a string literal).
 3. **Not checked** when the check could not run on the original or on the copy, with the reason.

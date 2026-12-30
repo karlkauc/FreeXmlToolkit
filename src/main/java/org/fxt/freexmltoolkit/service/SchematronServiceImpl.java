@@ -160,8 +160,37 @@ public class SchematronServiceImpl implements SchematronService {
         return builder;
     }
 
+    /**
+     * Compiles a Schematron without running it; nothing is written and nothing is cached.
+     *
+     * @param text     the schema's text (it may differ from the file's)
+     * @param location where the text belongs, for includes and {@code doc()}; {@code null} for an unsaved schema
+     * @return why it does not compile, or empty when it does
+     */
+    public static java.util.Optional<String> compileError(String text, File location) {
+        File file = location != null ? location : new File(System.getProperty("java.io.tmpdir"), "untitled.sch");
+        SchematronCompileErrors.reset();
+        try {
+            boolean valid = configure(SchematronResourceSchXslt2.builder(SchematronSource.of(file, text)), file)
+                    .useCache(false).build().isValidSchematron();
+            String reason = SchematronCompileErrors.describe();
+            return valid ? java.util.Optional.empty()
+                    : java.util.Optional.of(reason != null ? reason : "the Schematron does not compile");
+        } catch (RuntimeException e) {
+            String reason = SchematronCompileErrors.textOf(e);
+            return java.util.Optional.of(reason != null ? reason : e.getClass().getSimpleName());
+        } finally {
+            SchematronCompileErrors.reset();
+        }
+    }
+
     private static SchematronResourceSchXslt2.Builder builder0(File schematronFile) {
-        return SchematronResourceSchXslt2.builder(SchematronSource.of(schematronFile))
+        return configure(SchematronResourceSchXslt2.builder(SchematronSource.of(schematronFile)), schematronFile);
+    }
+
+    private static SchematronResourceSchXslt2.Builder configure(SchematronResourceSchXslt2.Builder builder,
+                                                                File schematronFile) {
+        return builder
                 // ph-schematron only logs why a Schematron does not compile: keep it for the user's message
                 .errorListener(SchematronCompileErrors.LISTENER)
                 // an assertion without @severity is an error (SchXslt2's own default is "fatal"); a report

@@ -1278,6 +1278,25 @@ public class XsltTransformationEngine {
      */
     public List<org.fxt.freexmltoolkit.service.xslt.XsltDiagnostic> checkStylesheet(String xslt, String systemId,
             java.util.function.Function<String, String> moduleTexts) {
+        return checkStylesheetResult(xslt, systemId, moduleTexts).diagnostics();
+    }
+
+    /**
+     * What {@link #checkStylesheetResult} found.
+     *
+     * @param diagnostics  the errors and warnings
+     * @param notRunReason why the stylesheet could not be checked, or {@code null}: no diagnostics then means nothing
+     */
+    public record StylesheetCheck(List<org.fxt.freexmltoolkit.service.xslt.XsltDiagnostic> diagnostics,
+                                  String notRunReason) {
+        public boolean ran() {
+            return notRunReason == null;
+        }
+    }
+
+    /** As {@link #checkStylesheet}, additionally telling "no errors" from "could not be checked". */
+    public StylesheetCheck checkStylesheetResult(String xslt, String systemId,
+            java.util.function.Function<String, String> moduleTexts) {
         // nobody started this: static expressions of a stylesheet that is only open must not read other files
         XsltCompiler compiler = CheckProcessor.INSTANCE.newXsltCompiler();
         compiler.setXsltLanguageVersion("3.0");
@@ -1305,17 +1324,20 @@ public class XsltTransformationEngine {
         } catch (SaxonApiException e) {
             if (reported.stream().noneMatch(r -> !r.isWarning())) {
                 // nothing was reported (should not happen): the exception is the error
-                return List.of(new org.fxt.freexmltoolkit.service.xslt.XsltDiagnostic(localCode(e.getErrorCode()),
-                        false, e.getMessage(), systemId, null, e.getLineNumber(), -1, -1, 0, null, List.of()));
+                return new StylesheetCheck(List.of(new org.fxt.freexmltoolkit.service.xslt.XsltDiagnostic(
+                        localCode(e.getErrorCode()), false, e.getMessage(), systemId, null, e.getLineNumber(), -1, -1,
+                        0, null, List.of())), null);
             }
         } catch (RuntimeException e) {
             logger.debug("Stylesheet check failed: {}", e.getMessage());
-            return List.of();
+            return new StylesheetCheck(List.of(), "the stylesheet check failed (" + e.getClass().getSimpleName() + ")");
         }
         if (reported.stream().anyMatch(r -> SaxonResourceAccess.isNotRead(r.getMessage()))) {
-            return List.of(); // the stylesheet needs a file to compile: only a run can tell
+            // only a run can tell
+            return new StylesheetCheck(List.of(), "the stylesheet reads a file while it is compiled, which the check does "
+                    + "not do");
         }
-        return diagnose(reported, systemId, xslt, moduleTexts);
+        return new StylesheetCheck(diagnose(reported, systemId, xslt, moduleTexts), null);
     }
 
     /** The processor of {@link #checkStylesheet}, created with the first check. */

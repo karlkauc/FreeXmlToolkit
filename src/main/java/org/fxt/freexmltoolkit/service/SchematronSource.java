@@ -39,16 +39,24 @@ final class SchematronSource implements IReadableResource {
             "xmlns(?::([\\w.-]+))?\\s*=\\s*[\"']" + Pattern.quote(SchematronServiceImpl.ISO_SCHEMATRON_NS) + "[\"']");
 
     private final File file;
+    /** The text to compile in place of the file's, or {@code null}. */
+    private final String text;
     private final FileSystemResource delegate;
 
-    private SchematronSource(File file) {
+    private SchematronSource(File file, String text) {
         this.file = file;
+        this.text = text;
         this.delegate = new FileSystemResource(file);
     }
 
     /** The resource the compiler reads for {@code file}. */
     static IReadableResource of(File file) {
-        return new SchematronSource(file);
+        return new SchematronSource(file, null);
+    }
+
+    /** {@code text} in place of the file's content; the file gives the location only and need not exist. */
+    static IReadableResource of(File file, String text) {
+        return new SchematronSource(file, text);
     }
 
     /** The text with the {@code xs} declaration added when the schema needs it, else the text itself. */
@@ -184,6 +192,10 @@ final class SchematronSource implements IReadableResource {
     }
 
     private byte[] content() {
+        if (text != null) {
+            // characters again, whatever encoding the declaration names
+            return adjusted(text).getBytes(charsetOf(text.getBytes(StandardCharsets.UTF_8)));
+        }
         try {
             byte[] bytes = Files.readAllBytes(file.toPath());
             Charset charset = charsetOf(bytes);
@@ -211,7 +223,7 @@ final class SchematronSource implements IReadableResource {
 
     @Override
     public InputStream getInputStream() {
-        if (!file.exists()) {
+        if (!exists()) {
             return null;
         }
         return new ByteArrayInputStream(content());
@@ -239,7 +251,7 @@ final class SchematronSource implements IReadableResource {
 
     @Override
     public boolean exists() {
-        return delegate.exists();
+        return text != null || delegate.exists();
     }
 
     @Override
