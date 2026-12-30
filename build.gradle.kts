@@ -585,7 +585,7 @@ tasks.test {
 // AI evaluation set against a real model (not part of `test`):
 //   ./gradlew aiEval -Pai.baseUrl=http://localhost:11434/v1 -Pai.model=qwen2.5-coder:7b
 //   FXT_AI_KEY=… ./gradlew aiEval -Pai.kind=anthropic -Pai.baseUrl=https://api.anthropic.com -Pai.model=…
-// Writes build/ai-eval.md. -Pai.cases=q01,t02 runs a subset.
+// Writes build/ai-eval.md. -Pai.cases=q01,t02 runs a subset, -Pai.levels=SCHEMA,STRUCTURE,EXCERPTS other data levels.
 tasks.register<JavaExec>("aiEval") {
     group = "verification"
     description = "Runs the AI evaluation set against the model given by -Pai.baseUrl / -Pai.model"
@@ -593,7 +593,7 @@ tasks.register<JavaExec>("aiEval") {
     classpath = sourceSets["test"].runtimeClasspath
     mainClass.set("org.fxt.freexmltoolkit.service.ai.eval.AiEvalRunner")
     jvmArgs("--enable-preview", "-Djava.awt.headless=true", "-Dfxt.schema.localCopies=false")
-    listOf("ai.baseUrl", "ai.model", "ai.kind", "ai.cases").forEach { name ->
+    listOf("ai.baseUrl", "ai.model", "ai.kind", "ai.cases", "ai.levels").forEach { name ->
         project.findProperty(name)?.let { systemProperty(name, it.toString()) }
     }
 }

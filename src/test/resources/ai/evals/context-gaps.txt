@@ -1,0 +1,46 @@
+g01 SCHEMA path Position/Currency
+g02 SCHEMA path FundDynamicData/TotalAssetValues/TotalAssetValue/TotalNetAssetValue/Amount
+g03 SCHEMA path ShareClass/Prices/Price/RedemptionPrice
+g03 STRUCTURE path ShareClass/Prices/Price/RedemptionPrice
+g03 EXCERPTS path ShareClass/Prices/Price/RedemptionPrice
+g04 SCHEMA path FundStaticData/Custodian/Name
+g05 SCHEMA path FundStaticData/Auditor/Name
+g06 SCHEMA path Position/Future/Contracts
+g07 SCHEMA path Dividend/WithholdingTaxValue/Amount
+g07 STRUCTURE path Dividend/WithholdingTaxValue/Amount
+g07 EXCERPTS path Dividend/WithholdingTaxValue/Amount
+g07e SCHEMA path Dividend/WithholdingTaxValue/Amount
+g07e STRUCTURE path Dividend/WithholdingTaxValue/Amount
+g07e EXCERPTS path Dividend/WithholdingTaxValue/Amount
+g08 SCHEMA path RegistrationCountry/CountryCode
+g08 STRUCTURE path RegistrationCountry/CountryCode
+g08 EXCERPTS path RegistrationCountry/CountryCode
+g09 SCHEMA path AssetDetails/FXForward/MaturityDate
+g09 STRUCTURE path AssetDetails/FXForward/MaturityDate
+g09 EXCERPTS path AssetDetails/FXForward/MaturityDate
+g10 SCHEMA path Position/TotalPercentage
+g10 SCHEMA path Position/UniqueID
+g10 STRUCTURE path Asset/UniqueID
+g10 STRUCTURE path Asset/Name
+g10 EXCERPTS path Asset/UniqueID
+g10 EXCERPTS path Asset/Name
+g10e SCHEMA path Position/TotalPercentage
+g10e SCHEMA path Position/UniqueID
+g10e SCHEMA path Asset/UniqueID
+g10e STRUCTURE path Asset/UniqueID
+g10e EXCERPTS path Asset/UniqueID
+t05 SCHEMA path Transaction/TransactionID
+t05 SCHEMA path Transaction/TransactionKind
+t05 SCHEMA path Transaction/Expenses/Amount
+f06 SCHEMA rule Portfolio/Positions/Position
+f06 SCHEMA rule TotalNetAssetValue
+f06 SCHEMA rule div $fundValue * 100
+f06 SCHEMA rule Das Gewicht der Position
+f06 STRUCTURE rule div $fundValue * 100
+f06 STRUCTURE rule Das Gewicht der Position
+f06 EXCERPTS rule div $fundValue * 100
+f07 SCHEMA rule ShareClass/Prices/Price[SubscriptionPrice]
+f07 SCHEMA rule Der Ausgabepreis darf nicht unter dem Nettoinventarwert
+f07 STRUCTURE rule ShareClass/Prices/Price[SubscriptionPrice]
+f07 STRUCTURE rule Der Ausgabepreis darf nicht unter dem Nettoinventarwert
+f07 EXCERPTS rule ShareClass/Prices/Price[SubscriptionPrice]
