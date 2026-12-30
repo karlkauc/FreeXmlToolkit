@@ -161,17 +161,29 @@ public class SchematronServiceImpl implements SchematronService {
     }
 
     /**
-     * Compiles a Schematron without running it; nothing is written and nothing is cached.
+     * Compiles a Schematron that a model changed, without running it; nothing is written and nothing is cached.
+     * Compiling evaluates code ({@code use-when}), so it reads only the files the user's own schema pulls in; a
+     * refused read is reported as such ({@link SaxonResourceAccess#isNotRead}).
      *
      * @param text     the schema's text (it may differ from the file's)
+     * @param approved the user's schema before the change
      * @param location where the text belongs, for includes and {@code doc()}; {@code null} for an unsaved schema
      * @return why it does not compile, or empty when it does
      */
-    public static java.util.Optional<String> compileError(String text, File location) {
+    public static java.util.Optional<String> compileError(String text, String approved, File location) {
         File file = location != null ? location : new File(System.getProperty("java.io.tmpdir"), "untitled.sch");
+        java.util.Set<File> parts = SchematronDeclarations.parts(file, approved);
+        javax.xml.transform.URIResolver resolver = SchematronResources.resolver(file);
         SchematronCompileErrors.reset();
         try {
             boolean valid = configure(SchematronResourceSchXslt2.builder(SchematronSource.of(file, text)), file)
+                    .uriResolver((href, base) -> {
+                        if (parts.stream().noneMatch(part -> SchematronResources.pointsTo(href, base, file, part))) {
+                            throw notRead(href);
+                        }
+                        return resolver.resolve(href, base);
+                    })
+                    .transformerFactoryCustomizer(SchematronServiceImpl::isolate)
                     .useCache(false).build().isValidSchematron();
             String reason = SchematronCompileErrors.describe();
             return valid ? java.util.Optional.empty()
@@ -182,6 +194,66 @@ public class SchematronServiceImpl implements SchematronService {
         } finally {
             SchematronCompileErrors.reset();
         }
+    }
+
+    /**
+     * One isolated run of a Schematron.
+     *
+     * @param findings     what it reports
+     * @param firedRules   how many rules matched a node: without one, no finding means nothing
+     * @param notRunReason why it did not compile or run, or {@code null}
+     */
+    public record IsolatedRun(List<SchematronValidationError> findings, int firedRules, String notRunReason) {
+        public boolean ran() {
+            return notRunReason == null;
+        }
+    }
+
+    /**
+     * Runs a Schematron that nobody has approved yet, for example one a model wrote: it sees the document and nothing
+     * else ({@link SaxonResourceAccess#selfContained}, no Java properties), also while it is compiled. Nothing is cached.
+     * The caller limits the time.
+     */
+    public static IsolatedRun runIsolated(String xml, String schematron) {
+        File nowhere = new File(System.getProperty("java.io.tmpdir"), "untitled.sch");
+        SchematronCompileErrors.reset();
+        SchematronResources.reset();
+        try {
+            SchematronOutputType svrl = configure(SchematronResourceSchXslt2.builder(
+                    SchematronSource.of(nowhere, schematron)), nowhere)
+                    // without one, ph-schematron reads files with its own, past the configuration
+                    .uriResolver((href, base) -> {
+                        throw notRead(href);
+                    })
+                    .transformerFactoryCustomizer(SchematronServiceImpl::isolate)
+                    .useCache(false).build().applySchematronValidationToSVRL(secureSource(xml));
+            if (svrl == null) {
+                String reason = SchematronCompileErrors.describe();
+                return new IsolatedRun(List.of(), 0, reason != null ? reason : "the Schematron does not compile");
+            }
+            int fired = (int) svrl.getActivePatternOrActiveGroupAndFiredRule().stream()
+                    .filter(com.helger.schematron.svrl.jaxb.FiredRule.class::isInstance).count();
+            return new IsolatedRun(findings(svrl), fired, null);
+        } catch (Exception e) {
+            String reason = SchematronCompileErrors.textOf(e);
+            return new IsolatedRun(List.of(), 0, reason != null ? reason : e.getClass().getSimpleName());
+        } finally {
+            SchematronCompileErrors.reset();
+            SchematronResources.reset();
+        }
+    }
+
+    private static javax.xml.transform.TransformerException notRead(String href) {
+        return new javax.xml.transform.TransformerException(SaxonResourceAccess.NOT_READ + ": " + href);
+    }
+
+    private static void isolate(javax.xml.transform.TransformerFactory factory) {
+        if (!(factory instanceof net.sf.saxon.TransformerFactoryImpl saxon)) {
+            throw new IllegalStateException("cannot isolate " + factory.getClass().getName());
+        }
+        SaxonResourceAccess.selfContained(saxon.getConfiguration());
+        // else system-property() reads Java properties
+        saxon.getConfiguration().setConfigurationProperty(net.sf.saxon.lib.Feature.ALLOW_EXTERNAL_FUNCTIONS, false);
     }
 
     private static SchematronResourceSchXslt2.Builder builder0(File schematronFile) {

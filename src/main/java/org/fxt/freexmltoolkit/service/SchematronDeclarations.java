@@ -55,6 +55,25 @@ public record SchematronDeclarations(Set<String> phases, String defaultPhase, Li
                 scan.defaultPhase, scan.problems());
     }
 
+    /**
+     * @param file where the schema is stored
+     * @param text its text (it may differ from the file's)
+     * @return the local files it pulls in, transitively
+     */
+    static Set<File> parts(File file, String text) {
+        Scan scan = new Scan();
+        Set<File> seen = new HashSet<>();
+        Deque<File> todo = new ArrayDeque<>();
+        scan.read(file.getAbsoluteFile(), new java.io.StringReader(text), todo);
+        while (!todo.isEmpty()) {
+            File part = todo.poll();
+            if (part.isFile() && seen.add(part)) {
+                scan.read(part, todo);
+            }
+        }
+        return seen;
+    }
+
     /** The collected ids and references. */
     private static final class Scan {
         final Set<String> phases = new LinkedHashSet<>();
@@ -71,10 +90,24 @@ public record SchematronDeclarations(Set<String> phases, String defaultPhase, Li
         final List<String[]> propertyRefs = new ArrayList<>();
 
         void read(File file, Deque<File> todo) {
+            try (InputStream in = new java.io.BufferedInputStream(Files.newInputStream(file.toPath()))) {
+                read(file, new javax.xml.transform.stream.StreamSource(in), todo);
+            } catch (IOException e) {
+                // an unreadable part: the compiler reports it with its own words
+            }
+        }
+
+        void read(File file, java.io.Reader text, Deque<File> todo) {
+            read(file, new javax.xml.transform.stream.StreamSource(text), todo);
+        }
+
+        private void read(File file, javax.xml.transform.stream.StreamSource source, Deque<File> todo) {
             XMLStreamReader reader = null;
             Deque<String> phaseStack = new ArrayDeque<>();
-            try (InputStream in = new java.io.BufferedInputStream(Files.newInputStream(file.toPath()))) {
-                reader = SecureXmlFactory.createSecureXMLInputFactory().createXMLStreamReader(in);
+            try {
+                var factory = SecureXmlFactory.createSecureXMLInputFactory();
+                reader = source.getReader() != null ? factory.createXMLStreamReader(source.getReader())
+                        : factory.createXMLStreamReader(source.getInputStream());
                 while (reader.hasNext()) {
                     int event = reader.next();
                     if (event == XMLStreamConstants.END_ELEMENT && SCH.equals(reader.getNamespaceURI())
@@ -141,7 +174,7 @@ public record SchematronDeclarations(Set<String> phases, String defaultPhase, Li
                         }
                     }
                 }
-            } catch (IOException | XMLStreamException e) {
+            } catch (XMLStreamException e) {
                 // an unreadable part: the compiler reports it with its own words
             } finally {
                 if (reader != null) {

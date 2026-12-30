@@ -67,6 +67,19 @@ final class SchematronResources {
         return (href, base) -> resolve(href, base, folder);
     }
 
+    /** @return whether {@code href} is the file {@code part}, resolved like {@link #resolver} does */
+    static boolean pointsTo(String href, String base, File schematron, File part) {
+        try {
+            URI baseUri = base == null || base.isBlank() ? schematron.getAbsoluteFile().toURI() : URI.create(base.strip());
+            URI target = baseUri.resolve(URI.create(SchemaUrls.normalize(href.strip())));
+            return "file".equalsIgnoreCase(target.getScheme())
+                    && Path.of(new URI("file", null, target.getPath(), null)).normalize()
+                            .equals(part.toPath().toAbsolutePath().normalize());
+        } catch (IllegalArgumentException | java.net.URISyntaxException | java.nio.file.FileSystemNotFoundException e) {
+            return false;
+        }
+    }
+
     private static Source resolve(String href, String base, URI folder) throws TransformerException {
         if (href == null || href.isBlank()) {
             return null; // the document itself

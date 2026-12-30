@@ -76,7 +76,7 @@ public final class CodeFixVerifier implements FixVerifier {
             return new ProblemComparison.Report(result.issues().stream().map(e -> new ProblemComparison.Found(
                     e.severity().name().toLowerCase(java.util.Locale.ROOT), e.message(), Math.max(0, e.line()),
                     Math.max(0, e.column()))).toList(), result.failed() ? "the Schematron check failed" : null);
-        }, text -> SchematronServiceImpl.compileError(text, file == null ? null : file.toFile()), limits);
+        }, text -> SchematronServiceImpl.compileError(text, schematron, file == null ? null : file.toFile()), limits);
     }
 
     @Override
@@ -130,6 +130,10 @@ public final class CodeFixVerifier implements FixVerifier {
                 }
             } catch (TimeLimit.NotFinishedException e) {
                 return ProblemFixVerifier.notCheckable(checks, e.getMessage());
+            }
+            if (error.isPresent() && org.fxt.freexmltoolkit.service.SaxonResourceAccess.isNotRead(error.get())) {
+                return ProblemFixVerifier.notCheckable(checks, "compiling it needs another file, which is not read "
+                        + "for a proposal");
             }
             if (error.isPresent() && !error.equals(compileErrorBefore)) {
                 fresh.add("error: does not compile: " + error.get());

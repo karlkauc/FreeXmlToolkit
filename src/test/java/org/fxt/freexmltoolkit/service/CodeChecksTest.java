@@ -60,10 +60,10 @@ class CodeChecksTest {
 
     @Test
     void theCompilerFindsWhatTheEditorCheckMisses() {
-        assertEquals(Optional.empty(), SchematronServiceImpl.compileError(SCH.formatted("", "1 = 1"), null));
-        assertTrue(SchematronServiceImpl.compileError(SCH.formatted("", "$y = 1"), null).orElseThrow().contains("$y"));
-        assertTrue(SchematronServiceImpl.compileError(SCH.formatted("", "foo(.)"), null).orElseThrow().contains("foo"));
-        assertEquals(Optional.empty(), SchematronServiceImpl.compileError(
+        assertEquals(Optional.empty(), compileError(SCH.formatted("", "1 = 1"), null));
+        assertTrue(compileError(SCH.formatted("", "$y = 1"), null).orElseThrow().contains("$y"));
+        assertTrue(compileError(SCH.formatted("", "foo(.)"), null).orElseThrow().contains("foo"));
+        assertEquals(Optional.empty(), compileError(
                 SCH.formatted("<sch:let name=\"y\" value=\"1\"/>", "$y = 1"), null));
     }
 
@@ -74,10 +74,37 @@ class CodeChecksTest {
         File file = Files.writeString(temp.resolve("main.sch"), "not a schema").toFile();
         List<Path> before = files();
         String text = SCH.formatted("<sch:include href=\"lets.sch\"/>", "$y = 1");
-        assertEquals(Optional.empty(), SchematronServiceImpl.compileError(text, file));
-        assertTrue(SchematronServiceImpl.compileError(text.replace("$y", "$z"), file).isPresent(), "nothing cached");
+        assertEquals(Optional.empty(), compileError(text, file));
+        assertTrue(compileError(text.replace("$y", "$z"), file).isPresent(), "nothing cached");
         assertEquals(before, files(), "nothing written");
         assertEquals("not a schema", Files.readString(file.toPath()));
+    }
+
+    private static Optional<String> compileError(String text, File file) {
+        return SchematronServiceImpl.compileError(text, text, file);
+    }
+
+    @Test
+    void compilingAProposalReadsOnlyWhatTheUsersSchemaPullsIn() throws IOException {
+        Files.writeString(temp.resolve("own file.sch"),
+                "<sch:let xmlns:sch=\"http://purl.oclc.org/dsdl/schematron\" name=\"y\" value=\"1\"/>");
+        Files.writeString(temp.resolve("other.xml"), "<other>MARKER</other>");
+        Files.writeString(temp.resolve("other.txt"), "MARKER");
+        File file = temp.resolve("main.sch").toFile();
+        String own = SCH.formatted("<sch:include href=\"own%20file.sch\"/>", "$y = 1");
+        assertEquals(Optional.empty(), SchematronServiceImpl.compileError(own, own, file));
+        String base = temp.toUri().toString();
+        for (String expression : new String[] {"string(doc('" + base + "other.xml'))",
+            "unparsed-text('" + base + "other.txt')", "string(collection('" + base + "?select=*.xml'))",
+            "'MARKER'[environment-variable('PATH')]", "'MARKER'[system-property('user.home') != '']"}) {
+            String changed = own.replace("<sch:pattern>", "<xsl:function xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\" "
+                    + "xmlns:f=\"f\" name=\"f:x\" use-when=\"error(QName('', 'E'), 'got ' || " + expression
+                    + ")\"><xsl:sequence select=\"1\"/></xsl:function><sch:pattern>");
+            String error = SchematronServiceImpl.compileError(changed, own, file).orElseThrow();
+            assertFalse(error.contains("MARKER"), expression + " → " + error);
+        }
+        String include = own.replace("own%20file.sch", "other.xml");
+        assertTrue(SaxonResourceAccess.isNotRead(SchematronServiceImpl.compileError(include, own, file).orElseThrow()));
     }
 
     private List<Path> files() throws IOException {
