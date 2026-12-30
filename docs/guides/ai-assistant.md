@@ -69,7 +69,7 @@ Right-click a problem in the **Problems** list or the Validation panel → **Fix
 - *Fix* asks for the smallest change. The application applies it to a copy, validates the copy against the same
   schema (and Schematron), and accepts it only when **the problem is gone, no new problem appeared and no content was
   removed**. When it cannot tell, the fix is marked **not checked** (see
-  [below](#not-verified)). The AI panel at the bottom shows the change side by side and the checks; **Apply** makes it one edit
+  [below](#not-verified)). When the same message stands at several places, the fix has to solve the one you picked. The AI panel at the bottom shows the change side by side and the checks; **Apply** makes it one edit
   (Ctrl+Z undoes it). Quick fixes from the Schematron stay first in the menu: they are deterministic.
 
 ![A fix proposed by the model, verified against the schema and shown side by side in the AI panel](../img/ai-assistant-proposal.png)

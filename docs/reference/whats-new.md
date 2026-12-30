@@ -53,6 +53,9 @@ Below: what the next release brings. The released versions are on [What's new in
   validation could not run, when the Schematron was in another folder, or for messages in XSLT, Schematron and
   XProc documents that the validation never reports. Such a fix is now marked **Not checked**, with the reason; a
   Schematron in another folder is read.
+- **Fix with AI** accepts a correct fix when the same message stands on several lines, or when the document has more than
+  200 problems. Before, such fixes were rejected and up to three repair rounds ran for nothing. In turn, a fix that adds
+  another occurrence of a known error is now rejected.
 - **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
 
 ## Released versions

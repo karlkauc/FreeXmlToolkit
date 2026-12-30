@@ -185,4 +185,68 @@ class VerifiersTest {
         Verification notRun = new ProblemFixVerifier(XML, problem, broken, null, context).verify(fix, CancelToken.none());
         assertEquals(Verification.Status.NOT_CHECKABLE, notRun.status(), notRun.toString());
     }
+
+    private static ValidationProblemFacts badInteger(String value, int line, int column) {
+        return new ValidationProblemFacts("XSD", "error", line, column,
+                "cvc-datatype-valid.1.2.1: '" + value + "' is not a valid value for 'integer'.", null, null);
+    }
+
+    private static String set(String xpath, String value) {
+        return "{\"xpath\": \"" + xpath + "\", \"mode\": \"SET_VALUE\", \"replacement\": \"" + value + "\"}";
+    }
+
+    @Test
+    void theSameMessageOnAnotherLineDoesNotRejectAFix() {
+        String xml = "<root>\n  <n>x</n>\n  <n>x</n>\n  <n>x</n>\n</root>";
+        ProblemFixVerifier verifier = new ProblemFixVerifier(xml, badInteger("x", 3, 11), schema, null, context);
+        Verification right = verifier.verify(set("/root/n[2]", "2"), CancelToken.none());
+        assertTrue(right.verified(), right.toString());
+        // the problem the user picked is the one on line 3: fixing its twin does not solve it
+        assertEquals(Verification.Status.FAILED, verifier.verify(set("/root/n[1]", "2"), CancelToken.none()).status());
+        assertEquals(Verification.Status.FAILED, verifier.verify(set("/root/n[3]", "2"), CancelToken.none()).status());
+    }
+
+    @Test
+    void aFixThatMovesTheFollowingLinesIsComparedByPosition() {
+        String xml = "<root>\n  <n>x</n>\n  <n>x</n>\n  <n>x</n>\n</root>";
+        ProblemFixVerifier verifier = new ProblemFixVerifier(xml, badInteger("x", 2, 11), schema, null, context);
+        String longer = "{\"xpath\": \"/root/n[1]\", \"mode\": \"REPLACE_FRAGMENT\", "
+                + "\"replacement\": \"<n>\\n2\\n</n>\"}";
+        assertTrue(verifier.verify(longer, CancelToken.none()).verified());
+        // the wrong one, moving the picked problem down by two lines
+        ProblemFixVerifier last = new ProblemFixVerifier(xml, badInteger("x", 4, 11), schema, null, context);
+        assertEquals(Verification.Status.FAILED, last.verify(longer, CancelToken.none()).status());
+    }
+
+    @Test
+    void severalProblemsOnOneLineAreToldApartByColumn() {
+        String xml = "<root><n>x</n><n>x</n></root>";
+        int second = xml.lastIndexOf("</n>") + "</n>".length() + 1;
+        ProblemFixVerifier verifier = new ProblemFixVerifier(xml, badInteger("x", 1, second), schema, null, context);
+        assertTrue(verifier.verify(set("/root/n[2]", "2"), CancelToken.none()).verified());
+        assertEquals(Verification.Status.FAILED, verifier.verify(set("/root/n[1]", "2"), CancelToken.none()).status());
+    }
+
+    @Test
+    void anotherOccurrenceOfAKnownMessageIsANewProblem() {
+        String xml = "<root>\n  <n>y</n>\n  <n>x</n>\n</root>";
+        Verification v = new ProblemFixVerifier(xml, badInteger("x", 3, 11), schema, null, context)
+                .verify(set("/root/n[2]", "y"), CancelToken.none());
+        assertEquals(Verification.Status.FAILED, v.status(), v.toString());
+    }
+
+    @Test
+    void aDocumentWithMoreProblemsThanAToolAnswerHoldsCanBeFixed() {
+        StringBuilder xml = new StringBuilder("<root>\n");
+        for (int i = 1; i <= 300; i++) {
+            xml.append("<n>x").append(i).append("</n>\n");
+        }
+        xml.append("</root>");
+        Verification first = new ProblemFixVerifier(xml.toString(), badInteger("x1", 2, 0), schema, null, context)
+                .verify(set("/root/n[1]", "1"), CancelToken.none());
+        assertTrue(first.verified(), first.toString());
+        Verification beyond = new ProblemFixVerifier(xml.toString(), badInteger("x290", 291, 0), schema, null, context)
+                .verify(set("/root/n[290]", "1"), CancelToken.none());
+        assertTrue(beyond.verified(), beyond.toString());
+    }
 }

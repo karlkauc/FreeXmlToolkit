@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 import org.fxt.freexmltoolkit.service.ai.context.ValidationProblemFacts;
 import org.fxt.freexmltoolkit.service.ai.provider.CancelToken;
 import org.fxt.freexmltoolkit.service.ai.tool.ToolContext;
+import org.fxt.freexmltoolkit.service.ai.tool.ToolLimits;
 import org.fxt.freexmltoolkit.service.ai.tool.ToolRegistry;
 import org.fxt.freexmltoolkit.service.ai.tool.ToolResult;
 import org.fxt.freexmltoolkit.service.xmledit.EditPlan;
@@ -51,7 +52,10 @@ public final class ProblemFixVerifier implements Verifier {
         this.problem = problem;
         this.schema = schema;
         this.schematron = schematron;
-        this.context = context;
+        // every problem is compared, so none may be left out; the limit is for answers to a model
+        ToolLimits limits = context.limits();
+        this.context = ToolContext.of(context.files(), new ToolLimits(limits.timeout(), limits.maxOutputChars(),
+                limits.maxInputBytes(), Integer.MAX_VALUE));
     }
 
     /** The plan of a candidate that could be applied (verified or not), or {@code null}. */
@@ -133,11 +137,9 @@ public final class ProblemFixVerifier implements Verifier {
         if (!revalidated.ran()) {
             return notCheckable(checks, revalidated.notRunReason());
         }
-        List<String> after = revalidated.problems();
-        boolean gone = after.stream().noneMatch(this::sameProblem);
-        List<String> fresh = new ArrayList<>(after);
-        fresh.removeAll(before.problems());
-        fresh.removeIf(p -> !p.startsWith("error"));
+        boolean gone = isGone(plan, changed, before.problems().stream().filter(this::sameProblem).toList(),
+                revalidated.problems().stream().filter(this::sameProblem).toList());
+        List<String> fresh = newErrors(before.problems(), revalidated.problems());
         checks.add(new Check("The problem is gone", gone, gone ? "" : "still reported"));
         checks.add(new Check("No new problem", fresh.isEmpty(), fresh.isEmpty() ? "" : String.join("\n", fresh)));
         if (gone && fresh.isEmpty()) {
@@ -161,10 +163,10 @@ public final class ProblemFixVerifier implements Verifier {
     /**
      * One validation of the document or of its changed copy.
      *
-     * @param problems     comparable lines "severity: message" (line numbers move with edits)
+     * @param problems     every problem, not cut to the limit of a tool answer
      * @param notRunReason why the document was not validated, or {@code null}: no problems then means nothing
      */
-    private record Validation(List<String> problems, String notRunReason) {
+    private record Validation(List<Found> problems, String notRunReason) {
         boolean ran() {
             return notRunReason == null;
         }
@@ -188,16 +190,96 @@ public final class ProblemFixVerifier implements Verifier {
         if (report.get("not_run").getAsBoolean()) {
             return new Validation(List.of(), string(report, "not_run_reason"));
         }
-        List<String> lines = new ArrayList<>();
+        List<Found> found = new ArrayList<>();
         for (JsonElement p : report.getAsJsonArray("problems")) {
             JsonObject o = p.getAsJsonObject();
-            lines.add(o.get("severity").getAsString() + ": " + o.get("message").getAsString());
+            found.add(new Found(o.get("severity").getAsString(), o.get("message").getAsString(),
+                    o.get("line").getAsInt(), o.get("column").getAsInt()));
         }
-        return new Validation(lines, null);
+        return new Validation(found, null);
     }
 
-    private boolean sameProblem(String line) {
-        return line.endsWith(": " + problem.message()) || line.contains(problem.message());
+    /** A reported problem; line and column are 1-based, 0 = unknown. */
+    private record Found(String severity, String message, int line, int column) {
+        String text() {
+            return severity + ": " + message;
+        }
+    }
+
+    private boolean sameProblem(Found found) {
+        return found.message().contains(problem.message());
+    }
+
+    /**
+     * Whether the picked problem is gone, although the same message may stand at other places: there are fewer of
+     * them, fewer at the place of the problem, and none at its exact position. Places after the change are moved
+     * along with the text.
+     *
+     * @param was the same message before the change (at least one)
+     * @param is  the same message after it
+     */
+    private boolean isGone(EditPlan plan, String changed, List<Found> was, List<Found> is) {
+        if (is.size() >= was.size()) {
+            return false;
+        }
+        int line = problem.line();
+        if (was.stream().noneMatch(f -> f.line() == line)) {
+            return true; // reported without a usable place: the number decides
+        }
+        int firstEdited = lineOf(xml, plan.minStart());
+        int lastEdited = lineOf(xml, plan.maxEnd());
+        int moved = lineOf(changed, changed.length()) - lineOf(xml, xml.length());
+        boolean edited = line >= firstEdited && line <= lastEdited;
+        int from = edited ? firstEdited : line;
+        int to = edited ? lastEdited : line;
+        int fromAfter = line > lastEdited ? from + moved : from;
+        int toAfter = line >= firstEdited ? to + moved : to;
+        if (countBetween(is, fromAfter, toAfter) >= countBetween(was, from, to)) {
+            return false;
+        }
+        int offset = problem.column() <= 0 ? -1 : offsetOf(xml, line, problem.column());
+        if (offset < 0 || offset > plan.minStart() && offset < plan.maxEnd()) {
+            return true;
+        }
+        int offsetAfter = offset <= plan.minStart() ? offset : offset + changed.length() - xml.length();
+        int lineAfter = lineOf(changed, offsetAfter);
+        int columnAfter = offsetAfter - changed.lastIndexOf('\n', offsetAfter - 1);
+        return is.stream().noneMatch(f -> f.line() == lineAfter && f.column() == columnAfter);
+    }
+
+    /** The errors that occur more often than before, once per additional occurrence. */
+    private static List<String> newErrors(List<Found> was, List<Found> is) {
+        Map<String, Integer> known = new java.util.HashMap<>();
+        was.forEach(f -> known.merge(f.text(), 1, Integer::sum));
+        List<String> fresh = new ArrayList<>();
+        for (Found f : is) {
+            if (f.severity().equals("error") && known.merge(f.text(), -1, Integer::sum) < 0) {
+                fresh.add(f.text());
+            }
+        }
+        return fresh;
+    }
+
+    private static long countBetween(List<Found> found, int from, int to) {
+        return found.stream().filter(f -> f.line() >= from && f.line() <= to).count();
+    }
+
+    /** The 1-based line of an offset. */
+    private static int lineOf(String text, int offset) {
+        return 1 + (int) text.substring(0, Math.min(offset, text.length())).chars().filter(c -> c == '\n').count();
+    }
+
+    /** The offset of a 1-based line and column, or -1 when the text has no such line. */
+    private static int offsetOf(String text, int line, int column) {
+        int start = 0;
+        for (int i = 1; i < line; i++) {
+            int next = text.indexOf('\n', start);
+            if (next < 0) {
+                return -1;
+            }
+            start = next + 1;
+        }
+        return start + column - 1;
     }
 
     private static int countElements(String text) {
