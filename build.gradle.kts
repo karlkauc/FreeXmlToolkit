@@ -593,7 +593,7 @@ tasks.register<JavaExec>("aiEval") {
     classpath = sourceSets["test"].runtimeClasspath
     mainClass.set("org.fxt.freexmltoolkit.service.ai.eval.AiEvalRunner")
     jvmArgs("--enable-preview", "-Djava.awt.headless=true", "-Dfxt.schema.localCopies=false")
-    listOf("ai.baseUrl", "ai.model", "ai.kind", "ai.cases", "ai.levels").forEach { name ->
+    listOf("ai.baseUrl", "ai.model", "ai.kind", "ai.cases", "ai.levels", "ai.answers").forEach { name ->
         project.findProperty(name)?.let { systemProperty(name, it.toString()) }
     }
 }

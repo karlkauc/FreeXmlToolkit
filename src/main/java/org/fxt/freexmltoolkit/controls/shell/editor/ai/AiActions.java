@@ -321,7 +321,8 @@ public final class AiActions {
             return;
         }
         boolean local = config.isLocal(store.localHosts());
-        ContextBuilder builder = new ContextBuilder(AiSettings.current().effectiveLevel(local), ContextBudget.DEFAULT);
+        ContextBuilder builder = new ContextBuilder(AiSettings.current().effectiveLevel(local), ContextBudget.DEFAULT,
+                I18n.locale());
         AiProposalView view = AiProposalView.open(host, heading);
         AiConversation conversation = new AiConversation(new Setup(host, config, local, provider, builder), actionId,
                 view, snapshot, extractor, verifierFactory, presenter, extraFiles);

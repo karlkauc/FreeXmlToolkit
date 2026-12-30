@@ -420,4 +420,17 @@ class ContextBuilderTest {
                 rules, finding, true);
         assertEquals(List.of("Schematron rule"), context.dropped());
     }
+
+    @Test
+    void explanationsAreAskedForInTheLanguageOfTheUserInterface() {
+        ContextBuilder german = new ContextBuilder(DataLevel.EXCERPTS, ContextBudget.DEFAULT, java.util.Locale.GERMAN);
+        for (AiContext context : List.of(german.forProblem(XML, schema, problem(), false),
+                german.forProblem(XML, schema, problem(), true), german.forQuery(XML, schema, "count n", false),
+                german.forQuery(XML, schema, "count n", true), german.forStylesheet(XML, XML, schema, "", "3.0"))) {
+            assertTrue(context.systemPrompt().contains("Write explanations in German"), context.systemPrompt());
+            assertTrue(context.systemPrompt().contains("Keep code, element names, JSON keys"), context.systemPrompt());
+        }
+        assertTrue(new ContextBuilder(DataLevel.EXCERPTS, ContextBudget.DEFAULT, java.util.Locale.ENGLISH)
+                .forQuery(XML, schema, "Wie viele n?", false).systemPrompt().contains("Write explanations in English"));
+    }
 }

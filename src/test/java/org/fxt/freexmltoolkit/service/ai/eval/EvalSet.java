@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import org.fxt.freexmltoolkit.controls.shell.editor.ValidationProblem;
@@ -33,7 +34,7 @@ final class EvalSet {
     /**
      * One case.
      *
-     * @param kind         {@code xpath}, {@code xquery}, {@code xslt} or {@code fix}
+     * @param kind         {@code xpath}, {@code xquery}, {@code xslt}, {@code fix} or {@code explain}
      * @param language     the language of the question ({@code en}, {@code de})
      * @param schema       the schema of the document, or {@code null}
      * @param targetSchema the schema of a stylesheet's output, or {@code null}
@@ -100,7 +101,7 @@ final class EvalSet {
         Path schematron = c.has("schematronFile") ? resource(text(c, "schematronFile")) : null;
         String reference = text(c, "reference");
         String result = reference == null ? null : run(xml, reference, xslt || "xquery".equals(kind));
-        ValidationProblemFacts problem = !"fix".equals(kind) ? null
+        ValidationProblemFacts problem = !"fix".equals(kind) && !"explain".equals(kind) ? null
                 : c.has("message") ? new ValidationProblemFacts("XSD", "error", c.get("line").getAsInt(), 0,
                         text(c, "message"), null, null)
                 : reported(xml, schema, schematron, text(c, "source"));
@@ -112,13 +113,18 @@ final class EvalSet {
 
     /** The request the application would build, or {@code null} when it would send nothing at this level. */
     static AiContext request(Case c, DataLevel level) {
-        ContextBuilder builder = new ContextBuilder(level, ContextBudget.DEFAULT);
+        return request(c, level, Locale.of(c.language()));
+    }
+
+    /** @param answers the language of explanations, or {@code null} to leave it to the model */
+    static AiContext request(Case c, DataLevel level, Locale answers) {
+        ContextBuilder builder = new ContextBuilder(level, ContextBudget.DEFAULT, answers);
         return switch (c.kind()) {
             case "xpath", "xquery" -> builder.lacksSchema(c.schema()) ? null
                     : builder.forQuery(c.xml(), c.schema(), c.question(), "xquery".equals(c.kind()));
             case "xslt" -> builder.lacksSchema(c.schema()) || builder.lacksSchema(c.targetSchema()) ? null
                     : builder.forStylesheet(c.xml(), c.schema(), c.target(), c.targetSchema(), c.question(), "3.0", null);
-            default -> builder.forProblem(c.xml(), c.schema(), c.schematron(), c.problem(), true);
+            default -> builder.forProblem(c.xml(), c.schema(), c.schematron(), c.problem(), !"explain".equals(c.kind()));
         };
     }
 
@@ -126,6 +132,17 @@ final class EvalSet {
     static String normalise(String text) {
         return text == null ? "" : text.replaceAll("<[^>]+>", " ").strip().replaceAll("\\s+", " ")
                 .replaceAll("\\.0+(?=\\s|$)", "");
+    }
+
+    /** Whether a text reads as German: its most frequent small words. */
+    static boolean isGerman(String text) {
+        String words = " " + text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}]+", " ") + " ";
+        return count(words, "der", "die", "das", "und", "ist", "nicht", "muss", "wird", "ein", "eine")
+                > count(words, "the", "and", "is", "not", "must", "of", "to", "a", "that", "be");
+    }
+
+    private static long count(String words, String... wanted) {
+        return java.util.Arrays.stream(words.strip().split(" ")).filter(List.of(wanted)::contains).count();
     }
 
     static Path resource(String name) throws Exception {

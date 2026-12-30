@@ -129,6 +129,7 @@ class AiActionsUiTest {
         Button apply = waitForVisible("#ai-proposal-apply");
         assertTrue(lookupText("#ai-proposal-status").contains("Verified"), lookupText("#ai-proposal-status"));
         assertTrue(server.last().body().contains("cvc-datatype-valid"), "the problem was sent");
+        assertTrue(server.last().body().contains("Write explanations in English"), "the language of the interface");
         WaitForAsyncUtils.waitForAsyncFx(5000, apply::fire);
         waitFor(() -> host.getActiveText().map(t -> t.contains("<n>2</n>")).orElse(false));
         assertEquals(XML.replace("<n>x</n>", "<n>2</n>"), host.getActiveText().orElseThrow());

@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
@@ -35,10 +36,18 @@ public final class ContextBuilder {
 
     private final DataLevel level;
     private final ContextBudget budget;
+    private final Locale language;
 
+    /** A builder that leaves the language of the answer to the model. */
     public ContextBuilder(DataLevel level, ContextBudget budget) {
+        this(level, budget, null);
+    }
+
+    /** @param language the language of explanations (that of the user interface), or {@code null} */
+    public ContextBuilder(DataLevel level, ContextBudget budget, Locale language) {
         this.level = level;
         this.budget = budget;
+        this.language = language;
     }
 
     public DataLevel level() {
@@ -121,7 +130,7 @@ public final class ContextBuilder {
                     + block(ARTIFACT_TAG, currentQuery.strip()), 0));
         }
         // what is left for the outline: a smaller one beats none (dropped whole, the model guesses every name)
-        int room = budget.maxCharacters() - system.length() - parts.stream().mapToInt(p -> p.text().length() + 2).sum()
+        int room = budget.maxCharacters() - system.length() - languageRule().length() - parts.stream().mapToInt(p -> p.text().length() + 2).sum()
                 - 64;
         if (level.allows(DataLevel.STRUCTURE)) {
             parts.add(new Part("outline", block("document-data", outline(xml, level.allows(DataLevel.EXCERPTS),
@@ -332,7 +341,15 @@ public final class ContextBuilder {
     /** The order in which ranks are dropped. */
     private static final List<Integer> DROP_ORDER = List.of(RULE_TEXT, 1, 2, 3);
 
-    private AiContext assemble(String system, List<Part> parts, List<String> dropped) {
+    /** What every system prompt ends with: the language of the explanation, which must not reach into the code. */
+    private String languageRule() {
+        return language == null ? "" : "\nWrite explanations in " + language.getDisplayLanguage(Locale.ENGLISH)
+                + ", whatever language the data or the question is in. Keep code, element names, JSON keys and quoted "
+                + "messages as they are.";
+    }
+
+    private AiContext assemble(String instructions, List<Part> parts, List<String> dropped) {
+        String system = instructions + languageRule();
         List<Part> kept = new ArrayList<>(parts);
         int limit = budget.maxCharacters() - system.length();
         for (int r : DROP_ORDER) {

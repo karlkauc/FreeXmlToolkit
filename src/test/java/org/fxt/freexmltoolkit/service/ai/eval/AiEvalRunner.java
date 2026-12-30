@@ -79,7 +79,9 @@ public final class AiEvalRunner {
     }
 
     private static Result run(EvalSet.Case c, DataLevel level, ChatProvider provider) {
-        AiContext ai = EvalSet.request(c, level);
+        // -Pai.answers=none asks without naming a language, to compare
+        AiContext ai = "none".equals(System.getProperty("ai.answers")) ? EvalSet.request(c, level, null)
+                : EvalSet.request(c, level);
         if (ai == null) {
             return new Result(c.id(), c.kind(), c.language(), level, "not sent", 0, false, 0,
                     "the level needs a schema");
@@ -87,6 +89,9 @@ public final class AiEvalRunner {
         List<File> files = Stream.of(c.schema(), c.targetSchema(), c.schematron()).filter(Objects::nonNull)
                 .map(Path::toFile).toList();
         ToolContext context = InAppToolContext.forFiles(files, List.of(), ToolLimits.DEFAULTS);
+        if (c.kind().equals("explain")) {
+            return explain(c, level, ai, provider);
+        }
         CandidateExtractor extractor;
         Verifier verifier;
         switch (c.kind()) {
@@ -134,6 +139,21 @@ public final class AiEvalRunner {
         }
         return new Result(c.id(), c.kind(), c.language(), level, status, repairs, matched,
                 (System.nanoTime() - start) / 1_000_000, note);
+    }
+
+    /** An explanation is not verified; what can be measured is whether it is in the user's language. */
+    private static Result explain(EvalSet.Case c, DataLevel level, AiContext ai, ChatProvider provider) {
+        long start = System.nanoTime();
+        try {
+            String answer = provider.chat(new ChatRequest(ai.systemPrompt(), List.of(ChatMessage.user(ai.userText())),
+                    List.of(), 0, null), null, CancelToken.none()).text();
+            boolean german = EvalSet.isGerman(answer);
+            return new Result(c.id(), c.kind(), c.language(), level, "answered", 0, german == c.language().equals("de"),
+                    (System.nanoTime() - start) / 1_000_000, oneLine(answer));
+        } catch (Exception e) {
+            return new Result(c.id(), c.kind(), c.language(), level, "error", 0, false, 0, e.getClass().getSimpleName()
+                    + ": " + e.getMessage());
+        }
     }
 
     private static void report(List<Result> results, String model, String baseUrl) throws IOException {

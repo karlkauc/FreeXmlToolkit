@@ -98,6 +98,8 @@
     {"id": "f06", "kind": "fix", "lang": "de", "docFile": "fundsxml/video/Global-Equity-Fund_2025-10.xml", "schemaFile": "FundsXML_429.xsd", "schematronFile": "ai/evals/fund-rules.sch", "edit": ["<TotalPercentage>0.4182<", "<TotalPercentage>20.4182<"],
      "source": "Schematron", "rule": ["Portfolio/Positions/Position", "TotalNetAssetValue", "div $fundValue * 100", "Das Gewicht der Position"]},
     {"id": "f07", "kind": "fix", "lang": "de", "docFile": "fundsxml/video/Global-Equity-Fund_2025-10.xml", "schemaFile": "FundsXML_429.xsd", "schematronFile": "ai/evals/fund-rules.sch", "edit": ["<SubscriptionPrice>197.07<", "<SubscriptionPrice>97.07<"],
+     "source": "Schematron", "rule": ["ShareClass/Prices/Price[SubscriptionPrice]", "Der Ausgabepreis darf nicht unter dem Nettoinventarwert"]},
+    {"id": "e01", "kind": "explain", "lang": "de", "docFile": "fundsxml/video/Global-Equity-Fund_2025-10.xml", "schemaFile": "FundsXML_429.xsd", "schematronFile": "ai/evals/fund-rules.sch", "edit": ["<SubscriptionPrice>197.07<", "<SubscriptionPrice>97.07<"],
      "source": "Schematron", "rule": ["ShareClass/Prices/Price[SubscriptionPrice]", "Der Ausgabepreis darf nicht unter dem Nettoinventarwert"]}
   ]
 }
