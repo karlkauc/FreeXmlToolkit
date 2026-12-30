@@ -99,6 +99,23 @@ public final class XPathReplacePlanner {
         }
     }
 
+    /**
+     * Plans setting each match to its own value.
+     *
+     * @param values one value per match, in the same order
+     */
+    public static EditPlan planValues(List<NodeMatch> matches, List<String> values) throws XPathEditException {
+        List<TextEdit> edits = new ArrayList<>();
+        for (int i = 0; i < matches.size(); i++) {
+            edits.add(valueEdit(matches.get(i), values.get(i)));
+        }
+        try {
+            return new EditPlan(edits);
+        } catch (IllegalArgumentException e) {
+            throw new XPathEditException("Matches overlap — replace them one by one: " + e.getMessage(), e);
+        }
+    }
+
     // ---------------------------------------------------------------------
 
     private static TextEdit deleteEdit(String xml, NodeMatch match) throws XPathEditException {

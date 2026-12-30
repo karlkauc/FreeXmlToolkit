@@ -123,6 +123,91 @@ public final class XPathMatchLocator {
         return matches;
     }
 
+    /** One step of an {@code fn:path()} result: an element, an attribute or a text node. */
+    private static final java.util.regex.Pattern PATH_STEP = java.util.regex.Pattern.compile(
+            "/(?:@(?:Q\\{([^}]*)})?([^/\\[]+)|text\\(\\)\\[(\\d+)]|Q\\{([^}]*)}([^/\\[]+)\\[(\\d+)])");
+
+    /**
+     * Locates nodes named by {@code fn:path()} results. No expression is evaluated, so paths that come from a sandboxed
+     * query can be used here.
+     *
+     * @throws XPathEditException when the document is not well-formed, or a path names no element, attribute or text
+     */
+    public static List<NodeMatch> locatePaths(String xml, List<String> paths) throws XPathEditException {
+        XdmNode document = parseLineNumbered(xml);
+        Map<String, XdmNode> known = new HashMap<>();
+        known.put("", document);
+        Map<XdmNode, Map<String, List<XdmNode>>> children = new HashMap<>();
+        Lookups lookups = new Lookups(xml);
+        List<NodeMatch> matches = new ArrayList<>();
+        for (String path : paths) {
+            XdmNode node = resolve(path, known, children);
+            if (node == null) {
+                throw new XPathEditException("The XPath must select elements, attributes or text, not " + path);
+            }
+            matches.add(toMatch(xml, node, lookups));
+        }
+        return matches;
+    }
+
+    private static XdmNode resolve(String path, Map<String, XdmNode> known,
+                                   Map<XdmNode, Map<String, List<XdmNode>>> children) {
+        XdmNode node = known.get("");
+        java.util.regex.Matcher step = PATH_STEP.matcher(path);
+        int at = 0;
+        while (at < path.length()) {
+            if (!step.find(at) || step.start() != at) {
+                return null;
+            }
+            at = step.end();
+            XdmNode next = known.get(path.substring(0, at));
+            if (next == null) {
+                if (step.group(2) != null) {
+                    String value = step.group(1) == null ? "" : step.group(1);
+                    String name = step.group(2);
+                    next = first(node, Axis.ATTRIBUTE, n -> n.getNodeName().getLocalName().equals(name)
+                            && n.getNodeName().getNamespaceUri().toString().equals(value));
+                } else {
+                    boolean text = step.group(3) != null;
+                    int position = Integer.parseInt(text ? step.group(3) : step.group(6));
+                    List<XdmNode> same = children.computeIfAbsent(node, XPathMatchLocator::childrenByName)
+                            .getOrDefault(text ? "text()" : "{" + step.group(4) + "}" + step.group(5), List.of());
+                    next = position <= same.size() ? same.get(position - 1) : null;
+                }
+                if (next == null) {
+                    return null;
+                }
+                known.put(path.substring(0, at), next);
+            }
+            node = next;
+        }
+        return node == known.get("") ? null : node;
+    }
+
+    private static XdmNode first(XdmNode node, Axis axis, java.util.function.Predicate<XdmNode> wanted) {
+        for (var it = node.axisIterator(axis); it.hasNext(); ) {
+            XdmNode candidate = it.next();
+            if (wanted.test(candidate)) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private static Map<String, List<XdmNode>> childrenByName(XdmNode parent) {
+        Map<String, List<XdmNode>> byName = new HashMap<>();
+        for (var it = parent.axisIterator(Axis.CHILD); it.hasNext(); ) {
+            XdmNode child = it.next();
+            String key = child.getNodeKind() == XdmNodeKind.TEXT ? "text()"
+                    : child.getNodeKind() == XdmNodeKind.ELEMENT ? "{" + child.getNodeName().getNamespaceUri() + "}"
+                    + child.getNodeName().getLocalName() : null;
+            if (key != null) {
+                byName.computeIfAbsent(key, k -> new ArrayList<>()).add(child);
+            }
+        }
+        return byName;
+    }
+
     /**
      * One item of a query result: a node of the queried document ({@code match}, located or not)
      * or anything else - an atomic value, a map, a node the query built - ({@code match == null}).

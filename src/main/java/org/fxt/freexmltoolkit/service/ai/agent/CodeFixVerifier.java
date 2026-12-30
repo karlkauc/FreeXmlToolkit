@@ -6,11 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
@@ -133,7 +129,7 @@ public final class CodeFixVerifier implements FixVerifier {
                 if (error.isPresent() && compileErrorBefore == null) {
                     compileErrorBefore = limited(() -> compiler.apply(code));
                 }
-            } catch (NotFinishedException e) {
+            } catch (TimeLimit.NotFinishedException e) {
                 return ProblemFixVerifier.notCheckable(checks, e.getMessage());
             }
             if (error.isPresent() && !error.equals(compileErrorBefore)) {
@@ -158,41 +154,13 @@ public final class CodeFixVerifier implements FixVerifier {
     private ProblemComparison.Report check(String text) {
         try {
             return limited(() -> check.apply(text));
-        } catch (NotFinishedException e) {
+        } catch (TimeLimit.NotFinishedException e) {
             return new ProblemComparison.Report(List.of(), e.getMessage());
         }
     }
 
-    private static final class NotFinishedException extends Exception {
-        private static final long serialVersionUID = 1L;
-
-        NotFinishedException(String message) {
-            super(message);
-        }
-    }
-
-    /** Static expressions run while compiling, so the check of proposed code needs a time limit. */
-    private <T> T limited(java.util.function.Supplier<T> work) throws NotFinishedException {
-        CompletableFuture<T> future = new CompletableFuture<>();
-        Thread worker = Thread.ofVirtual().name("fxt-code-check").start(() -> {
-            try {
-                future.complete(work.get());
-            } catch (Throwable t) {
-                future.completeExceptionally(t);
-            }
-        });
-        try {
-            return future.get(limits.timeout().toMillis(), TimeUnit.MILLISECONDS);
-        } catch (TimeoutException e) {
-            worker.interrupt();
-            throw new NotFinishedException("the check did not finish within " + limits.timeout().toSeconds() + " s");
-        } catch (InterruptedException e) {
-            worker.interrupt();
-            Thread.currentThread().interrupt();
-            throw new NotFinishedException("the check was cancelled");
-        } catch (ExecutionException e) {
-            throw new NotFinishedException("the check failed: " + e.getCause().getClass().getSimpleName());
-        }
+    private <T> T limited(java.util.function.Supplier<T> work) throws TimeLimit.NotFinishedException {
+        return TimeLimit.run(limits.timeout(), work);
     }
 
     /** The prefixes the root element declares: a fragment of the same file may use them. */

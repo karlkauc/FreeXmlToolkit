@@ -7,7 +7,7 @@
 
 ## Problem
 
-A document often has the same mistake a hundred times: decimal commas, a wrong currency code, a missing attribute.
+A document often has the same mistake a hundred times: decimal commas, a wrong currency code, a date in the wrong order.
 *Fix with AI* solves one row at a time. The problems panel already groups them by rule.
 
 ## Behaviour
@@ -35,6 +35,7 @@ at each selected node, for example `translate(., ',', '.')`. The planner has thi
 | All problems of the group are gone | Fewer is not enough; the panel says how many are left and where |
 | No new error | As for a single fix |
 | Only nodes with a problem of the group change | `translate(., ',', '.')` on every amount also turns `1,000.00` into `1.000.00`. Selected nodes whose value stays the same do not count |
+| Not more places change than there are problems | Where a problem has no exact place (Schematron), the number is what is left to compare |
 | Different values do not become one value | Setting `0` in 300 places passes every validation and destroys the data. If the old values differ and the new ones are all the same, it is not verified |
 | No element is removed, also not with `DELETE` | A hundred deletions are not a detail; the user may still apply it unverified |
 
@@ -65,7 +66,7 @@ At most 5,000 problems in a group, and the size limits of the validation. Beyond
 
 ## Not part of this action
 
-Several different changes in one proposal, groups by object or category, JSON and other formats, several files, a fix
+Several different changes in one proposal, adding a missing attribute (the change is a value or a fragment), groups by object or category, JSON and other formats, several files, a fix
 without a validation.
 
 ## Residual risk
