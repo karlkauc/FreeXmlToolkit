@@ -2760,7 +2760,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#when-the-checks-do-not-pass" class="md-nav__link">
+  <a href="#not-verified" class="md-nav__link">
     <span class="md-ellipsis">
       
         When the checks do not pass
@@ -4836,7 +4836,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#when-the-checks-do-not-pass" class="md-nav__link">
+  <a href="#not-verified" class="md-nav__link">
     <span class="md-ellipsis">
       
         When the checks do not pass
@@ -4996,9 +4996,17 @@ the <a href="../../automate/mcp-server/">MCP Server</a> instead — that needs n
 </tbody>
 </table>
 <ul>
+<li><strong>Schema only</strong> sends nothing of the document for a query or a stylesheet: the model gets the element paths of the
+  schema instead. Without an XSD nothing is sent, and the AI panel says that this level is not enough. A new stylesheet
+  needs an XSD that the source document declares, and the <strong>schema</strong> of the target sample in the dialog. To send the
+  document's outline as well, allow <strong>Structure</strong> under <strong>Settings → AI</strong>.</li>
+<li>For a problem, <strong>Schema only</strong> also names the element's place in the document (for example <code>/root/item[2]</code>).</li>
+<li>The location of a schema (<code>xsi:schemaLocation</code>) is sent as file name only, at every level: a full path can hold a user
+  name.</li>
 <li><em>May be sent (local models)</em> applies to providers on this computer; default <strong>Excerpts</strong>.</li>
 <li><em>May be sent (remote providers)</em> caps every other provider; default <strong>Schema only</strong>.</li>
-<li>The document is never sent whole. Large documents are outlined, not read.</li>
+<li>A large document is never sent whole: it is outlined, and an excerpt has at most 25 lines and 6,000 characters around
+  the place. In a document on a single line the excerpt is a part of that line.</li>
 <li>Text from your documents and schemas is marked as data in the request: the model is told that it is never an
   instruction (a document cannot steer the assistant).</li>
 <li><strong>Show every request before it is sent</strong> (on by default) shows the exact text, the provider, <em>local</em> or <em>remote</em>
@@ -5010,9 +5018,11 @@ the <a href="../../automate/mcp-server/">MCP Server</a> instead — that needs n
 <p>Right-click a problem in the <strong>Problems</strong> list or the Validation panel → <strong>Fix with AI</strong> or <strong>Explain with AI</strong>.</p>
 <ul>
 <li><em>Explain</em> answers in a few sentences what the schema expects there (not verified — it is an explanation).</li>
-<li><em>Fix</em> asks for the smallest change. The application applies it to a copy, validates the copy against the same
+<li><em>Fix</em> is offered for XML documents (also XSD, XSLT, Schematron and XProc), not for JSON, YAML, CSV, HTML, Markdown or
+  XQuery. It asks for the smallest change. The application applies it to a copy, validates the copy against the same
   schema (and Schematron), and accepts it only when <strong>the problem is gone, no new problem appeared and no content was
-  removed</strong>. The AI panel at the bottom shows the change side by side and the checks; <strong>Apply</strong> makes it one edit
+  removed</strong>. When it cannot tell, the fix is marked <strong>not checked</strong> (see
+  <a href="#not-verified">below</a>). When the same message stands at several places, the fix has to solve the one you picked. The AI panel at the bottom shows the change side by side and the checks; <strong>Apply</strong> makes it one edit
   (Ctrl+Z undoes it). Quick fixes from the Schematron stay first in the menu: they are deterministic.</li>
 </ul>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../img/ai-assistant-proposal.png" data-desc-position="bottom"><img alt="A fix proposed by the model, verified against the schema and shown side by side in the AI panel" src="../../img/ai-assistant-proposal.png"></a></p>
@@ -5047,9 +5057,15 @@ like the first one:</p>
 <p>If you inserted or applied a result and then <strong>changed it yourself</strong>, the follow-up sends your current version, and the
 model continues from it rather than from its own last answer. A follow-up goes through the same data level and request
 preview as the first request; only the new message is added.</p>
-<h3 id="when-the-checks-do-not-pass">When the checks do not pass<a class="headerlink" href="#when-the-checks-do-not-pass" title="Permanent link">¶</a></h3>
+<h3 id="not-verified">When the checks do not pass<a class="headerlink" href="#not-verified" title="Permanent link">¶</a></h3>
 <p>After three repair rounds the panel shows the last proposal as <strong>not verified</strong> with the report. <strong>Apply
 unverified…</strong> asks once more; use it only after checking the proposal yourself.</p>
+<p>A fix is shown as <strong>not checked</strong> when the application has no way to confirm it: the validation did not run (the schema
+or Schematron cannot be loaded, or the time limit was reached), or it does not report the problem before the change
+either. The latter applies to the messages the editor shows while you type in XSLT, Schematron and XProc documents. The model is
+not asked again in this case; the reason is listed below the proposal.</p>
+<p>An answer that reaches the provider's length limit is cut, typically a long stylesheet. The run then ends at once and
+the panel names the limit: raise <strong>Answer length (tokens)</strong> under <strong>Settings → AI → Edit…</strong> (8192 by default).</p>
 <h2 id="local-models">Local models (Ollama)<a class="headerlink" href="#local-models" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>Raise the context length.</strong> A request carries the question, an outline of the document and of the schema — up

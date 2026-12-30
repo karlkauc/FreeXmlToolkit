@@ -4681,6 +4681,23 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <li><strong>Properties panel</strong>: Use, Form, Process contents and the schema's form defaults are picked from their two or three
   valid values and no longer take free text. An invalid Use or Form from a file stays until you
   pick another value.</li>
+<li><strong>Fix with AI</strong> says <strong>Verified</strong> only when the check really ran. Before, a fix was also marked as verified when the
+  validation could not run, when the Schematron was in another folder, or for messages in XSLT, Schematron and
+  XProc documents that the validation never reports. Such a fix is now marked <strong>Not checked</strong>, with the reason; a
+  Schematron in another folder is read.</li>
+<li><strong>Fix with AI</strong> accepts a correct fix when the same message stands on several lines, or when the document has more than
+  200 problems. Before, such fixes were rejected and up to three repair rounds ran for nothing. In turn, a fix that adds
+  another occurrence of a known error is now rejected.</li>
+<li><strong>AI assistant, level "Schema only"</strong>: queries and stylesheets no longer send the outline of the document (element
+  paths, counts, size) but the element paths of its schema. Without a schema nothing is sent, and the AI panel says why.
+  This is the default for remote providers; to send the outline as before, allow <strong>Structure</strong> under <strong>Settings → AI</strong>. At
+  every level the location of the schema is now cut to its file name.</li>
+<li><strong>AI answers cut at the length limit</strong> end the run at once, and the AI panel names the limit and the setting <strong>Answer
+  length (tokens)</strong>. Before, the model was asked three more times and cut again each time.</li>
+<li><strong>Fix with AI</strong> is no longer offered for JSON, YAML, CSV, HTML, Markdown and XQuery documents, where it could not work.
+  <strong>Explain with AI</strong> stays.</li>
+<li><strong>AI excerpts of XML on a single line</strong> are now a part of the line around the problem, at most 6,000 characters. Before, the
+  whole document was sent, or no excerpt at all when it was large.</li>
 <li><strong>Scan languages</strong> on the Documentation page only reads the schema files and also works with such schemas.</li>
 </ul>
 <h2 id="released-versions">Released versions<a class="headerlink" href="#released-versions" title="Permanent link">¶</a></h2>
