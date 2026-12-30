@@ -66,6 +66,11 @@ Below: what the next release brings. The released versions are on [What's new in
   **Explain with AI** stays.
 - **AI excerpts of XML on a single line** are now a part of the line around the problem, at most 6,000 characters. Before, the
   whole document was sent, or no excerpt at all when it was large.
+- **AI help with Schematron findings**: the rule that reported the problem is sent along as written in its file (context,
+  test, message). Before, the model saw only the test expression and the reported text. No value of your document is in it.
+- **AI answers in your language**: explanations come in the language of the user interface.
+- **AI help with FundsXML** uses the installed FundsXML knowledge pack: a question in German also finds elements with
+  English names, and a problem is sent with the meaning of its element. This needs the FundsXML extension.
 - **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
 
 ## Released versions

@@ -46,7 +46,7 @@ Every request is built for the task, within a size limit, and contains only what
 
 | Level | What may be sent |
 |---|---|
-| **Schema only** | Names, types and documentation from the schema; the place of the problem; your question; error messages with document values removed |
+| **Schema only** | Names, types and documentation from the schema; the place of the problem; your question; error messages with document values removed; the Schematron rule that reported the problem, as written in its file; published FundsXML reference data |
 | **Structure** | Also the outline of the document (element paths, counts) with values removed |
 | **Excerpts** | Also the lines around the place in question (for a fix) or sample values (for a query or a stylesheet) |
 
@@ -57,6 +57,13 @@ Every request is built for the task, within a size limit, and contains only what
 - For a problem, **Schema only** also names the element's place in the document (for example `/root/item[2]`).
 - The location of a schema (`xsi:schemaLocation`) is sent as file name only, at every level: a full path can hold a user
   name.
+- For a **Schematron** finding, the rule goes along as it stands in the rule file: its context, the variables it uses, the
+  test, the message and its diagnostics. Expressions stay expressions, so no value of your document is in it. Comments
+  are not sent. The level does not limit this, so check the request preview when your rules are confidential.
+- For **FundsXML** documents, while the FundsXML extension is on and its
+  [knowledge pack](../industry/fundsxml.md) is installed, the request also holds what the pack says about the
+  elements that fit your question or stand at the problem: meaning, type, codes, regulatory data points. This is
+  published reference data, not your document. Nothing is downloaded for a request.
 - *May be sent (local models)* applies to providers on this computer; default **Excerpts**.
 - *May be sent (remote providers)* caps every other provider; default **Schema only**.
 - A large document is never sent whole: it is outlined, and an excerpt has at most 25 lines and 6,000 characters around
@@ -66,6 +73,9 @@ Every request is built for the task, within a size limit, and contains only what
 - **Show every request before it is sent** (on by default) shows the exact text, the provider, *local* or *remote*
   and the data level, with **Send** and **Cancel**. The first request to every provider is always shown; the first
   use of a remote provider asks once, naming the host.
+
+The model is asked to write its explanations in the language of the user interface. Code, element names and messages stay
+as they are.
 
 ## The actions
 
@@ -162,11 +172,13 @@ Run the evaluation set yourself against the model you want to use:
 FXT_AI_KEY=… ./gradlew aiEval -Pai.kind=anthropic -Pai.baseUrl=https://api.anthropic.com -Pai.model=<model>
 ```
 
-It runs 23 cases (XPath, XQuery, XSLT, fixes) through the same generate–check–repair loop and writes
+It runs 42 cases (XPath, XQuery, XSLT, fixes, one explanation; 19 of them on a FundsXML document of 600 KB, most in German) through the same generate–check–repair loop and writes
 `build/ai-eval.md`: verified on the first try, after repair, or not at all, and whether a query's result is the
-expected one (the report also shows each query the model wrote).
+expected one (the report also shows each query the model wrote). `-Pai.levels=SCHEMA,STRUCTURE,EXCERPTS` runs them at
+several data levels, `-Pai.cases=g01,g02` only some of them. The large document needs a model with room for about 12,000
+tokens per request.
 
-Measured on 2026-11-10 with a small local model, `qwen2.5-coder:3b` on Ollama (CPU only, two runs):
+Measured on 2026-11-10 with the first 23 cases and a small local model, `qwen2.5-coder:3b` on Ollama (CPU only, two runs):
 
 | | Run 1 | Run 2 |
 |---|---|---|

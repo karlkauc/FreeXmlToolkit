@@ -41,7 +41,10 @@ Docs: `docs/automate/mcp-server.md`.
 (`ai.provider.<id>.apiKey` encrypted via `isPasswordProperty` `.apiKey` suffix, or `apiKeyEnv`; never from policy/defaults),
 `Providers.create`. `service/ai/context/`: `ContextBuilder` (`forProblem`/`forQuery`/`forStylesheet`, data in
 `<document-data>`/`<schema-data>` blocks, D12 rule in the system prompt), `DataLevel` (SCHEMA/STRUCTURE/EXCERPTS),
-`ContextBudget`, `Redactor`, `SchemaCache` (moved here). `service/ai/agent/`: `VerifiedGeneration` (append-only,
+`ContextBudget`, `Redactor`, `SchemaCache` (moved here), `SchematronRuleText` (the assert/report of a finding by `@test`, then
+message pattern; includes only below the rule file's folder), `DomainKnowledge` (+ `Source`; FundsXML:
+`service/fundsxml/knowledge/FundsXmlContextKnowledge` over the installed pack, wired by `FundsXmlPlugin.contextKnowledge()`),
+language of explanations from the caller (`I18n.locale()`). `service/ai/agent/`: `VerifiedGeneration` (append-only,
 max 3 repairs; a refusal, `NOT_CHECKABLE` and `ANSWER_CUT` = length limit end at once), `CandidateExtractor`, verifiers `QueryVerifier` (`SandboxedQuery`, document prefixes
 NOT declared — like the Query Console), `XsltVerifier` (tools xslt_transform/validate/compare), `ProblemFixVerifier`
 (FixProposal JSON → `XPathMatchLocator`/`XPathReplacePlanner`/`EditPlan`, problem reported before and gone after, compared by number and place over all problems + no new + no content removed),
@@ -54,4 +57,5 @@ what the console / Transform panel holds, `followUpMessage`; telemetry `meta.tur
 (bottom dock "AI", stale check = document identity + revision + text), `AiActions` (explain/fix from
 `ProblemsPanel`/`ValidationPanel` menus, Ask AI in `QueryConsole`, Generate stylesheet in `TransformPanel`),
 `GenerateStylesheetDialog`. Telemetry `UsageEvents.aiAction` (fixed values only). Eval: `./gradlew aiEval -Pai.baseUrl=…
--Pai.model=…` (`src/test/resources/ai/evals/cases.json`). Docs: `docs/guides/ai-assistant.md`.
+-Pai.model=…` (`src/test/resources/ai/evals/cases.json`, `-Pai.levels=…`, `-Pai.cases=…`; `EvalContextTest` checks without a model which
+needed names are in the requests, known gaps in `context-gaps*.txt`, the second list with `FXT_FUNDSXML_KNOWLEDGE_PACK`). Docs: `docs/guides/ai-assistant.md`.
