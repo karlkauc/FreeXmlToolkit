@@ -30,7 +30,7 @@ final class SchemaLocations {
         Matcher token = TOKEN.matcher(value);
         int count = 0;
         while (token.find()) {
-            boolean location = count % 2 == 1;
+            boolean location = count % 2 != 0;
             if (!location && PATH.matcher(token.group()).matches()) {
                 return fileName(value);
             }
