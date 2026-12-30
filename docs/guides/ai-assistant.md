@@ -59,7 +59,8 @@ Every request is built for the task, within a size limit, and contains only what
   name.
 - *May be sent (local models)* applies to providers on this computer; default **Excerpts**.
 - *May be sent (remote providers)* caps every other provider; default **Schema only**.
-- The document is never sent whole. Large documents are outlined, not read.
+- A large document is never sent whole: it is outlined, and an excerpt has at most 25 lines and 6,000 characters around
+  the place. In a document on a single line the excerpt is a part of that line.
 - Text from your documents and schemas is marked as data in the request: the model is told that it is never an
   instruction (a document cannot steer the assistant).
 - **Show every request before it is sent** (on by default) shows the exact text, the provider, *local* or *remote*

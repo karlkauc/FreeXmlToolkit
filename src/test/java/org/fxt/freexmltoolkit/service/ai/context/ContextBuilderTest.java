@@ -303,4 +303,35 @@ class ContextBuilderTest {
         String xsd = "<xs:import schemaLocation=\"../types/a.xsd\"/>";
         assertEquals(xsd, SchemaLocations.inText(xsd), "a relative import is needed for a fix");
     }
+
+    @Test
+    void theExcerptOfADocumentOnOneLineIsAWindowAroundTheColumn() {
+        StringBuilder xml = new StringBuilder("<root>");
+        for (int i = 0; i < 20_000; i++) {
+            xml.append("<n>v").append(i).append("</n>");
+        }
+        xml.append("</root>");
+        int column = xml.indexOf("<n>v10000</n>") + "<n>v10000</n>".length() + 1;
+        AiContext context = new ContextBuilder(DataLevel.EXCERPTS, ContextBudget.DEFAULT).forProblem(xml.toString(), null,
+                new ValidationProblemFacts("XSD", "error", 1, column, "m", null, null), true);
+        assertFalse(context.dropped().contains("excerpt"), context.dropped().toString());
+        assertTrue(context.userText().contains("<n>v10000</n>"), "the place itself is in it");
+        assertFalse(context.userText().contains("<n>v0</n>"), "not the start");
+        assertFalse(context.userText().contains("<n>v19999</n>"), "not the end");
+        String excerpt = context.userText().substring(context.userText().lastIndexOf("<document-data>"));
+        assertTrue(excerpt.length() < 7_000, "bounded: " + excerpt.length());
+    }
+
+    @Test
+    void anExcerptOfShortLinesKeepsWholeLines() {
+        StringBuilder xml = new StringBuilder("<root>\n");
+        for (int i = 2; i <= 100; i++) {
+            xml.append("<n>line").append(i).append("</n>\n");
+        }
+        xml.append("</root>");
+        String text = new ContextBuilder(DataLevel.EXCERPTS, ContextBudget.DEFAULT).forProblem(xml.toString(), null,
+                new ValidationProblemFacts("XSD", "error", 50, 5, "m", null, null), true).userText();
+        assertTrue(text.contains("38: <n>line38</n>") && text.contains("62: <n>line62</n>"), text);
+        assertFalse(text.contains("<n>line37</n>") || text.contains("<n>line63</n>"), text);
+    }
 }

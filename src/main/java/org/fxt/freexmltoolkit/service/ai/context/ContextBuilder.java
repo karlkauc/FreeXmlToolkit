@@ -29,6 +29,8 @@ public final class ContextBuilder {
     static final String ARTIFACT_TAG = "current-artifact";
 
     private static final int EXCERPT_LINES = 12;
+    /** Most characters of an excerpt: a document on one line is one line, and must not leave as a whole. */
+    private static final int EXCERPT_CHARS = 6_000;
     private static final int OUTLINE_PATHS = 200;
 
     private final DataLevel level;
@@ -71,8 +73,7 @@ public final class ContextBuilder {
             parts.add(new Part("outline", block("document-data", outline(xml, false)), 2));
         }
         if (level.allows(DataLevel.EXCERPTS)) {
-            parts.add(new Part("excerpt", block("document-data", "lines " + Math.max(1, problem.line() - EXCERPT_LINES)
-                    + "–" + (problem.line() + EXCERPT_LINES) + ":\n" + excerpt(xml, problem.line())), 1));
+            parts.add(new Part("excerpt", block("document-data", excerpt(xml, problem.line(), problem.column())), 1));
         }
         return assemble(system, parts, dropped);
     }
@@ -361,15 +362,40 @@ public final class ContextBuilder {
         }
     }
 
-    private static String excerpt(String xml, int line) {
+    /**
+     * The lines around a place, at most {@link #EXCERPT_LINES} before and after and {@link #EXCERPT_CHARS} characters:
+     * a long line is cut around the column, then the neighbours are added outwards while there is room.
+     */
+    private static String excerpt(String xml, int line, int column) {
         String[] lines = SchemaLocations.inText(xml).split("\\R", -1);
-        int from = Math.max(0, line - 1 - EXCERPT_LINES);
-        int to = Math.min(lines.length, line + EXCERPT_LINES);
-        StringBuilder out = new StringBuilder();
-        for (int i = from; i < to; i++) {
-            out.append(i + 1).append(": ").append(lines[i]).append('\n');
+        int center = Math.clamp(line - 1L, 0, lines.length - 1);
+        int half = EXCERPT_CHARS / 2;
+        String own = lines[center];
+        if (own.length() > EXCERPT_CHARS) {
+            // a shortened schema location moves the column of what follows it on the line
+            int original = xml.split("\\R", -1)[center].length();
+            int place = Math.clamp((long) column - 1 - (original - own.length()), 0, own.length());
+            int from = Math.clamp((long) place - half, 0, own.length() - EXCERPT_CHARS);
+            own = (from > 0 ? "…" : "") + own.substring(from, from + EXCERPT_CHARS)
+                    + (from + EXCERPT_CHARS < own.length() ? "…" : "");
         }
-        return out.toString();
+        int room = EXCERPT_CHARS - own.length();
+        int first = center;
+        int last = center;
+        StringBuilder out = new StringBuilder((center + 1) + ": " + own + "\n");
+        for (int i = 1; i <= EXCERPT_LINES; i++) {
+            if (first == center - i + 1 && center - i >= 0 && lines[center - i].length() <= room) {
+                first = center - i;
+                room -= lines[first].length();
+                out.insert(0, (first + 1) + ": " + lines[first] + "\n");
+            }
+            if (last == center + i - 1 && center + i < lines.length && lines[center + i].length() <= room) {
+                last = center + i;
+                room -= lines[last].length();
+                out.append(last + 1).append(": ").append(lines[last]).append('\n');
+            }
+        }
+        return "lines " + (first + 1) + "–" + (last + 1) + ":\n" + out;
     }
 
     private static String head(String text, int max) {

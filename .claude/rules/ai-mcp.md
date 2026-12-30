@@ -42,9 +42,9 @@ Docs: `docs/automate/mcp-server.md`.
 `Providers.create`. `service/ai/context/`: `ContextBuilder` (`forProblem`/`forQuery`/`forStylesheet`, data in
 `<document-data>`/`<schema-data>` blocks, D12 rule in the system prompt), `DataLevel` (SCHEMA/STRUCTURE/EXCERPTS),
 `ContextBudget`, `Redactor`, `SchemaCache` (moved here). `service/ai/agent/`: `VerifiedGeneration` (append-only,
-max 3 repairs, refusal ends), `CandidateExtractor`, verifiers `QueryVerifier` (`SandboxedQuery`, document prefixes
+max 3 repairs; a refusal, `NOT_CHECKABLE` and `ANSWER_CUT` = length limit end at once), `CandidateExtractor`, verifiers `QueryVerifier` (`SandboxedQuery`, document prefixes
 NOT declared — like the Query Console), `XsltVerifier` (tools xslt_transform/validate/compare), `ProblemFixVerifier`
-(FixProposal JSON → `XPathMatchLocator`/`XPathReplacePlanner`/`EditPlan`, problem gone + no new + no content removed),
+(FixProposal JSON → `XPathMatchLocator`/`XPathReplacePlanner`/`EditPlan`, problem reported before and gone after, compared by number and place over all problems + no new + no content removed),
 `InAppToolContext`. Every action is an `AiConversation` (UI: transcript replayed append-only, follow-ups from the
 AI panel's field re-verified with the same extractor/verifier; `placed(text, now)` tracks a taken-over result so a
 follow-up sends the user's edits as `<current-artifact>`; `ContextBuilder.forQuery/forStylesheet(…, current)` refine

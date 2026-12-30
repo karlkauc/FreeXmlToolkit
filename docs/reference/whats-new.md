@@ -64,6 +64,8 @@ Below: what the next release brings. The released versions are on [What's new in
   length (tokens)**. Before, the model was asked three more times and cut again each time.
 - **Fix with AI** is no longer offered for JSON, YAML, CSV, HTML, Markdown and XQuery documents, where it could not work.
   **Explain with AI** stays.
+- **AI excerpts of XML on a single line** are now a part of the line around the problem, at most 6,000 characters. Before, the
+  whole document was sent, or no excerpt at all when it was large.
 - **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
 
 ## Released versions
