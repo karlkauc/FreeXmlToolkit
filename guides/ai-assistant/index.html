@@ -4983,7 +4983,7 @@ the <a href="../../automate/mcp-server/">MCP Server</a> instead — that needs n
 <tbody>
 <tr>
 <td><strong>Schema only</strong></td>
-<td>Names, types and documentation from the schema; the place of the problem; your question; error messages with document values removed</td>
+<td>Names, types and documentation from the schema; the place of the problem; your question; error messages with document values removed; the Schematron rule that reported the problem, as written in its file; published FundsXML reference data</td>
 </tr>
 <tr>
 <td><strong>Structure</strong></td>
@@ -5003,6 +5003,13 @@ the <a href="../../automate/mcp-server/">MCP Server</a> instead — that needs n
 <li>For a problem, <strong>Schema only</strong> also names the element's place in the document (for example <code>/root/item[2]</code>).</li>
 <li>The location of a schema (<code>xsi:schemaLocation</code>) is sent as file name only, at every level: a full path can hold a user
   name.</li>
+<li>For a <strong>Schematron</strong> finding, the rule goes along as it stands in the rule file: its context, the variables it uses, the
+  test, the message and its diagnostics. Expressions stay expressions, so no value of your document is in it. Comments
+  are not sent. The level does not limit this, so check the request preview when your rules are confidential.</li>
+<li>For <strong>FundsXML</strong> documents, while the FundsXML extension is on and its
+  <a href="../../industry/fundsxml/">knowledge pack</a> is installed, the request also holds what the pack says about the
+  elements that fit your question or stand at the problem: meaning, type, codes, regulatory data points. This is
+  published reference data, not your document. Nothing is downloaded for a request.</li>
 <li><em>May be sent (local models)</em> applies to providers on this computer; default <strong>Excerpts</strong>.</li>
 <li><em>May be sent (remote providers)</em> caps every other provider; default <strong>Schema only</strong>.</li>
 <li>A large document is never sent whole: it is outlined, and an excerpt has at most 25 lines and 6,000 characters around
@@ -5013,6 +5020,8 @@ the <a href="../../automate/mcp-server/">MCP Server</a> instead — that needs n
   and the data level, with <strong>Send</strong> and <strong>Cancel</strong>. The first request to every provider is always shown; the first
   use of a remote provider asks once, naming the host.</li>
 </ul>
+<p>The model is asked to write its explanations in the language of the user interface. Code, element names and messages stay
+as they are.</p>
 <h2 id="the-actions">The actions<a class="headerlink" href="#the-actions" title="Permanent link">¶</a></h2>
 <h3 id="fix-or-explain-a-validation-problem">Fix or explain a validation problem<a class="headerlink" href="#fix-or-explain-a-validation-problem" title="Permanent link">¶</a></h3>
 <p>Right-click a problem in the <strong>Problems</strong> list or the Validation panel → <strong>Fix with AI</strong> or <strong>Explain with AI</strong>.</p>
@@ -5089,10 +5098,12 @@ the panel names the limit: raise <strong>Answer length (tokens)</strong> under <
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>./gradlew<span class="w"> </span>aiEval<span class="w"> </span>-Pai.baseUrl<span class="o">=</span>http://localhost:11434/v1<span class="w"> </span>-Pai.model<span class="o">=</span>&lt;model&gt;
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nv">FXT_AI_KEY</span><span class="o">=</span>…<span class="w"> </span>./gradlew<span class="w"> </span>aiEval<span class="w"> </span>-Pai.kind<span class="o">=</span>anthropic<span class="w"> </span>-Pai.baseUrl<span class="o">=</span>https://api.anthropic.com<span class="w"> </span>-Pai.model<span class="o">=</span>&lt;model&gt;
 </code></pre></div>
-<p>It runs 23 cases (XPath, XQuery, XSLT, fixes) through the same generate–check–repair loop and writes
+<p>It runs 42 cases (XPath, XQuery, XSLT, fixes, one explanation; 19 of them on a FundsXML document of 600 KB, most in German) through the same generate–check–repair loop and writes
 <code>build/ai-eval.md</code>: verified on the first try, after repair, or not at all, and whether a query's result is the
-expected one (the report also shows each query the model wrote).</p>
-<p>Measured on 2026-11-10 with a small local model, <code>qwen2.5-coder:3b</code> on Ollama (CPU only, two runs):</p>
+expected one (the report also shows each query the model wrote). <code>-Pai.levels=SCHEMA,STRUCTURE,EXCERPTS</code> runs them at
+several data levels, <code>-Pai.cases=g01,g02</code> only some of them. The large document needs a model with room for about 12,000
+tokens per request.</p>
+<p>Measured on 2026-11-10 with the first 23 cases and a small local model, <code>qwen2.5-coder:3b</code> on Ollama (CPU only, two runs):</p>
 <table>
 <thead>
 <tr>
