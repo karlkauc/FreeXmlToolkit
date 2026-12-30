@@ -511,4 +511,70 @@ class AiActionsUiTest {
             return ok.get();
         });
     }
+
+    private static final String TARGET = "<sch:schema xmlns:sch=\"http://purl.oclc.org/dsdl/schematron\" queryBinding=\"xslt2\">\n"
+            + "  <sch:pattern><sch:rule context=\"root\"><sch:assert test=\"n\">n</sch:assert></sch:rule></sch:pattern>\n</sch:schema>";
+    private static final String RULE = "<!-- wrong-example: /root/n[1] := -1 --><schema xmlns=\"http://purl.oclc.org/dsdl/schematron\" "
+            + "queryBinding=\"xslt2\"><pattern><rule context=\"n[. castable as xs:integer]\"><assert test=\"xs:integer(.) &gt; 0\">"
+            + "<value-of select=\".\"/> is not positive</assert></rule></pattern></schema>";
+
+    private OpenDocument openTarget() throws Exception {
+        Path file = Files.writeString(temp.resolve("rules.sch"), TARGET);
+        WaitForAsyncUtils.waitForAsyncFx(10_000, () -> host.openFile(file));
+        waitFor(() -> host.getActiveDocument().flatMap(host::getDocumentText).map(TARGET::equals).orElse(false));
+        return host.getActiveDocument().orElseThrow();
+    }
+
+    private void askForRule(OpenDocument target) {
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.schematronRule(host, new AiActions.SchematronRuleRequest(
+                "every n is positive", XML, temp.resolve("doc.xml"), null, null, target)));
+    }
+
+    @Test
+    void aVerifiedRuleIsAddedToTheOpenSchematronOnceAsOneEdit() throws Exception {
+        configure();
+        OpenDocument target = openTarget();
+        server.reply(answer("```xml\n" + RULE.replace("\"", "\\\"") + "\n```"));
+        askForRule(target);
+        Button apply = waitForVisible("#ai-proposal-apply");
+        assertTrue(lookupText("#ai-proposal-status").startsWith("Verified"), lookupText("#ai-proposal-status"));
+        assertTrue(apply.getText().contains("rules.sch"), apply.getText());
+        assertFalse(server.last().body().contains("test=\\\"n\\\""), "the other rules are not sent");
+        WaitForAsyncUtils.waitForAsyncFx(5000, apply::fire);
+        waitFor(() -> host.getDocumentText(target).map(t -> t.contains("is not positive")).orElse(false));
+        String added = host.getDocumentText(target).orElseThrow();
+        assertFalse(added.contains("wrong-example"), added);
+        WaitForAsyncUtils.waitForAsyncFx(5000, apply::fire);
+        WaitForAsyncUtils.waitForFxEvents();
+        assertEquals(added, host.getDocumentText(target).orElseThrow(), "not added twice");
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> host.undoActive());
+        waitFor(() -> host.getDocumentText(target).map(TARGET::equals).orElse(false));
+    }
+
+    @Test
+    void aRuleIsNotAskedForAtTheSchemaLevelWithoutASchema() throws Exception {
+        configure();
+        set(AiSettings.KEY_DATA_LEVEL, "SCHEMA");
+        askForRule(null);
+        waitFor(() -> lookupText("#ai-proposal-status").contains("Nothing was sent") || !server.requests().isEmpty());
+        assertTrue(server.requests().isEmpty(), "nothing may be sent");
+    }
+
+    @Test
+    void theDialogNeedsARuleAndACorrectDocument() throws Exception {
+        OpenDocument target = openTarget();
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> {
+            SchematronRuleDialog dialog = new SchematronRuleDialog(null, List.of(target));
+            var pane = dialog.getDialogPane();
+            var ok = pane.lookupButton(javafx.scene.control.ButtonType.OK);
+            assertTrue(ok.isDisabled());
+            ((javafx.scene.control.TextArea) pane.lookup("#ai-sch-rule")).setText("n > 0");
+            assertTrue(ok.isDisabled(), "no active XML document: one must be chosen");
+            ((javafx.scene.control.TextField) pane.lookup("#ai-sch-correct")).setText("a.xml");
+            assertFalse(ok.isDisabled());
+            ((javafx.scene.control.ComboBox<?>) pane.lookup("#ai-sch-target")).getSelectionModel().select(1);
+            var input = dialog.getResultConverter().call(javafx.scene.control.ButtonType.OK);
+            assertEquals(new SchematronRuleDialog.Input("n > 0", new java.io.File("a.xml"), null, target), input);
+        });
+    }
 }

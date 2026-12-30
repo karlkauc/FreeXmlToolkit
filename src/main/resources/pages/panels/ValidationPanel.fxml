@@ -102,6 +102,9 @@
                                            onAction="#openSchematronTester"/>
                         <PanelActionButton id="validation-tool-builder" iconLiteral="bi-tools" text="%ValidationPanel.validation-tool-builder.text"
                                            color="NAVIGATE" onAction="#openSchematronBuilder"/>
+                        <PanelActionButton fx:id="schematronAiButton" id="validation-tool-ai-rule" iconLiteral="bi-stars"
+                                           text="%ValidationPanel.validation-tool-ai-rule.text" color="CREATE"
+                                           onAction="#onSchematronRuleWithAi"/>
                         <PanelActionButton id="validation-tool-check" iconLiteral="bi-check2-square"
                                            text="%ValidationPanel.validation-tool-check.text" color="CREATE" onAction="#openSchematronCheck"/>
                         <PanelActionButton id="validation-tool-documentation" iconLiteral="bi-book"

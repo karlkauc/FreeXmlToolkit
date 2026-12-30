@@ -68,6 +68,7 @@ public class ValidationPanel extends VBox {
     @FXML private MenuButton overflowMenu;
     @FXML private CheckMenuItem liveValidation;
     @FXML private PanelActionList authoringTools;
+    @FXML private PanelActionButton schematronAiButton;
     /** Single-file mode: "N problems — show below the editor" (jumps to the PROBLEMS dock). */
     private final javafx.scene.control.Button problemsJump =
             PanelActionList.inlineRow("", "bi-arrow-down-square", this::revealProblemsDock);
@@ -123,6 +124,8 @@ public class ValidationPanel extends VBox {
     public ValidationPanel(EditorHost editorHost) {
         this.editorHost = editorHost;
         FxmlViews.load(this, "/pages/panels/ValidationPanel.fxml");
+        schematronAiButton.visibleProperty().bind(org.fxt.freexmltoolkit.controls.shell.editor.ai.AiState.availableProperty());
+        schematronAiButton.managedProperty().bind(schematronAiButton.visibleProperty());
         installStandardsRow();
 
         // --- SOURCES ------------------------------------------------------
@@ -331,6 +334,12 @@ public class ValidationPanel extends VBox {
             tester.setSchematronFile(schematron);
         }
         editorHost.openToolTab(I18n.t("ValidationPanel.schematron-tester"), "bi-play-circle", tester);
+    }
+
+    /** A Schematron rule from a description (AI). */
+    @FXML
+    public void onSchematronRuleWithAi() {
+        org.fxt.freexmltoolkit.controls.shell.editor.ai.AiActions.askForSchematronRule(editorHost);
     }
 
     /** Opens the visual Schematron rule builder as a tool tab. */

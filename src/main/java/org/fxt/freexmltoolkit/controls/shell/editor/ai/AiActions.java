@@ -22,12 +22,16 @@ import org.fxt.freexmltoolkit.controls.shell.editor.ValidationRunner;
 import org.fxt.freexmltoolkit.i18n.I18n;
 import org.fxt.freexmltoolkit.service.SandboxedQuery;
 import org.fxt.freexmltoolkit.service.ai.AiSettings;
+import org.fxt.freexmltoolkit.controls.shell.FileWork;
+import org.fxt.freexmltoolkit.controls.shell.editor.TextEncoding;
+import org.fxt.freexmltoolkit.service.SchematronRule;
 import org.fxt.freexmltoolkit.service.ai.agent.CandidateExtractor;
 import org.fxt.freexmltoolkit.service.ai.agent.CodeFixVerifier;
 import org.fxt.freexmltoolkit.service.ai.agent.FixVerifier;
 import org.fxt.freexmltoolkit.service.ai.agent.GroupFixVerifier;
 import org.fxt.freexmltoolkit.service.ai.agent.ProblemFixVerifier;
 import org.fxt.freexmltoolkit.service.ai.agent.QueryVerifier;
+import org.fxt.freexmltoolkit.service.ai.agent.SchematronRuleVerifier;
 import org.fxt.freexmltoolkit.service.ai.agent.VerifiedGeneration;
 import org.fxt.freexmltoolkit.service.ai.agent.Verifier;
 import org.fxt.freexmltoolkit.service.ai.agent.XsltVerifier;
@@ -358,6 +362,94 @@ public final class AiActions {
         }
         return builder.forStylesheet(request.source(), sourceSchema, request.targetSample(), targetSchema,
                 request.notes(), request.version(), request.currentStylesheet());
+    }
+
+    /** Schematron rule with AI…: asks for the rule, reads the chosen files and starts the action. */
+    public static void askForSchematronRule(EditorHost host) {
+        OpenDocument active = host.getActiveDocument().filter(d -> d.getFileType() == EditorFileType.XML).orElse(null);
+        List<OpenDocument> schematrons = host.getOpenDocuments().stream()
+                .filter(d -> d.getFileType() == EditorFileType.SCHEMATRON).toList();
+        new SchematronRuleDialog(active, schematrons).showAndWait().ifPresent(input -> {
+            String activeText = active == null ? null : host.getDocumentText(active).orElse(null);
+            record Texts(String correct, String wrong) {
+            }
+            FileWork.run(null, () -> new Texts(input.correctFile() == null ? activeText : read(input.correctFile()),
+                    input.wrongFile() == null ? null : read(input.wrongFile())), texts -> {
+                        Path path = input.correctFile() != null ? input.correctFile().toPath() : active.getPath();
+                        schematronRule(host, new SchematronRuleRequest(input.description(), texts.correct(), path,
+                                input.correctFile() == null ? active : null, texts.wrong(), input.target()));
+                    }, e -> DialogHelper.showFailure(I18n.t("SchematronRuleDialog.title"),
+                            I18n.t("SchematronRuleDialog.error.read"), e));
+        });
+    }
+
+    private static String read(File file) throws java.io.IOException {
+        return TextEncoding.read(file.toPath()).text(); // off the FX thread: called by FileWork
+    }
+
+    /**
+     * What a Schematron rule is made from.
+     *
+     * @param correctPath     where the correct document is stored, or {@code null}
+     * @param correctDocument its tab, or {@code null} for a file
+     * @param wrong           a wrong document, or {@code null}: then the model names a wrong value
+     * @param target          the open Schematron the rule goes into, or {@code null} for a new one
+     */
+    public record SchematronRuleRequest(String description, String correct, Path correctPath, OpenDocument correctDocument,
+                                        String wrong, OpenDocument target) {
+    }
+
+    /** A Schematron rule from a description, checked against a correct and a wrong document. */
+    public static void schematronRule(EditorHost host, SchematronRuleRequest request) {
+        Snapshot snapshot = new Snapshot(request.correctDocument(), null, request.correct(), request.correctPath());
+        OpenDocument target = request.target();
+        String targetText = target == null ? null : host.getDocumentText(target).orElse(null);
+        start(host, "schematron_rule", I18n.t("AiActions.schematronRule.heading"), snapshot, (builder, schema) -> {
+            Path xsd = schema != null || builder.level().allows(DataLevel.STRUCTURE) ? schema
+                    : ValidationRunner.declaredSchema(request.correct(), request.correctPath() == null ? null
+                            : request.correctPath().toFile().getParentFile()).map(File::toPath).orElse(null);
+            if (builder.lacksSchema(xsd)) {
+                throw new LevelTooLowException(I18n.t("AiActions.levelTooLow"));
+            }
+            return builder.forSchematronRule(request.correct(), xsd, request.description(), targetText,
+                    request.wrong() == null);
+        }, CandidateExtractor.schematron(), (context, schema) -> new SchematronRuleVerifier(request.correct(),
+                request.wrong(), targetText, target == null ? null : target.getPath(), context.limits()),
+                (conversation, outcome) -> {
+                    String rule = outcome.candidate() == null ? null : SchematronRule.withoutExample(outcome.candidate());
+                    Runnable open = rule == null ? null : () -> {
+                        OpenDocument opened = host.openGeneratedDocument(rule, EditorFileType.SCHEMATRON,
+                                I18n.t("AiActions.schematronRule.documentName"));
+                        if (opened != null) {
+                            conversation.placed(rule, () -> host.getDocumentText(opened).orElse(null));
+                        }
+                    };
+                    String merged = merged(rule, targetText);
+                    Runnable apply = merged == null ? null : () -> host.replaceDocumentText(target, merged);
+                    Supplier<String> stale = merged == null ? null : () -> {
+                        String now = host.getOpenDocuments().contains(target) ? host.getDocumentText(target).orElse(null)
+                                : null;
+                        return now == null ? I18n.t("AiActions.stale.schematronClosed")
+                                : now.equals(targetText) ? null : I18n.t("AiActions.stale.schematronChanged");
+                    };
+                    conversation.view().show(new AiProposalView.Proposal(outcome.answer(), outcome.verification(),
+                            rule == null ? null : AiProposalView.code(rule), rule, merged == null ? null
+                                    : I18n.t("AiActions.addToSchematron", target.getDisplayName()), apply, stale, open),
+                            statusOf(conversation, outcome));
+                }, List.of(), null);
+    }
+
+    /** The Schematron with the rule, or {@code null} when there is none to add to or the rule does not fit. */
+    private static String merged(String rule, String target) {
+        if (rule == null || target == null) {
+            return null;
+        }
+        try {
+            SchematronRule parsed = SchematronRule.parse(rule);
+            return parsed.notAllowed().isEmpty() ? parsed.addTo(target) : null;
+        } catch (javax.xml.stream.XMLStreamException | SchematronRule.NotMergeableException e) {
+            return null; // the report says why
+        }
     }
 
     // ---------------------------------------------------------------- the run
