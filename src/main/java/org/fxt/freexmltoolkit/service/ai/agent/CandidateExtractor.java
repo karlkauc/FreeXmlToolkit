@@ -45,6 +45,10 @@ public final class CandidateExtractor {
         return new CandidateExtractor("xml", Set.of("xml", "xslt", "xsl"));
     }
 
+    public static CandidateExtractor schematron() {
+        return new CandidateExtractor("xml", Set.of("xml", "schematron", "sch"));
+    }
+
     public static CandidateExtractor json() {
         return new CandidateExtractor("json", Set.of("json"));
     }

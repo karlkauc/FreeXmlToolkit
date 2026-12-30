@@ -238,6 +238,80 @@ public final class ContextBuilder {
     }
 
     /**
+     * A Schematron rule from a description in the user's words.
+     *
+     * @param xml         a correct document
+     * @param schemaFile  its XSD, or {@code null}
+     * @param target      the Schematron the rule is added to, or {@code null}; only its query binding and its
+     *                    namespaces are sent
+     * @param needsExample whether the model must name a change that makes the document wrong (no wrong document given)
+     */
+    public AiContext forSchematronRule(String xml, Path schemaFile, String description, String target, boolean needsExample) {
+        String system = "You are a Schematron expert inside FreeXmlToolkit. " + DATA_RULE + "\n"
+                + "Write one small, complete ISO Schematron schema (namespace http://purl.oclc.org/dsdl/schematron, prefix "
+                + "sch) that checks the user's business rule. "
+                + "Use only schema, title, ns, let, pattern, rule, assert, report, value-of, name and emph: no include, no "
+                + "phases, no XSLT, no other files. "
+                + "Declare every namespace of the document with sch:ns and use its prefix in every context and test: an "
+                + "unprefixed name matches only elements without a namespace. "
+                + "Use only element and attribute names that occur in the document outline or the schema outline; names are "
+                + "case-sensitive. "
+                + "Choose the context so that the rule applies to every place the business rule is about, and compare "
+                + "decimal numbers with a tolerance or as xs:decimal. "
+                + "The message of the assert says in the user's words what is wrong and shows the value with sch:value-of. "
+                + "A correct document must not be reported. "
+                + (needsExample ? "Before the schema, inside the same block, write one comment that names a change making a "
+                        + "correct document wrong, exactly in this form: <!-- wrong-example: XPATH := VALUE -->. XPATH selects "
+                        + "exactly one attribute or element with text, with the prefixes of your sch:ns; VALUE is its new "
+                        + "value. " : "")
+                + "Answer with the schema in a single ```xml block and one sentence of explanation after it.";
+        List<Part> parts = new ArrayList<>();
+        parts.add(new Part("rule", "Business rule: " + description, 0));
+        String header = target == null || target.isBlank() ? "" : schematronHeader(target);
+        parts.add(new Part("schematron", header.isEmpty() ? "Query binding: xslt2"
+                : "The rule is added to an existing Schematron with this header; use the same query binding and prefixes:\n"
+                        + block("schema-data", header), 0));
+        int room = budget.maxCharacters() - system.length() - languageRule().length()
+                - parts.stream().mapToInt(p -> p.text().length() + 2).sum() - 64;
+        if (level.allows(DataLevel.STRUCTURE)) {
+            parts.add(new Part("outline", block("document-data", outline(xml, level.allows(DataLevel.EXCERPTS),
+                    description, room)), 2));
+        } else {
+            schemaPaths(schemaFile, description, room).ifPresent(s -> parts.add(new Part("schema paths",
+                    block("schema-data", "SCHEMA OUTLINE\n" + s), 2)));
+        }
+        schemaOutline(schemaFile).ifPresent(s -> parts.add(new Part("schema outline", block("schema-data", s), 3)));
+        knownElements(xml, description).ifPresent(parts::add);
+        return assemble(system, parts, new ArrayList<>());
+    }
+
+    /** The query binding and the namespace declarations of a Schematron, nothing else of it. */
+    private static String schematronHeader(String schematron) {
+        StringBuilder header = new StringBuilder();
+        try {
+            var reader = org.fxt.freexmltoolkit.util.SecureXmlFactory.createSecureXMLInputFactory()
+                    .createXMLStreamReader(new java.io.StringReader(schematron));
+            for (int depth = 0; reader.hasNext();) {
+                int event = reader.next();
+                if (event == javax.xml.stream.XMLStreamConstants.END_ELEMENT) {
+                    depth--;
+                } else if (event == javax.xml.stream.XMLStreamConstants.START_ELEMENT && ++depth <= 2) {
+                    if (depth == 1) {
+                        String binding = reader.getAttributeValue(null, "queryBinding");
+                        header.append("queryBinding: ").append(binding == null ? "xslt" : binding);
+                    } else if (reader.getLocalName().equals("ns")) {
+                        header.append("\nns prefix=\"").append(reader.getAttributeValue(null, "prefix")).append("\" uri=\"")
+                                .append(reader.getAttributeValue(null, "uri")).append('"');
+                    }
+                }
+            }
+        } catch (javax.xml.stream.XMLStreamException e) {
+            return "";
+        }
+        return header.toString();
+    }
+
+    /**
      * The outline for a question: paths whose element or attribute names the question mentions are always kept,
      * the rest fills up to {@link #OUTLINE_PATHS} in document order. A FundsXML file has over 300 distinct paths,
      * and the ISINs of {@code AssetMasterData} came after the first 200.
