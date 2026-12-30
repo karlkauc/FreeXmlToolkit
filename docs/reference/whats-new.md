@@ -56,6 +56,10 @@ Below: what the next release brings. The released versions are on [What's new in
 - **Fix with AI** accepts a correct fix when the same message stands on several lines, or when the document has more than
   200 problems. Before, such fixes were rejected and up to three repair rounds ran for nothing. In turn, a fix that adds
   another occurrence of a known error is now rejected.
+- **AI assistant, level "Schema only"**: queries and stylesheets no longer send the outline of the document (element
+  paths, counts, size) but the element paths of its schema. Without a schema nothing is sent, and the AI panel says why.
+  This is the default for remote providers; to send the outline as before, allow **Structure** under **Settings → AI**. At
+  every level the location of the schema is now cut to its file name.
 - **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
 
 ## Released versions

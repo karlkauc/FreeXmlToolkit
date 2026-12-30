@@ -136,6 +136,25 @@ public final class SchemaSlice {
         return new Similar(bestShared >= 2 && everyName && bestOwn <= bestShared, List.copyOf(found));
     }
 
+    /**
+     * Element paths the schema declares, one per line with their attributes ({@code /a/b @id}): the ones whose last
+     * name {@code wanted} accepts first, then the rest, the shortest paths first.
+     *
+     * @return at most {@code max} paths; empty when the schema declares no global element
+     */
+    static String pathsText(XsdSchema schema, java.util.function.Predicate<String> wanted, int max) {
+        List<List<String>> all = ALL_PATHS.computeIfAbsent(schema, SchemaSlice::allPaths);
+        StringBuilder text = new StringBuilder();
+        all.stream().sorted(Comparator.<List<String>, Boolean>comparing(p -> !wanted.test(p.getLast()))
+                .thenComparing(List::size)).limit(max).forEach(path -> {
+                    text.append(text.isEmpty() ? "/" : "\n/").append(String.join("/", path));
+                    XsdInstanceLocator.locateElement(schema, path).ifPresent(located ->
+                            XsdInstanceLocator.attributesOf(located.declaration(), schema).forEach(a ->
+                                    text.append(" @").append(XsdInstanceLocator.instanceName(a))));
+                });
+        return all.size() > max ? text + "\n… more paths" : text.toString();
+    }
+
     private static boolean endsWith(List<String> path, List<String> tail) {
         int offset = path.size() - tail.size();
         if (offset < 0) {
@@ -285,6 +304,11 @@ public final class SchemaSlice {
      * children (alternatives of a choice in parentheses), attributes and documentation.
      */
     public String toText() {
+        return toText(false);
+    }
+
+    /** @param fileNamesOnly name the declaring file without its folders (a request to a provider) */
+    String toText(boolean fileNamesOnly) {
         XsdNode declaration = located.declaration();
         StringBuilder text = new StringBuilder();
         String name = XsdInstanceLocator.instanceName(located.particle());
@@ -322,7 +346,7 @@ public final class SchemaSlice {
         }
         String declaredIn = declaredIn(declaration);
         if (declaredIn != null) {
-            text.append("\ndeclared in ").append(declaredIn);
+            text.append("\ndeclared in ").append(fileNamesOnly ? Path.of(declaredIn).getFileName() : declaredIn);
         }
         return text.toString();
     }

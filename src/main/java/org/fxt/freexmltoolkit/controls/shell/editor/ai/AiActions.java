@@ -15,6 +15,7 @@ import org.fxt.freexmltoolkit.controls.shell.editor.EditorFileType;
 import org.fxt.freexmltoolkit.controls.shell.editor.EditorHost;
 import org.fxt.freexmltoolkit.controls.shell.editor.OpenDocument;
 import org.fxt.freexmltoolkit.controls.shell.editor.ValidationProblem;
+import org.fxt.freexmltoolkit.controls.shell.editor.ValidationRunner;
 import org.fxt.freexmltoolkit.i18n.I18n;
 import org.fxt.freexmltoolkit.service.SandboxedQuery;
 import org.fxt.freexmltoolkit.service.ai.AiSettings;
@@ -27,6 +28,7 @@ import org.fxt.freexmltoolkit.service.ai.agent.XsltVerifier;
 import org.fxt.freexmltoolkit.service.ai.context.AiContext;
 import org.fxt.freexmltoolkit.service.ai.context.ContextBudget;
 import org.fxt.freexmltoolkit.service.ai.context.ContextBuilder;
+import org.fxt.freexmltoolkit.service.ai.context.DataLevel;
 import org.fxt.freexmltoolkit.service.ai.context.ValidationProblemFacts;
 import org.fxt.freexmltoolkit.service.ai.provider.ChatProvider;
 import org.fxt.freexmltoolkit.service.ai.provider.ProviderConfig;
@@ -145,7 +147,12 @@ public final class AiActions {
         }
         start(host, xquery ? "ask_xquery" : "ask_xpath", I18n.t(xquery ? "AiActions.askXQuery.heading"
                 : "AiActions.askXPath.heading"), snapshot,
-                (builder, schema) -> builder.forQuery(snapshot.text, schema, question, xquery, currentQuery),
+                (builder, schema) -> {
+                    if (builder.lacksSchema(schema)) {
+                        throw new LevelTooLowException(I18n.t("AiActions.levelTooLow"));
+                    }
+                    return builder.forQuery(snapshot.text, schema, question, xquery, currentQuery);
+                },
                 xquery ? CandidateExtractor.xquery() : CandidateExtractor.xpath(),
                 (context, schema) -> new QueryVerifier(xquery ? SandboxedQuery.Language.XQUERY
                         : SandboxedQuery.Language.XPATH, snapshot.text, snapshot.uri(), context),
@@ -200,9 +207,7 @@ public final class AiActions {
         Supplier<String> targetText = target == null ? () -> null : () -> host.getDocumentText(target).orElse(null);
         start(host, "generate_xslt", I18n.t(request.refining() ? "AiActions.xsltRefine.heading"
                         : "AiActions.xslt.heading"), snapshot,
-                (builder, schema) -> builder.forStylesheet(request.source(), request.targetSample(),
-                        request.targetSchema() == null ? null : request.targetSchema().toPath(), request.notes(),
-                        request.version(), request.currentStylesheet()),
+                (builder, schema) -> stylesheetContext(builder, request),
                 CandidateExtractor.xslt(), (context, schema) -> new XsltVerifier(request.source(),
                         request.targetSample(), request.targetSchema() == null ? null : request.targetSchema().toPath(),
                         context),
@@ -245,7 +250,33 @@ public final class AiActions {
                 });
     }
 
+    /** At the level "Schema only" the schemas of source and target replace the documents, so both are needed. */
+    private static AiContext stylesheetContext(ContextBuilder builder, StylesheetRequest request) {
+        Path targetSchema = request.targetSchema() == null ? null : request.targetSchema().toPath();
+        Path sourceSchema = null;
+        if (!builder.level().allows(DataLevel.STRUCTURE)) {
+            File folder = request.sourceFile() == null ? null : request.sourceFile().getParentFile();
+            sourceSchema = ValidationRunner.declaredSchema(request.source(), folder).map(File::toPath).orElse(null);
+            boolean hasSample = request.targetSample() != null && !request.targetSample().isBlank();
+            if (!request.refining() && builder.lacksSchema(sourceSchema)
+                    || hasSample && builder.lacksSchema(targetSchema)) {
+                throw new LevelTooLowException(I18n.t("AiActions.levelTooLow.stylesheet"));
+            }
+        }
+        return builder.forStylesheet(request.source(), sourceSchema, request.targetSample(), targetSchema,
+                request.notes(), request.version(), request.currentStylesheet());
+    }
+
     // ---------------------------------------------------------------- the run
+
+    /** The data level does not allow what the action needs; the message tells the user. Nothing was sent. */
+    static final class LevelTooLowException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        LevelTooLowException(String message) {
+            super(message);
+        }
+    }
 
     /** Builds the request from the level and the schema of the document. */
     @FunctionalInterface

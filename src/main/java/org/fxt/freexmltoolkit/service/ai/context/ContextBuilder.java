@@ -43,6 +43,14 @@ public final class ContextBuilder {
         return level;
     }
 
+    /**
+     * Whether a request about a document would lack everything the model needs: the level sends nothing of the
+     * document, and there is no readable XSD to send instead.
+     */
+    public boolean lacksSchema(Path schemaFile) {
+        return !level.allows(DataLevel.STRUCTURE) && schemaOf(schemaFile).isEmpty();
+    }
+
     // ---------------------------------------------------------------- actions
 
     /** Explain or fix one validation problem of {@code xml}. */
@@ -86,7 +94,8 @@ public final class ContextBuilder {
                 + "Write " + (xquery ? "one XQuery 3.1 query" : "one XPath 3.1 expression")
                 + " that answers the user's question about the document. The document node is the context item. "
                 + "Declare no namespace prefixes: match namespaced elements with *:name or Q{uri}name. "
-                + "Use only element and attribute names that occur in the document outline; names are case-sensitive. "
+                + "Use only element and attribute names that occur in the document outline or the schema outline; names "
+                + "are case-sensitive. "
                 + "For questions about how often or what is most frequent, return each distinct value with its count, "
                 + "most frequent first. "
                 + (refine ? "The user is refining the " + kind + " in <" + ARTIFACT_TAG + ">: change only what the "
@@ -102,8 +111,13 @@ public final class ContextBuilder {
         // what is left for the outline: a smaller one beats none (dropped whole, the model guesses every name)
         int room = budget.maxCharacters() - system.length() - parts.stream().mapToInt(p -> p.text().length() + 2).sum()
                 - 64;
-        parts.add(new Part("outline", block("document-data", outline(xml, level.allows(DataLevel.EXCERPTS),
-                question, room)), 2));
+        if (level.allows(DataLevel.STRUCTURE)) {
+            parts.add(new Part("outline", block("document-data", outline(xml, level.allows(DataLevel.EXCERPTS),
+                    question, room)), 2));
+        } else {
+            schemaPaths(schemaFile, question, room).ifPresent(s -> parts.add(new Part("schema paths",
+                    block("schema-data", "SCHEMA OUTLINE\n" + s), 2)));
+        }
         schemaOutline(schemaFile).ifPresent(s -> parts.add(new Part("schema outline", block("schema-data", s), 3)));
         return assemble(system, parts, dropped);
     }
@@ -121,15 +135,33 @@ public final class ContextBuilder {
         try {
             XmlOutline.Outline full = XmlOutline.of(new StringReader(xml), xml.getBytes(StandardCharsets.UTF_8).length,
                     words.isEmpty() ? OUTLINE_PATHS : OUTLINE_PATHS * 20, samples);
-            String text = full.select(info -> mentions(info, words), OUTLINE_PATHS).toText();
+            String text = text(full.select(info -> mentions(info, words), OUTLINE_PATHS));
             // too large for the budget: fewer paths (the ones the question names first) rather than no outline
             for (int max = OUTLINE_PATHS / 2; text.length() > room && max >= 10; max /= 2) {
-                text = full.select(info -> mentions(info, words), max).toText();
+                text = text(full.select(info -> mentions(info, words), max));
             }
             return text;
         } catch (Exception e) {
             return "(the document is not well-formed: " + e.getClass().getSimpleName() + ")";
         }
+    }
+
+    /** An outline as text that names the declared schema without its folders. */
+    private static String text(XmlOutline.Outline o) {
+        return new XmlOutline.Outline(o.root(), o.namespaces(), SchemaLocations.fileNames(o.declaredSchema()),
+                o.sizeBytes(), o.elementCount(), o.maxDepth(), o.paths(), o.truncated(), o.samples()).toText();
+    }
+
+    /** The outline of the schema in place of the document's: the paths the question names first, within the room. */
+    private static Optional<String> schemaPaths(Path schemaFile, String question, int room) {
+        return schemaOf(schemaFile).map(schema -> {
+            Set<String> words = questionWords(question);
+            String text = SchemaSlice.pathsText(schema, name -> matches(name, words), OUTLINE_PATHS);
+            for (int max = OUTLINE_PATHS / 2; text.length() > room && max >= 10; max /= 2) {
+                text = SchemaSlice.pathsText(schema, name -> matches(name, words), max);
+            }
+            return text;
+        });
     }
 
     /** The words of a question, lower case, at least three letters; a plural "s" also without it ("ISINs"). */
@@ -192,6 +224,15 @@ public final class ContextBuilder {
      */
     public AiContext forStylesheet(String source, String targetSample, Path targetSchema, String notes, String version,
                                    String currentStylesheet) {
+        return forStylesheet(source, null, targetSample, targetSchema, notes, version, currentStylesheet);
+    }
+
+    /**
+     * @param sourceSchema the schema of the source: at level {@code SCHEMA} it stands for the source's outline, which
+     *                     is not sent then; not used at the other levels
+     */
+    public AiContext forStylesheet(String source, Path sourceSchema, String targetSample, Path targetSchema,
+                                   String notes, String version, String currentStylesheet) {
         List<String> dropped = new ArrayList<>();
         boolean refine = currentStylesheet != null && !currentStylesheet.isBlank();
         boolean hasSample = targetSample != null && !targetSample.isBlank();
@@ -213,17 +254,26 @@ public final class ContextBuilder {
             parts.add(new Part("current stylesheet", "The current stylesheet:\n"
                     + block(ARTIFACT_TAG, currentStylesheet.strip()), 0));
         }
-        parts.add(new Part("source outline", block("document-data", "SOURCE\n" + outline(source,
-                level.allows(DataLevel.EXCERPTS))), 2));
-        if (hasSample) {
+        if (level.allows(DataLevel.STRUCTURE)) {
+            parts.add(new Part("source outline", block("document-data", "SOURCE\n" + outline(source,
+                    level.allows(DataLevel.EXCERPTS))), 2));
+        } else {
+            int room = budget.maxCharacters() / 3;
+            schemaPaths(sourceSchema, notes, room).ifPresent(s -> parts.add(new Part("source schema",
+                    block("schema-data", "SOURCE SCHEMA\n" + s), 2)));
+            schemaPaths(targetSchema, notes, room).ifPresent(s -> parts.add(new Part("target schema paths",
+                    block("schema-data", "TARGET SCHEMA\n" + s), 2)));
+        }
+        if (hasSample && level.allows(DataLevel.STRUCTURE)) {
             parts.add(new Part("target outline", block("document-data", "TARGET SAMPLE\n" + outline(targetSample,
                     level.allows(DataLevel.EXCERPTS))), 2));
         }
         if (level.allows(DataLevel.EXCERPTS)) {
-            parts.add(new Part("source excerpt", block("document-data", "SOURCE (start)\n" + head(source, 6_000)), 1));
+            parts.add(new Part("source excerpt", block("document-data", "SOURCE (start)\n"
+                    + head(SchemaLocations.inText(source), 6_000)), 1));
             if (hasSample) {
                 parts.add(new Part("target excerpt", block("document-data", "TARGET SAMPLE (start)\n"
-                        + head(targetSample, 6_000)), 1));
+                        + head(SchemaLocations.inText(targetSample), 6_000)), 1));
             }
         } else if (level.allows(DataLevel.STRUCTURE) && hasSample) {
             parts.add(new Part("target skeleton", block("document-data", "TARGET SAMPLE (values removed)\n"
@@ -304,15 +354,15 @@ public final class ContextBuilder {
             return "(no document)";
         }
         try {
-            return XmlOutline.of(new StringReader(xml), xml.getBytes(StandardCharsets.UTF_8).length, OUTLINE_PATHS,
-                    samples).toText();
+            return text(XmlOutline.of(new StringReader(xml), xml.getBytes(StandardCharsets.UTF_8).length, OUTLINE_PATHS,
+                    samples));
         } catch (Exception e) {
             return "(the document is not well-formed: " + e.getClass().getSimpleName() + ")";
         }
     }
 
     private static String excerpt(String xml, int line) {
-        String[] lines = xml.split("\\R", -1);
+        String[] lines = SchemaLocations.inText(xml).split("\\R", -1);
         int from = Math.max(0, line - 1 - EXCERPT_LINES);
         int to = Math.min(lines.length, line + EXCERPT_LINES);
         StringBuilder out = new StringBuilder();
@@ -351,31 +401,35 @@ public final class ContextBuilder {
     }
 
     private Optional<String> schemaSlice(Path schemaFile, Optional<String> elementPath) {
-        if (schemaFile == null || elementPath.isEmpty()) {
+        Optional<XsdSchema> loaded = schemaOf(schemaFile);
+        if (loaded.isEmpty() || elementPath.isEmpty()) {
             return Optional.empty();
         }
-        SchemaCache.Loaded loaded = SchemaCache.SHARED.load(schemaFile);
-        if (!loaded.ok()) {
-            return Optional.empty();
-        }
-        XsdSchema schema = loaded.schema();
+        XsdSchema schema = loaded.get();
         List<String> path = XsdInstanceLocator.instancePath(elementPath.get());
         return SchemaSlice.describe(schema, path, null).map(s -> block("schema-data", "What the schema declares at "
-                + s.path() + ":\n" + s.toText()));
+                + s.path() + ":\n" + s.toText(true)));
     }
 
-    private static Optional<String> schemaOutline(Path schemaFile) {
+    /** The schema when it is an XSD that can be read. */
+    private static Optional<XsdSchema> schemaOf(Path schemaFile) {
         if (schemaFile == null) {
             return Optional.empty();
         }
         SchemaCache.Loaded loaded = SchemaCache.SHARED.load(schemaFile);
-        if (!loaded.ok()) {
+        return loaded.ok() ? Optional.of(loaded.schema()) : Optional.empty();
+    }
+
+    private static Optional<String> schemaOutline(Path schemaFile) {
+        Optional<XsdSchema> loaded = schemaOf(schemaFile);
+        if (loaded.isEmpty()) {
             return Optional.empty();
         }
-        XsdSchema schema = loaded.schema();
+        XsdSchema schema = loaded.get();
         StringBuilder text = new StringBuilder("target namespace: " + schema.getTargetNamespace());
         for (String global : SchemaSlice.globalElementNames(schema)) {
-            SchemaSlice.describe(schema, List.of(global), null).ifPresent(s -> text.append("\n\n").append(s.toText()));
+            SchemaSlice.describe(schema, List.of(global), null).ifPresent(s -> text.append("\n\n")
+                    .append(s.toText(true)));
         }
         return Optional.of(text.toString());
     }

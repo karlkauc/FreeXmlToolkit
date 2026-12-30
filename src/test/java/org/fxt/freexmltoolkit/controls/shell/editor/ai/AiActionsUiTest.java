@@ -288,6 +288,39 @@ class AiActionsUiTest {
         assertEquals(1, server.requests().size(), "no repair round");
     }
 
+    @Test
+    void theSchemaLevelWithoutASchemaSendsNothingAndSaysWhy() throws Exception {
+        configure();
+        set(AiSettings.KEY_DATA_LEVEL, "SCHEMA");
+        Path xml = Files.writeString(temp.resolve("plain.xml"), "<plain><n>x</n></plain>");
+        WaitForAsyncUtils.waitForAsyncFx(10_000, () -> host.openFile(xml));
+        waitFor(() -> host.getActiveText().map(t -> t.contains("<plain>")).orElse(false));
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.askQuery(host, "all n", false, text -> { }));
+        waitFor(() -> lookupText("#ai-proposal-status").contains("Schema only") || !server.requests().isEmpty());
+        assertTrue(server.requests().isEmpty(), "nothing may be sent");
+        assertTrue(lookupText("#ai-proposal-status").contains("Settings → AI"), lookupText("#ai-proposal-status"));
+
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.generateStylesheet(host, new AiActions.StylesheetRequest(
+                "<plain/>", "plain.xml", xml.toFile(), "<out/>", null, null, "", "3.0")));
+        waitFor(() -> lookupText("#ai-proposal-status").contains("stylesheet") || !server.requests().isEmpty());
+        assertTrue(server.requests().isEmpty(), "nothing may be sent");
+    }
+
+    @Test
+    void theSchemaLevelUsesTheSchemaTheSourceDeclares() throws Exception {
+        configure();
+        set(AiSettings.KEY_DATA_LEVEL, "SCHEMA");
+        Path xml = openDocument();
+        server.reply(answer("```xml\n<xsl:stylesheet version=\\\"3.0\\\" xmlns:xsl=\\\"http://www.w3.org/1999/XSL/Transform\\\">"
+                + "<xsl:template match=\\\"/\\\"><root><n>1</n></root></xsl:template></xsl:stylesheet>\n```"));
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.generateStylesheet(host, new AiActions.StylesheetRequest(
+                XML, "doc.xml", xml.toFile(), "<root><n>1</n></root>", null, temp.resolve("s.xsd").toFile(), "", "3.0")));
+        waitFor(() -> lookupText("#ai-proposal-status").startsWith("Verified"));
+        String body = server.last().body();
+        assertTrue(body.contains("SOURCE SCHEMA"), body);
+        assertFalse(body.contains(" bytes"), body);
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private Button waitForVisible(String id) throws Exception {

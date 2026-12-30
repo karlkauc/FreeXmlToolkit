@@ -148,6 +148,9 @@ final class AiConversation {
             AiContext context;
             try {
                 context = contextFactory.build(setup.builder(), schemaFile);
+            } catch (AiActions.LevelTooLowException e) {
+                Platform.runLater(() -> endWithoutAnswer(e.getMessage()));
+                return;
             } catch (RuntimeException e) {
                 Platform.runLater(() -> endWithoutAnswer(I18n.t("AiActions.failed",
                     org.fxt.freexmltoolkit.service.NetworkErrors.isNetworkFailure(e)

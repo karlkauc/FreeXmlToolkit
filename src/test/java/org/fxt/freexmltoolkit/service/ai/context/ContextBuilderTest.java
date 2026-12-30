@@ -237,4 +237,70 @@ class ContextBuilderTest {
         assertTrue(context.systemPrompt().contains("names that occur in the document outline"));
         assertTrue(context.systemPrompt().contains("most frequent first"));
     }
+
+    private static final String LOCATED = "<root xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" "
+            + "xsi:noNamespaceSchemaLocation=\"file:///C:/Users/jane doe/s.xsd\"><n>1</n><onlyInDocument/></root>";
+
+    @Test
+    void theSchemaLevelSendsTheSchemaAndNothingOfTheDocument() {
+        ContextBuilder builder = new ContextBuilder(DataLevel.SCHEMA, ContextBudget.DEFAULT);
+        for (AiContext context : List.of(builder.forQuery(LOCATED, schema, "count n", false),
+                builder.forQuery(LOCATED, null, "count n", false),
+                builder.forStylesheet(LOCATED, LOCATED, schema, "", "3.0"),
+                builder.forStylesheet(LOCATED, LOCATED, null, "", "3.0"))) {
+            String sent = context.preview();
+            for (String leak : new String[] {"onlyInDocument", "×", " bytes", "jane", "s.xsd", "<document-data>\n"}) {
+                assertFalse(context.userText().contains(leak), leak + " in " + sent);
+            }
+        }
+        assertTrue(builder.forQuery(LOCATED, schema, "count n", false).userText().contains("/root/n @code"),
+                "the paths come from the schema");
+    }
+
+    @Test
+    void aSchemaLocationIsSentAsFileNameOnly() {
+        String pairs = "<r xmlns=\"urn:a\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" "
+                + "xsi:schemaLocation=\"urn:a file:///home/jane/schemas/a.xsd urn:b C:\\Users\\jane\\b.xsd\"><n>x</n></r>";
+        for (DataLevel level : new DataLevel[] {DataLevel.STRUCTURE, DataLevel.EXCERPTS}) {
+            ContextBuilder builder = new ContextBuilder(level, ContextBudget.DEFAULT);
+            for (String xml : List.of(pairs, LOCATED)) {
+                for (AiContext context : List.of(builder.forQuery(xml, null, "q", false),
+                        builder.forStylesheet(xml, xml, null, "", "3.0"),
+                        builder.forProblem(xml, null, new ValidationProblemFacts("XSD", "error", 1, 1, "m", null, null),
+                                true))) {
+                    assertFalse(context.userText().contains("jane"), level + ": " + context.userText());
+                    assertTrue(context.userText().contains(".xsd"), level + ": " + context.userText());
+                }
+            }
+            assertTrue(builder.forQuery(pairs, null, "q", false).userText().contains("urn:a a.xsd urn:b b.xsd"));
+        }
+    }
+
+    @Test
+    void aSchemaFileIsNamedWithoutItsFolders(@TempDir Path jane) throws Exception {
+        Files.writeString(jane.resolve("types.xsd"), "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">"
+                + "<xs:element name=\"root\" type=\"xs:string\"/></xs:schema>");
+        Path main = Files.writeString(jane.resolve("main.xsd"), "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">"
+                + "<xs:include schemaLocation=\"types.xsd\"/></xs:schema>");
+        for (DataLevel level : DataLevel.values()) {
+            ContextBuilder builder = new ContextBuilder(level, ContextBudget.DEFAULT);
+            for (AiContext context : List.of(builder.forQuery("<root/>", main, "q", false),
+                    builder.forProblem("<root/>", main, new ValidationProblemFacts("XSD", "error", 1, 1, "m", null, null),
+                            true))) {
+                assertFalse(context.preview().contains(jane.toString()), context.preview());
+            }
+        }
+    }
+
+    @Test
+    void schemaLocationsBecomeFileNames() {
+        assertEquals("urn:a a.xsd", SchemaLocations.fileNames("urn:a https://host/x/a.xsd?user=jane"));
+        assertEquals("a.xsd", SchemaLocations.fileNames("../jane doe/a.xsd"));
+        assertEquals("a.xsd", SchemaLocations.fileNames("C:\\Users\\jane doe\\a.xsd"));
+        assertEquals("a.xsd", SchemaLocations.fileNames("urn:a file:/C:/jane doe/a.xsd"));
+        assertEquals("<r x:schemaLocation='urn:a\n a.xsd'/>",
+                SchemaLocations.inText("<r x:schemaLocation='urn:a\n /home/jane/a.xsd'/>"));
+        String xsd = "<xs:import schemaLocation=\"../types/a.xsd\"/>";
+        assertEquals(xsd, SchemaLocations.inText(xsd), "a relative import is needed for a fix");
+    }
 }

@@ -50,6 +50,13 @@ Every request is built for the task, within a size limit, and contains only what
 | **Structure** | Also the outline of the document (element paths, counts) with values removed |
 | **Excerpts** | Also the lines around the place in question (for a fix) or sample values (for a query or a stylesheet) |
 
+- **Schema only** sends nothing of the document for a query or a stylesheet: the model gets the element paths of the
+  schema instead. Without an XSD nothing is sent, and the AI panel says that this level is not enough. A new stylesheet
+  needs an XSD that the source document declares, and the **schema** of the target sample in the dialog. To send the
+  document's outline as well, allow **Structure** under **Settings → AI**.
+- For a problem, **Schema only** also names the element's place in the document (for example `/root/item[2]`).
+- The location of a schema (`xsi:schemaLocation`) is sent as file name only, at every level: a full path can hold a user
+  name.
 - *May be sent (local models)* applies to providers on this computer; default **Excerpts**.
 - *May be sent (remote providers)* caps every other provider; default **Schema only**.
 - The document is never sent whole. Large documents are outlined, not read.
