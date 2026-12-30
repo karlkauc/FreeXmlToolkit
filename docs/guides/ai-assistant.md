@@ -48,12 +48,16 @@ Every request is built for the task, within a size limit, and contains only what
 |---|---|
 | **Schema only** | Names, types and documentation from the schema; the place of the problem; your question; error messages with document values removed; the Schematron rule that reported the problem, as written in its file; published FundsXML reference data |
 | **Structure** | Also the outline of the document (element paths, counts) with values removed |
-| **Excerpts** | Also the lines around the place in question (for a fix) or sample values (for a query or a stylesheet) |
+| **Excerpts** | Also the lines around the place in question (for a fix) or sample values (for a query or a stylesheet). An error in a stylesheet or a Schematron can only be fixed at this level |
 
 - **Schema only** sends nothing of the document for a query or a stylesheet: the model gets the element paths of the
   schema instead. Without an XSD nothing is sent, and the AI panel says that this level is not enough. A new stylesheet
   needs an XSD that the source document declares, and the **schema** of the target sample in the dialog. To send the
   document's outline as well, allow **Structure** under **Settings → AI**.
+- To fix an error in an **XSLT stylesheet** or a **Schematron**, the model gets the message, the lines around it and the
+  names the file declares (templates, functions, variables, rules). The file is your document, so this needs
+  **Excerpts**; at a lower level nothing is sent, and the AI panel says so. Remote providers are at *Schema only* until
+  you change it.
 - For a problem, **Schema only** also names the element's place in the document (for example `/root/item[2]`).
 - The location of a schema (`xsi:schemaLocation`) is sent as file name only, at every level: a full path can hold a user
   name.
@@ -90,6 +94,12 @@ Right-click a problem in the **Problems** list or the Validation panel → **Fix
   removed**. When it cannot tell, the fix is marked **not checked** (see
   [below](#not-verified)). When the same message stands at several places, the fix has to solve the one you picked. The AI panel at the bottom shows the change side by side and the checks; **Apply** makes it one edit
   (Ctrl+Z undoes it). Quick fixes from the Schematron stay first in the menu: they are deterministic.
+
+**Errors in stylesheets and Schematrons.** What the editor reports while you type in an XSLT or Schematron tab is fixed
+the same way, but checked by the check that reported it: the stylesheet is compiled, the Schematron is checked and
+compiled. Silencing an error is not a fix, so a change is *not verified* when it removes an element or turns a test
+into a constant such as `true()`. A fix that compiles can still mean something else, so read the comparison. Errors in an included
+module are fixed in that module's own tab. A file that is not well-formed has to be repaired by hand first.
 
 ![A fix proposed by the model, verified against the schema and shown side by side in the AI panel](../img/ai-assistant-proposal.png)
 
@@ -139,7 +149,8 @@ unverified…** asks once more; use it only after checking the proposal yourself
 
 A fix is shown as **not checked** when the application has no way to confirm it: the validation did not run (the schema
 or Schematron cannot be loaded, or the time limit was reached), or it does not report the problem before the change
-either. The latter applies to the messages the editor shows while you type in XSLT, Schematron and XProc documents. The model is
+either. The latter applies to the messages the editor shows while you type in XProc documents, and to a stylesheet that
+reads a file while it is compiled. The model is
 not asked again in this case; the reason is listed below the proposal.
 
 An answer that reaches the provider's length limit is cut, typically a long stylesheet. The run then ends at once and
@@ -172,7 +183,7 @@ Run the evaluation set yourself against the model you want to use:
 FXT_AI_KEY=… ./gradlew aiEval -Pai.kind=anthropic -Pai.baseUrl=https://api.anthropic.com -Pai.model=<model>
 ```
 
-It runs 42 cases (XPath, XQuery, XSLT, fixes, one explanation; 19 of them on a FundsXML document of 600 KB, most in German) through the same generate–check–repair loop and writes
+It runs 48 cases (XPath, XQuery, XSLT, fixes, fixes of stylesheets and Schematrons, one explanation; 19 of them on a FundsXML document of 600 KB, most in German) through the same generate–check–repair loop and writes
 `build/ai-eval.md`: verified on the first try, after repair, or not at all, and whether a query's result is the
 expected one (the report also shows each query the model wrote). `-Pai.levels=SCHEMA,STRUCTURE,EXCERPTS` runs them at
 several data levels, `-Pai.cases=g01,g02` only some of them. The large document needs a model with room for about 12,000

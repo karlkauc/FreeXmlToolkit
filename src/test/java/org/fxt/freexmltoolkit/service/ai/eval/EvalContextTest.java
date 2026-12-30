@@ -98,4 +98,35 @@ class EvalContextTest {
                     : Stream.of(line.substring(children + 13).split(", ")).map(name -> path + "/" + name));
         }).anyMatch(p -> p.endsWith("/" + tail));
     }
+
+    /** The solution of a code case must pass the verifier, else the case would measure nothing. */
+    @Test
+    void theExpectedCorrectionOfEveryCodeCaseIsVerified(@org.junit.jupiter.api.io.TempDir java.nio.file.Path work)
+            throws Exception {
+        java.util.Map<String, String[]> solutions = java.util.Map.of(
+                "c01", new String[] {"//*:value-of/@select", "$fundCurrency"},
+                "c02", new String[] {"//*:for-each/@select", "position[@type='EQ']"},
+                "c03", new String[] {"//*:call-template/@name", "format-amount"},
+                "c04", new String[] {"//*:if/@test", "starts-with(isin, 'LU')"},
+                "c05", new String[] {"//*:assert/@test", "abs($sum - 100) lt 0.01"},
+                "c06", new String[] {"//*:assert/@test", "f:isin"});
+        EvalSet set = new EvalSet(work);
+        for (String id : solutions.keySet()) {
+            EvalSet.Case c = set.load(id);
+            var limits = org.fxt.freexmltoolkit.service.ai.tool.ToolLimits.DEFAULTS;
+            var verifier = c.kind().equals("fix_xslt")
+                    ? org.fxt.freexmltoolkit.service.ai.agent.CodeFixVerifier.xslt(c.xml(), c.problem(), null,
+                            java.util.Map.of(), limits)
+                    : org.fxt.freexmltoolkit.service.ai.agent.CodeFixVerifier.schematron(c.xml(), c.problem(), null, limits);
+            com.google.gson.JsonObject fix = new com.google.gson.JsonObject();
+            fix.addProperty("xpath", solutions.get(id)[0]);
+            fix.addProperty("mode", "SET_VALUE");
+            fix.addProperty("replacement", solutions.get(id)[1]);
+            var verification = verifier.verify(fix.toString(),
+                    org.fxt.freexmltoolkit.service.ai.provider.CancelToken.none());
+            org.junit.jupiter.api.Assertions.assertTrue(verification.verified(), id + ": " + verification);
+            org.junit.jupiter.api.Assertions.assertTrue(verifier.planFor(fix.toString()).applyTo(c.xml())
+                    .contains(c.expected()), id);
+        }
+    }
 }

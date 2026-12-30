@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 
 import org.fxt.freexmltoolkit.service.SandboxedQuery;
 import org.fxt.freexmltoolkit.service.ai.agent.CandidateExtractor;
+import org.fxt.freexmltoolkit.service.ai.agent.CodeFixVerifier;
 import org.fxt.freexmltoolkit.service.ai.agent.InAppToolContext;
 import org.fxt.freexmltoolkit.service.ai.agent.ProblemFixVerifier;
 import org.fxt.freexmltoolkit.service.ai.agent.QueryVerifier;
@@ -105,6 +106,12 @@ public final class AiEvalRunner {
                 extractor = CandidateExtractor.xslt();
                 verifier = new XsltVerifier(c.xml(), c.target(), c.targetSchema(), context);
             }
+            case "fix_xslt", "fix_schematron" -> {
+                extractor = CandidateExtractor.json();
+                verifier = "fix_xslt".equals(c.kind())
+                        ? CodeFixVerifier.xslt(c.xml(), c.problem(), null, java.util.Map.of(), ToolLimits.DEFAULTS)
+                        : CodeFixVerifier.schematron(c.xml(), c.problem(), null, ToolLimits.DEFAULTS);
+            }
             default -> {
                 extractor = CandidateExtractor.json();
                 verifier = new ProblemFixVerifier(c.xml(), c.problem(), c.schema(), c.schematron(), context);
@@ -127,6 +134,11 @@ public final class AiEvalRunner {
                 String got = EvalSet.normalise(q.lastOutcome().output());
                 matched = got.equals(EvalSet.normalise(c.expected()));
                 note = matched ? "" : "`" + oneLine(outcome.candidate()) + "` got: " + oneLine(got);
+            } else if (verifier instanceof CodeFixVerifier code) {
+                var plan = outcome.candidate() == null ? null : code.planFor(outcome.candidate());
+                matched = plan != null && plan.applyTo(c.xml()).contains(c.expected());
+                note = matched ? "" : oneLine(outcome.candidate()) + " — " + oneLine(outcome.verification() == null ? ""
+                        : outcome.verification().feedbackForModel());
             } else if (verifier instanceof XsltVerifier) {
                 matched = outcome.verification() != null && outcome.verification().checks().stream()
                         .anyMatch(ch -> ch.detail() != null && ch.detail().contains("identical"));

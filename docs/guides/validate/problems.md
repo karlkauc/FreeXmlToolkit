@@ -64,7 +64,8 @@ its line in the XML, so a click navigates straight to the offending element.
   PROBLEMS panel and in the side panel's list - also offers **Fix with AI** and **Explain with AI**
   (below any quick fixes). A fix is applied to a copy and validated against the same schema and
   Schematron first; the **AI** panel below the editor shows it side by side with the result of the
-  checks, and **Apply** makes it one edit (Ctrl+Z undoes it). See
+  checks, and **Apply** makes it one edit (Ctrl+Z undoes it). In an XSLT stylesheet or a Schematron, the check that
+  reported the error decides instead of a validation. See
   [Fix or explain a validation problem](../ai-assistant.md#fix-or-explain-a-validation-problem).
 
 ## Large lists: categories, search, grouping, export

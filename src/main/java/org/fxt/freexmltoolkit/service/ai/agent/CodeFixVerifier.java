@@ -25,6 +25,7 @@ import org.fxt.freexmltoolkit.service.ai.context.ValidationProblemFacts;
 import org.fxt.freexmltoolkit.service.ai.provider.CancelToken;
 import org.fxt.freexmltoolkit.service.ai.tool.ToolLimits;
 import org.fxt.freexmltoolkit.service.xmledit.EditPlan;
+import org.fxt.freexmltoolkit.service.xmledit.XPathMatchLocator;
 import org.fxt.freexmltoolkit.util.SecureXmlFactory;
 
 /**
@@ -196,24 +197,8 @@ public final class CodeFixVerifier implements FixVerifier {
 
     /** The prefixes the root element declares: a fragment of the same file may use them. */
     private static Map<String, String> rootPrefixes(String text) {
-        Map<String, String> prefixes = new java.util.LinkedHashMap<>();
-        try {
-            XMLStreamReader reader = SecureXmlFactory.createSecureXMLInputFactory()
-                    .createXMLStreamReader(new StringReader(text));
-            while (reader.hasNext()) {
-                if (reader.next() == XMLStreamConstants.START_ELEMENT) {
-                    for (int i = 0; i < reader.getNamespaceCount(); i++) {
-                        String prefix = reader.getNamespacePrefix(i);
-                        if (prefix != null && !prefix.isEmpty()) {
-                            prefixes.put(prefix, reader.getNamespaceURI(i));
-                        }
-                    }
-                    return prefixes;
-                }
-            }
-        } catch (XMLStreamException e) {
-            return prefixes; // planning the change reports it
-        }
+        Map<String, String> prefixes = new java.util.LinkedHashMap<>(XPathMatchLocator.extractRootNamespaces(text));
+        prefixes.keySet().removeIf(String::isEmpty); // a default namespace would change what the xpath selects
         return prefixes;
     }
 

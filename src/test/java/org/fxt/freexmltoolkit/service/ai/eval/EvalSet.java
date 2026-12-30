@@ -39,12 +39,13 @@ final class EvalSet {
     /**
      * One case.
      *
-     * @param kind         {@code xpath}, {@code xquery}, {@code xslt}, {@code fix} or {@code explain}
+     * @param kind         {@code xpath}, {@code xquery}, {@code xslt}, {@code fix}, {@code explain}, or {@code fix_xslt} /
+     *                     {@code fix_schematron} for an error in code (the file is {@code xml})
      * @param language     the language of the question ({@code en}, {@code de})
      * @param schema       the schema of the document, or {@code null}
      * @param targetSchema the schema of a stylesheet's output, or {@code null}
      * @param question     the question or the notes for a stylesheet
-     * @param expected     the expected result of a query, or {@code null}
+     * @param expected     the expected result of a query, what the corrected code must contain, or {@code null}
      * @param target       the wanted output of a stylesheet, or {@code null}
      * @param problem      what a fix is about, or {@code null}
      * @param needs        ends of the element paths a solution needs
@@ -109,7 +110,8 @@ final class EvalSet {
         Path schematron = c.has("schematronFile") ? resource(text(c, "schematronFile")) : null;
         String reference = text(c, "reference");
         String result = reference == null ? null : run(xml, reference, xslt || "xquery".equals(kind));
-        ValidationProblemFacts problem = !"fix".equals(kind) && !"explain".equals(kind) ? null
+        ValidationProblemFacts problem = kind.startsWith("fix_") ? checked(xml, "fix_xslt".equals(kind))
+                : !"fix".equals(kind) && !"explain".equals(kind) ? null
                 : c.has("message") ? new ValidationProblemFacts("XSD", "error", c.get("line").getAsInt(), 0,
                         text(c, "message"), null, null)
                 : reported(xml, schema, schematron, text(c, "source"));
@@ -132,6 +134,8 @@ final class EvalSet {
                     : builder.forQuery(c.xml(), c.schema(), c.question(), "xquery".equals(c.kind()));
             case "xslt" -> builder.lacksSchema(c.schema()) || builder.lacksSchema(c.targetSchema()) ? null
                     : builder.forStylesheet(c.xml(), c.schema(), c.target(), c.targetSchema(), c.question(), "3.0", null);
+            case "fix_xslt", "fix_schematron" -> !level.allows(DataLevel.EXCERPTS) ? null : builder.forCodeProblem(c.xml(),
+                    "fix_xslt".equals(c.kind()) ? "XSLT stylesheet" : "Schematron schema", c.problem());
             default -> builder.forProblem(c.xml(), c.schema(), c.schematron(), c.problem(), !"explain".equals(c.kind()));
         };
     }
@@ -186,6 +190,17 @@ final class EvalSet {
             throw new IllegalStateException("reference query " + query + ": " + outcome.errorMessage());
         }
         return outcome.output();
+    }
+
+    /** The first error the check of the editor reports. */
+    private static ValidationProblemFacts checked(String code, boolean xslt) {
+        if (xslt) {
+            var d = org.fxt.freexmltoolkit.service.XsltTransformationEngine.getInstance().checkStylesheet(code, null, null)
+                    .getFirst();
+            return new ValidationProblemFacts("XSLT", "error", d.line(), d.column(), d.problemText(), d.code(), null);
+        }
+        var e = org.fxt.freexmltoolkit.controls.shell.editor.SchematronCheckRunner.check(code).getFirst();
+        return new ValidationProblemFacts("Schematron", "error", e.line(), e.column(), e.message(), e.type().name(), null);
     }
 
     private static ValidationProblemFacts reported(String xml, Path schema, Path schematron, String source) {

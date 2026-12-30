@@ -48,6 +48,8 @@ language of explanations from the caller (`I18n.locale()`). `service/ai/agent/`:
 max 3 repairs; a refusal, `NOT_CHECKABLE` and `ANSWER_CUT` = length limit end at once), `CandidateExtractor`, verifiers `QueryVerifier` (`SandboxedQuery`, document prefixes
 NOT declared — like the Query Console), `XsltVerifier` (tools xslt_transform/validate/compare), `ProblemFixVerifier`
 (FixProposal JSON → `XPathMatchLocator`/`XPathReplacePlanner`/`EditPlan`, problem reported before and gone after, compared by number and place over all problems + no new + no content removed),
+`CodeFixVerifier` (live-check errors of XSLT / Schematron: `checkStylesheetResult`, `SchematronCheckRunner` + `compileError`;
+shares `FixProposal` and `ProblemComparison` with it; request `ContextBuilder.forCodeProblem` with `CodeDeclarations`),
 `InAppToolContext`. Every action is an `AiConversation` (UI: transcript replayed append-only, follow-ups from the
 AI panel's field re-verified with the same extractor/verifier; `placed(text, now)` tracks a taken-over result so a
 follow-up sends the user's edits as `<current-artifact>`; `ContextBuilder.forQuery/forStylesheet(…, current)` refine
