@@ -13,6 +13,7 @@ import javafx.scene.control.SeparatorMenuItem;
 import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
 import org.fxt.freexmltoolkit.controls.shell.editor.EditorFileType;
 import org.fxt.freexmltoolkit.controls.shell.editor.EditorHost;
+import org.fxt.freexmltoolkit.controls.shell.editor.FundsXmlPlugin;
 import org.fxt.freexmltoolkit.controls.shell.editor.OpenDocument;
 import org.fxt.freexmltoolkit.controls.shell.editor.ValidationProblem;
 import org.fxt.freexmltoolkit.controls.shell.editor.ValidationRunner;
@@ -322,7 +323,7 @@ public final class AiActions {
         }
         boolean local = config.isLocal(store.localHosts());
         ContextBuilder builder = new ContextBuilder(AiSettings.current().effectiveLevel(local), ContextBudget.DEFAULT,
-                I18n.locale());
+                I18n.locale(), FundsXmlPlugin.contextKnowledge());
         AiProposalView view = AiProposalView.open(host, heading);
         AiConversation conversation = new AiConversation(new Setup(host, config, local, provider, builder), actionId,
                 view, snapshot, extractor, verifierFactory, presenter, extraFiles);

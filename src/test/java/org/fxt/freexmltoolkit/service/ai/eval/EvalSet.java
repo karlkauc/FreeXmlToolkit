@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 import org.fxt.freexmltoolkit.controls.shell.editor.ValidationProblem;
 import org.fxt.freexmltoolkit.controls.shell.editor.ValidationRunner;
@@ -19,7 +20,11 @@ import org.fxt.freexmltoolkit.service.ai.context.AiContext;
 import org.fxt.freexmltoolkit.service.ai.context.ContextBudget;
 import org.fxt.freexmltoolkit.service.ai.context.ContextBuilder;
 import org.fxt.freexmltoolkit.service.ai.context.DataLevel;
+import org.fxt.freexmltoolkit.service.ai.context.DomainKnowledge;
 import org.fxt.freexmltoolkit.service.ai.context.ValidationProblemFacts;
+import org.fxt.freexmltoolkit.service.fundsxml.FundsXmlDataQuality;
+import org.fxt.freexmltoolkit.service.fundsxml.knowledge.FundsXmlContextKnowledge;
+import org.fxt.freexmltoolkit.service.fundsxml.knowledge.FundsXmlKnowledge;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -49,6 +54,9 @@ final class EvalSet {
                 String question, String expected, String target, ValidationProblemFacts problem, List<String> needs,
                 List<String> rule) {
     }
+
+    /** The knowledge pack named by {@code FXT_FUNDSXML_KNOWLEDGE_PACK}; without it the requests go without. */
+    static final DomainKnowledge.Source KNOWLEDGE = knowledge(System.getenv("FXT_FUNDSXML_KNOWLEDGE_PACK"));
 
     private final JsonObject set;
     private final Map<String, Path> schemas = new HashMap<>();
@@ -118,7 +126,7 @@ final class EvalSet {
 
     /** @param answers the language of explanations, or {@code null} to leave it to the model */
     static AiContext request(Case c, DataLevel level, Locale answers) {
-        ContextBuilder builder = new ContextBuilder(level, ContextBudget.DEFAULT, answers);
+        ContextBuilder builder = new ContextBuilder(level, ContextBudget.DEFAULT, answers, KNOWLEDGE);
         return switch (c.kind()) {
             case "xpath", "xquery" -> builder.lacksSchema(c.schema()) ? null
                     : builder.forQuery(c.xml(), c.schema(), c.question(), "xquery".equals(c.kind()));
@@ -143,6 +151,18 @@ final class EvalSet {
 
     private static long count(String words, String... wanted) {
         return java.util.Arrays.stream(words.strip().split(" ")).filter(List.of(wanted)::contains).count();
+    }
+
+    private static DomainKnowledge.Source knowledge(String pack) {
+        if (pack == null || pack.isBlank()) {
+            return DomainKnowledge.Source.NONE;
+        }
+        try {
+            DomainKnowledge knowledge = new FundsXmlContextKnowledge(FundsXmlKnowledge.load(Path.of(pack)));
+            return xml -> FundsXmlDataQuality.isFundsXml(xml) ? Optional.of(knowledge) : Optional.empty();
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     static Path resource(String name) throws Exception {

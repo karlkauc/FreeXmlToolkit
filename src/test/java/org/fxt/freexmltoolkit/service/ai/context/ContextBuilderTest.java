@@ -433,4 +433,62 @@ class ContextBuilderTest {
         assertTrue(new ContextBuilder(DataLevel.EXCERPTS, ContextBudget.DEFAULT, java.util.Locale.ENGLISH)
                 .forQuery(XML, schema, "Wie viele n?", false).systemPrompt().contains("Write explanations in English"));
     }
+
+    // ---------------------------------------------------------------- domain knowledge
+
+    /** Knows two elements of the test document and one it does not have. */
+    private static final DomainKnowledge KNOWN = new DomainKnowledge() {
+        @Override
+        public String name() {
+            return "Test vocabulary 1";
+        }
+
+        @Override
+        public List<Hit> find(String question, java.util.Locale language, int limit) {
+            return List.of(new Hit(List.of("/root/absent"), List.of(), "not in this document"),
+                    new Hit(List.of("/elsewhere/n", "/root/n"), List.of("child"), "(xs:integer) a number"));
+        }
+
+        @Override
+        public java.util.Optional<String> describe(String path, java.util.Locale language) {
+            return "/root/n".equals(path) ? java.util.Optional.of("/root/n: a number") : java.util.Optional.empty();
+        }
+    };
+
+    private static ContextBuilder knowing(DataLevel level, int budget) {
+        return new ContextBuilder(level, new ContextBudget(budget), java.util.Locale.GERMAN,
+                xml -> java.util.Optional.of(KNOWN));
+    }
+
+    @Test
+    void aQuestionIsSentWithTheElementsThatFitItAndThatTheDocumentHas() {
+        String text = knowing(DataLevel.STRUCTURE, 48_000).forQuery(XML, schema, "Wie viele Zahlen?", false).userText();
+        assertTrue(text.contains("Test vocabulary 1") && text.contains("/root/n (xs:integer) a number"), text);
+        assertFalse(text.contains("/root/absent") || text.contains("/elsewhere/n"), text);
+        assertFalse(text.contains(MARKER), text);
+    }
+
+    @Test
+    void atSchemaTheKnowledgeDoesNotDependOnTheDocument() {
+        ContextBuilder builder = knowing(DataLevel.SCHEMA, 48_000);
+        String text = builder.forQuery(XML, schema, "Wie viele Zahlen?", false).userText();
+        assertTrue(text.contains("/root/absent") && text.contains("/elsewhere/n (xs:integer) a number | children: child"),
+                text);
+        assertEquals(text, builder.forQuery("<root><other/></root>", schema, "Wie viele Zahlen?", false).userText());
+    }
+
+    @Test
+    void aProblemIsSentWithWhatIsKnownAboutItsElement() {
+        String text = knowing(DataLevel.STRUCTURE, 48_000).forProblem(XML, schema, problem(), true).userText();
+        assertTrue(text.contains("Test vocabulary 1:\n/root/n: a number"), text);
+        assertFalse(text.contains(MARKER), text);
+    }
+
+    @Test
+    void theKnowledgeIsTheFirstToGoWhenThereIsNoRoom() {
+        String xml = XML.replace("</root>", "  <!-- " + "long ".repeat(400) + "-->\n</root>");
+        int full = knowing(DataLevel.EXCERPTS, 48_000).forProblem(xml, schema, problem(), true).characters();
+        assertEquals(List.of("knowledge"), knowing(DataLevel.EXCERPTS, full - 10).forProblem(xml, schema, problem(), true)
+                .dropped());
+    }
 }

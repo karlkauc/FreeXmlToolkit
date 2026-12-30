@@ -22,7 +22,10 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class EvalContextTest {
 
-    private static final Path GAPS = Path.of("src/test/resources/ai/evals/context-gaps.txt");
+    /** With the real knowledge pack ({@code FXT_FUNDSXML_KNOWLEDGE_PACK}, 4.2.9) fewer gaps are left. */
+    private static final Path GAPS = Path.of("src/test/resources/ai/evals", EvalSet.KNOWLEDGE
+            == org.fxt.freexmltoolkit.service.ai.context.DomainKnowledge.Source.NONE ? "context-gaps.txt"
+            : "context-gaps-knowledge.txt");
 
     @TempDir
     Path work;
@@ -88,7 +91,11 @@ class EvalContextTest {
 
     /** Whether an outline line holds an element path that ends with {@code tail}; prefixes and details are ignored. */
     private static boolean names(String request, String tail) {
-        return Stream.of(request.split("\n")).filter(line -> line.startsWith("/"))
-                .map(line -> line.split(" ")[0].replaceAll("/[\\w.-]+:", "/")).anyMatch(p -> p.endsWith("/" + tail));
+        return Stream.of(request.split("\n")).filter(line -> line.startsWith("/")).flatMap(line -> {
+            String path = line.split(" ")[0].replaceAll("/[\\w.-]+:", "/");
+            int children = line.indexOf(" | children: ");
+            return Stream.concat(Stream.of(path), children < 0 ? Stream.of()
+                    : Stream.of(line.substring(children + 13).split(", ")).map(name -> path + "/" + name));
+        }).anyMatch(p -> p.endsWith("/" + tail));
     }
 }

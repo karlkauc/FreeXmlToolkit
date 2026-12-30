@@ -4,8 +4,12 @@ import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -33,10 +37,17 @@ public final class ContextBuilder {
     /** Most characters of an excerpt: a document on one line is one line, and must not leave as a whole. */
     private static final int EXCERPT_CHARS = 6_000;
     private static final int OUTLINE_PATHS = 200;
+    private static final int KNOWLEDGE_CHARS = 6_000;
+    /** Elements looked up for a question; those the document does not have are left out where it may be read. */
+    private static final int KNOWLEDGE_HITS = 40;
+    private static final int KNOWLEDGE_ELEMENTS = 15;
+    /** Most elements below a hit that are named with it. */
+    private static final int KNOWLEDGE_CHILDREN = 25;
 
     private final DataLevel level;
     private final ContextBudget budget;
     private final Locale language;
+    private final DomainKnowledge.Source knowledge;
 
     /** A builder that leaves the language of the answer to the model. */
     public ContextBuilder(DataLevel level, ContextBudget budget) {
@@ -45,9 +56,15 @@ public final class ContextBuilder {
 
     /** @param language the language of explanations (that of the user interface), or {@code null} */
     public ContextBuilder(DataLevel level, ContextBudget budget, Locale language) {
+        this(level, budget, language, DomainKnowledge.Source.NONE);
+    }
+
+    /** @param knowledge what is known about the vocabulary of the document (FundsXML) */
+    public ContextBuilder(DataLevel level, ContextBudget budget, Locale language, DomainKnowledge.Source knowledge) {
         this.level = level;
         this.budget = budget;
         this.language = language;
+        this.knowledge = knowledge;
     }
 
     public DataLevel level() {
@@ -89,6 +106,10 @@ public final class ContextBuilder {
         SchematronRuleText.of(schematronFile, problem).ifPresent(rule -> parts.add(new Part("Schematron rule",
                 "The Schematron rule that reported it (expressions in braces):\n" + block("schema-data", rule), RULE_TEXT)));
         schemaSlice(schemaFile, elementPath).ifPresent(slice -> parts.add(new Part("schema slice", slice, 3)));
+        elementPath.flatMap(p -> knowledge.forDocument(xml).flatMap(k -> k.describe("/" + String.join("/",
+                XsdInstanceLocator.instancePath(p)), language).map(d -> k.name() + ":\n" + d)))
+                .ifPresent(text -> parts.add(new Part("knowledge", block("schema-data", head(text, KNOWLEDGE_CHARS)),
+                        KNOWLEDGE)));
         if (level.allows(DataLevel.STRUCTURE)) {
             parts.add(new Part("outline", block("document-data", outline(xml, false)), 2));
         }
@@ -140,6 +161,7 @@ public final class ContextBuilder {
                     block("schema-data", "SCHEMA OUTLINE\n" + s), 2)));
         }
         schemaOutline(schemaFile).ifPresent(s -> parts.add(new Part("schema outline", block("schema-data", s), 3)));
+        knownElements(xml, question).ifPresent(parts::add);
         return assemble(system, parts, dropped);
     }
 
@@ -301,6 +323,7 @@ public final class ContextBuilder {
                     + Redactor.fragment(head(targetSample, 6_000))), 1));
         }
         schemaOutline(targetSchema).ifPresent(s -> parts.add(new Part("target schema", block("schema-data", s), 3)));
+        knownElements(source, notes).ifPresent(parts::add);
         return assemble(system, parts, dropped);
     }
 
@@ -330,6 +353,63 @@ public final class ContextBuilder {
             + "declared in namespaces), REPLACE_FRAGMENT replaces the selected element by the well-formed XML in "
             + "replacement, SET_VALUE sets the text or attribute value. Then one sentence that explains the change.";
 
+    // ---------------------------------------------------------------- knowledge
+
+    /**
+     * The elements that fit the user's words by meaning, one path a line. From level {@code STRUCTURE} on only those the
+     * document has; at {@code SCHEMA} the most usual place of each, because the request must not depend on the document.
+     */
+    private Optional<Part> knownElements(String xml, String words) {
+        if (words == null || words.isBlank()) {
+            return Optional.empty();
+        }
+        return knowledge.forDocument(xml).flatMap(k -> {
+            Map<String, Set<String>> present = level.allows(DataLevel.STRUCTURE) ? childrenByPath(xml) : null;
+            StringBuilder text = new StringBuilder();
+            int elements = 0;
+            for (DomainKnowledge.Hit hit : k.find(words, language, KNOWLEDGE_HITS)) {
+                Optional<String> path = present == null ? hit.paths().stream().findFirst()
+                        : hit.paths().stream().filter(present::containsKey).findFirst();
+                if (path.isEmpty()) {
+                    continue;
+                }
+                StringBuilder lines = new StringBuilder("\n").append(path.get()).append(' ').append(hit.meaning());
+                Collection<String> children = present == null ? hit.children() : present.get(path.get());
+                if (!children.isEmpty()) {
+                    lines.append(" | children: ").append(String.join(", ", children.stream().limit(KNOWLEDGE_CHILDREN)
+                            .toList())).append(children.size() > KNOWLEDGE_CHILDREN ? ", …" : "");
+                }
+                if (text.length() + lines.length() > KNOWLEDGE_CHARS || ++elements > KNOWLEDGE_ELEMENTS) {
+                    break;
+                }
+                text.append(lines);
+            }
+            return text.isEmpty() ? Optional.empty() : Optional.of(new Part("knowledge", "Elements that may fit the "
+                    + "words of the request, by their documentation (the best first; check them against the question):\n"
+                    + block("schema-data", k.name() + text), KNOWLEDGE));
+        });
+    }
+
+    /** Every element path of a document without prefixes, with the names of its child elements. */
+    private static Map<String, Set<String>> childrenByPath(String xml) {
+        Map<String, Set<String>> children = new HashMap<>();
+        try {
+            for (XmlOutline.PathInfo info : XmlOutline.of(new StringReader(xml), xml.length(), OUTLINE_PATHS * 20, false)
+                    .paths()) {
+                String path = info.path().replaceAll("/[^/:]+:", "/");
+                children.computeIfAbsent(path, p -> new LinkedHashSet<>());
+                int slash = path.lastIndexOf('/');
+                if (slash > 0) {
+                    children.computeIfAbsent(path.substring(0, slash), p -> new LinkedHashSet<>())
+                            .add(path.substring(slash + 1));
+                }
+            }
+        } catch (Exception e) {
+            return Map.of(); // not well-formed: nothing to compare with
+        }
+        return children;
+    }
+
     // ---------------------------------------------------------------- parts
 
     /** A part of the request; parts with a higher drop rank go first when the budget is exceeded (0 = never). */
@@ -338,8 +418,10 @@ public final class ContextBuilder {
 
     /** The rank of the Schematron rule: an addition, so it goes before anything else does. */
     private static final int RULE_TEXT = 4;
+    /** The rank of reference data: it is general, so it goes first of all. */
+    private static final int KNOWLEDGE = 5;
     /** The order in which ranks are dropped. */
-    private static final List<Integer> DROP_ORDER = List.of(RULE_TEXT, 1, 2, 3);
+    private static final List<Integer> DROP_ORDER = List.of(KNOWLEDGE, RULE_TEXT, 1, 2, 3);
 
     /** What every system prompt ends with: the language of the explanation, which must not reach into the code. */
     private String languageRule() {

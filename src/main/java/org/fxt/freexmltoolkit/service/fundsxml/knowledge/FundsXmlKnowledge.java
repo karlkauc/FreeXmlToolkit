@@ -556,6 +556,26 @@ public final class FundsXmlKnowledge {
         return entry.docWords().contains(w) ? 1 : 0;
     }
 
+    /** Whether the search can find anything for a word (as {@link #words} writes it). */
+    boolean knows(String word) {
+        return idf.containsKey(word) || synonyms.containsKey(word);
+    }
+
+    /** The names of the elements declared below {@code path}. */
+    List<String> childNames(String path) {
+        List<String> names = new ArrayList<>();
+        for (String decl : byPath.getOrDefault(path, List.of())) {
+            arr(type(str(element(decl), "type")), "children").forEach(c -> names.add(str(element(c.getAsString()),
+                    "name")));
+        }
+        return names.stream().distinct().toList();
+    }
+
+    /** Every path of the declarations at {@code path}, in the order of the pack. */
+    List<String> placesOf(String path) {
+        return byPath.getOrDefault(path, List.of()).stream().flatMap(d -> pathsOf.get(d).stream()).distinct().toList();
+    }
+
     /** What is allowed at a path (or one of its attributes). */
     public JsonObject describe(String path, String attribute, String lang) {
         String p = path.strip();

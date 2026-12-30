@@ -13,11 +13,13 @@ import org.fxt.freexmltoolkit.plugin.PluginContext;
 import org.fxt.freexmltoolkit.plugin.PluginMenuItem;
 import org.fxt.freexmltoolkit.plugin.PluginUi;
 import org.fxt.freexmltoolkit.service.PropertiesService;
+import org.fxt.freexmltoolkit.service.ai.context.DomainKnowledge;
 import org.fxt.freexmltoolkit.service.fundsxml.FundsXmlCache;
 import org.fxt.freexmltoolkit.service.fundsxml.FundsXmlExtensionService;
 import org.fxt.freexmltoolkit.service.fundsxml.FundsXmlPropertyKeys;
 import org.fxt.freexmltoolkit.service.fundsxml.FundsXmlStartupSync;
 import org.fxt.freexmltoolkit.service.fundsxml.FundsXmlUpdateChecker;
+import org.fxt.freexmltoolkit.service.fundsxml.knowledge.FundsXmlContextKnowledge;
 import org.fxt.freexmltoolkit.service.fundsxml.knowledge.FundsXmlKnowledgeStore;
 import org.fxt.freexmltoolkit.service.fundsxml.knowledge.FundsXmlKnowledgeTools;
 import org.fxt.freexmltoolkit.util.ProjectLinks;
@@ -73,6 +75,12 @@ public final class FundsXmlPlugin implements FxtPlugin {
                 showHint(ui);
             }
         });
+    }
+
+    /** The knowledge pack for the AI actions of the editor; empty for other documents or while the extension is off. */
+    public static DomainKnowledge.Source contextKnowledge() {
+        return FundsXmlContextKnowledge.source(FundsXmlKnowledgeStore.getInstance(), FundsXmlPlugin::activeSchemaVersion,
+                FundsXmlRunner::isEnabled);
     }
 
     /**
