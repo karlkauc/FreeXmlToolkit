@@ -4676,6 +4676,8 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <li><strong>Number fields</strong> (such as Min and Max occurs in the Properties panel, and those in Settings) keep their value when
   they are emptied or hold letters. Before, emptying one could cause an internal error, and the field stayed empty.
   This also holds for the time fields of the grid, where an emptied hour became <code>00</code>, and for facet values.</li>
+<li><strong>Excel export</strong> no longer fails on computers where Java cannot measure fonts. Before, the first export of a session
+  stopped without a message, and the spreadsheet converter did nothing until the next start of the application.</li>
 <li><strong>Properties panel</strong>: Use, Form, Process contents and the schema's form defaults are picked from their two or three
   valid values and no longer take free text. An invalid Use or Form from a file stays until you
   pick another value.</li>
