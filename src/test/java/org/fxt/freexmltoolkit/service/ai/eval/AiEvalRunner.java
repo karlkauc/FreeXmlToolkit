@@ -112,6 +112,11 @@ public final class AiEvalRunner {
                         ? CodeFixVerifier.xslt(c.xml(), c.problem(), null, java.util.Map.of(), ToolLimits.DEFAULTS)
                         : CodeFixVerifier.schematron(c.xml(), c.problem(), null, ToolLimits.DEFAULTS);
             }
+            case "schematron_rule" -> {
+                extractor = CandidateExtractor.schematron();
+                verifier = new org.fxt.freexmltoolkit.service.ai.agent.SchematronRuleVerifier(c.xml(), null, null, null,
+                        ToolLimits.DEFAULTS);
+            }
             case "fix_group" -> {
                 extractor = CandidateExtractor.json();
                 verifier = new org.fxt.freexmltoolkit.service.ai.agent.GroupFixVerifier(c.xml(),
@@ -145,6 +150,10 @@ public final class AiEvalRunner {
                 matched = plan != null && plan.applyTo(c.xml()).contains(c.expected());
                 note = matched ? "" : oneLine(outcome.candidate()) + " — " + oneLine(outcome.verification() == null ? ""
                         : outcome.verification().feedbackForModel());
+            } else if (c.kind().equals("schematron_rule")) {
+                matched = outcome.candidate() != null && EvalSet.separates(c, outcome.candidate());
+                note = matched ? "" : oneLine(outcome.verification() == null ? "" : outcome.verification()
+                        .feedbackForModel()) + " — " + oneLine(outcome.candidate());
             } else if (verifier instanceof XsltVerifier) {
                 matched = outcome.verification() != null && outcome.verification().checks().stream()
                         .anyMatch(ch -> ch.detail() != null && ch.detail().contains("identical"));

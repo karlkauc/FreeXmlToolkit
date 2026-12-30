@@ -51,6 +51,8 @@ NOT declared — like the Query Console), `XsltVerifier` (tools xslt_transform/v
 `CodeFixVerifier` (live-check errors of XSLT / Schematron: `checkStylesheetResult`, `SchematronCheckRunner` + `compileError`;
 shares `FixProposal` and `ProblemComparison` with it; request `ContextBuilder.forCodeProblem` with `CodeDeclarations`), `GroupFixVerifier` (one change for a group, `forProblemGroup`,
 `ProblemPlaces`; `AiActions.groupItems` in `ProblemsPanel.groupMenu`, `AiChangeList`; validation shared in `DocumentValidation`),
+`SchematronRuleVerifier` (rule from a description: `ContextBuilder.forSchematronRule`, `service/SchematronRule` = parse / `addTo` an
+open Schematron, `SchematronServiceImpl.runIsolated`; `AiActions.askForSchematronRule` → `SchematronRuleDialog`, Validation panel),
 `InAppToolContext`. Every action is an `AiConversation` (UI: transcript replayed append-only, follow-ups from the
 AI panel's field re-verified with the same extractor/verifier; `placed(text, now)` tracks a taken-over result so a
 follow-up sends the user's edits as `<current-artifact>`; `ContextBuilder.forQuery/forStylesheet(…, current)` refine

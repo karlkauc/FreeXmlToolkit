@@ -159,4 +159,31 @@ class EvalContextTest {
                     verifier.planFor(fix.toString()).applyTo(c.xml()), id);
         }
     }
+
+    /** The same for the rules from a description: a right rule is verified and separates the documents held back. */
+    @Test
+    void aRightRuleOfEveryDescriptionIsVerified(@TempDir Path folder) throws Exception {
+        java.util.Map<String, String[]> solutions = java.util.Map.of(
+                "r01", new String[] {"f:fund[@currency = 'EUR']", "number(f:nav) gt 100",
+                    "/f:funds/f:fund[1]/f:nav := 90", "urn:funds"},
+                "r02", new String[] {"order/item", "not(@sku = preceding-sibling::item/@sku)",
+                    "/orders/order[1]/item[2]/@sku := A", "urn:unused"},
+                "r03", new String[] {"Portfolio", "abs(sum(.//Position/TotalPercentage/xs:decimal(.)) - 100) le 0.01",
+                    "(//TotalPercentage)[1] := 50", "urn:unused"});
+        EvalSet set = new EvalSet(folder);
+        for (String id : solutions.keySet()) {
+            EvalSet.Case c = set.load(id);
+            String[] s = solutions.get(id);
+            String rule = "<!-- wrong-example: " + s[2] + " --><sch:schema xmlns:sch=\"http://purl.oclc.org/dsdl/schematron\" "
+                    + "queryBinding=\"xslt2\"><sch:ns prefix=\"f\" uri=\"" + s[3] + "\"/><sch:ns prefix=\"xs\" "
+                    + "uri=\"http://www.w3.org/2001/XMLSchema\"/><sch:pattern><sch:rule context=\"" + s[0] + "\"><sch:assert test=\""
+                    + s[1] + "\">wrong</sch:assert></sch:rule></sch:pattern></sch:schema>";
+            var verification = new org.fxt.freexmltoolkit.service.ai.agent.SchematronRuleVerifier(c.xml(), null, null, null,
+                    org.fxt.freexmltoolkit.service.ai.tool.ToolLimits.DEFAULTS).verify(rule,
+                            org.fxt.freexmltoolkit.service.ai.provider.CancelToken.none());
+            assertTrue(verification.verified(), id + ": " + verification);
+            assertTrue(EvalSet.separates(c, rule), id);
+            assertFalse(EvalSet.separates(c, rule.replace(s[1], "true()")), id);
+        }
+    }
 }

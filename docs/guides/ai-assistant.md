@@ -50,7 +50,8 @@ Every request is built for the task, within a size limit, and contains only what
 | **Structure** | Also the outline of the document (element paths, counts) with values removed |
 | **Excerpts** | Also the lines around the place in question (for a fix) or sample values (for a query or a stylesheet). An error in a stylesheet or a Schematron can only be fixed at this level |
 
-- **Schema only** sends nothing of the document for a query or a stylesheet: the model gets the element paths of the
+- For a Schematron rule, only the query binding and the namespaces of an open Schematron are sent, none of its rules.
+- **Schema only** sends nothing of the document for a query, a stylesheet or a Schematron rule: the model gets the element paths of the
   schema instead. Without an XSD nothing is sent, and the AI panel says that this level is not enough. A new stylesheet
   needs an XSD that the source document declares, and the **schema** of the target sample in the dialog. To send the
   document's outline as well, allow **Structure** under **Settings → AI**.
@@ -127,6 +128,26 @@ instead of namespace prefixes, so it runs in the console as it was checked.
 
 When the console already holds a query, **Ask AI…** sends it along and the AI **refines** it ("only the first
 three", "also the currency") instead of starting over — this includes queries you wrote or changed yourself.
+
+### A Schematron rule from a description
+
+**Validation panel → Schematron rule with AI…**: describe one business rule in your own words ("the weights of all
+positions of a portfolio add up to 100 %"). Choose
+
+- a **correct document**, by default the active XML document,
+- if you have one, a **wrong document** that breaks the rule,
+- where the rule goes: a **new Schematron**, or one that is **open in a tab**.
+
+The rule is *verified* when it compiles, applies to something in the correct document, reports nothing there and does
+report the wrong document. For an open Schematron the whole file must still compile with the new rule. While it is checked, the
+rule sees only these documents: no other file, no network.
+
+Without a wrong document the AI names a value that breaks the rule, and the report shows it. That proves less: the rule
+reacts to what the AI had in mind. **Check that this is what you had in mind too**, or use a document with a real mistake.
+When the *correct* document is reported, look at the findings in the report: the rule may be right and the document wrong.
+
+**Open as new document** shows the rule in a new tab, **Add to …** puts it behind the last pattern of the open Schematron as one
+edit; the rest of the file stays as it is. When that Schematron has phases, add the new pattern to the phases it belongs to.
 
 ### A stylesheet from a target sample
 

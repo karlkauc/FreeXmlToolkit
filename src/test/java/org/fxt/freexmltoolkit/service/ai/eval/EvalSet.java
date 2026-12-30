@@ -41,7 +41,8 @@ final class EvalSet {
      *
      * @param kind         {@code xpath}, {@code xquery}, {@code xslt}, {@code fix}, {@code explain}, or {@code fix_xslt} /
      *                     {@code fix_schematron} for an error in code (the file is {@code xml}), or {@code fix_group}
-     *                     ({@code editAll} breaks the document in many places)
+     *                     ({@code editAll} breaks the document in many places), or {@code schematron_rule} for a rule
+     *                     from the description {@code question}
      * @param language     the language of the question ({@code en}, {@code de})
      * @param schema       the schema of the document, or {@code null}
      * @param targetSchema the schema of a stylesheet's output, or {@code null}
@@ -52,10 +53,12 @@ final class EvalSet {
      * @param problem      what a fix is about, or {@code null}
      * @param needs        ends of the element paths a solution needs
      * @param rule         texts of the Schematron rule that say what the problem means
+     * @param wrong        a document a new rule must report; neither the model nor the verifier sees it
+     * @param right        another document it must accept, or {@code null}
      */
     record Case(String id, String kind, String language, String xml, Path schema, Path targetSchema, Path schematron,
                 String question, String expected, String target, ValidationProblemFacts problem, List<String> needs,
-                List<String> rule) {
+                List<String> rule, String wrong, String right) {
     }
 
     /** The knowledge pack named by {@code FXT_FUNDSXML_KNOWLEDGE_PACK}; without it the requests go without. */
@@ -126,7 +129,27 @@ final class EvalSet {
         return new Case(text(c, "id"), kind, c.has("lang") ? text(c, "lang") : "en", xml, schema, targetSchema,
                 schematron, xslt ? c.has("notes") ? text(c, "notes") : "" : text(c, "question"),
                 xslt ? null : c.has("editAll") ? correct : result != null ? result : text(c, "expected"),
-                !xslt ? null : result != null ? result : text(c, "target"), problem, list(c, "needs"), list(c, "rule"));
+                !xslt ? null : result != null ? result : text(c, "target"), problem, list(c, "needs"), list(c, "rule"),
+                edited(c, "wrong", xml), edited(c, "right", xml));
+    }
+
+    private static String edited(JsonObject c, String name, String xml) {
+        if (!c.has(name)) {
+            return null;
+        }
+        String from = c.getAsJsonArray(name).get(0).getAsString();
+        if (!xml.contains(from)) {
+            throw new IllegalStateException(text(c, "id") + ": the document has no " + from);
+        }
+        return xml.replaceFirst(java.util.regex.Pattern.quote(from), java.util.regex.Matcher.quoteReplacement(
+                c.getAsJsonArray(name).get(1).getAsString()));
+    }
+
+    /** Whether a rule reports the wrong document and accepts the other one, which it was never checked with. */
+    static boolean separates(Case c, String rule) {
+        var wrong = org.fxt.freexmltoolkit.service.SchematronServiceImpl.runIsolated(c.wrong(), rule);
+        var right = org.fxt.freexmltoolkit.service.SchematronServiceImpl.runIsolated(c.right(), rule);
+        return wrong.ran() && right.ran() && !wrong.findings().isEmpty() && right.findings().isEmpty();
     }
 
     /** The request the application would build, or {@code null} when it would send nothing at this level. */
@@ -142,6 +165,8 @@ final class EvalSet {
                     : builder.forQuery(c.xml(), c.schema(), c.question(), "xquery".equals(c.kind()));
             case "xslt" -> builder.lacksSchema(c.schema()) || builder.lacksSchema(c.targetSchema()) ? null
                     : builder.forStylesheet(c.xml(), c.schema(), c.target(), c.targetSchema(), c.question(), "3.0", null);
+            case "schematron_rule" -> builder.lacksSchema(c.schema()) ? null
+                    : builder.forSchematronRule(c.xml(), c.schema(), c.question(), null, true);
             case "fix_xslt", "fix_schematron" -> !level.allows(DataLevel.EXCERPTS) ? null : builder.forCodeProblem(c.xml(),
                     "fix_xslt".equals(c.kind()) ? "XSLT stylesheet" : "Schematron schema", c.problem());
             case "fix_group" -> builder.forProblemGroup(c.xml(), c.schema(), c.schematron(), group(c.xml(), c.schema(),
