@@ -101,6 +101,21 @@ compiled. Silencing an error is not a fix, so a change is *not verified* when it
 into a constant such as `true()`. A fix that compiles can still mean something else, so read the comparison. Errors in an included
 module are fixed in that module's own tab. A file that is not well-formed has to be repaired by hand first.
 
+**Many problems of the same kind.** Group the **Problems** list by *Rule*, then right-click the group → **Fix group with
+AI**. The model proposes one change for all places, for example "replace the decimal comma by a point": an XPath that
+selects the values and an expression that computes the new ones. The application runs both without access to files or the
+network and validates the whole changed document. The change is *verified* only when
+
+- all problems of the group are gone and no new one appeared,
+- only places with a problem change,
+- no element is removed, and different values do not all become the same value. A constant in 300 places would be valid and
+  would still destroy your data.
+
+The AI panel lists **every** place with its value before and after. Look through the list: a schema accepts any plausible
+value, not only the right one. **Apply fix** changes all places as one edit. The item is offered for XSD and Schematron
+problems of XML documents, for 2 to 5,000 problems. When a group holds different mistakes (dates and amounts, say), one
+change cannot fix them all; use the follow-up field or fix them one by one.
+
 ![A fix proposed by the model, verified against the schema and shown side by side in the AI panel](../img/ai-assistant-proposal.png)
 
 ### A question → XPath or XQuery
@@ -183,7 +198,7 @@ Run the evaluation set yourself against the model you want to use:
 FXT_AI_KEY=… ./gradlew aiEval -Pai.kind=anthropic -Pai.baseUrl=https://api.anthropic.com -Pai.model=<model>
 ```
 
-It runs 48 cases (XPath, XQuery, XSLT, fixes, fixes of stylesheets and Schematrons, one explanation; 19 of them on a FundsXML document of 600 KB, most in German) through the same generate–check–repair loop and writes
+It runs 51 cases (XPath, XQuery, XSLT, fixes, fixes of stylesheets and Schematrons, fixes of groups, one explanation; 19 of them on a FundsXML document of 600 KB, most in German) through the same generate–check–repair loop and writes
 `build/ai-eval.md`: verified on the first try, after repair, or not at all, and whether a query's result is the
 expected one (the report also shows each query the model wrote). `-Pai.levels=SCHEMA,STRUCTURE,EXCERPTS` runs them at
 several data levels, `-Pai.cases=g01,g02` only some of them. The large document needs a model with room for about 12,000

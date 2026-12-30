@@ -112,6 +112,11 @@ public final class AiEvalRunner {
                         ? CodeFixVerifier.xslt(c.xml(), c.problem(), null, java.util.Map.of(), ToolLimits.DEFAULTS)
                         : CodeFixVerifier.schematron(c.xml(), c.problem(), null, ToolLimits.DEFAULTS);
             }
+            case "fix_group" -> {
+                extractor = CandidateExtractor.json();
+                verifier = new org.fxt.freexmltoolkit.service.ai.agent.GroupFixVerifier(c.xml(),
+                        EvalSet.group(c.xml(), c.schema(), c.schematron()), c.schema(), c.schematron(), context);
+            }
             default -> {
                 extractor = CandidateExtractor.json();
                 verifier = new ProblemFixVerifier(c.xml(), c.problem(), c.schema(), c.schematron(), context);
@@ -134,8 +139,9 @@ public final class AiEvalRunner {
                 String got = EvalSet.normalise(q.lastOutcome().output());
                 matched = got.equals(EvalSet.normalise(c.expected()));
                 note = matched ? "" : "`" + oneLine(outcome.candidate()) + "` got: " + oneLine(got);
-            } else if (verifier instanceof CodeFixVerifier code) {
-                var plan = outcome.candidate() == null ? null : code.planFor(outcome.candidate());
+            } else if (c.kind().startsWith("fix_")
+                    && verifier instanceof org.fxt.freexmltoolkit.service.ai.agent.FixVerifier fix) {
+                var plan = outcome.candidate() == null ? null : fix.planFor(outcome.candidate());
                 matched = plan != null && plan.applyTo(c.xml()).contains(c.expected());
                 note = matched ? "" : oneLine(outcome.candidate()) + " — " + oneLine(outcome.verification() == null ? ""
                         : outcome.verification().feedbackForModel());

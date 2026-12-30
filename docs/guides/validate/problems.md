@@ -97,6 +97,9 @@ work them off:
   too. The workbook's document properties (title, subject, description, keywords) name the checked document and
   sum up the counts and the filter, so the file can be found and told apart later.
 
+While the AI assistant is on, the menu of a group with one kind of schema or Schematron problems also offers **Fix group
+with AI**: one change for all places, see [Many problems of the same kind](../ai-assistant.md#fix-or-explain-a-validation-problem).
+
 The chosen grouping is remembered.
 
 See [Validation Panel](index.md) for details.

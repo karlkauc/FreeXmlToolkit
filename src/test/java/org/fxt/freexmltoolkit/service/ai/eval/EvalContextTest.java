@@ -129,4 +129,34 @@ class EvalContextTest {
                     .contains(c.expected()), id);
         }
     }
+
+    /** The same for the group cases: one change must restore the document. */
+    @Test
+    void theExpectedCorrectionOfEveryGroupCaseIsVerified(@org.junit.jupiter.api.io.TempDir java.nio.file.Path work)
+            throws Exception {
+        java.util.Map<String, String[]> solutions = java.util.Map.of(
+                "m01", new String[] {"//@price", "translate(., ',', '.')"},
+                "m02", new String[] {"//@qty", "substring-before(., ' ')"},
+                "m03", new String[] {"//*:NavDate | //*:PriceDate | //*:TradeDate",
+                    "replace(., '(\\d\\d)\\.(\\d\\d)\\.(\\d{4})', '$3-$2-$1')"});
+        EvalSet set = new EvalSet(work);
+        for (String id : solutions.keySet()) {
+            EvalSet.Case c = set.load(id);
+            var group = EvalSet.group(c.xml(), c.schema(), c.schematron());
+            org.junit.jupiter.api.Assertions.assertTrue(group.size() > 2, id + ": " + group.size());
+            var context = org.fxt.freexmltoolkit.service.ai.agent.InAppToolContext.forFiles(java.util.List.of(
+                    c.schema().toFile()), java.util.List.of(), org.fxt.freexmltoolkit.service.ai.tool.ToolLimits.DEFAULTS);
+            var verifier = new org.fxt.freexmltoolkit.service.ai.agent.GroupFixVerifier(c.xml(), group, c.schema(),
+                    c.schematron(), context);
+            com.google.gson.JsonObject fix = new com.google.gson.JsonObject();
+            fix.addProperty("xpath", solutions.get(id)[0]);
+            fix.addProperty("mode", "COMPUTE_VALUE");
+            fix.addProperty("replacement", solutions.get(id)[1]);
+            var verification = verifier.verify(fix.toString(),
+                    org.fxt.freexmltoolkit.service.ai.provider.CancelToken.none());
+            org.junit.jupiter.api.Assertions.assertTrue(verification.verified(), id + ": " + verification);
+            org.junit.jupiter.api.Assertions.assertEquals(c.expected(),
+                    verifier.planFor(fix.toString()).applyTo(c.xml()), id);
+        }
+    }
 }

@@ -49,7 +49,8 @@ max 3 repairs; a refusal, `NOT_CHECKABLE` and `ANSWER_CUT` = length limit end at
 NOT declared — like the Query Console), `XsltVerifier` (tools xslt_transform/validate/compare), `ProblemFixVerifier`
 (FixProposal JSON → `XPathMatchLocator`/`XPathReplacePlanner`/`EditPlan`, problem reported before and gone after, compared by number and place over all problems + no new + no content removed),
 `CodeFixVerifier` (live-check errors of XSLT / Schematron: `checkStylesheetResult`, `SchematronCheckRunner` + `compileError`;
-shares `FixProposal` and `ProblemComparison` with it; request `ContextBuilder.forCodeProblem` with `CodeDeclarations`),
+shares `FixProposal` and `ProblemComparison` with it; request `ContextBuilder.forCodeProblem` with `CodeDeclarations`), `GroupFixVerifier` (one change for a group, `forProblemGroup`,
+`ProblemPlaces`; `AiActions.groupItems` in `ProblemsPanel.groupMenu`, `AiChangeList`; validation shared in `DocumentValidation`),
 `InAppToolContext`. Every action is an `AiConversation` (UI: transcript replayed append-only, follow-ups from the
 AI panel's field re-verified with the same extractor/verifier; `placed(text, now)` tracks a taken-over result so a
 follow-up sends the user's edits as `<current-artifact>`; `ContextBuilder.forQuery/forStylesheet(…, current)` refine

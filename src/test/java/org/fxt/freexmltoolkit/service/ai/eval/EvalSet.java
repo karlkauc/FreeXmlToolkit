@@ -40,12 +40,14 @@ final class EvalSet {
      * One case.
      *
      * @param kind         {@code xpath}, {@code xquery}, {@code xslt}, {@code fix}, {@code explain}, or {@code fix_xslt} /
-     *                     {@code fix_schematron} for an error in code (the file is {@code xml})
+     *                     {@code fix_schematron} for an error in code (the file is {@code xml}), or {@code fix_group}
+     *                     ({@code editAll} breaks the document in many places)
      * @param language     the language of the question ({@code en}, {@code de})
      * @param schema       the schema of the document, or {@code null}
      * @param targetSchema the schema of a stylesheet's output, or {@code null}
      * @param question     the question or the notes for a stylesheet
-     * @param expected     the expected result of a query, what the corrected code must contain, or {@code null}
+     * @param expected     the expected result of a query, what the corrected code must contain (a group: the whole
+     *                     document), or {@code null}
      * @param target       the wanted output of a stylesheet, or {@code null}
      * @param problem      what a fix is about, or {@code null}
      * @param needs        ends of the element paths a solution needs
@@ -103,6 +105,11 @@ final class EvalSet {
             xml = xml.substring(0, at) + c.getAsJsonArray("edit").get(1).getAsString()
                     + xml.substring(at + from.length());
         }
+        String correct = xml;
+        if (c.has("editAll")) {
+            xml = xml.replaceAll(c.getAsJsonArray("editAll").get(0).getAsString(),
+                    c.getAsJsonArray("editAll").get(1).getAsString());
+        }
         boolean xslt = "xslt".equals(kind);
         Path named = c.has("schema") ? schemas.get(text(c, "schema")) : null;
         Path schema = c.has("schemaFile") ? resource(text(c, "schemaFile")) : xslt ? null : named;
@@ -110,14 +117,15 @@ final class EvalSet {
         Path schematron = c.has("schematronFile") ? resource(text(c, "schematronFile")) : null;
         String reference = text(c, "reference");
         String result = reference == null ? null : run(xml, reference, xslt || "xquery".equals(kind));
-        ValidationProblemFacts problem = kind.startsWith("fix_") ? checked(xml, "fix_xslt".equals(kind))
+        ValidationProblemFacts problem = "fix_group".equals(kind) ? group(xml, schema, schematron).getFirst()
+                : kind.startsWith("fix_") ? checked(xml, "fix_xslt".equals(kind))
                 : !"fix".equals(kind) && !"explain".equals(kind) ? null
                 : c.has("message") ? new ValidationProblemFacts("XSD", "error", c.get("line").getAsInt(), 0,
                         text(c, "message"), null, null)
                 : reported(xml, schema, schematron, text(c, "source"));
         return new Case(text(c, "id"), kind, c.has("lang") ? text(c, "lang") : "en", xml, schema, targetSchema,
                 schematron, xslt ? c.has("notes") ? text(c, "notes") : "" : text(c, "question"),
-                xslt ? null : result != null ? result : text(c, "expected"),
+                xslt ? null : c.has("editAll") ? correct : result != null ? result : text(c, "expected"),
                 !xslt ? null : result != null ? result : text(c, "target"), problem, list(c, "needs"), list(c, "rule"));
     }
 
@@ -136,6 +144,8 @@ final class EvalSet {
                     : builder.forStylesheet(c.xml(), c.schema(), c.target(), c.targetSchema(), c.question(), "3.0", null);
             case "fix_xslt", "fix_schematron" -> !level.allows(DataLevel.EXCERPTS) ? null : builder.forCodeProblem(c.xml(),
                     "fix_xslt".equals(c.kind()) ? "XSLT stylesheet" : "Schematron schema", c.problem());
+            case "fix_group" -> builder.forProblemGroup(c.xml(), c.schema(), c.schematron(), group(c.xml(), c.schema(),
+                    c.schematron()));
             default -> builder.forProblem(c.xml(), c.schema(), c.schematron(), c.problem(), !"explain".equals(c.kind()));
         };
     }
@@ -203,11 +213,24 @@ final class EvalSet {
         return new ValidationProblemFacts("Schematron", "error", e.line(), e.column(), e.message(), e.type().name(), null);
     }
 
+    /** The problems of the same kind as the first one, as the problems panel groups them by rule. */
+    static List<ValidationProblemFacts> group(String xml, Path schema, Path schematron) {
+        List<ValidationProblem> problems = ValidationRunner.run(xml, schema == null ? null : schema.toFile(),
+                schematron == null ? null : schematron.toFile());
+        String kind = org.fxt.freexmltoolkit.controls.shell.editor.ProblemGroups.ruleKey(problems.getFirst());
+        return problems.stream().filter(p -> kind.equals(org.fxt.freexmltoolkit.controls.shell.editor.ProblemGroups
+                .ruleKey(p))).map(EvalSet::facts).toList();
+    }
+
     private static ValidationProblemFacts reported(String xml, Path schema, Path schematron, String source) {
         List<ValidationProblem> problems = ValidationRunner.run(xml, schema == null ? null : schema.toFile(),
                 schematron == null ? null : schematron.toFile());
         ValidationProblem p = problems.stream().filter(x -> source.equals(x.source())).findFirst().orElseThrow(() ->
                 new IllegalStateException("no " + source + " problem reported, only " + problems));
+        return facts(p);
+    }
+
+    private static ValidationProblemFacts facts(ValidationProblem p) {
         return new ValidationProblemFacts(p.source(), p.severity(), p.line(), p.column(), p.message(), p.ruleId(),
                 p.context());
     }

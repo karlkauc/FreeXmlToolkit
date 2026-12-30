@@ -49,6 +49,9 @@ Below: what the next release brings. The released versions are on [What's new in
 - **Properties panel**: Use, Form, Process contents and the schema's form defaults are picked from their two or three
   valid values and no longer take free text. An invalid Use or Form from a file stays until you
   pick another value.
+- **Fix group with AI** corrects many problems of the same kind with one change, for example all decimal commas: group the
+  Problems list by rule and right-click the group. The whole changed document is validated, every place is listed with its
+  value before and after, and applying is one undo step.
 - **Fix with AI** corrects errors in **XSLT stylesheets** and **Schematrons** and checks the result with the check that
   reported the error: the stylesheet and the Schematron must compile. Removing the element or writing `true()` does not
   count as a fix. The data level must allow *Excerpts*.
