@@ -291,6 +291,77 @@ class AiActionsUiTest {
         assertEquals(1, server.requests().size(), "no repair round");
     }
 
+    /** Opens a file and waits for the error its check while typing reports. */
+    private ValidationProblem liveProblem(String name, String text, String source) throws Exception {
+        Path file = Files.writeString(temp.resolve(name), text);
+        WaitForAsyncUtils.waitForAsyncFx(10_000, () -> host.openFile(file));
+        waitFor(() -> host.getActiveDocument().map(d -> file.equals(d.getPath())).orElse(false)
+                && host.getActiveProblems().stream().anyMatch(p -> source.equals(p.source())));
+        return WaitForAsyncUtils.waitForAsyncFx(5000, () -> host.getActiveProblems().stream()
+                .filter(p -> source.equals(p.source())).findFirst().orElseThrow());
+    }
+
+    private static final String BROKEN_XSLT = "<xsl:stylesheet version=\"3.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\">\n"
+            + "  <xsl:variable name=\"total\" select=\"1\"/>\n"
+            + "  <xsl:template match=\"/\"><xsl:value-of select=\"$totl\"/></xsl:template>\n</xsl:stylesheet>";
+
+    private static String codeFix(String xpath, String mode, String value) {
+        return "```json\\n{\\\"xpath\\\": \\\"" + xpath + "\\\", \\\"mode\\\": \\\"" + mode
+                + "\\\", \\\"replacement\\\": \\\"" + value + "\\\"}\\n```";
+    }
+
+    @Test
+    void anErrorInAStylesheetIsFixedAndVerifiedByItsOwnCheck() throws Exception {
+        configure();
+        ValidationProblem error = liveProblem("t.xsl", BROKEN_XSLT, "XSLT");
+        server.reply(answer(codeFix("//xsl:value-of/@select", "SET_VALUE", "$total")));
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.fixProblem(host, error));
+        Button apply = waitForVisible("#ai-proposal-apply");
+        assertTrue(lookupText("#ai-proposal-status").startsWith("Verified"), lookupText("#ai-proposal-status"));
+        assertTrue(server.last().body().contains("variable name="), "the declared names go along");
+        WaitForAsyncUtils.waitForAsyncFx(5000, apply::fire);
+        waitFor(() -> host.getActiveText().map(t -> t.equals(BROKEN_XSLT.replace("$totl", "$total"))).orElse(false));
+        // the check while typing agrees
+        waitFor(() -> host.getActiveProblems().stream().noneMatch(p -> "XSLT".equals(p.source())));
+    }
+
+    @Test
+    void deletingTheInstructionIsNotVerified() throws Exception {
+        configure();
+        ValidationProblem error = liveProblem("t.xsl", BROKEN_XSLT, "XSLT");
+        for (int i = 0; i < 4; i++) {
+            server.reply(answer(codeFix("//xsl:value-of", "DELETE", "")));
+        }
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.fixProblem(host, error));
+        waitForVisible("#ai-proposal-apply-unverified");
+        assertTrue(lookupText("#ai-proposal-status").startsWith("Not verified after"), lookupText("#ai-proposal-status"));
+    }
+
+    @Test
+    void anErrorInASchematronIsFixedAndVerifiedByItsOwnCheck() throws Exception {
+        configure();
+        ValidationProblem error = liveProblem("r.sch", """
+                <sch:schema xmlns:sch="http://purl.oclc.org/dsdl/schematron" queryBinding="xslt2">
+                  <sch:pattern><sch:rule context="fund">
+                    <sch:assert test="count(share[) = 1">one share</sch:assert>
+                  </sch:rule></sch:pattern>
+                </sch:schema>""", "Schematron");
+        server.reply(answer(codeFix("//sch:assert/@test", "SET_VALUE", "count(share) = 1")));
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.fixProblem(host, error));
+        waitForVisible("#ai-proposal-apply");
+        assertTrue(lookupText("#ai-proposal-status").startsWith("Verified"), lookupText("#ai-proposal-status"));
+    }
+
+    @Test
+    void codeIsNotSentBelowTheLevelExcerpts() throws Exception {
+        configure();
+        set(AiSettings.KEY_DATA_LEVEL, "STRUCTURE");
+        ValidationProblem error = liveProblem("t.xsl", BROKEN_XSLT, "XSLT");
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.fixProblem(host, error));
+        waitFor(() -> lookupText("#ai-proposal-status").contains("Excerpts") || !server.requests().isEmpty());
+        assertTrue(server.requests().isEmpty(), "nothing may be sent");
+    }
+
     @Test
     void theSchemaLevelWithoutASchemaSendsNothingAndSaysWhy() throws Exception {
         configure();

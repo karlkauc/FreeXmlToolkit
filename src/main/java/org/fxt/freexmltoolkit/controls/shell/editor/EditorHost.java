@@ -4206,6 +4206,11 @@ public class EditorHost extends BorderPane {
 
     // ----- navigation ------------------------------------------------------
 
+    /** The texts of the open stylesheets by normalized path: what a check compiles for included modules (FX thread). */
+    public java.util.Map<String, String> openStylesheetTexts() {
+        return debugSupport.openStylesheetTexts();
+    }
+
     /**
      * @return the Schematron bound to the active document: the one chosen for it, else the one the
      *         open project binds to its file, else {@code null}

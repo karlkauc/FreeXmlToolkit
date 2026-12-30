@@ -3,6 +3,7 @@ package org.fxt.freexmltoolkit.controls.shell.editor.ai;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -21,6 +22,8 @@ import org.fxt.freexmltoolkit.i18n.I18n;
 import org.fxt.freexmltoolkit.service.SandboxedQuery;
 import org.fxt.freexmltoolkit.service.ai.AiSettings;
 import org.fxt.freexmltoolkit.service.ai.agent.CandidateExtractor;
+import org.fxt.freexmltoolkit.service.ai.agent.CodeFixVerifier;
+import org.fxt.freexmltoolkit.service.ai.agent.FixVerifier;
 import org.fxt.freexmltoolkit.service.ai.agent.ProblemFixVerifier;
 import org.fxt.freexmltoolkit.service.ai.agent.QueryVerifier;
 import org.fxt.freexmltoolkit.service.ai.agent.VerifiedGeneration;
@@ -102,18 +105,35 @@ public final class AiActions {
                 null);
     }
 
-    /** A verified fix of the problem, applied as one undo step on request; follow-ups refine the fix. */
+    /**
+     * A verified fix of the problem, applied as one undo step on request; follow-ups refine the fix. An error the
+     * check while typing found in a stylesheet or a Schematron is verified by that check, any other by validation.
+     */
     public static void fixProblem(EditorHost host, ValidationProblem problem) {
         Snapshot snapshot = Snapshot.of(host);
         if (snapshot == null) {
             return;
         }
-        ProblemFixVerifier[] verifier = new ProblemFixVerifier[1];
+        FixVerifier[] verifier = new FixVerifier[1];
         File schematron = host.getActiveSchematron();
-        start(host, "fix_problem", I18n.t("AiActions.fix.heading"), snapshot,
-                (builder, schema) -> builder.forProblem(snapshot.text, schema, path(schematron), facts(problem), true),
-                CandidateExtractor.json(), (context, schema) -> verifier[0] = new ProblemFixVerifier(snapshot.text,
-                        facts(problem), schema, path(schematron), context),
+        ValidationProblemFacts facts = facts(problem);
+        EditorFileType code = codeCheckedBy(snapshot, problem);
+        Map<String, String> modules = code == EditorFileType.XSLT ? host.openStylesheetTexts() : Map.of();
+        ContextFactory request = code == null
+                ? (builder, schema) -> builder.forProblem(snapshot.text, schema, path(schematron), facts, true)
+                : (builder, schema) -> {
+                    if (!builder.level().allows(DataLevel.EXCERPTS)) {
+                        throw new LevelTooLowException(I18n.t("AiActions.levelTooLow.code"));
+                    }
+                    return builder.forCodeProblem(snapshot.text, code == EditorFileType.XSLT ? "XSLT stylesheet"
+                            : "Schematron schema", facts);
+                };
+        start(host, "fix_problem", I18n.t("AiActions.fix.heading"), snapshot, request,
+                CandidateExtractor.json(), (context, schema) -> verifier[0] = code == EditorFileType.XSLT
+                        ? CodeFixVerifier.xslt(snapshot.text, facts, snapshot.uri(), modules, context.limits())
+                        : code == EditorFileType.SCHEMATRON
+                        ? CodeFixVerifier.schematron(snapshot.text, facts, snapshot.path(), context.limits())
+                        : new ProblemFixVerifier(snapshot.text, facts, schema, path(schematron), context),
                 (conversation, outcome) -> {
                     AiProposalView view = conversation.view();
                     EditPlan plan = outcome.candidate() == null ? null : verifier[0].planFor(outcome.candidate());
@@ -133,6 +153,14 @@ public final class AiActions {
                     view.show(proposal, statusOf(conversation, outcome));
                 }, java.util.Arrays.asList(schematron), // its folder may be read too, else the check is refused
                 conversation -> conversation.setFollowUpBlocker(() -> snapshot.staleReason(host)));
+    }
+
+    /** The language of a problem that its own check while typing reported, or {@code null} for a validation problem. */
+    private static EditorFileType codeCheckedBy(Snapshot snapshot, ValidationProblem problem) {
+        EditorFileType type = snapshot.document().getFileType();
+        boolean own = type == EditorFileType.XSLT && "XSLT".equals(problem.source())
+                || type == EditorFileType.SCHEMATRON && "Schematron".equals(problem.source());
+        return own ? type : null;
     }
 
     /**
