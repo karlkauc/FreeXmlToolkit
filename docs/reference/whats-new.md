@@ -62,6 +62,8 @@ Below: what the next release brings. The released versions are on [What's new in
   every level the location of the schema is now cut to its file name.
 - **AI answers cut at the length limit** end the run at once, and the AI panel names the limit and the setting **Answer
   length (tokens)**. Before, the model was asked three more times and cut again each time.
+- **Fix with AI** is no longer offered for JSON, YAML, CSV, HTML, Markdown and XQuery documents, where it could not work.
+  **Explain with AI** stays.
 - **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
 
 ## Released versions

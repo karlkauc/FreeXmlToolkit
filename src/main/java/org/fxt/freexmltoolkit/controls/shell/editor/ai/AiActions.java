@@ -59,13 +59,19 @@ public final class AiActions {
 
     // ---------------------------------------------------------------- entry points
 
-    /** Explain / Fix with AI for a problem row's menu; empty when AI is not available. */
+    /**
+     * Explain / Fix with AI for a problem row's menu; empty when AI is not available. A fix is a change at an XPath,
+     * so only documents of the XML family offer it.
+     */
     public static List<MenuItem> problemItems(EditorHost host, ValidationProblem problem) {
         if (!AiState.available() || problem == null || problem.line() <= 0) {
             return List.of();
         }
         MenuItem explain = item("problems-ctx-ai-explain", I18n.t("AiActions.explain"), "bi-chat-left-text",
                 () -> explainProblem(host, problem));
+        if (!host.getActiveDocument().map(d -> d.getFileType().isXmlFamily()).orElse(false)) {
+            return List.of(new SeparatorMenuItem(), explain);
+        }
         MenuItem fix = item("problems-ctx-ai-fix", I18n.t("AiActions.fix"), "bi-stars", () -> fixProblem(host, problem));
         return List.of(new SeparatorMenuItem(), explain, fix);
     }

@@ -73,7 +73,8 @@ Every request is built for the task, within a size limit, and contains only what
 Right-click a problem in the **Problems** list or the Validation panel → **Fix with AI** or **Explain with AI**.
 
 - *Explain* answers in a few sentences what the schema expects there (not verified — it is an explanation).
-- *Fix* asks for the smallest change. The application applies it to a copy, validates the copy against the same
+- *Fix* is offered for XML documents (also XSD, XSLT, Schematron and XProc), not for JSON, YAML, CSV, HTML, Markdown or
+  XQuery. It asks for the smallest change. The application applies it to a copy, validates the copy against the same
   schema (and Schematron), and accepts it only when **the problem is gone, no new problem appeared and no content was
   removed**. When it cannot tell, the fix is marked **not checked** (see
   [below](#not-verified)). When the same message stands at several places, the fix has to solve the one you picked. The AI panel at the bottom shows the change side by side and the checks; **Apply** makes it one edit

@@ -343,6 +343,22 @@ class AiActionsUiTest {
                 "a cut explanation says so too: " + lookupText("#ai-proposal-status"));
     }
 
+    @Test
+    void onlyXmlDocumentsOfferAFix() throws Exception {
+        configure();
+        for (String name : new String[] {"a.json", "a.yaml", "a.csv", "a.html", "a.md", "a.xq", "a.xml", "a.xsl", "a.sch",
+            "a.xsd", "a.xpl"}) {
+            Path file = Files.writeString(temp.resolve(name), name.matches(".*\\.(json|yaml|csv|md|xq)") ? "1" : "<a/>");
+            WaitForAsyncUtils.waitForAsyncFx(10_000, () -> host.openFile(file));
+            waitFor(() -> host.getActiveDocument().map(d -> file.equals(d.getPath())).orElse(false));
+            List<String> ids = WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.problemItems(host, problem()).stream()
+                    .map(javafx.scene.control.MenuItem::getId).filter(java.util.Objects::nonNull).toList());
+            boolean xmlFamily = !name.matches(".*\\.(json|yaml|csv|html|md|xq)");
+            assertEquals(xmlFamily ? List.of("problems-ctx-ai-explain", "problems-ctx-ai-fix")
+                    : List.of("problems-ctx-ai-explain"), ids, name);
+        }
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private Button waitForVisible(String id) throws Exception {
