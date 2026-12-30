@@ -25,6 +25,7 @@ import org.fxt.freexmltoolkit.domain.XsdDocumentationData;
 import org.fxt.freexmltoolkit.domain.XsdExtendedElement;
 import org.fxt.freexmltoolkit.domain.XsdExtendedElement.DocumentationInfo;
 import org.fxt.freexmltoolkit.service.excel.FxtExcelTheme;
+import org.fxt.freexmltoolkit.service.excel.StreamingWorkbooks;
 import org.fxt.freexmltoolkit.util.MarkdownSupport;
 import org.w3c.dom.Node;
 
@@ -146,7 +147,7 @@ public class DataDictionaryExcelExporter {
         // rows, the in-memory XSSF model exhausts the heap (OutOfMemoryError). SXSSF keeps only a
         // small window of rows in memory and flushes the rest to temporary files, giving constant
         // memory and far higher throughput. close() (try-with-resources) removes those temp files.
-        try (SXSSFWorkbook workbook = new SXSSFWorkbook(SXSSF_ROW_WINDOW)) {
+        try (SXSSFWorkbook workbook = StreamingWorkbooks.create(SXSSF_ROW_WINDOW)) {
             workbook.setCompressTempFiles(true);
             // Set document metadata (on the backing XSSF workbook)
             ExportMetadataService metadataService = ServiceRegistry.get(ExportMetadataService.class);

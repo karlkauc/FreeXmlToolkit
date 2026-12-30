@@ -30,6 +30,7 @@ import org.fxt.freexmltoolkit.service.ExportMetadataService;
 import org.fxt.freexmltoolkit.service.excel.FxtExcelTheme;
 import org.fxt.freexmltoolkit.service.excel.FxtExcelTheme.Accent;
 import org.fxt.freexmltoolkit.service.excel.FxtExcelTheme.Role;
+import org.fxt.freexmltoolkit.service.excel.StreamingWorkbooks;
 
 /**
  * The report of a FinDatEx check: an Excel workbook (Summary, Scores, Per Portfolio, Findings, By Rule, Field
@@ -75,7 +76,7 @@ public final class FinDatExReport {
      */
     public static void writeXlsx(FinDatExCheck.Result result, String sourceName, Path output) throws IOException {
         FinDatExScore score = FinDatExScore.of(result);
-        try (SXSSFWorkbook workbook = new SXSSFWorkbook(ROW_WINDOW)) {
+        try (SXSSFWorkbook workbook = StreamingWorkbooks.create(ROW_WINDOW)) {
             ExportMetadataService metadata = ServiceRegistry.get(ExportMetadataService.class);
             if (metadata != null) {
                 metadata.setExcelMetadata(workbook.getXSSFWorkbook(), "FinDatEx Check — " + sourceName);
@@ -486,7 +487,7 @@ public final class FinDatExReport {
      */
     public static void writeBatchXlsx(List<FinDatExRunner.FileResult> results, String source, Path output)
             throws IOException {
-        try (SXSSFWorkbook workbook = new SXSSFWorkbook(ROW_WINDOW)) {
+        try (SXSSFWorkbook workbook = StreamingWorkbooks.create(ROW_WINDOW)) {
             ExportMetadataService metadata = ServiceRegistry.get(ExportMetadataService.class);
             if (metadata != null) {
                 metadata.setExcelMetadata(workbook.getXSSFWorkbook(), "FinDatEx Check — " + source);

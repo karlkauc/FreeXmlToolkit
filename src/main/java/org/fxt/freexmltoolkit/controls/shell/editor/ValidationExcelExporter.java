@@ -24,6 +24,7 @@ import org.fxt.freexmltoolkit.service.ExportMetadataService;
 import org.fxt.freexmltoolkit.service.excel.FxtExcelTheme;
 import org.fxt.freexmltoolkit.service.excel.FxtExcelTheme.Accent;
 import org.fxt.freexmltoolkit.service.excel.FxtExcelTheme.Role;
+import org.fxt.freexmltoolkit.service.excel.StreamingWorkbooks;
 
 /**
  * Exports {@link ValidationProblem}s to an Excel (.xlsx) workbook in the shared house style ({@link FxtExcelTheme}),
@@ -154,7 +155,7 @@ public final class ValidationExcelExporter {
     private static void write(List<ValidationProblem> problems, String sourceFileName, String filter, Batch batch,
                               Path outputPath) throws IOException {
         logger.info("Exporting {} validation problem(s) to Excel: {}", problems.size(), outputPath);
-        try (SXSSFWorkbook workbook = new SXSSFWorkbook(ROW_WINDOW)) {
+        try (SXSSFWorkbook workbook = StreamingWorkbooks.create(ROW_WINDOW)) {
             ExportMetadataService metadataService = ServiceRegistry.get(ExportMetadataService.class);
             if (metadataService != null) {
                 metadataService.setExcelMetadata(workbook.getXSSFWorkbook(), "Validation Problems");

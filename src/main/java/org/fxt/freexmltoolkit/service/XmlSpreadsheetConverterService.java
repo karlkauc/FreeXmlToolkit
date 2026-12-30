@@ -48,6 +48,7 @@ import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.fxt.freexmltoolkit.di.ServiceRegistry;
 import org.fxt.freexmltoolkit.service.excel.FxtExcelTheme;
+import org.fxt.freexmltoolkit.service.excel.StreamingWorkbooks;
 import org.fxt.freexmltoolkit.service.spreadsheet.RecordTableLayout;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -303,7 +304,7 @@ public class XmlSpreadsheetConverterService {
         }
         // .xlsx streams its rows to a temp file: an in-memory XSSFWorkbook needs about 1 KB per
         // cell, so a large document (telemetry: 56 MB XML) filled a 4 GB heap and froze the UI.
-        SXSSFWorkbook streaming = isXlsx ? new SXSSFWorkbook(STREAMING_WINDOW_ROWS) : null;
+        SXSSFWorkbook streaming = isXlsx ? StreamingWorkbooks.create(STREAMING_WINDOW_ROWS) : null;
         try (Workbook workbook = isXlsx ? streaming : new HSSFWorkbook()) {
             if (streaming != null) {
                 ExportMetadataService metadataService = ServiceRegistry.get(ExportMetadataService.class);
@@ -881,7 +882,7 @@ public class XmlSpreadsheetConverterService {
         if (Math.max(records, other) > maxRows) {
             throw new RowLimitExceededException(Math.max(records, other), maxRows);
         }
-        SXSSFWorkbook streaming = isXlsx ? new SXSSFWorkbook(STREAMING_WINDOW_ROWS) : null;
+        SXSSFWorkbook streaming = isXlsx ? StreamingWorkbooks.create(STREAMING_WINDOW_ROWS) : null;
         try (Workbook workbook = isXlsx ? streaming : new HSSFWorkbook()) {
             if (streaming != null) {
                 ServiceRegistry.get(ExportMetadataService.class)

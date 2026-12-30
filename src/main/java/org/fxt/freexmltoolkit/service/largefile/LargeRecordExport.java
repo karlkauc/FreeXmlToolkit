@@ -21,6 +21,7 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.fxt.freexmltoolkit.service.excel.FxtExcelTheme;
 import org.fxt.freexmltoolkit.service.excel.FxtExcelTheme.Role;
+import org.fxt.freexmltoolkit.service.excel.StreamingWorkbooks;
 import org.fxt.freexmltoolkit.service.largefile.LargeXmlStructure.Node;
 
 /**
@@ -174,7 +175,7 @@ public final class LargeRecordExport {
                                     List<String> keys, boolean text, int rowsPerSheet, BooleanSupplier cancelled,
                                     LongConsumer progress) throws IOException {
         long[] rows = {0};
-        try (SXSSFWorkbook workbook = new SXSSFWorkbook(200)) {
+        try (SXSSFWorkbook workbook = StreamingWorkbooks.create(200)) {
             workbook.setCompressTempFiles(true);
             FxtExcelTheme theme = new FxtExcelTheme(workbook);
             Sheet info = workbook.createSheet("Summary");

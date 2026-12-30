@@ -37,6 +37,23 @@ class SpreadsheetActionRunnerTest {
                 "the exception itself is kept for the error dialog / error report");
     }
 
+    /** An error that is no exception must reach the caller too: it ends the "converting" state of the window. */
+    @Test
+    void aFailingLibraryIsAResultAndNotAnEscapingError(@TempDir Path tmp) {
+        org.fxt.freexmltoolkit.service.SpreadsheetTypeResolver broken = (path, attribute) -> {
+            throw new NoClassDefFoundError("Could not initialize class");
+        };
+        var config = new org.fxt.freexmltoolkit.service.XmlSpreadsheetConverterService.ConversionConfig();
+
+        var result = SpreadsheetActionRunner.exportToExcel("<root><a>alpha</a></root>",
+                tmp.resolve("x.xlsx").toFile(), config, broken);
+
+        assertTrue(result.isError());
+        assertTrue(result.text().contains("Could not initialize class"), result.text());
+        assertInstanceOf(NoClassDefFoundError.class, result.error().getCause());
+        assertEquals(org.fxt.freexmltoolkit.service.telemetry.TelemetryEvent.Status.ERROR, result.telemetryStatus());
+    }
+
     @Test
     void exportsXmlToExcel(@TempDir Path tmp) throws Exception {
         Path xlsx = tmp.resolve("out.xlsx");

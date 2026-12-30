@@ -90,6 +90,16 @@ public final class SpreadsheetActionRunner {
         }
     }
 
+    /**
+     * A conversion ended by an error that is no exception, such as a library that cannot be initialised. It is
+     * returned like any other failure, so that the window reports it and accepts the next conversion.
+     */
+    private static final class ConversionAbortedException extends Exception {
+        ConversionAbortedException(Error cause) {
+            super(cause.toString(), cause);
+        }
+    }
+
     private SpreadsheetActionRunner() {
     }
 
@@ -120,6 +130,8 @@ public final class SpreadsheetActionRunner {
             return Result.failed(e);
         } catch (OutOfMemoryError e) {
             return outOfMemory(e);
+        } catch (LinkageError | StackOverflowError e) {
+            return Result.failed(new ConversionAbortedException(e));
         }
     }
 
@@ -147,6 +159,8 @@ public final class SpreadsheetActionRunner {
             return Result.failed(e);
         } catch (OutOfMemoryError e) {
             return outOfMemory(e);
+        } catch (LinkageError | StackOverflowError e) {
+            return Result.failed(new ConversionAbortedException(e));
         }
     }
 
@@ -164,6 +178,10 @@ public final class SpreadsheetActionRunner {
             return Result.ok(service.documentToString(service.convertExcelToXml(excelFile, config), config));
         } catch (Exception e) {
             return Result.failed(e);
+        } catch (OutOfMemoryError e) {
+            return outOfMemory(e);
+        } catch (LinkageError | StackOverflowError e) {
+            return Result.failed(new ConversionAbortedException(e));
         }
     }
 
@@ -231,6 +249,10 @@ public final class SpreadsheetActionRunner {
             return Result.failed(new java.io.IOException(e.getMessage(), e.getCause()));
         } catch (Exception e) {
             return Result.failed(e);
+        } catch (OutOfMemoryError e) {
+            return outOfMemory(e);
+        } catch (LinkageError | StackOverflowError e) {
+            return Result.failed(new ConversionAbortedException(e));
         }
     }
 
@@ -253,6 +275,10 @@ public final class SpreadsheetActionRunner {
             return Result.ok(service.documentToString(service.convertCsvToXml(csvFile, csvConfig, config), config));
         } catch (Exception e) {
             return Result.failed(e);
+        } catch (OutOfMemoryError e) {
+            return outOfMemory(e);
+        } catch (LinkageError | StackOverflowError e) {
+            return Result.failed(new ConversionAbortedException(e));
         }
     }
 
