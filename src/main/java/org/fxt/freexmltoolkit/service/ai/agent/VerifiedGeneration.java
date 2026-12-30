@@ -17,12 +17,15 @@ import org.fxt.freexmltoolkit.service.ai.provider.StopReason;
  * Generate → verify → repair (decision D8): asks the model, takes the artefact out of the answer, checks it with the
  * application's engines, and on failure sends the facts back (as data) for another round, at most {@code maxRepairs}
  * times. The conversation is append-only — earlier turns go back unchanged (Anthropic thinking blocks require it).
- * A refusal and a candidate that cannot be checked end the run at once.
+ * A refusal, a candidate that cannot be checked and an answer cut at the length limit end the run at once.
  */
 public final class VerifiedGeneration {
 
-    /** {@code NOT_CHECKABLE}: a candidate exists, but nothing could check it; never repaired, never "verified". */
-    public enum Status { VERIFIED, FAILED, NOT_CHECKABLE, REFUSED, CANCELLED }
+    /**
+     * {@code NOT_CHECKABLE}: a candidate exists, but nothing could check it; never repaired, never "verified".
+     * {@code ANSWER_CUT}: the length limit cut the answer before a usable candidate; asking again would be cut again.
+     */
+    public enum Status { VERIFIED, FAILED, NOT_CHECKABLE, ANSWER_CUT, REFUSED, CANCELLED }
 
     /**
      * @param candidate    the last candidate (verified or not), or {@code null} when the model gave none
@@ -121,6 +124,10 @@ public final class VerifiedGeneration {
                             lastVerification, round, lastAnswer, List.copyOf(transcript), inputTokens, truncated);
                 }
                 feedback = lastVerification.feedbackFor(level);
+            }
+            if (response.stop() == StopReason.MAX_TOKENS) {
+                return new Outcome(Status.ANSWER_CUT, lastCandidate, lastVerification, round, lastAnswer,
+                        List.copyOf(transcript), inputTokens, truncated);
             }
             if (round == maxRepairs) {
                 break;

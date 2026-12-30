@@ -23,7 +23,6 @@ import org.fxt.freexmltoolkit.service.ai.provider.ChatProvider;
 import org.fxt.freexmltoolkit.service.ai.provider.ChatRequest;
 import org.fxt.freexmltoolkit.service.ai.provider.ChatResponse;
 import org.fxt.freexmltoolkit.service.ai.provider.ProviderException;
-import org.fxt.freexmltoolkit.service.ai.provider.StopReason;
 import org.fxt.freexmltoolkit.service.ai.tool.ToolContext;
 import org.fxt.freexmltoolkit.service.telemetry.UsageEvents;
 
@@ -91,6 +90,11 @@ final class AiConversation {
     /** The number of answered requests so far (1 after the first). */
     int turn() {
         return turn;
+    }
+
+    /** The configured length limit of an answer. */
+    int maxOutputTokens() {
+        return setup.config().maxOutputTokens();
     }
 
     boolean isRunning() {
@@ -234,8 +238,11 @@ final class AiConversation {
                 }), token);
                 List<ChatMessage> all = new ArrayList<>(request.messages());
                 all.add(response.message());
-                outcome = new VerifiedGeneration.Outcome(response.stop() == StopReason.REFUSED
-                        ? VerifiedGeneration.Status.REFUSED : VerifiedGeneration.Status.VERIFIED, null, null, 0,
+                outcome = new VerifiedGeneration.Outcome(switch (response.stop()) {
+                    case REFUSED -> VerifiedGeneration.Status.REFUSED;
+                    case MAX_TOKENS -> VerifiedGeneration.Status.ANSWER_CUT;
+                    default -> VerifiedGeneration.Status.VERIFIED;
+                }, null, null, 0,
                         response.text(), List.copyOf(all), response.usage().inputTokens(),
                         VerifiedGeneration.inputTruncated(request, response));
             } else {

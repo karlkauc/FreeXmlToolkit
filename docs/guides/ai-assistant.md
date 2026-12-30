@@ -130,6 +130,9 @@ or Schematron cannot be loaded, or the time limit was reached), or it does not r
 either. The latter applies to the messages the editor shows while you type in XSLT, Schematron and XProc documents. The model is
 not asked again in this case; the reason is listed below the proposal.
 
+An answer that reaches the provider's length limit is cut, typically a long stylesheet. The run then ends at once and
+the panel names the limit: raise **Answer length (tokens)** under **Settings → AI → Edit…** (8192 by default).
+
 ## Local models (Ollama) {#local-models}
 
 - **Raise the context length.** A request carries the question, an outline of the document and of the schema — up

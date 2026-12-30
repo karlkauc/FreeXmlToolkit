@@ -89,7 +89,8 @@ public final class AiActions {
         start(host, "explain", I18n.t("AiActions.explain.heading"), snapshot, (builder, schema) -> builder.forProblem(
                 snapshot.text, schema, facts(problem), false), null, null, (conversation, outcome) ->
                 conversation.view().show(new AiProposalView.Proposal(outcome.answer(), null, null, outcome.answer(),
-                        null, null, null, null), withTruncation(I18n.t("AiActions.explained"), outcome)), List.of(),
+                        null, null, null, null), outcome.status() == VerifiedGeneration.Status.VERIFIED
+                        ? withTruncation(I18n.t("AiActions.explained"), outcome) : statusOf(conversation, outcome)), List.of(),
                 null);
     }
 
@@ -383,6 +384,7 @@ public final class AiActions {
             case VERIFIED -> I18n.t("AiActions.verified", outcome.repairRounds());
             case FAILED -> I18n.t("AiActions.unverified", outcome.repairRounds());
             case NOT_CHECKABLE -> I18n.t("AiActions.notCheckable");
+            case ANSWER_CUT -> I18n.t("AiActions.answerCut", conversation.maxOutputTokens());
             case REFUSED -> I18n.t("AiActions.refused");
             case CANCELLED -> I18n.t("AiActions.cancelled");
         };
@@ -400,7 +402,7 @@ public final class AiActions {
     static String outcomeOf(VerifiedGeneration.Status status) {
         return switch (status) {
             case VERIFIED -> "verified";
-            case FAILED, NOT_CHECKABLE -> "unverified";
+            case FAILED, NOT_CHECKABLE, ANSWER_CUT -> "unverified";
             case REFUSED -> "refused";
             case CANCELLED -> "cancelled";
         };

@@ -259,4 +259,27 @@ class VerifiedGenerationTest {
         assertEquals(1, provider.requests().size());
         assertEquals("//a", outcome.candidate(), "still offered, as not checked");
     }
+
+    @Test
+    void anAnswerCutAtTheLengthLimitEndsAtOnce() throws Exception {
+        ScriptedProvider provider = new ScriptedProvider("```xpath\ncount(//*:fu").stopReason(StopReason.MAX_TOKENS);
+        VerifiedGeneration.Outcome outcome = new VerifiedGeneration().run(provider, first(), CandidateExtractor.xpath(),
+                xpathVerifier(), 3, null, CancelToken.none());
+        assertEquals(VerifiedGeneration.Status.ANSWER_CUT, outcome.status());
+        assertEquals(1, provider.requests().size());
+        assertEquals(0, outcome.repairRounds());
+    }
+
+    @Test
+    void aCompleteBlockBeforeTheCutIsCheckedOnce() throws Exception {
+        ScriptedProvider good = new ScriptedProvider("```xpath\ncount(//*:fund)\n```\nThis expression cou")
+                .stopReason(StopReason.MAX_TOKENS);
+        assertEquals(VerifiedGeneration.Status.VERIFIED, new VerifiedGeneration().run(good, first(),
+                CandidateExtractor.xpath(), xpathVerifier(), 3, null, CancelToken.none()).status());
+        ScriptedProvider bad = new ScriptedProvider("```xpath\ncount(//*:fund[\n```\nThis expression cou")
+                .stopReason(StopReason.MAX_TOKENS);
+        assertEquals(VerifiedGeneration.Status.ANSWER_CUT, new VerifiedGeneration().run(bad, first(), CandidateExtractor.xpath(),
+                xpathVerifier(), 3, null, CancelToken.none()).status());
+        assertEquals(1, bad.requests().size());
+    }
 }

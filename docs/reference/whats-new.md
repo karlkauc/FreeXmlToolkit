@@ -60,6 +60,8 @@ Below: what the next release brings. The released versions are on [What's new in
   paths, counts, size) but the element paths of its schema. Without a schema nothing is sent, and the AI panel says why.
   This is the default for remote providers; to send the outline as before, allow **Structure** under **Settings → AI**. At
   every level the location of the schema is now cut to its file name.
+- **AI answers cut at the length limit** end the run at once, and the AI panel names the limit and the setting **Answer
+  length (tokens)**. Before, the model was asked three more times and cut again each time.
 - **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
 
 ## Released versions

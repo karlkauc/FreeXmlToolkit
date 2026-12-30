@@ -321,6 +321,28 @@ class AiActionsUiTest {
         assertFalse(body.contains(" bytes"), body);
     }
 
+    @Test
+    void anAnswerCutAtTheLimitNamesTheLimitAndTheSetting() throws Exception {
+        configure();
+        openDocument();
+        FakeChatServer.Reply cut = FakeChatServer.Reply.json("{\"choices\":[{\"message\":{\"content\":"
+                + "\"```json\\n{\\\"xpath\\\": \\\"/ro\"},\"finish_reason\":\"length\"}]}");
+        for (int i = 0; i < 4; i++) {
+            server.reply(cut);
+        }
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.fixProblem(host, problem()));
+        waitFor(() -> lookupText("#ai-proposal-status").contains("Answer length (tokens)")
+                || lookupText("#ai-proposal-status").startsWith("Not verified"));
+        String status = lookupText("#ai-proposal-status");
+        assertTrue(status.contains("8192") && status.contains("Answer length (tokens)"), status);
+        assertEquals(1, server.requests().size(), "no repair round");
+
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> AiActions.explainProblem(host, problem()));
+        waitFor(() -> server.requests().size() == 2 && !lookupText("#ai-proposal-status").startsWith("Asking"));
+        assertTrue(lookupText("#ai-proposal-status").contains("Answer length (tokens)"),
+                "a cut explanation says so too: " + lookupText("#ai-proposal-status"));
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private Button waitForVisible(String id) throws Exception {
