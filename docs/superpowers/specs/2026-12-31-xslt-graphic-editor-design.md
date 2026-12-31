@@ -173,6 +173,32 @@ A `CODE` block has no child blocks. In the bundled examples only declarations (`
    the block's path, and per file while the application runs.
 6. **Outline.** Comments directly before a block of the first two levels become its headings.
 
+**Settled with task 3.** Where mock-up 06 and the rules above differ, the rules hold. The rows of the `Fund` template are
+the test file `src/test/resources/xslt/blocks/fund-template-rows.txt`.
+
+- An element that starts with inline content keeps this start in its row, the rest gets rows below it
+  (`td [Currency]` above `If …`). A single `apply-templates`, `call-template` or value table shares the row of its element.
+- Elements show their id and their first class. Computed ones (`id="{…}"`) are left out.
+- `details` with `summary` and `div` is no chain, because it has two children. The mock-up draws it as one.
+- Comments that are no headings have rows. A heading has no row; it is only in the outline.
+- Every folded row has a summary, loops and conditions too. The number counts the hidden elements (17 for
+  `div.fund-header-bar`; the mock-up says 18).
+- A `choose` that is no value table has no row of its own, only its branches do. Deleting all branches deletes it.
+- `on-empty` and `on-non-empty` have rows of their own, because their content would be invisible in the parent's row.
+
+- Measured with these rules, everything unfolded: at most 450 rows (`FundsXML_Rules_Check.xsl`) and 16 levels, not the 360
+  and 14 estimated above. The virtualised list, folding and the outline cover it.
+
+**Edits.** `XsltBlockRules` returns the reason of a blocked edit, `XsltBlockEdits` throws it when it was not asked.
+
+- A new block gets lines of its own when its neighbour has them, else it stands in the same line without white space.
+- New text is always written as `xsl:text`, so it never merges with the text beside it.
+- A move does not change white space inside texts, attribute values and code, even if the lines then look out of line.
+- Deleting the only content of an element leaves `<a/>`. An insert followed by a delete therefore gives back the original
+  text except for an element that held nothing but line breaks before.
+- A move is blocked when a prefix or the default namespace means something else at the target.
+- Renaming a variable or template does not change the places that use it.
+
 ## The view
 
 Mock-up 06 is binding for the list, mock-up 01 for header, palette and chips, mock-up 02 for the drop menu.

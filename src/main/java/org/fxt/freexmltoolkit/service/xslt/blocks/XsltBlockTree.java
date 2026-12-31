@@ -77,6 +77,11 @@ public record XsltBlockTree(String text, String xsltPrefix, XsltBlock root, Pars
         return List.copyOf(indexes);
     }
 
+    /** @return the name of an XSLT element as this stylesheet writes it, such as {@code xsl:if} */
+    public String instruction(String localName) {
+        return xsltPrefix == null || xsltPrefix.isEmpty() ? localName : xsltPrefix + ":" + localName;
+    }
+
     private static XsltBlock childAt(XsltBlock parent, int offset) {
         for (XsltBlock child : parent.children()) {
             if (child.range().contains(offset)) {

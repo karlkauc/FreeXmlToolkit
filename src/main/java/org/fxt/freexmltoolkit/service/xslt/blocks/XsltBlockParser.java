@@ -419,7 +419,25 @@ public final class XsltBlockParser {
         }
     }
 
-    private static String decode(String raw) {
+    /** @return the characters that raw text stands for, with CDATA sections and references resolved */
+    static String decodeText(String raw) {
+        StringBuilder out = new StringBuilder(raw.length());
+        int i = 0;
+        while (i < raw.length()) {
+            int cdata = raw.indexOf("<![CDATA[", i);
+            out.append(decode(raw.substring(i, cdata < 0 ? raw.length() : cdata)));
+            if (cdata < 0) {
+                break;
+            }
+            int end = raw.indexOf("]]>", cdata);
+            out.append(raw, cdata + 9, end);
+            i = end + 3;
+        }
+        return out.toString();
+    }
+
+    /** @return the text with its character references replaced; entities of the DTD stay as written */
+    static String decode(String raw) {
         if (raw.indexOf('&') < 0) {
             return raw;
         }

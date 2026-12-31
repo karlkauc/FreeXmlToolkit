@@ -124,14 +124,14 @@ public final class XsltBlockEdits {   // every method returns the plan and the o
 }
 ```
 
-- [ ] Row rules 1–6 of the spec, each with its own test. Use the `Fund` template of `Check_FundsXML_File.xslt` as a golden
+- [x] Row rules 1–6 of the spec, each with its own test. Use the `Fund` template of `Check_FundsXML_File.xslt` as a golden
       test for the rows of mock-up 06.
-- [ ] Edits are applied with `EditPlan.mergedRegion`, so each is one undo step.
-- [ ] A move keeps the moved source text, only its indentation changes.
-- [ ] A new block uses the stylesheet's prefix, indent unit, line end and quote character.
-- [ ] Rules: `param`, `sort`, attributes, `when`/`otherwise`, `with-param`, top-level declarations. Blocked edits return a
+- [x] Edits are applied with `EditPlan.mergedRegion`, so each is one undo step.
+- [x] A move keeps the moved source text, only its indentation changes.
+- [x] A new block uses the stylesheet's prefix, indent unit, line end and quote character.
+- [x] Rules: `param`, `sort`, attributes, `when`/`otherwise`, `with-param`, top-level declarations. Blocked edits return a
       reason text.
-- [ ] **Losslessness test** over all bundled stylesheets, with a fixed random seed: 200 random valid edits per file. After
+- [x] **Losslessness test** over all bundled stylesheets, with a fixed random seed: 200 random valid edits per file. After
       each edit the text outside the edited range is unchanged character by character, and the result parses. An insert
       followed by a delete gives back the original text.
 
