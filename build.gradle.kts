@@ -190,7 +190,7 @@ dependencies {
     implementation("org.apache.xmlgraphics:fop:2.12")
     implementation("org.apache.pdfbox:pdfbox:3.0.8")
     // HTML → PDF/A-3 (PK rule report as an archivable PDF, service/pdf/PdfA3Renderer); LGPL-2.1+, on the same PDFBox 3.0.8
-    implementation("io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.4.0")
+    implementation("io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.4.1")
     implementation("org.apache.xmlgraphics:batik-svggen:1.20")
     implementation("org.apache.xmlgraphics:batik-all:1.20")
     implementation("org.apache.xmlgraphics:batik-transcoder:1.20")
@@ -240,7 +240,7 @@ dependencies {
     // Anthropic provider of the AI assistant (decision D13): the official SDK, used only in
     // org.fxt.freexmltoolkit.service.ai.provider.anthropic (AiLayeringGuardTest), on a transport over
     // ConnectionService (no OkHttp: anthropic-java-core, not anthropic-java).
-    implementation("com.anthropic:anthropic-java-core:3.26.0")
+    implementation("com.anthropic:anthropic-java-core:3.27.0")
 
     // Note: Guice 7.0.0 doesn't support Java 25 (class file version 69)
     // Using manual DI pattern instead - see org.fxt.freexmltoolkit.di package
