@@ -32,7 +32,7 @@ FreeXmlToolkit is built using modern Java technologies and libraries to provide 
 ### PDF Generation
 - **Apache FOP:** 2.12 - XSL-FO to PDF transformation
 - **Apache PDFBox:** 3.0.8 - PDF manipulation, PDF/A-3 attachments and PAdES signatures (`service/pdf/`)
-- **openhtmltopdf:** 1.4.0 - HTML to PDF/A-3 (PK-Meldewesen rule report as an archivable PDF)
+- **openhtmltopdf:** 1.4.1 - HTML to PDF/A-3 (PK-Meldewesen rule report as an archivable PDF)
 - **Apache Batik:** 1.20 - SVG processing and rendering
 
 ### Digital Signatures
@@ -42,7 +42,7 @@ FreeXmlToolkit is built using modern Java technologies and libraries to provide 
 
 ### AI
 - **MCP Java SDK:** 2.2.1 - Model Context Protocol server for `fxt-cli mcp` (stdio)
-- **Anthropic Java SDK:** 3.26.0 (`anthropic-java-core`) - Anthropic provider of the optional AI assistant, on the application's own HTTP connection service (OpenAI-compatible providers use plain HTTP)
+- **Anthropic Java SDK:** 3.27.0 (`anthropic-java-core`) - Anthropic provider of the optional AI assistant, on the application's own HTTP connection service (OpenAI-compatible providers use plain HTTP)
 
 ### Office Integration
 - **Apache POI:** 6.0.1 - Excel export for validation results
@@ -171,7 +171,7 @@ dependencies {
 
     // AI (MCP server, Anthropic provider)
     implementation("io.modelcontextprotocol.sdk:mcp-core:2.2.1")
-    implementation("com.anthropic:anthropic-java-core:3.26.0")
+    implementation("com.anthropic:anthropic-java-core:3.27.0")
 
     // UI Components
     implementation("org.fxmisc.richtext:richtextfx:0.11.7")

@@ -285,7 +285,7 @@ configurations.all {
     exclude(group = "org.slf4j", module = "slf4j-jdk14")
     exclude(group = "ch.qos.logback", module = "logback-classic")
     // flexmark-all (direct and via XML Calabash) brings its unused PDF converter with openhtmltopdf 1.0.10 for PDFBox 2:
-    // the same packages as the openhtmltopdf 1.4.0 fork the PK PDF/A report uses
+    // the same packages as the openhtmltopdf 1.4.1 fork the PK PDF/A report uses
     exclude(group = "com.vladsch.flexmark", module = "flexmark-pdf-converter")
     exclude(group = "com.openhtmltopdf")
 }
