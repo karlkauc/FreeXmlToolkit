@@ -1,19 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Hyperlink?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import org.fxt.freexmltoolkit.controls.icons.IconifyIcon?>
 
 <!--
-  The Graphic view of a stylesheet as blocks: header (Blocks | Grid, template selector, outline toggle), a bar with the
+  The Graphic view of a stylesheet as blocks: header (Blocks | Grid, template selector, outline toggle), the palette, a bar with the
   error while the text is malformed, the outline on the left, and the rows below the line of the blocks around them.
   Loaded by XsltBlockView (fx:root, root and controller); the rows are drawn by XsltBlockCell.
 -->
@@ -41,6 +44,7 @@
                 </ToggleButton>
             </children>
         </HBox>
+        <FlowPane fx:id="palette" id="xslt-blocks-palette" hgap="6" vgap="6" styleClass="fxt-blocks-palette"/>
         <HBox fx:id="errorBar" id="xslt-blocks-error" spacing="8" alignment="CENTER_LEFT" styleClass="fxt-blocks-error"
               visible="false" managed="false">
             <children>
@@ -73,8 +77,17 @@
                                     <children>
                                         <Label fx:id="placeholderText" id="xslt-blocks-placeholder"
                                                styleClass="fxt-empty-state-text" wrapText="true"/>
+                                        <Button fx:id="addTemplate" id="xslt-blocks-add-template" text="%XsltBlockView.add-template"
+                                                onAction="#onAddTemplate">
+                                            <graphic>
+                                                <IconifyIcon iconLiteral="bi-plus-lg" iconSize="14"/>
+                                            </graphic>
+                                        </Button>
                                     </children>
                                 </VBox>
+                                <Pane fx:id="overlay" pickOnBounds="false"/>
+                                <Label fx:id="status" id="xslt-blocks-status" styleClass="fxt-blocks-status" wrapText="true"
+                                       visible="false" mouseTransparent="true" StackPane.alignment="BOTTOM_CENTER"/>
                             </children>
                         </StackPane>
                     </children>

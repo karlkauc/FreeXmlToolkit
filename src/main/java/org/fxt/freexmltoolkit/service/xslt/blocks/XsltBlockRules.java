@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.fxt.freexmltoolkit.i18n.I18n;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlock.Attr;
@@ -409,7 +410,7 @@ public final class XsltBlockRules {
         }
         XsltBlockTree parsed = parsed(style.write(block, ""));
         if (parsed.error() != null) {
-            return Optional.of(parsed.error().message());
+            return Optional.of(mistake(style.write(block, ""), parsed));
         }
         if (parsed.root().children().isEmpty()) {
             return reason("empty");
@@ -462,6 +463,19 @@ public final class XsltBlockRules {
 
     private XsltBlockTree parsed(String source) {
         return fragmentTree(tree, source);
+    }
+
+    /**
+     * What is wrong with malformed source. An element left open or closed twice clashes with the element the source is
+     * wrapped in for parsing, which the user does not know: the source is then read without its end, or without it.
+     */
+    private String mistake(String source, XsltBlockTree wrapped) {
+        String text = wrapped.text();
+        int open = text.indexOf('>') + 1;
+        String name = "'" + text.substring(1, text.indexOf(' ')) + "'";
+        return Stream.of(wrapped, XsltBlockParser.parse(text.substring(0, open) + source), XsltBlockParser.parse(source))
+                .filter(tried -> tried.error() != null).map(tried -> tried.error().message())
+                .filter(message -> !message.contains(name)).findFirst().orElse(wrapped.error().message());
     }
 
     /** @return a tree whose root holds the blocks of {@code source}, with the XSLT prefix of {@code tree} */

@@ -4726,6 +4726,17 @@ public class EditorHost extends BorderPane {
         }
     }
 
+    /** Up to this length a document is read for the names an XPath field offers. */
+    private static final int MAX_NAME_SOURCE_CHARS = 5_000_000;
+
+    /** @return the first open XML document, whose names an XPath field offers; empty when it is too large to read here */
+    private String firstXmlText() {
+        return allTabs().stream().filter(EditorTab.class::isInstance).map(EditorTab.class::cast)
+                .filter(t -> t.document.getFileType() == EditorFileType.XML
+                        && t.view.getCodeArea().getLength() <= MAX_NAME_SOURCE_CHARS)
+                .findFirst().map(EditorTab::text).orElse("");
+    }
+
     void addTab(EditorTab tab) {
         addTab(tab, true);
     }
@@ -4735,6 +4746,7 @@ public class EditorHost extends BorderPane {
         tab.remoteImportsCallback = this::onRemoteImportsAvailable;
         tab.onGridCreated = this::followGridStatistics;
         tab.goToLineCallback = this::goToLine;
+        tab.transformInputXml = this::firstXmlText;
         tab.modelInstalledCallback = () -> {
             if (isActiveTab(tab)) {
                 activeModelRevision.set(activeModelRevision.get() + 1);

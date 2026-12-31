@@ -241,6 +241,15 @@ public final class XsltBlockEdits {
                 + (edit.edits.size() > 1 ? start - content.getFirst().range().start() : 0));
     }
 
+    /** @return the source of blocks for the clipboard, in the order of the document and without the indentation around them */
+    public static String source(XsltBlockTree tree, List<XsltBlock> blocks) {
+        List<String> sources = new ArrayList<>();
+        for (Span span : spans(tree, blocks)) {
+            sources.add(BlockSource.reindent(tree, span.start(), span.end(), lineIndent(tree.text(), span.start()), ""));
+        }
+        return String.join(BlockSource.styleOf(tree).lineEnd(), sources);
+    }
+
     // ----- places in the text -----------------------------------------------
 
     /** Neighbouring blocks with nothing but white space between them. */

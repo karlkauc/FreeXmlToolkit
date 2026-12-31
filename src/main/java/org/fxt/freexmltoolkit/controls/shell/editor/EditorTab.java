@@ -80,6 +80,8 @@ final class EditorTab extends Tab {
     static final int XSLT_BLOCKS_BACKGROUND_CHARS = 256 * 1024;
     /** Shows a line of the text in the Text view (set by the host). */
     java.util.function.IntConsumer goToLineCallback = line -> { };
+    /** The XML a stylesheet is probably written for: its names are offered in expressions of the block view. */
+    java.util.function.Supplier<String> transformInputXml = () -> "";
     /** The read-only HTML Preview (a WebView, or a text fallback without javafx.scene.web). */
     private javafx.scene.Node htmlPreviewNode;
     /** The bar above the preview of a large HTML document ("open in the browser"), or {@code null}. */
@@ -3741,8 +3743,19 @@ final class EditorTab extends Tab {
             xsltBlockView = new XsltBlockView(this::chooseXsltBlocks);
             xsltBlockView.setOnBlockSelected(this::moveCaretTo);
             xsltBlockView.setOnShowLine(line -> goToLineCallback.accept(line));
+            xsltBlockView.setTextEditor(this::editXsltBlocks, () -> xsltBlocksRevision == textRevision);
+            xsltBlockView.setInputXml(() -> transformInputXml.get());
             contentStack.getChildren().add(xsltBlockView);
         }
+    }
+
+    /** Writes an edit of the blocks as one undo step of its own and shows the result, unless it is read on a worker. */
+    private void editXsltBlocks(org.fxt.freexmltoolkit.service.xmledit.EditPlan plan) {
+        var undo = view.getCodeArea().getUndoManager();
+        undo.preventMerge();
+        view.replaceTextRegion(plan.minStart(), plan.maxEnd(), plan.mergedRegion(viewText()));
+        undo.preventMerge();
+        refreshXsltBlocks();
     }
 
     /** The caret follows the block: the Inspector shows its element, the Text view continues there. */

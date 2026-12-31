@@ -6,22 +6,33 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
@@ -29,9 +40,13 @@ import org.fxt.freexmltoolkit.controls.shared.utilities.XmlSearchTarget;
 import org.fxt.freexmltoolkit.controls.shell.FxmlViews;
 import org.fxt.freexmltoolkit.controls.theme.DensityScaler;
 import org.fxt.freexmltoolkit.i18n.I18n;
+import org.fxt.freexmltoolkit.service.xmledit.EditPlan;
 import org.fxt.freexmltoolkit.service.xslt.blocks.BlockKind;
 import org.fxt.freexmltoolkit.service.xslt.blocks.BlockRow;
+import org.fxt.freexmltoolkit.service.xslt.blocks.InlinePart;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlock;
+import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockEdits;
+import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockField;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockRows;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockTree;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockViewState;
@@ -63,6 +78,10 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
     @FXML private ListView<BlockRow> list;
     @FXML private VBox placeholder;
     @FXML private Label placeholderText;
+    @FXML private Button addTemplate;
+    @FXML private FlowPane palette;
+    @FXML private Pane overlay;
+    @FXML private Label status;
 
     private XsltBlockViewState state = new XsltBlockViewState();
     private Consumer<XsltBlock> onBlockSelected = block -> { };
@@ -77,6 +96,16 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
     private Map<Integer, XsltBlockCell.Mark> marks = Map.of();
     private VirtualFlow<?> flow;
     private List<Integer> shownAncestors;
+    private final XsltBlockEditing editing;
+    private final XsltBlockMenu menu;
+    private final XsltBlockDragging dragging;
+    private Consumer<EditPlan> textEditor = plan -> { };
+    private BooleanSupplier current = () -> true;
+    /** Where the block to select after an edit starts in the changed text, or -1. */
+    private int selectNext = -1;
+    private int selectCount = 1;
+    /** Actions that wait for the blocks of the current text. */
+    private final List<Runnable> waiting = new ArrayList<>();
 
     /** A choice of the template selector. */
     private record Scope(int start, String title) {
@@ -88,7 +117,29 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
         header.getChildren().addFirst(new XsltGraphicSwitch(true, onSwitch));
         header.setMinWidth(0);
         list.setFixedCellSize(Math.max(MIN_ROW_HEIGHT, Math.rint(ROW_HEIGHT * DensityScaler.factor())));
-        list.setCellFactory(view -> new XsltBlockCell(this::fold, row -> marks.get(start(row.block()))));
+        editing = new XsltBlockEditing(this, overlay, status);
+        list.setCellFactory(view -> new XsltBlockCell(this::fold, row -> marks.get(start(row.block())),
+                new XsltBlockCell.Actions() {
+                    @Override
+                    public void edit(BlockRow row, InlinePart part) {
+                        editing.edit(row, part);
+                    }
+
+                    @Override
+                    public void select(BlockRow row, InlinePart part) {
+                        partChosen(row, part);
+                    }
+                }));
+        list.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        menu = new XsltBlockMenu(this, editing);
+        list.setContextMenu(menu);
+        list.addEventFilter(ScrollEvent.SCROLL, e -> editing.closeEditor(true)); // the field stands over its row
+        dragging = new XsltBlockDragging(this, editing, overlay);
+        for (XsltNewBlock kind : XsltNewBlock.PALETTE) {
+            Button button = editing.paletteButton(kind);
+            dragging.install(button, kind);
+            palette.getChildren().add(button);
+        }
         list.getSelectionModel().selectedIndexProperty().addListener((obs, before, now) -> rowChosen(now.intValue()));
         list.addEventFilter(KeyEvent.KEY_PRESSED, this::onKey);
         list.skinProperty().addListener((obs, before, now) -> followScrolling());
@@ -131,12 +182,28 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
     }
 
     /**
+     * @param textEditor writes an edit into the text as one undo step and shows the new blocks
+     * @param current    whether the blocks shown are those of the current text
+     */
+    void setTextEditor(Consumer<EditPlan> textEditor, BooleanSupplier current) {
+        this.textEditor = textEditor;
+        this.current = current;
+    }
+
+    /** @param inputXml the document whose element names are offered in expressions */
+    void setInputXml(Supplier<String> inputXml) {
+        editing.setInputXml(inputXml);
+    }
+
+    /**
      * Shows the blocks of the current text. Scope, folded rows, selection and scroll position stay. Without blocks (the
      * text is malformed) the last ones stay, greyed.
      */
     void show(XsltBlockTree tree) {
         boolean blank = tree.text().isBlank();
+        editing.closeEditor(false); // its place belongs to the text before
         stale = tree.root() == null;
+        palette.setDisable(stale);
         showError(blank ? null : tree.error());
         if (stale) {
             list.pseudoClassStateChanged(STALE, true);
@@ -146,6 +213,8 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
             if (state.tree() == null) {
                 showPlaceholder(I18n.t(blank ? "XsltBlockView.empty-document" : "XsltBlockView.no-blocks"));
             }
+            selectNext = -1;
+            waiting.clear();
             return;
         }
         list.pseudoClassStateChanged(STALE, false);
@@ -160,6 +229,153 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
         OptionalInt topRow = topNow == null ? OptionalInt.empty() : state.rowOf(topNow);
         if (topRow.isPresent() && topRow.getAsInt() != top) {
             list.scrollTo(topRow.getAsInt());
+        }
+        selectEdited(tree);
+        List<Runnable> actions = List.copyOf(waiting);
+        waiting.clear();
+        actions.forEach(this::whenCurrent);
+    }
+
+    // ----- editing ----------------------------------------------------------
+
+    /** Writes an edit. @param blocks how many neighbouring blocks are selected afterwards */
+    void apply(XsltBlockEdits.Edit edit, int blocks) {
+        if (edit.plan().isEmpty()) {
+            return;
+        }
+        selectNext = edit.selectOffset();
+        selectCount = blocks;
+        textEditor.accept(edit.plan());
+    }
+
+    private void selectEdited(XsltBlockTree tree) {
+        int offset = selectNext;
+        selectNext = -1;
+        XsltBlock found = offset < 0 ? null : tree.blockAt(Math.min(offset, tree.text().length() - 1)).orElse(null);
+        if (found == null) {
+            return;
+        }
+        XsltBlock block = found.kind() == BlockKind.COMMENT ? state.outline().stream()
+                .map(XsltBlockRows.OutlineEntry::block)
+                .filter(b -> state.headingOf(b).filter(found::equals).isPresent()).findFirst().orElse(found) : found;
+        OptionalInt shown = state.rowOf(block); // a declaration stays in the list of the stylesheet
+        OptionalInt row = shown.isPresent() ? shown : state.reveal(block);
+        select(row, block, true);
+        if (row.isEmpty()) {
+            chosen(block);
+        }
+        XsltBlock last = block;
+        for (int i = 1; i < selectCount && last != null; i++) {
+            last = state.neighbor(last, true).orElse(null);
+            OptionalInt next = last == null ? OptionalInt.empty() : state.rowOf(last);
+            if (next.isPresent()) {
+                updating = true;
+                list.getSelectionModel().select(next.getAsInt());
+                updating = false;
+            }
+        }
+    }
+
+    /** Runs an action now, or once the blocks of the current text are shown. It is dropped when the text is malformed. */
+    void whenCurrent(Runnable action) {
+        if (current.getAsBoolean()) {
+            action.run();
+        } else {
+            waiting.add(action);
+        }
+    }
+
+    XsltBlockViewState state() {
+        return state;
+    }
+
+    /** @return the row of the selection, the last one of several */
+    Optional<BlockRow> selectedRow() {
+        int index = list.getSelectionModel().getSelectedIndex();
+        return stale || index < 0 || index >= state.rows().size() ? Optional.empty() : Optional.of(state.rows().get(index));
+    }
+
+    /** @return what an action works on, in the order of the document: the selected rows, or the selected part of one */
+    List<XsltBlock> selectedBlocks() {
+        List<Integer> rows = list.getSelectionModel().getSelectedIndices();
+        if (stale || state.tree() == null) {
+            return List.of();
+        }
+        if (rows.size() < 2) {
+            return selected == null ? List.of() : List.of(selected);
+        }
+        List<XsltBlock> blocks = new ArrayList<>();
+        rows.stream().sorted().map(i -> state.rows().get(i).block())
+                .filter(b -> blocks.isEmpty() || start(b) >= blocks.getLast().range().end()).forEach(blocks::add);
+        return blocks;
+    }
+
+    /** @return where the row, or the value {@code field} in it, stands over the rows; the row's indentation is left out */
+    Bounds placeOf(int row, XsltBlockField field) {
+        list.applyCss();
+        list.layout();
+        for (Node node : list.lookupAll(".fxt-block-cell")) {
+            if (node instanceof XsltBlockCell cell && !cell.isEmpty() && cell.getIndex() == row) {
+                Bounds bounds = overlay.sceneToLocal(cell.localToScene(cell.getLayoutBounds()));
+                Node shown = field == null ? null : cell.node(partOf(cell.getItem(), field));
+                double x = shown == null ? bounds.getMinX() + XsltBlockCell.contentX(cell.getItem())
+                        : overlay.sceneToLocal(shown.localToScene(shown.getLayoutBounds())).getMinX() - 4;
+                return new BoundingBox(x, bounds.getMinY(), bounds.getMaxX() - x, bounds.getHeight());
+            }
+        }
+        return new BoundingBox(8, 0, Math.max(0, overlay.getWidth() - 8), list.getFixedCellSize());
+    }
+
+    private int partOf(BlockRow row, XsltBlockField field) {
+        for (int i = 0; i < row.parts().size(); i++) {
+            if (XsltBlockField.of(state.tree(), row.parts().get(i)).filter(field::equals).isPresent()) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** A piece of a row was clicked: actions work on its block, not on the whole row. */
+    private void partChosen(BlockRow row, InlinePart part) {
+        if (list.getSelectionModel().getSelectedIndices().size() == 1 && list.getSelectionModel().getSelectedItem() == row) {
+            chosen(part.block());
+        }
+    }
+
+    private void showCurrent() {
+        for (Node node : list.lookupAll(".fxt-block-cell")) {
+            if (node instanceof XsltBlockCell cell) {
+                cell.showCurrent(selected);
+            }
+        }
+    }
+
+    /** Shows the inside of the selected template. */
+    void openSelectedTemplate() {
+        if (selectedBlock() != null && state.scopes().contains(selectedBlock())) {
+            XsltBlock template = selectedBlock();
+            select(state.reveal(template), template, true);
+        }
+    }
+
+    void showSelectedInText() {
+        if (selectedBlock() != null) {
+            onShowLine.accept(selectedBlock().line());
+        }
+    }
+
+    void showWrapMenu() {
+        int row = list.getSelectionModel().getSelectedIndex();
+        if (row >= 0 && tree() != null) {
+            Bounds place = overlay.localToScreen(placeOf(row, null));
+            menu.wrapMenu().show(list, place.getMinX(), place.getMaxY());
+        }
+    }
+
+    @FXML
+    public void onAddTemplate() {
+        if (tree() != null) {
+            editing.addRootTemplate();
         }
     }
 
@@ -284,6 +500,7 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
 
     private void chosen(XsltBlock block) {
         selected = block;
+        showCurrent();
         if (!stale) {
             onBlockSelected.accept(block);
         }
@@ -319,6 +536,7 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
             updating = false;
         }
         markOutline();
+        Platform.runLater(this::showCurrent); // the cells take over the new rows first
     }
 
     private void markOutline() {
@@ -338,6 +556,10 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
     }
 
     private void onKey(KeyEvent event) {
+        if (!stale && editing.onKey(event)) {
+            event.consume();
+            return;
+        }
         int index = list.getSelectionModel().getSelectedIndex();
         if (index < 0 || event.isShortcutDown() || event.isAltDown() || event.isShiftDown()) {
             return;
@@ -441,7 +663,7 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
     }
 
     /** From the scroll position: the cells still stand for the rows shown before until the next layout. */
-    private int firstVisibleRow() {
+    int firstVisibleRow() {
         if (flow == null) {
             return 0;
         }
@@ -490,6 +712,7 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
         placeholder.setVisible(text != null);
         placeholder.setManaged(text != null);
         placeholderText.setText(text);
+        addTemplate.setVisible(text != null && !stale && state.scope() == state.tree().root());
         list.setVisible(text == null);
     }
 
@@ -617,7 +840,17 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
         return block.range().start();
     }
 
-    /** Test seam: the rows. */
+    /** Test seam: the actions. */
+    XsltBlockEditing editing() {
+        return editing;
+    }
+
+    /** Test seam: dragging, which needs a mouse otherwise. */
+    XsltBlockDragging dragging() {
+        return dragging;
+    }
+
+    /** The rows. */
     ListView<BlockRow> list() {
         return list;
     }

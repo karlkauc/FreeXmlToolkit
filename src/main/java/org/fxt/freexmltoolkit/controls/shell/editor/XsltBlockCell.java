@@ -41,7 +41,21 @@ final class XsltBlockCell extends ListCell<BlockRow> {
     record Mark(ValidationProblem.Level level, String message) {
     }
 
+    /** What the mouse does with the pieces of a row. */
+    interface Actions {
+        /** @param part the piece clicked, or {@code null} for the words in front */
+        void edit(BlockRow row, InlinePart part);
+
+        void select(BlockRow row, InlinePart part);
+    }
+
+    private static final javafx.css.PseudoClass CURRENT = javafx.css.PseudoClass.getPseudoClass("current");
+
     private final Function<BlockRow, Mark> marks;
+    private final Actions actions;
+    /** The nodes of the parts of the row, in their order. */
+    private final List<Label> partNodes = new ArrayList<>();
+    private Label labelNode;
     private final Guides guides = new Guides();
     private final HBox line = new HBox();
     private final StackPane arrow = new StackPane();
@@ -65,8 +79,9 @@ final class XsltBlockCell extends ListCell<BlockRow> {
      * @param onFold told when the user clicks the arrow: the row and whether it is to be folded
      * @param marks  the problem to show in a row, or {@code null}
      */
-    XsltBlockCell(BiConsumer<BlockRow, Boolean> onFold, Function<BlockRow, Mark> marks) {
+    XsltBlockCell(BiConsumer<BlockRow, Boolean> onFold, Function<BlockRow, Mark> marks, Actions actions) {
         this.marks = marks;
+        this.actions = actions;
         getStyleClass().add("fxt-block-cell");
         setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         setPrefWidth(0); // as wide as the list: long rows end in an ellipsis instead of a horizontal scroll bar
@@ -95,6 +110,11 @@ final class XsltBlockCell extends ListCell<BlockRow> {
         region.setMaxWidth(width);
     }
 
+    /** @return where the icon of a row starts */
+    static double contentX(BlockRow row) {
+        return LEFT + row.depth() * INDENT + ARROW + 4;
+    }
+
     private int depth() {
         return getItem() == null ? 0 : getItem().depth();
     }
@@ -121,6 +141,8 @@ final class XsltBlockCell extends ListCell<BlockRow> {
         tile.getStyleClass().setAll("fxt-block-tile", "fxt-block-" + family(shown.kind()));
         tileTip.setText(instructionNames(item));
 
+        partNodes.clear();
+        labelNode = null;
         List<Node> nodes = new ArrayList<>();
         nodes.add(arrow);
         nodes.add(tile);
@@ -128,13 +150,18 @@ final class XsltBlockCell extends ListCell<BlockRow> {
             Label label = label(item.label(), shown.kind() == BlockKind.COMMENT ? "fxt-block-summary"
                     : isCode(shown.kind()) ? "fxt-block-name" : "fxt-block-word");
             label.setMinWidth(Region.USE_PREF_SIZE);
+            onMouse(label, item, null);
+            labelNode = label;
             nodes.add(label);
         }
         for (InlinePart part : item.parts()) {
             if (part.kind() == InlinePart.Kind.SORT) {
                 nodes.add(label(I18n.t("XsltBlockView.sorted-by"), "fxt-block-summary"));
             }
-            nodes.add(part(part));
+            Label node = part(part);
+            onMouse(node, item, part);
+            partNodes.add(node);
+            nodes.add(node);
         }
         if (!item.summary().isEmpty()) {
             nodes.add(withTooltip(label(item.summary(), "fxt-block-summary"), item.summary()));
@@ -155,6 +182,36 @@ final class XsltBlockCell extends ListCell<BlockRow> {
         if (getGraphic() == row) {
             row.resizeRelocate(0, 0, getWidth(), getHeight());
         }
+    }
+
+    /** A click selects the piece, a double-click edits it; the row itself is selected by the list before. */
+    private void onMouse(Label node, BlockRow item, InlinePart part) {
+        node.setOnMouseClicked(e -> {
+            boolean plain = !e.isShortcutDown() && !e.isShiftDown();
+            if (e.getButton() == MouseButton.PRIMARY && plain && e.getClickCount() == 2) {
+                actions.edit(item, part);
+            } else if (e.getButton() == MouseButton.PRIMARY && plain && part != null && e.isStillSincePress()) {
+                actions.select(item, part);
+            }
+        });
+        if (part != null) {
+            node.setOnContextMenuRequested(e -> actions.select(item, part)); // before the list opens its menu
+        }
+    }
+
+    /** Outlines the pieces that belong to the selected block when it only is a part of this row. */
+    void showCurrent(XsltBlock selected) {
+        BlockRow item = getItem();
+        for (int i = 0; item != null && i < partNodes.size(); i++) {
+            XsltBlock block = item.parts().get(i).block();
+            partNodes.get(i).pseudoClassStateChanged(CURRENT, isSelected() && selected != null
+                    && !block.equals(item.block()) && block.equals(selected));
+        }
+    }
+
+    /** @return the node that shows a part of the row, or with -1 the words in front; {@code null} when there is none */
+    Node node(int part) {
+        return part < 0 ? labelNode : part < partNodes.size() ? partNodes.get(part) : null;
     }
 
     // ----- parts ------------------------------------------------------------

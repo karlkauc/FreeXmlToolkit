@@ -120,6 +120,23 @@ These work on the selected row of the [Grid View](../guides/edit-xml/grid.md) of
 | Ctrl+Alt+C | Copy the selected node as XML / JSON |
 | Ctrl+Shift+C | Copy the cell content |
 
+## XSLT Blocks (Graphic)
+
+These work on the selected blocks of a stylesheet when the Graphic view shows **Blocks**.
+
+| Shortcut | Action |
+|----------|--------|
+| Up / Down | Select the previous / next row |
+| Left / Right | Fold / unfold, then go to the row around it / the first row inside |
+| Enter, F2 | Edit the value in place (also a double-click on it) |
+| Enter, Tab / Shift+Tab, Escape | While editing: write the value / write it and go to the next / previous value of the row / leave it as it was |
+| Shift+Enter | While editing: new line |
+| Delete | Delete the selected blocks |
+| Ctrl+C / Ctrl+X / Ctrl+V | Copy / cut as XSLT source / paste XSLT source after the selection |
+| Ctrl+D | Duplicate |
+| Alt+Up / Alt+Down | Move among the blocks of the same level |
+| Ctrl+Shift+E | Wrap in a loop, a condition or an element |
+
 ## Large File Viewer
 
 These work in the [Large File Viewer](../guides/edit-xml/large-files.md).

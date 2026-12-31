@@ -187,14 +187,14 @@ two mock-ups, using screenshots in light and dark. It reports differences only. 
 
 **Files:** modify `XsltBlockView`, `XsltBlockCell`; test `XsltBlockViewEditTest`.
 
-- [ ] In-place editing of expressions, names and text. Completion through the existing `XPathCompletionProvider` and
+- [x] In-place editing of expressions, names and text. Completion through the existing `XPathCompletionProvider` and
       `XsltCompletionProvider`. Escape restores, Enter commits, an invalid XPath is marked but can be committed.
-- [ ] Palette: click inserts after the selection, drag inserts at the insertion line. New blocks open in edit mode.
-- [ ] Context menu with icon and text for every action: Edit, Insert before/after/into, Wrap in…, Unwrap, Duplicate,
+- [x] Palette: click inserts after the selection, drag inserts at the insertion line. New blocks open in edit mode.
+- [x] Context menu with icon and text for every action: Edit, Insert before/after/into, Wrap in…, Unwrap, Duplicate,
       Move up/down, Copy, Cut, Paste, Show in Text, Delete. Clipboard content is plain XSLT source.
-- [ ] Shortcuts of the spec, added to `KeyboardShortcutsDialog` and `docs/reference/keyboard-shortcuts.md`.
-- [ ] Drag rows within the list. `XsltBlockRules` decides; a blocked target shows the reason as status text.
-- [ ] Tests: every action is one undo step, undo restores the exact text, selection follows the edited block, two quick
+- [x] Shortcuts of the spec, added to `KeyboardShortcutsDialog` and `docs/reference/keyboard-shortcuts.md`.
+- [x] Drag rows within the list. `XsltBlockRules` decides; a blocked target shows the reason as status text.
+- [x] Tests: every action is one undo step, undo restores the exact text, selection follows the edited block, two quick
       edits in a row use fresh offsets, an edit in a split Text view of the same document refreshes the blocks.
 
 **UI checklist and check:** as task 4, plus: menus use `SemanticIcon` with `ActionColor` roles

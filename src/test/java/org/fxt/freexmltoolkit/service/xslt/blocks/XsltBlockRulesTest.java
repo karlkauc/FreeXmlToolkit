@@ -83,7 +83,11 @@ class XsltBlockRulesTest {
     @Test
     void insertedSourceHasToBeWellFormed() {
         assertEquals(Optional.of("The start tag of 'p' is not closed."), XsltBlockRules.insert(tree, find("li"), Place.AFTER,
-                NewBlock.code("<p")).map(s -> s.replaceAll("fragment", "p")));
+                NewBlock.code("<p")));
+        assertEquals(Optional.of("The element 'p' has no end tag."), XsltBlockRules.insert(tree, find("li"), Place.AFTER,
+                NewBlock.code("<p><b/>")));
+        assertEquals(Optional.of("The end tag 'p' has no start tag."), XsltBlockRules.insert(tree, find("li"), Place.AFTER,
+                NewBlock.code("</p>")));
         assertEquals(Optional.of("There is nothing to insert."), XsltBlockRules.insert(tree, find("li"), Place.AFTER,
                 NewBlock.code("  ")));
         assertEquals(Optional.of("The text holds a character that is not allowed in XML."),

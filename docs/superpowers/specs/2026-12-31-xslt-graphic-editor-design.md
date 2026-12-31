@@ -318,6 +318,23 @@ an element name: "Für jedes" + chip, not "Für jede Position" as in the mock-up
   the grid. **The first time after the start it takes 250 to 750 ms**, because classes and styles are loaded (the grid: about
   150 ms). An edit takes about 50 ms.
 
+**Settled with task 5.**
+
+- Enter edits the first expression or text of a row, else its name. Tab goes through all values of the row. A click on a chip
+  selects its block, so that Delete or the palette work on that block and not on the row.
+- Escape in a new block leaves it with its default value; Ctrl+Z takes it away. A new code block is typed first and inserted on
+  Enter: malformed source stays in the field, with the reason.
+- An expression with a mistake can be written. A name or source the stylesheet cannot hold cannot, and the field says why.
+- A comment that is a heading of the outline moves with its block.
+- "Else if" and "Otherwise" are in the context menu where they fit, not in the palette. In the scope "Stylesheet" the menu
+  offers a template.
+- A new text is written as `xsl:text`, so that the line breaks around it are not output.
+- Dragging: the upper and lower quarter of a row mean before and after, the middle means into. For rows that cannot hold
+  blocks it is half and half.
+- XPath fields offer the names of the first open XML document up to 5 million characters; the input of the Transform panel
+  follows with task 6.
+- The subject of a value table cannot be edited in the row (not part of phase 1).
+
 ## Accessibility and limits
 
 - Every row is reachable by keyboard and has an accessible text of label, expression and value.

@@ -153,7 +153,47 @@ public final class XsltBlockViewState {
         return OptionalInt.empty();
     }
 
+    /** @return the comment that is the heading of {@code block}: it has no row and moves with the block */
+    public Optional<XsltBlock> headingOf(XsltBlock block) {
+        if (outline.stream().noneMatch(entry -> start(entry.block()) == start(block))) {
+            return Optional.empty();
+        }
+        List<XsltBlock> siblings = siblings(block);
+        int index = indexOf(siblings, block);
+        return index > 0 && siblings.get(index - 1).kind() == BlockKind.COMMENT
+                ? Optional.of(siblings.get(index - 1)) : Optional.empty();
+    }
+
+    /** @return the next or previous sibling that is visible, which a move steps over */
+    public Optional<XsltBlock> neighbor(XsltBlock block, boolean next) {
+        List<XsltBlock> siblings = siblings(block);
+        int step = next ? 1 : -1;
+        for (int i = indexOf(siblings, block) + step; i >= 0 && i < siblings.size(); i += step) {
+            XsltBlock sibling = siblings.get(i);
+            boolean heading = i + 1 < siblings.size()
+                    && headingOf(siblings.get(i + 1)).filter(h -> start(h) == start(sibling)).isPresent();
+            if (!heading && !(sibling.kind() == BlockKind.PART && sibling.localName().equals("sort"))) {
+                return Optional.of(sibling);
+            }
+        }
+        return Optional.empty();
+    }
+
     // ----- internals --------------------------------------------------------
+
+    private List<XsltBlock> siblings(XsltBlock block) {
+        List<XsltBlock> path = tree == null ? List.of() : tree.path(block);
+        return path.size() < 2 ? List.of(block) : path.get(path.size() - 2).children();
+    }
+
+    private static int indexOf(List<XsltBlock> siblings, XsltBlock block) {
+        for (int i = 0; i < siblings.size(); i++) {
+            if (start(siblings.get(i)) == start(block)) {
+                return i;
+            }
+        }
+        return -1;
+    }
 
     private boolean inRowOf(XsltBlock around, XsltBlock block) {
         Integer row = rowByStart.get(start(around));

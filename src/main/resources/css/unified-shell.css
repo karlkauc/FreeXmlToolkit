@@ -1716,6 +1716,74 @@
 .fxt-block-mark-warning .iconify-icon { -fx-icon-color: -fxt-warning-text; }
 .fxt-block-mark-info .iconify-icon { -fx-icon-color: -fxt-primary; }
 
+.fxt-block-line .fxt-block-chip:current { -fx-border-color: -fxt-primary; }
+
+.fxt-blocks-palette {
+    -fx-padding: 8 14 8 14;
+    -fx-background-color: -fxt-bg-surface;
+    -fx-border-color: transparent transparent -fxt-border transparent;
+}
+
+.button.fxt-block-palette-button {
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-background-insets: 0;
+    -fx-padding: 4 10 4 8;
+    -fx-graphic-text-gap: 6;
+    -fx-font-size: 12px;
+    -fx-text-fill: -fxt-text-primary;
+    -fx-cursor: hand;
+}
+
+.button.fxt-block-palette-button:hover,
+.button.fxt-block-palette-button:focused { -fx-border-color: -fxt-primary; }
+
+.fxt-block-editor {
+    -fx-background-color: -fxt-bg-surface;
+    -fx-background-radius: 6;
+    -fx-border-color: -fxt-primary;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 10, 0, 0, 3);
+}
+
+.fxt-block-editor .fxt-block-editor-input {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 4 8 4 8;
+}
+
+.fxt-block-editor .code-area .paragraph-box:has-caret { -fx-background-color: transparent; }
+
+.fxt-block-editor-problem {
+    -fx-padding: 2 8 5 8;
+    -fx-font-size: 11px;
+    -fx-text-fill: -fxt-warning-text;
+}
+
+.fxt-block-editor-problem:invalid { -fx-text-fill: -fxt-danger; }
+
+.fxt-block-drop-line { -fx-background-color: -fxt-primary; }
+
+.fxt-block-drop-into {
+    -fx-background-color: transparent;
+    -fx-border-color: -fxt-primary;
+    -fx-border-width: 2;
+    -fx-border-radius: 4;
+}
+
+.fxt-blocks-status {
+    -fx-padding: 6 12 6 12;
+    -fx-background-color: -fxt-bg-surface-2;
+    -fx-background-radius: 6;
+    -fx-border-color: -fxt-border;
+    -fx-border-radius: 6;
+    -fx-text-fill: -fxt-warning-text;
+    -fx-font-size: 12px;
+    -fx-translate-y: -12;
+}
+
 .fxt-csv-grid-table {
     -fx-background-color: -fxt-bg-surface;
     -fx-border-width: 0;

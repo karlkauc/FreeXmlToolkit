@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!--
+  The field the block view opens above a row to edit an expression, a name, a text or source: the input and, below it,
+  what is wrong with it. Loaded by XsltBlockFieldEditor (fx:root, root and controller), which puts the input in.
+-->
+<fx:root type="javafx.scene.layout.VBox" styleClass="fxt-block-editor"
+         xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+    <children>
+        <StackPane fx:id="input" VBox.vgrow="ALWAYS"/>
+        <Label fx:id="problem" id="xslt-block-editor-problem" styleClass="fxt-block-editor-problem" wrapText="true"
+               minHeight="-Infinity" visible="false" managed="false"/>
+    </children>
+</fx:root>
