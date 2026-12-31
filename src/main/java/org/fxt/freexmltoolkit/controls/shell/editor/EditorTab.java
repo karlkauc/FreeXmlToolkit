@@ -82,6 +82,13 @@ final class EditorTab extends Tab {
     java.util.function.IntConsumer goToLineCallback = line -> { };
     /** The XML a stylesheet is probably written for: its names are offered in expressions of the block view. */
     java.util.function.Supplier<String> transformInputXml = () -> "";
+    /** The input a transformation of this stylesheet started now would have. */
+    java.util.function.Supplier<java.util.Optional<XsltBlockValues.Input>> exampleInput = java.util.Optional::empty;
+    Runnable chooseExampleInput = () -> { };
+    /** The example values of the selected block changed. */
+    Runnable examplesShownCallback = () -> { };
+    /** Runs the stylesheet for the example values of its blocks; {@code null} until the blocks were shown. */
+    XsltBlockValues xsltBlockValues;
     /** The read-only HTML Preview (a WebView, or a text fallback without javafx.scene.web). */
     private javafx.scene.Node htmlPreviewNode;
     /** The bar above the preview of a large HTML document ("open in the browser"), or {@code null}. */
@@ -3745,7 +3752,23 @@ final class EditorTab extends Tab {
             xsltBlockView.setOnShowLine(line -> goToLineCallback.accept(line));
             xsltBlockView.setTextEditor(this::editXsltBlocks, () -> xsltBlocksRevision == textRevision);
             xsltBlockView.setInputXml(() -> transformInputXml.get());
+            xsltBlockValues = new XsltBlockValues(xsltBlockView, () -> exampleInput.get(),
+                    () -> xsltBlocksShown && isSelected(), document::getPath);
+            xsltBlockView.setOnValues(xsltBlockValues::changed, () -> chooseExampleInput.run(),
+                    () -> examplesShownCallback.run());
+            selectedProperty().addListener((obs, before, now) -> followExampleValues());
             contentStack.getChildren().add(xsltBlockView);
+        }
+    }
+
+    /** Example values are kept up to date only while the blocks are seen. */
+    private void followExampleValues() {
+        if (xsltBlockValues != null) {
+            if (xsltBlocksShown && isSelected()) {
+                xsltBlockValues.shown();
+            } else {
+                xsltBlockValues.hidden();
+            }
         }
     }
 
@@ -3774,6 +3797,7 @@ final class EditorTab extends Tab {
         if (view.getCodeArea().getLength() < XSLT_BLOCKS_BACKGROUND_CHARS) {
             xsltBlocksRevision = revision;
             xsltBlockView.show(org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockParser.parse(viewText()));
+            xsltBlockValues.changed();
             return;
         }
         var snapshot = view.getCodeArea().getContent().snapshot(); // immutable: its text is read on the worker
@@ -3789,6 +3813,7 @@ final class EditorTab extends Tab {
                     if (parsed != null && !isAbandoned(this) && textRevision == revision) {
                         xsltBlocksRevision = revision;
                         xsltBlockView.show(parsed);
+                        xsltBlockValues.changed();
                         revealPendingBlock();
                     }
                 });

@@ -335,6 +335,23 @@ an element name: "Für jedes" + chip, not "Für jede Position" as in the mock-up
   follows with task 6.
 - The subject of a value table cannot be edited in the row (not part of phase 1).
 
+**Settled with task 6.**
+
+- The overload takes a predicate instead of a consumer: a message it accepts belongs to a probe, all others are the user's.
+- A probe only says that a pass begins. Its end is seen from the next probe of the caller, because a probe at the end of a
+  template would undo Saxon's tail calls and a deep recursion would overflow the stack.
+- Kept are 200 passes per loop within one pass around it, 1000 per loop in all, and 20,000 values. The counts ("5×",
+  "no match", "1 of 2 empty") cover every pass, kept or not. Inputs above 20 million characters give no values.
+- An error of the stylesheet is noticed by the run itself, not by `XsltLiveCheck`, which reports later than the pause of
+  600 ms. The last values stay, grey, and a link in the header leads to the line. OUTPUT belongs to the user's own runs.
+- A run that computes one long expression cannot be stopped. The view stops waiting after 7 seconds, and at most three such
+  runs go on at the same time.
+- Without an input in the Transform panel the first open XML document becomes its input. Without one the header offers to
+  choose a file.
+- Values are computed only while the blocks are visible. The switch in the header is remembered (`xslt.blocks.exampleValues`).
+- Global variables with only a `select` have no value: a probe has no place there.
+- The total before a filter ("5 of 222" in the mock-up) is not shown; the text of this spec asks for the hits only.
+
 ## Accessibility and limits
 
 - Every row is reachable by keyboard and has an accessible text of label, expression and value.

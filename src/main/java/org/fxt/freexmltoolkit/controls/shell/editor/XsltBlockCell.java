@@ -20,6 +20,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
 import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
+import org.fxt.freexmltoolkit.controls.shell.editor.XsltBlockRowValues.RowValue;
 import org.fxt.freexmltoolkit.i18n.I18n;
 import org.fxt.freexmltoolkit.service.xslt.blocks.BlockKind;
 import org.fxt.freexmltoolkit.service.xslt.blocks.BlockRow;
@@ -36,6 +37,8 @@ final class XsltBlockCell extends ListCell<BlockRow> {
     static final double INDENT = 18;
     private static final double LEFT = 6;
     private static final double ARROW = 18;
+    /** The part of a row its value gets when it does not fit beside the rest. */
+    private static final double VALUE_SHARE = 0.4;
 
     /** What the validation says about a row. */
     record Mark(ValidationProblem.Level level, String message) {
@@ -52,6 +55,7 @@ final class XsltBlockCell extends ListCell<BlockRow> {
     private static final javafx.css.PseudoClass CURRENT = javafx.css.PseudoClass.getPseudoClass("current");
 
     private final Function<BlockRow, Mark> marks;
+    private final Function<BlockRow, RowValue> values;
     private final Actions actions;
     /** The nodes of the parts of the row, in their order. */
     private final List<Label> partNodes = new ArrayList<>();
@@ -66,21 +70,33 @@ final class XsltBlockCell extends ListCell<BlockRow> {
     /** What the nodes show: a list updates its cells far more often than their rows change. */
     private BlockRow shownRow;
     private Mark shownMark;
-    private final Pane row = new Pane(guides, line) {
+    private RowValue shownValue = RowValue.NONE;
+    /** The example value, at the right edge. */
+    private final Label value = new Label();
+    private final Pane row = new Pane(guides, line, value) {
         @Override
         protected void layoutChildren() {
             guides.resizeRelocate(0, 0, getWidth(), getHeight());
             double x = LEFT + depth() * INDENT;
-            line.resizeRelocate(x, 0, Math.max(0, getWidth() - x), getHeight());
+            double available = Math.max(0, getWidth() - x);
+            double wide = value.isVisible() ? Math.min(Math.ceil(value.prefWidth(-1)),
+                    Math.max(available * VALUE_SHARE, available - Math.ceil(line.prefWidth(-1)))) : 0;
+            line.resizeRelocate(x, 0, available - wide, getHeight());
+            value.resizeRelocate(getWidth() - wide, 0, wide, getHeight());
         }
     };
 
     /**
      * @param onFold told when the user clicks the arrow: the row and whether it is to be folded
      * @param marks  the problem to show in a row, or {@code null}
+     * @param values the example value of a row
      */
-    XsltBlockCell(BiConsumer<BlockRow, Boolean> onFold, Function<BlockRow, Mark> marks, Actions actions) {
+    XsltBlockCell(BiConsumer<BlockRow, Boolean> onFold, Function<BlockRow, Mark> marks,
+                  Function<BlockRow, RowValue> values, Actions actions) {
         this.marks = marks;
+        this.values = values;
+        value.getStyleClass().add("fxt-block-example");
+        value.setMouseTransparent(true);
         this.actions = actions;
         getStyleClass().add("fxt-block-cell");
         setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
@@ -129,11 +145,15 @@ final class XsltBlockCell extends ListCell<BlockRow> {
             return;
         }
         Mark mark = marks.apply(item);
-        if (item == shownRow && Objects.equals(mark, shownMark)) {
+        RowValue example = values.apply(item);
+        if (item == shownRow && Objects.equals(mark, shownMark) && example.equals(shownValue)) {
             return;
         }
         shownRow = item;
         shownMark = mark;
+        shownValue = example;
+        value.setText(example.text());
+        value.setVisible(!example.text().isEmpty());
         arrowIcon.setIconLiteral(item.folded() ? "bi-chevron-right" : "bi-chevron-down");
         arrow.setVisible(item.foldable());
         XsltBlock shown = item.inner();
@@ -166,6 +186,9 @@ final class XsltBlockCell extends ListCell<BlockRow> {
         if (!item.summary().isEmpty()) {
             nodes.add(withTooltip(label(item.summary(), "fxt-block-summary"), item.summary()));
         }
+        if (!example.warning().isEmpty()) {
+            nodes.add(warning(example.warning()));
+        }
         if (mark != null) {
             nodes.add(markIcon(mark));
         }
@@ -173,7 +196,7 @@ final class XsltBlockCell extends ListCell<BlockRow> {
         guides.show(item);
         row.requestLayout();
         setGraphic(row);
-        setAccessibleText(accessibleText(item, mark));
+        setAccessibleText(accessibleText(item, mark, example));
     }
 
     @Override
@@ -258,6 +281,15 @@ final class XsltBlockCell extends ListCell<BlockRow> {
         return chip;
     }
 
+    private static Label warning(String text) {
+        IconifyIcon icon = new IconifyIcon("bi-exclamation-triangle");
+        icon.setIconSize(12);
+        Label warning = label(text, "fxt-block-warning");
+        warning.setGraphic(icon);
+        warning.setMinWidth(Region.USE_PREF_SIZE);
+        return warning;
+    }
+
     private static Node markIcon(Mark mark) {
         String level = mark.level().name().toLowerCase(java.util.Locale.ROOT);
         IconifyIcon icon = new IconifyIcon(switch (mark.level()) {
@@ -329,13 +361,19 @@ final class XsltBlockCell extends ListCell<BlockRow> {
         return String.join(" › ", names);
     }
 
-    private static String accessibleText(BlockRow row, Mark mark) {
+    private static String accessibleText(BlockRow row, Mark mark, RowValue example) {
         StringBuilder text = new StringBuilder(row.label().isEmpty() ? instructionNames(row) : row.label());
         row.parts().forEach(p -> text.append(' ')
                 .append(p.kind() == InlinePart.Kind.SORT ? I18n.t("XsltBlockView.sorted-by") + " " : "")
                 .append(oneLine(p.text())));
         if (!row.summary().isEmpty()) {
             text.append(", ").append(row.summary());
+        }
+        if (!example.text().isEmpty()) {
+            text.append(", ").append(I18n.t("XsltBlockView.values.accessible", example.text()));
+        }
+        if (!example.warning().isEmpty()) {
+            text.append(", ").append(example.warning());
         }
         if (row.foldable()) {
             text.append(", ").append(I18n.t(row.folded() ? "XsltBlockView.folded" : "XsltBlockView.unfolded"));

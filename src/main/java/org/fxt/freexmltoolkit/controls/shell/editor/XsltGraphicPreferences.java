@@ -3,12 +3,14 @@ package org.fxt.freexmltoolkit.controls.shell.editor;
 import org.fxt.freexmltoolkit.di.ServiceRegistry;
 import org.fxt.freexmltoolkit.service.PropertiesService;
 
-/** What the Graphic view of stylesheets remembers: blocks or grid, and whether the outline is shown. */
+/** What the Graphic view of stylesheets remembers: blocks or grid, and whether outline and example values are shown. */
 final class XsltGraphicPreferences {
 
     /** {@code blocks} or {@code grid}: the view last chosen; the grid until one was chosen. */
     static final String SUBVIEW = "xslt.graphic.subview";
     static final String OUTLINE = "xslt.blocks.outline";
+    /** Whether the rows show values from an example input. */
+    static final String EXAMPLE_VALUES = "xslt.blocks.exampleValues";
     private static final String BLOCKS = "blocks";
 
     private XsltGraphicPreferences() {
@@ -28,6 +30,14 @@ final class XsltGraphicPreferences {
 
     static void saveOutlineShown(boolean shown) {
         set(OUTLINE, Boolean.toString(shown));
+    }
+
+    static boolean exampleValuesShown() {
+        return !"false".equals(get(EXAMPLE_VALUES));
+    }
+
+    static void saveExampleValuesShown(boolean shown) {
+        set(EXAMPLE_VALUES, Boolean.toString(shown));
     }
 
     private static String get(String key) {

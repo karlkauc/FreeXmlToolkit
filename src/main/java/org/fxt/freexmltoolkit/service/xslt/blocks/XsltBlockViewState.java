@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * What the block view shows of a stylesheet: the scope (one template, or the stylesheet with its declarations), the folded
@@ -133,6 +134,15 @@ public final class XsltBlockViewState {
     /** @return a block of the tree {@code before} in the tree {@code now}, if it is still there */
     public static Optional<XsltBlock> find(XsltBlockTree before, XsltBlockTree now, XsltBlock block) {
         return find(before, now, Shift.between(before.text(), now.text()), block);
+    }
+
+    /** @return as {@link #find(XsltBlockTree, XsltBlockTree, XsltBlock)}, for many blocks of the same two trees */
+    public static Function<XsltBlock, Optional<XsltBlock>> finder(XsltBlockTree before, XsltBlockTree now) {
+        if (before == now) {
+            return Optional::of;
+        }
+        Shift shift = Shift.between(before.text(), now.text());
+        return block -> find(before, now, shift, block);
     }
 
     /** By its place in the text; when the text changed around it in several places, by its place in the structure. */

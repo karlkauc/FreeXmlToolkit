@@ -1718,6 +1718,28 @@
 
 .fxt-block-line .fxt-block-chip:current { -fx-border-color: -fxt-primary; }
 
+/* What a block gives with the example input, at the right edge of its row. */
+.fxt-block-example {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 12px;
+    -fx-text-fill: -fxt-text-primary;
+    -fx-alignment: center-right;
+    -fx-padding: 0 14 0 10;
+}
+
+.fxt-example-values .list-cell { -fx-font-family: "JetBrains Mono"; -fx-font-size: 12px; -fx-padding: 0 8 0 8; }
+
+.fxt-blocks-list:old-values .fxt-block-example { -fx-text-fill: -fxt-text-secondary; }
+
+.fxt-block-line .fxt-block-warning { -fx-text-fill: -fxt-warning-text; }
+.fxt-block-warning .iconify-icon { -fx-icon-color: -fxt-warning-text; }
+
+.fxt-blocks-pass {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fxt-text-primary;
+}
+
 .fxt-blocks-palette {
     -fx-padding: 8 14 8 14;
     -fx-background-color: -fxt-bg-surface;

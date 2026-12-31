@@ -420,7 +420,7 @@ public final class XsltBlockParser {
     }
 
     /** @return the characters that raw text stands for, with CDATA sections and references resolved */
-    static String decodeText(String raw) {
+    public static String decodeText(String raw) {
         StringBuilder out = new StringBuilder(raw.length());
         int i = 0;
         while (i < raw.length()) {

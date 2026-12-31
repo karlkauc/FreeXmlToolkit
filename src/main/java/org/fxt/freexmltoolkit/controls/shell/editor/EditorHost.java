@@ -709,6 +709,7 @@ public class EditorHost extends BorderPane {
      */
     private void followGridStatistics() {
         javafx.application.Platform.runLater(() -> {
+            refreshXsltExamples();
             GridViewShell shell = null;
             if (selectedTab() instanceof EditorTab et
                     && et.viewMode == ViewMode.GRAPHIC && !et.showsXsltBlocks()) {
@@ -4729,12 +4730,85 @@ public class EditorHost extends BorderPane {
     /** Up to this length a document is read for the names an XPath field offers. */
     private static final int MAX_NAME_SOURCE_CHARS = 5_000_000;
 
-    /** @return the first open XML document, whose names an XPath field offers; empty when it is too large to read here */
-    private String firstXmlText() {
+    /** @return the XML document whose names an XPath field offers; empty when it is too large to read here */
+    private String nameSourceXml() {
+        TransformPanel panel = xsltWorkbench().panel();
+        return Optional.ofNullable(panel).flatMap(TransformPanel::inputDocument).map(this::editorTabOf)
+                .filter(t -> t.document.getFileType() == EditorFileType.XML).or(this::firstXmlTab)
+                .filter(t -> t.view.getCodeArea().getLength() <= MAX_NAME_SOURCE_CHARS).map(EditorTab::text).orElse("");
+    }
+
+    private Optional<EditorTab> firstXmlTab() {
         return allTabs().stream().filter(EditorTab.class::isInstance).map(EditorTab.class::cast)
-                .filter(t -> t.document.getFileType() == EditorFileType.XML
-                        && t.view.getCodeArea().getLength() <= MAX_NAME_SOURCE_CHARS)
-                .findFirst().map(EditorTab::text).orElse("");
+                .filter(t -> t.document.getFileType() == EditorFileType.XML).findFirst();
+    }
+
+    // ----- example values of XSLT blocks -----------------------------------
+
+    /** The Transform panel whose choices the example values follow, once it was asked for. */
+    private TransformPanel examplesPanel;
+    private final ReadOnlyObjectWrapper<XsltExampleList> activeXsltExamples =
+            new ReadOnlyObjectWrapper<>(this, "activeXsltExamples", null);
+
+    /** @return the example values of the block selected in the active stylesheet, or {@code null} */
+    public javafx.beans.property.ReadOnlyObjectProperty<XsltExampleList> activeXsltExamplesProperty() {
+        return activeXsltExamples.getReadOnlyProperty();
+    }
+
+    private void refreshXsltExamples() {
+        activeXsltExamples.set(selectedTab() instanceof EditorTab et && et.showsXsltBlocks()
+                ? et.xsltBlockView.exampleList().orElse(null) : null);
+    }
+
+    /** The input and the parameters of the Transform panel; without a choice there the first open XML document. */
+    private Optional<XsltBlockValues.Input> exampleInput() {
+        TransformPanel panel = xsltWorkbench().panel();
+        if (panel != null && examplesPanel != panel) {
+            examplesPanel = panel;
+            panel.runSettingsProperty().addListener((obs, before, now) ->
+                    javafx.application.Platform.runLater(this::exampleSettingsChanged));
+        }
+        if (panel == null) {
+            return firstXmlTab().map(t -> exampleInput(t, java.util.Map.of()));
+        }
+        java.util.Map<String, Object> parameters = panel.collectParameters();
+        java.io.File file = panel.inputFile();
+        if (file != null) {
+            return Optional.of(new XsltBlockValues.Input(file.getName(), file, file.toPath(), () -> readExample(file.toPath()),
+                    0, parameters, null));
+        }
+        if (panel.inputDocument().isEmpty()) {
+            firstXmlTab().ifPresent(t -> panel.offerInput(t.document));
+        }
+        return panel.inputDocument().map(this::editorTabOf).map(t -> exampleInput(t, parameters));
+    }
+
+    private XsltBlockValues.Input exampleInput(EditorTab tab, java.util.Map<String, Object> parameters) {
+        var area = tab.view.getCodeArea();
+        // immutable: its text is put together on the worker, once the document is read
+        var content = whenDocumentReady(tab.document).thenApplyAsync(v -> area.getContent().snapshot(), fx -> {
+            if (javafx.application.Platform.isFxApplicationThread()) {
+                fx.run();
+            } else {
+                javafx.application.Platform.runLater(fx);
+            }
+        });
+        return new XsltBlockValues.Input(tab.document.getDisplayName(), tab.document, tab.document.getPath(),
+                () -> content.get(1, java.util.concurrent.TimeUnit.MINUTES).getText(), area.getLength(), parameters,
+                changed -> area.plainTextChanges().subscribe(c -> changed.run()));
+    }
+
+    // off the FX thread: the worker of the example values
+    private static String readExample(Path file) throws java.io.IOException {
+        if (java.nio.file.Files.size(file) > 2L * XsltBlockValues.MAX_INPUT_CHARS) {
+            throw new XsltBlockValues.TooLargeException();
+        }
+        return TextEncoding.read(file).text();
+    }
+
+    private void exampleSettingsChanged() {
+        allTabs().stream().filter(EditorTab.class::isInstance).map(EditorTab.class::cast)
+                .filter(t -> t.xsltBlockValues != null).forEach(t -> t.xsltBlockValues.settingsChanged());
     }
 
     void addTab(EditorTab tab) {
@@ -4746,7 +4820,14 @@ public class EditorHost extends BorderPane {
         tab.remoteImportsCallback = this::onRemoteImportsAvailable;
         tab.onGridCreated = this::followGridStatistics;
         tab.goToLineCallback = this::goToLine;
-        tab.transformInputXml = this::firstXmlText;
+        tab.transformInputXml = this::nameSourceXml;
+        tab.exampleInput = this::exampleInput;
+        tab.chooseExampleInput = () -> xsltWorkbench().chooseInput();
+        tab.examplesShownCallback = () -> {
+            if (isActiveTab(tab)) {
+                refreshXsltExamples();
+            }
+        };
         tab.modelInstalledCallback = () -> {
             if (isActiveTab(tab)) {
                 activeModelRevision.set(activeModelRevision.get() + 1);

@@ -5,6 +5,7 @@
 <?import javafx.scene.control.Hyperlink?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.FlowPane?>
@@ -33,6 +34,50 @@
                 </ComboBox>
                 <Label fx:id="subtitle" id="xslt-blocks-subtitle" styleClass="fxt-grid-subtitle"/>
                 <Region HBox.hgrow="ALWAYS"/>
+                <HBox fx:id="valuesBox" id="xslt-blocks-values" spacing="6" alignment="CENTER_RIGHT" minWidth="0" visible="false"
+                      managed="false">
+                    <children>
+                        <ProgressIndicator fx:id="valuesProgress" id="xslt-blocks-values-progress" styleClass="fxt-blocks-progress"
+                                           minWidth="14" prefWidth="14" maxWidth="14" minHeight="14" prefHeight="14" maxHeight="14"
+                                           visible="false" managed="false" accessibleText="%XsltBlockView.values.running"/>
+                        <Label fx:id="valuesText" id="xslt-blocks-values-text" styleClass="fxt-grid-subtitle" minWidth="0"/>
+                        <Hyperlink fx:id="valuesLink" id="xslt-blocks-values-link" onAction="#onValuesLink" minWidth="-Infinity"
+                                   visible="false" managed="false"/>
+                        <HBox fx:id="stepper" id="xslt-blocks-stepper" spacing="4" alignment="CENTER" visible="false"
+                              managed="false" minWidth="-Infinity">
+                            <children>
+                                <Button fx:id="previousPass" id="xslt-blocks-pass-previous" onAction="#onPreviousPass"
+                                        styleClass="toolbar-button, fxt-tool-button" accessibleText="%XsltBlockView.values.previous">
+                                    <graphic>
+                                        <IconifyIcon iconLiteral="bi-chevron-left" iconSize="12"/>
+                                    </graphic>
+                                    <tooltip>
+                                        <Tooltip text="%XsltBlockView.values.previous"/>
+                                    </tooltip>
+                                </Button>
+                                <Label fx:id="passText" id="xslt-blocks-pass" styleClass="fxt-blocks-pass"/>
+                                <Button fx:id="nextPass" id="xslt-blocks-pass-next" onAction="#onNextPass"
+                                        styleClass="toolbar-button, fxt-tool-button" accessibleText="%XsltBlockView.values.next">
+                                    <graphic>
+                                        <IconifyIcon iconLiteral="bi-chevron-right" iconSize="12"/>
+                                    </graphic>
+                                    <tooltip>
+                                        <Tooltip text="%XsltBlockView.values.next"/>
+                                    </tooltip>
+                                </Button>
+                            </children>
+                        </HBox>
+                    </children>
+                </HBox>
+                <ToggleButton fx:id="valuesToggle" id="xslt-blocks-values-toggle" styleClass="toolbar-button, fxt-tool-button"
+                              accessibleText="%XsltBlockView.values.show" minWidth="-Infinity">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-123" iconSize="14"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%XsltBlockView.values.show"/>
+                    </tooltip>
+                </ToggleButton>
                 <ToggleButton fx:id="outlineToggle" id="xslt-blocks-outline-toggle" styleClass="toolbar-button, fxt-tool-button"
                               accessibleText="%XsltBlockView.outline.show" minWidth="-Infinity">
                     <graphic>

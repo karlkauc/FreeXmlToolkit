@@ -208,16 +208,16 @@ Needs task 1 to have passed.
 `TransformPanel` (package access to parameters is enough), `XsltBlockView`, `InspectorPanel`; test `ProbeInstrumenterTest`,
 `ExampleValueRunnerTest`, `XsltBlockViewValuesTest`.
 
-- [ ] Overload of `transformSandboxed` with a `Consumer<net.sf.saxon.s9api.Message>` for probe messages. The existing
+- [x] Overload of `transformSandboxed` with a `Consumer<net.sf.saxon.s9api.Message>` for probe messages. The existing
       method and its callers stay unchanged.
-- [ ] Probes as an `EditPlan` on the block offsets, on the same line. Limits, time limit and error behaviour as in the spec.
-- [ ] Values are never logged and never sent to telemetry: they are document content.
-- [ ] Input and parameters are the Transform panel's (`inputDocument()`, `collectParameters()`), so the XSLT Workbench, the
+- [x] Probes as an `EditPlan` on the block offsets, on the same line. Limits, time limit and error behaviour as in the spec.
+- [x] Values are never logged and never sent to telemetry: they are document content.
+- [x] Input and parameters are the Transform panel's (`inputDocument()`, `collectParameters()`), so the XSLT Workbench, the
       live preview and the block view always use the same input.
-- [ ] Value column, pass stepper ("Position 1 of 5") for the innermost loop around the selection, "no match" and
+- [x] Value column, pass stepper ("Position 1 of 5") for the innermost loop around the selection, "no match" and
       "{0} of {1} empty" warnings, hit count of loops, whether a condition holds.
-- [ ] Inspector section EXAMPLE VALUES with the values of all kept passes; a click selects that pass.
-- [ ] Tests: values inside nested loops belong to the right pass, tunnel parameters, `xsl:function` without context item,
+- [x] Inspector section EXAMPLE VALUES with the values of all kept passes; a click selects that pass.
+- [x] Tests: values inside nested loops belong to the right pass, tunnel parameters, `xsl:function` without context item,
       `current-group()`, the user's own `xsl:message` still reaches the OUTPUT panel, `terminate="yes"`, limits, a stylesheet
       with `xsl:result-document` writes nothing to disk, a second request replaces a running one.
 

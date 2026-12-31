@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
@@ -25,8 +26,10 @@ import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.ScrollEvent;
@@ -50,6 +53,7 @@ import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockField;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockRows;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockTree;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockViewState;
+import org.fxt.freexmltoolkit.service.xslt.blocks.values.ExampleValues;
 
 /**
  * The Graphic view of a stylesheet as blocks: one template as a flat list of indented rows. It holds no data of its own;
@@ -82,6 +86,15 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
     @FXML private FlowPane palette;
     @FXML private Pane overlay;
     @FXML private Label status;
+    @FXML private HBox valuesBox;
+    @FXML private Label valuesText;
+    @FXML private Hyperlink valuesLink;
+    @FXML private ProgressIndicator valuesProgress;
+    @FXML private HBox stepper;
+    @FXML private Label passText;
+    @FXML private Button previousPass;
+    @FXML private Button nextPass;
+    @FXML private ToggleButton valuesToggle;
 
     private XsltBlockViewState state = new XsltBlockViewState();
     private Consumer<XsltBlock> onBlockSelected = block -> { };
@@ -104,8 +117,22 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
     /** Where the block to select after an edit starts in the changed text, or -1. */
     private int selectNext = -1;
     private int selectCount = 1;
+    /** What the blocks gave in the last run, perhaps with an earlier text; {@code null} without one. */
+    private ExampleValues values;
+    /** From the blocks shown to those of the values. */
+    private Function<XsltBlock, Optional<XsltBlock>> toValues = Optional::of;
+    private ValueState valueState = ValueState.OFF;
+    private int valuesErrorLine;
+    private Runnable onValuesWanted = () -> { };
+    private Runnable onChooseInput = () -> { };
+    private Runnable onValuesShown = () -> { };
     /** Actions that wait for the blocks of the current text. */
     private final List<Runnable> waiting = new ArrayList<>();
+
+    /** What the header says about the example values. */
+    enum ValueState {
+        OFF, NO_INPUT, RUNNING, DONE, LIMIT, FAILED, TOO_LARGE, UNREADABLE
+    }
 
     /** A choice of the template selector. */
     private record Scope(int start, String title) {
@@ -118,7 +145,7 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
         header.setMinWidth(0);
         list.setFixedCellSize(Math.max(MIN_ROW_HEIGHT, Math.rint(ROW_HEIGHT * DensityScaler.factor())));
         editing = new XsltBlockEditing(this, overlay, status);
-        list.setCellFactory(view -> new XsltBlockCell(this::fold, row -> marks.get(start(row.block())),
+        list.setCellFactory(view -> new XsltBlockCell(this::fold, row -> marks.get(start(row.block())), this::valueOf,
                 new XsltBlockCell.Actions() {
                     @Override
                     public void edit(BlockRow row, InlinePart part) {
@@ -169,6 +196,11 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
             showOutline();
         });
         widthProperty().addListener((obs, before, now) -> showOutline());
+        valuesToggle.setSelected(XsltGraphicPreferences.exampleValuesShown());
+        valuesToggle.selectedProperty().addListener((obs, before, now) -> {
+            XsltGraphicPreferences.saveExampleValuesShown(now);
+            onValuesWanted.run();
+        });
     }
 
     /** @param onBlockSelected told the block the user selected; not called while the text is malformed */
@@ -223,6 +255,7 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
         int top = firstVisibleRow();
         XsltBlock topBlock = top > 0 && top < state.rows().size() ? state.rows().get(top).block() : null;
         state.show(tree);
+        followText();
         selected = again(before, selectedBefore);
         fill();
         XsltBlock topNow = again(before, topBlock);
@@ -274,6 +307,175 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
                 updating = false;
             }
         }
+    }
+
+    // ----- example values ----------------------------------------------------
+
+    /**
+     * @param wanted      the user switched the values on or off
+     * @param chooseInput lets the user choose the input
+     * @param shown       other values, or those of another pass or block, are shown
+     */
+    void setOnValues(Runnable wanted, Runnable chooseInput, Runnable shown) {
+        onValuesWanted = wanted;
+        onChooseInput = chooseInput;
+        onValuesShown = shown;
+    }
+
+    /** @return the values shown, or {@code null} */
+    ExampleValues values() {
+        return values;
+    }
+
+    /** Shows the values of a run; the pass looked at stays. @param now {@code null} to show none */
+    void showValues(ExampleValues now) {
+        if (now != null && values != null && values != now) {
+            var found = XsltBlockViewState.finder(values.tree(), now.tree());
+            now.chooseAs(values, found);
+        }
+        values = now;
+        followText();
+        list.refresh();
+        showStepper();
+    }
+
+    private void followText() {
+        toValues = values == null || state.tree() == null ? Optional::of
+                : XsltBlockViewState.finder(state.tree(), values.tree());
+        showValuesMuted();
+    }
+
+    /** Values of an earlier text, or before a change of the input, are grey. */
+    private void showValuesMuted() {
+        list.pseudoClassStateChanged(OLD_VALUES, values != null && (values.tree() != state.tree()
+                || valueState == ValueState.RUNNING));
+    }
+
+    void showValueState(ValueState now, String name) {
+        valueState = now;
+        valuesBox.setVisible(now != ValueState.OFF);
+        valuesBox.setManaged(now != ValueState.OFF);
+        if (now != ValueState.RUNNING) {
+            valuesText.setText(XsltBlockValues.describe(now, name));
+            valuesText.setTooltip(now == ValueState.LIMIT ? new Tooltip(I18n.t("XsltBlockView.values.limit.tip"))
+                    : valuesText.getText().isEmpty() ? null : new Tooltip(valuesText.getText()));
+            showLink(now == ValueState.NO_INPUT ? I18n.t("XsltBlockView.values.choose-input") : null, null);
+        }
+        valuesProgress.setVisible(now == ValueState.RUNNING);
+        valuesProgress.setManaged(now == ValueState.RUNNING);
+        showValuesMuted();
+        showStepper();
+    }
+
+    /** @param some whether the values up to the error are shown */
+    void showFailure(ExampleValues failed, boolean some) {
+        showValueState(ValueState.FAILED, "");
+        valuesErrorLine = failed.line();
+        String tip = some ? I18n.t("XsltBlockView.values.failed.tip", failed.message()) : failed.message();
+        valuesText.setTooltip(new Tooltip(tip));
+        showLink(failed.line() > 0 ? I18n.t("XsltBlockView.line", Integer.toString(failed.line())) : null, tip);
+        list.pseudoClassStateChanged(OLD_VALUES, !some || values != null && values.tree() != state.tree());
+    }
+
+    private void showLink(String text, String tip) {
+        valuesLink.setText(text);
+        valuesLink.setTooltip(tip == null ? null : new Tooltip(tip));
+        valuesLink.setVisible(text != null);
+        valuesLink.setManaged(text != null);
+    }
+
+    @FXML
+    public void onValuesLink() {
+        if (valueState == ValueState.NO_INPUT) {
+            onChooseInput.run();
+        } else {
+            onShowLine.accept(valuesErrorLine);
+        }
+    }
+
+    private XsltBlockRowValues.RowValue valueOf(BlockRow row) {
+        return values == null || valueState == ValueState.OFF ? XsltBlockRowValues.RowValue.NONE
+                : XsltBlockRowValues.of(row, values, toValues);
+    }
+
+    /** @return what the row at {@code index} shows as its value (tests) */
+    XsltBlockRowValues.RowValue valueForTest(int index) {
+        return valueOf(list.getItems().get(index));
+    }
+
+    /** @return the block the values belong to: the selected one, else the template shown */
+    private Optional<XsltBlock> valueBlock() {
+        XsltBlock block = selected != null ? selected : state.tree() == null ? null : state.scope();
+        return values == null || block == null ? Optional.empty() : toValues.apply(block);
+    }
+
+    /** @return the block whose values the Inspector lists: the selected one, or the value in its row */
+    private Optional<XsltBlock> exampleBlock() {
+        XsltBlock block = valueBlock().orElse(null);
+        if (block == null || values.tally(block).isPresent() || selected == null) {
+            return Optional.ofNullable(block);
+        }
+        return state.rows().stream().filter(row -> row.chain().contains(selected)).findFirst().stream()
+                .flatMap(row -> XsltBlockRowValues.blocks(row).stream())
+                .flatMap(part -> toValues.apply(part).stream()).filter(part -> values.tally(part).isPresent())
+                .findFirst().or(() -> Optional.of(block));
+    }
+
+    /** @return the passes of the innermost loop around the selection */
+    Optional<ExampleValues.Passes> passes() {
+        return valueBlock().flatMap(block -> values.passes(block));
+    }
+
+    private void showStepper() {
+        ExampleValues.Passes passes = passes().orElse(null);
+        boolean shown = passes != null && valueState != ValueState.OFF;
+        stepper.setVisible(shown);
+        stepper.setManaged(shown);
+        if (shown) {
+            passText.setText(XsltBlockRowValues.pass(passes));
+            previousPass.setDisable(passes.index() == 0);
+            nextPass.setDisable(passes.index() + 1 >= passes.kept());
+        }
+        if (valueState == ValueState.DONE && !valuesText.getText().isEmpty()) {
+            valuesText.setText(shown ? I18n.t("XsltBlockView.values.from-pass") : valuesText.getTooltip().getText());
+        }
+        onValuesShown.run();
+    }
+
+    @FXML
+    public void onPreviousPass() {
+        passes().ifPresent(p -> choosePass(p, p.index() - 1));
+    }
+
+    @FXML
+    public void onNextPass() {
+        passes().ifPresent(p -> choosePass(p, p.index() + 1));
+    }
+
+    private void choosePass(ExampleValues.Passes passes, int index) {
+        if (index >= 0 && index < passes.kept()) {
+            values.choose(passes.loop(), index);
+            list.refresh();
+            showStepper();
+        }
+    }
+
+    /** @return the values of the selected block for the Inspector; empty when it has none */
+    Optional<XsltExampleList> exampleList() {
+        XsltBlock block = exampleBlock().orElse(null);
+        if (block == null || valueState == ValueState.OFF) {
+            return Optional.empty();
+        }
+        ExampleValues.Passes passes = passes().orElse(null);
+        boolean ownPasses = passes != null && passes.loop().range().equals(block.range());
+        List<Optional<ExampleValues.Value>> all = passes == null ? List.of() : values.values(block, passes.loop());
+        if (all.stream().allMatch(Optional::isEmpty)) {
+            String only = XsltBlockRowValues.text(block, values);
+            return only.isEmpty() ? Optional.empty() : Optional.of(new XsltExampleList(List.of(only), 0, 1, index -> { }));
+        }
+        List<String> texts = all.stream().map(v -> v.map(value -> ownPasses ? value.text().strip()
+                : XsltBlockRowValues.text(block, value)).orElse("–")).toList();
+        return Optional.of(new XsltExampleList(texts, passes.index(), passes.size(), index -> choosePass(passes, index)));
     }
 
     /** Runs an action now, or once the blocks of the current text are shown. It is dropped when the text is malformed. */
@@ -397,6 +599,7 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
         showOutline();
     }
 
+    private static final javafx.css.PseudoClass OLD_VALUES = javafx.css.PseudoClass.getPseudoClass("old-values");
     private static final javafx.css.PseudoClass STALE = javafx.css.PseudoClass.getPseudoClass("stale");
 
     /** The block in the tree shown now that stood in {@code before}; the one around its place when it is gone. */
@@ -501,6 +704,7 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
     private void chosen(XsltBlock block) {
         selected = block;
         showCurrent();
+        showStepper();
         if (!stale) {
             onBlockSelected.accept(block);
         }
@@ -511,6 +715,7 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
             chosen(block);
         } else {
             selected = block;
+            showStepper();
         }
         if (!list.getItems().equals(state.rows()) || scopeBox.getValue() == null
                 || scopeBox.getValue().start() != start(state.scope())) {
