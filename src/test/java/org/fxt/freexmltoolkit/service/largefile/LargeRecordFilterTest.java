@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Predicate;
 
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -71,18 +72,19 @@ class LargeRecordFilterTest {
             for (int limit : new int[] {50, 100_000}) {
                 List<Node> oneBatches = new ArrayList<>();
                 List<Node> manyBatches = new java.util.concurrent.CopyOnWriteArrayList<>();
-                long[] lastProgress = {0};
+                // the callback runs on all four threads: a plain max() would lose updates
+                AtomicLong lastProgress = new AtomicLong();
                 LargeRecordFilter.Result one = LargeRecordFilter.run(structure, parent, filter, limit,
                         oneBatches::addAll, null, null, 1);
                 LargeRecordFilter.Result many = LargeRecordFilter.run(structure, parent, filter, limit,
-                        manyBatches::addAll, null, at -> lastProgress[0] = Math.max(lastProgress[0], at), 4);
+                        manyBatches::addAll, null, at -> lastProgress.accumulateAndGet(at, Math::max), 4);
                 assertEquals(one.listed(), many.listed());
                 assertEquals(one.cursors(), many.cursors());
                 assertEquals(List.of(one.matched(), one.scanned(), one.skipped()),
                         List.of(many.matched(), many.scanned(), many.skipped()));
                 assertEquals(6_000, many.scanned());
                 assertEquals(oneBatches, manyBatches);
-                assertEquals(parent.end(), lastProgress[0], "progress reaches the end of the parent");
+                assertEquals(parent.end(), lastProgress.get(), "progress reaches the end of the parent");
             }
         }
     }
