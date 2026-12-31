@@ -75,6 +75,8 @@ class EditorHostXmlEditTest {
     @Test
     void xsltFamilyFileIsEditableViaInspectorPath(@TempDir Path tmp) throws Exception {
         // XSLT (and Schematron) are XML-family: the Grid + inspector editing path applies.
+        org.fxt.freexmltoolkit.di.ServiceRegistry.get(org.fxt.freexmltoolkit.service.PropertiesService.class)
+                .set(XsltGraphicPreferences.SUBVIEW, "grid");
         Path xsl = tmp.resolve("sheet.xsl");
         Files.writeString(xsl, "<xsl:stylesheet xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\" version=\"1.0\">\n"
                 + "  <xsl:template match=\"a\"/>\n</xsl:stylesheet>\n");

@@ -67,6 +67,17 @@ class AccessibilityAuditTest {
             return null;
         });
         all.addAll(auditNow("XML grid view"));
+        org.fxt.freexmltoolkit.di.ServiceRegistry.get(org.fxt.freexmltoolkit.service.PropertiesService.class)
+                .set("xslt.graphic.subview", "blocks");
+        WaitForAsyncUtils.waitForAsyncFx(5000, () -> {
+            shell.getEditorHost().openGeneratedDocument("""
+                    <xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" version="3.0">
+                      <xsl:template match="/"><!-- Head --><h1>t</h1><p><xsl:value-of select="a"/></p></xsl:template>
+                    </xsl:stylesheet>""", EditorFileType.XSLT, "a.xslt");
+            shell.getEditorHost().setActiveViewMode(ViewMode.GRAPHIC);
+            return null;
+        });
+        all.addAll(auditNow("XSLT block view"));
         Map<String, AccessibilityAudit.Finding> unique = new TreeMap<>();
         all.forEach(f -> unique.putIfAbsent(f.kind() + " " + f.what(), f));
         return List.copyOf(unique.values());

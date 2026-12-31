@@ -711,7 +711,7 @@ public class EditorHost extends BorderPane {
         javafx.application.Platform.runLater(() -> {
             GridViewShell shell = null;
             if (selectedTab() instanceof EditorTab et
-                    && et.viewMode == ViewMode.GRAPHIC) {
+                    && et.viewMode == ViewMode.GRAPHIC && !et.showsXsltBlocks()) {
                 // one of them per tab: XML-family documents get the XML grid, JSON ones the JSON grid
                 shell = et.xmlGridView != null ? et.xmlGridView : et.jsonGridView;
             }
@@ -748,6 +748,9 @@ public class EditorHost extends BorderPane {
             activeViewMode.set(et.viewMode);
             if (et.csvGridView != null && et.viewMode == ViewMode.GRAPHIC) {
                 et.csvGridView.setProblems(activeProblems); // a grid built just now has not seen them
+            }
+            if (et.showsXsltBlocks()) {
+                et.xsltBlockView.setProblems(activeProblems);
             }
             refreshSelectedNode();
             if (et.viewMode != before && et.viewMode != null) {
@@ -1073,6 +1076,9 @@ public class EditorHost extends BorderPane {
             }
             if (active.csvGridView != null) {
                 active.csvGridView.setProblems(problems);
+            }
+            if (active.xsltBlockView != null) {
+                active.xsltBlockView.setProblems(problems);
             }
         }
     }
@@ -2856,7 +2862,9 @@ public class EditorHost extends BorderPane {
      * or JSON, whichever is active and has history — editor undo otherwise.
      */
     public void undoActive() {
-        if (selectedTab() instanceof EditorTab et
+        if (selectedTab() instanceof EditorTab blocks && blocks.showsXsltBlocks()) {
+            blocks.view.undo(); // the blocks edit the text: one history
+        } else if (selectedTab() instanceof EditorTab et
                 && et.viewMode.isStructured() && et.editorContext != null) {
             if (et.undoStructured()) {
                 refreshSelectedNode();
@@ -2873,7 +2881,9 @@ public class EditorHost extends BorderPane {
     }
 
     public void redoActive() {
-        if (selectedTab() instanceof EditorTab et
+        if (selectedTab() instanceof EditorTab blocks && blocks.showsXsltBlocks()) {
+            blocks.view.redo();
+        } else if (selectedTab() instanceof EditorTab et
                 && et.viewMode.isStructured() && et.editorContext != null) {
             if (et.redoStructured()) {
                 refreshSelectedNode();
@@ -4105,7 +4115,8 @@ public class EditorHost extends BorderPane {
             // The Overview filters its rows with its own field.
             case TEXT, PREVIEW, OVERVIEW -> null;
             case TREE -> xsd ? et.treeView : (json ? et.jsonTreeView : null);
-            case GRAPHIC -> xsd ? et.xsdGraphView
+            case GRAPHIC -> et.showsXsltBlocks() ? et.xsltBlockView
+                    : xsd ? et.xsdGraphView
                     : json ? (et.jsonGridView != null ? et.jsonGridView.getSearchTarget() : null)
                     : (et.xmlGridView != null ? et.xmlGridView.getSearchTarget() : null);
         };
@@ -4254,6 +4265,10 @@ public class EditorHost extends BorderPane {
             if (!et.csvGridView.revealPlace(line, column)) {
                 goToLine(line, column);
             }
+            return;
+        }
+        if (et.showsXsltBlocks()) {
+            et.xsltBlockView.revealPlace(line, column);
             return;
         }
         et.revealLine(line, message);
@@ -4719,6 +4734,7 @@ public class EditorHost extends BorderPane {
     void addTab(EditorTab tab, boolean select) {
         tab.remoteImportsCallback = this::onRemoteImportsAvailable;
         tab.onGridCreated = this::followGridStatistics;
+        tab.goToLineCallback = this::goToLine;
         tab.modelInstalledCallback = () -> {
             if (isActiveTab(tab)) {
                 activeModelRevision.set(activeModelRevision.get() + 1);
@@ -4791,7 +4807,7 @@ public class EditorHost extends BorderPane {
                 // In the Text view, map the caret line to a model node so the inspector can show +
                 // edit that node's properties (debounced). XSD resolves an XsdNode, other XML-family
                 // files an XmlNode, JSON and YAML a JsonNode.
-                if (tab.viewMode == ViewMode.TEXT) {
+                if (tab.followsCaret()) {
                     tab.xmlCaretDebounce.playFromStart();
                 }
             }

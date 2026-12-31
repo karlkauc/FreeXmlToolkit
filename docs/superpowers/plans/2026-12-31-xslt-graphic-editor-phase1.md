@@ -156,29 +156,29 @@ Places in `EditorTab` / `EditorHost` that need a branch:
 | `EditorHost.setActiveProblems` | Pass the problems on, as for the CSV grid |
 | `EditorHost.followGridStatistics` | Only when the grid is the shown sub-view |
 
-- [ ] Sub-switch Blocks | Grid in the header of both sub-views, last choice remembered.
-- [ ] `EditorHostXmlEditTest.xsltFamilyFileIsEditableViaInspectorPath`: select the Grid sub-view first, keep the assertions.
-- [ ] Virtualised `ListView` with a fixed cell size. No nested containers per level: the cell draws guide lines and tint.
-- [ ] Template selector, outline, scope line, folding, keyboard navigation, tooltips with the full expression.
-- [ ] States: empty stylesheet, malformed text (last good blocks greyed, error with a link to the line), larger than 2 MB.
-- [ ] Selecting a block moves the caret and the Inspector shows its existing XSLT sections. Selecting in Text and
+- [x] Sub-switch Blocks | Grid in the header of both sub-views, last choice remembered.
+- [x] `EditorHostXmlEditTest.xsltFamilyFileIsEditableViaInspectorPath`: select the Grid sub-view first, keep the assertions.
+- [x] Virtualised `ListView` with a fixed cell size. No nested containers per level: the cell draws guide lines and tint.
+- [x] Template selector, outline, scope line, folding, keyboard navigation, tooltips with the full expression.
+- [x] States: empty stylesheet, malformed text (last good blocks greyed, error with a link to the line), larger than 2 MB.
+- [x] Selecting a block moves the caret and the Inspector shows its existing XSLT sections. Selecting in Text and
       switching to Graphic selects the block.
-- [ ] Performance: a test in `perf/` measures scan + rows + first layout for `Check_FundsXML_File.xslt` against the
+- [x] Performance: a test in `perf/` measures scan + rows + first layout for `Check_FundsXML_File.xslt` against the
       spec's targets.
 
 **UI checklist.** Kind: view in the Graphic position of an editor tab. Reference: `CsvGridView.fxml`. Read at `f729f3f`.
 
-- [ ] Root: `VBox` through `fx:root`, own class as `fxt-csv-grid`, background `-fxt-bg-canvas` — as the reference
-- [ ] Header: `HBox` with `fxt-grid-header`, title `fxt-grid-title` with a 15 px icon, subtitle `fxt-grid-subtitle` — shared
+- [x] Root: `VBox` through `fx:root`, own class as `fxt-csv-grid`, background `-fxt-bg-canvas` — as the reference
+- [x] Header: `HBox` with `fxt-grid-header`, title `fxt-grid-title` with a 15 px icon, subtitle `fxt-grid-subtitle` — shared
       piece, used by both `GridViewHeader.fxml` and `CsvGridView.fxml`
-- [ ] Header buttons: `toolbar-button` with a 14 px `IconifyIcon` and a tooltip — as the reference
-- [ ] Sub-switch: `ToggleButton` with `fxt-seg` in a `ToggleGroup` — shared piece, 4 FXML files and 2 classes use it. Not
+- [x] Header buttons: `toolbar-button` with a 14 px `IconifyIcon` and a tooltip — as the reference
+- [x] Sub-switch: `ToggleButton` with `fxt-seg` in a `ToggleGroup` — shared piece, 4 FXML files and 2 classes use it. Not
       `fxt-view-seg`: that is the main view switch
-- [ ] Placeholder: `fxt-empty-state` with `fxt-empty-state-text` — the shared piece from `GridViewShell.placeholder`
-- [ ] Text sizes: `fxt-text-*` classes, never inline — `InlineFontSizeGuardTest`
-- [ ] Icon-only buttons have a tooltip or `accessibleText` — `AccessibilityAuditTest`
-- [ ] Every text exists in both bundles — `I18nBundlesTest`
-- [ ] Not copied from the reference: its table, its marked-cells buttons, its own search field (Ctrl+F is the shell's)
+- [x] Placeholder: `fxt-empty-state` with `fxt-empty-state-text` — the shared piece from `GridViewShell.placeholder`
+- [x] Text sizes: `fxt-text-*` classes, never inline — `InlineFontSizeGuardTest`
+- [x] Icon-only buttons have a tooltip or `accessibleText` — `AccessibilityAuditTest`
+- [x] Every text exists in both bundles — `I18nBundlesTest`
+- [x] Not copied from the reference: its table, its marked-cells buttons, its own search field (Ctrl+F is the shell's)
 
 **UI check.** After the task is built, a second agent that did not write the view compares it with this checklist and the
 two mock-ups, using screenshots in light and dark. It reports differences only. Fix them, then continue.

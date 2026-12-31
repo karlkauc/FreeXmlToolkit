@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Hyperlink?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import org.fxt.freexmltoolkit.controls.icons.IconifyIcon?>
+
+<!--
+  The Graphic view of a stylesheet as blocks: header (Blocks | Grid, template selector, outline toggle), a bar with the
+  error while the text is malformed, the outline on the left, and the rows below the line of the blocks around them.
+  Loaded by XsltBlockView (fx:root, root and controller); the rows are drawn by XsltBlockCell.
+-->
+<fx:root type="javafx.scene.layout.VBox" styleClass="fxt-xslt-blocks"
+         xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+    <children>
+        <HBox fx:id="header" spacing="8" alignment="CENTER_LEFT" styleClass="fxt-grid-header">
+            <children>
+                <IconifyIcon iconLiteral="bi-puzzle" iconSize="15"/>
+                <ComboBox fx:id="scopeBox" id="xslt-blocks-scope" styleClass="fxt-neutral-combo" accessibleText="%XsltBlockView.scope" maxWidth="380">
+                    <tooltip>
+                        <Tooltip text="%XsltBlockView.scope"/>
+                    </tooltip>
+                </ComboBox>
+                <Label fx:id="subtitle" id="xslt-blocks-subtitle" styleClass="fxt-grid-subtitle"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <ToggleButton fx:id="outlineToggle" id="xslt-blocks-outline-toggle" styleClass="toolbar-button, fxt-tool-button"
+                              accessibleText="%XsltBlockView.outline.show" minWidth="-Infinity">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-layout-sidebar" iconSize="14"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%XsltBlockView.outline.show"/>
+                    </tooltip>
+                </ToggleButton>
+            </children>
+        </HBox>
+        <HBox fx:id="errorBar" id="xslt-blocks-error" spacing="8" alignment="CENTER_LEFT" styleClass="fxt-blocks-error"
+              visible="false" managed="false">
+            <children>
+                <IconifyIcon iconLiteral="bi-exclamation-triangle" iconSize="14"/>
+                <Label fx:id="errorText" wrapText="true" HBox.hgrow="ALWAYS"/>
+                <Hyperlink fx:id="errorLink" id="xslt-blocks-error-link" onAction="#onShowError" minWidth="-Infinity"/>
+            </children>
+        </HBox>
+        <HBox VBox.vgrow="ALWAYS">
+            <children>
+                <VBox fx:id="outlinePane" id="xslt-blocks-outline-pane" styleClass="fxt-blocks-side" minWidth="200"
+                      prefWidth="200" maxWidth="200">
+                    <children>
+                        <Label text="%XsltBlockView.outline.title" styleClass="fxt-blocks-side-title"/>
+                        <ListView fx:id="outlineList" id="xslt-blocks-outline" styleClass="fxt-blocks-outline"
+                                  accessibleText="%XsltBlockView.outline" fixedCellSize="28" minHeight="0"/>
+                        <Label text="%XsltBlockView.outline.hint" wrapText="true" styleClass="fxt-blocks-side-hint"
+                               minHeight="-Infinity"/>
+                    </children>
+                </VBox>
+                <VBox HBox.hgrow="ALWAYS" minWidth="0">
+                    <children>
+                        <HBox fx:id="scopeLine" id="xslt-blocks-scope-line" alignment="CENTER_LEFT"
+                              styleClass="fxt-blocks-scope-line"/>
+                        <StackPane VBox.vgrow="ALWAYS">
+                            <children>
+                                <ListView fx:id="list" id="xslt-blocks-list" styleClass="fxt-blocks-list"
+                                          accessibleText="%XsltBlockView.list"/>
+                                <VBox fx:id="placeholder" styleClass="fxt-empty-state" visible="false" managed="false">
+                                    <children>
+                                        <Label fx:id="placeholderText" id="xslt-blocks-placeholder"
+                                               styleClass="fxt-empty-state-text" wrapText="true"/>
+                                    </children>
+                                </VBox>
+                            </children>
+                        </StackPane>
+                    </children>
+                </VBox>
+            </children>
+        </HBox>
+    </children>
+</fx:root>

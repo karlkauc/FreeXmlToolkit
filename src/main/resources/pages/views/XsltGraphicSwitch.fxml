@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.HBox?>
+<?import org.fxt.freexmltoolkit.controls.icons.IconifyIcon?>
+
+<!--
+  Blocks | Grid: the two Graphic views of a stylesheet. Stands in the header bar of both. Loaded by XsltGraphicSwitch
+  (fx:root, root and controller).
+-->
+<fx:root type="javafx.scene.layout.HBox" spacing="8" alignment="CENTER_LEFT" minWidth="-Infinity"
+         xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+    <fx:define>
+        <ToggleGroup fx:id="group"/>
+    </fx:define>
+    <children>
+        <HBox spacing="2" alignment="CENTER_LEFT" styleClass="fxt-seg-group, fxt-xslt-graphic-switch" minWidth="-Infinity">
+            <children>
+                <ToggleButton fx:id="blocksToggle" text="%XsltGraphicSwitch.blocks" toggleGroup="$group"
+                              styleClass="fxt-seg, xslt-graphic-blocks" minWidth="-Infinity">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-list-nested" iconSize="14"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%XsltGraphicSwitch.blocks.tooltip"/>
+                    </tooltip>
+                </ToggleButton>
+                <ToggleButton fx:id="gridToggle" text="%XsltGraphicSwitch.grid" toggleGroup="$group"
+                              styleClass="fxt-seg, xslt-graphic-grid" minWidth="-Infinity">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-table" iconSize="14"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%XsltGraphicSwitch.grid.tooltip"/>
+                    </tooltip>
+                </ToggleButton>
+            </children>
+        </HBox>
+        <Label fx:id="limit" text="%XsltGraphicSwitch.too-large" styleClass="fxt-grid-subtitle" visible="false"
+               managed="false"/>
+    </children>
+</fx:root>

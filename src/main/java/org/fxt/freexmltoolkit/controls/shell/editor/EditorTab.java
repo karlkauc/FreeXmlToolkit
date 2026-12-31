@@ -64,6 +64,22 @@ final class EditorTab extends Tab {
     private long csvGridRevision = -1;
     /** From this size on, the CSV grid reads the text off the FX thread. */
     static final int CSV_GRID_BACKGROUND_CHARS = 2_000_000;
+    /** The Graphic view of a stylesheet as blocks, the other choice beside the grid. */
+    XsltBlockView xsltBlockView;
+    /** Whether the user wants the blocks in this tab; read from the settings when the Graphic view opens. */
+    private boolean xsltBlocksChosen;
+    /** Whether the Graphic view shown is the blocks, not the grid. */
+    private boolean xsltBlocksShown;
+    /** Text revision the blocks show, -1 = none yet. */
+    private long xsltBlocksRevision = -1;
+    /** The place to select once the blocks are there (scanned in the background). */
+    private ViewAnchor pendingBlockAnchor;
+    /** Larger stylesheets open in the grid: the limit of the live check. */
+    static int xsltBlocksMaxChars = 2_000_000; // not final: tests lower it
+    /** From this size on, the stylesheet is scanned off the FX thread. */
+    static final int XSLT_BLOCKS_BACKGROUND_CHARS = 256 * 1024;
+    /** Shows a line of the text in the Text view (set by the host). */
+    java.util.function.IntConsumer goToLineCallback = line -> { };
     /** The read-only HTML Preview (a WebView, or a text fallback without javafx.scene.web). */
     private javafx.scene.Node htmlPreviewNode;
     /** The bar above the preview of a large HTML document ("open in the browser"), or {@code null}. */
@@ -366,6 +382,13 @@ final class EditorTab extends Tab {
             lockTextUntilWrittenBack();
         }
         ViewMode target = supportsView(mode) ? mode : ViewMode.TEXT;
+        if (target == ViewMode.GRAPHIC && viewMode != ViewMode.GRAPHIC) {
+            xsltBlocksChosen = XsltGraphicPreferences.blocksChosen();
+        }
+        boolean blocks = target == ViewMode.GRAPHIC && xsltBlocksWanted();
+        if (blocks && xmlTextBehindModel) {
+            writeBackXmlModelAsync(); // the blocks read the text; it triggers a refresh when written
+        }
         pendingViewMode = null;
         if (needsBackgroundParse(target)) {
             // A large document whose model is stale: parse it off the FX thread (parsing multi-MB
@@ -389,7 +412,7 @@ final class EditorTab extends Tab {
             return;
         }
         // Where the user is working in the view they leave: the new view continues there.
-        ViewAnchor anchor = target != viewMode ? captureAnchor() : null;
+        ViewAnchor anchor = target != viewMode || blocks != xsltBlocksShown ? captureAnchor() : null;
         view.setLinkedNodeLines(-1, -1);
         showViewMode(target);
         if (anchor != null && viewMode == target) {
@@ -403,6 +426,8 @@ final class EditorTab extends Tab {
         this.currentSelection = null;
         this.currentXmlSelection = null;
         this.currentJsonSelection = null;
+        this.xsltBlocksShown = target == ViewMode.GRAPHIC && xsltBlocksWanted();
+        this.pendingBlockAnchor = null;
         if (target == ViewMode.TEXT) {
             showOnly(view.getNode());
             // The Tree/Graphic selection was just dropped: map the caret again, so the inspector
@@ -422,6 +447,14 @@ final class EditorTab extends Tab {
             ensureCsvGrid();
             refreshCsvGrid();
             showOnly(csvGridView);
+            return;
+        }
+        // XSLT as blocks: a projection of the text; the caret stands for the selected block
+        if (xsltBlocksShown) {
+            ensureXsltBlocks();
+            refreshXsltBlocks();
+            showOnly(xsltBlockView);
+            xmlCaretDebounce.playFromStart();
             return;
         }
         // JSON and YAML: Tree and Graphic share ONE JsonEditorContext (model + undo history),
@@ -450,6 +483,9 @@ final class EditorTab extends Tab {
         // over the shared context (the XSD diagram below covers schemas).
         if (target == ViewMode.GRAPHIC && document.getFileType() != EditorFileType.XSD) {
             ensureXmlGrid();
+            if (xmlGridView.getGraphicSwitch() != null) {
+                xmlGridView.getGraphicSwitch().setTooLarge(view.getCodeArea().getLength() > xsltBlocksMaxChars);
+            }
             ensureXmlModelParsed();
             if (xmlEditorContext == null && lastXmlParseError != null) {
                 xmlGridView.showParseError(lastXmlParseError); // not "no content": say why
@@ -534,6 +570,14 @@ final class EditorTab extends Tab {
             int offset = csvGridView == null ? -1 : csvGridView.focusedOffset();
             return offset < 0 ? null : ViewAnchor.caret(-1, offset);
         }
+        if (xsltBlocksShown) {
+            var block = xsltBlockView == null ? null : xsltBlockView.selectedBlock();
+            if (block == null) {
+                return null;
+            }
+            return block.isElement() ? ViewAnchor.node(xsltBlockView.tree().indexPath(block), null)
+                    : ViewAnchor.caret(block.line(), block.content().start());
+        }
         if (type == EditorFileType.XSD) {
             return ViewAnchor.node(xsdModelIndexPath(currentSelection), null);
         }
@@ -588,6 +632,11 @@ final class EditorTab extends Tab {
             }
             return;
         }
+        if (xsltBlocksShown) {
+            pendingBlockAnchor = anchor;
+            revealPendingBlock();
+            return;
+        }
         ViewMode mode = viewMode;
         EditorFileType type = document.getFileType();
         if (usesJsonModel()) {
@@ -622,6 +671,15 @@ final class EditorTab extends Tab {
     private void revealXmlElement(org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement element,
                                   String attribute) {
         if (element == null) {
+            return;
+        }
+        if (xsltBlocksShown) {
+            var root = element;
+            while (root.getParent() instanceof org.fxt.freexmltoolkit.controls.v2.xmleditor.model.XmlElement parent) {
+                root = parent;
+            }
+            pendingBlockAnchor = ViewAnchor.node(indexPath(root, element), null);
+            revealPendingBlock();
             return;
         }
         if (viewMode == ViewMode.TREE && xmlInstanceTreeView != null) {
@@ -1099,6 +1157,9 @@ final class EditorTab extends Tab {
     private boolean needsBackgroundParse(ViewMode target) {
         if (target == ViewMode.TEXT || target == ViewMode.PREVIEW || document.isCsv()) {
             return false; // the CSV grid reads the text itself (refreshCsvGrid)
+        }
+        if (target == ViewMode.GRAPHIC && xsltBlocksWanted()) {
+            return false; // so do the blocks (refreshXsltBlocks)
         }
         if (view.getCodeArea().getLength() < BACKGROUND_PARSE_THRESHOLD) {
             // A small schema that pulls in other files reads them while parsing; on a slow file
@@ -1831,7 +1892,7 @@ final class EditorTab extends Tab {
      */
     void resolveCaretXmlNode() {
         EditorFileType type = document.getFileType();
-        if (viewMode != ViewMode.TEXT || type == EditorFileType.XSD || !type.isXmlFamily()) {
+        if (!followsCaret() || type == EditorFileType.XSD || !type.isXmlFamily()) {
             return; // plain text, HTML, XQuery, JSON …: not an XML instance, nothing to map
         }
         if (view.getCodeArea().getLength() >= deferredXmlRoundTripChars
@@ -1862,7 +1923,7 @@ final class EditorTab extends Tab {
      * the result without starting the next parse at once; the next pause asks again.
      */
     private void parseLargeXmlForCaret() {
-        if (viewMode != ViewMode.TEXT || isAbandoned(this)) {
+        if (!followsCaret() || isAbandoned(this)) {
             return;
         }
         ensureXmlModelParsedAsync(new NoRetry(() -> {
@@ -1921,7 +1982,7 @@ final class EditorTab extends Tab {
 
     /** FX-thread half of {@link #resolveCaretXmlNode()}: maps the caret line with current models. */
     private void applyCaretXmlNode() {
-        if (viewMode != ViewMode.TEXT) {
+        if (!followsCaret()) {
             return;
         }
         var atCaret = xmlElementAtCaret();
@@ -3632,6 +3693,9 @@ final class EditorTab extends Tab {
     private void ensureXmlGrid() {
         if (xmlGridView == null) {
             xmlGridView = new XmlGridView();
+            if (document.getFileType() == EditorFileType.XSLT) {
+                xmlGridView.setGraphicSwitch(new XsltGraphicSwitch(false, this::chooseXsltBlocks));
+            }
             if (onGridCreated != null) {
                 javafx.application.Platform.runLater(onGridCreated);
             }
@@ -3642,6 +3706,99 @@ final class EditorTab extends Tab {
                 selectionCallback.run();
             });
             contentStack.getChildren().add(xmlGridView);
+        }
+    }
+
+    /** @return whether the selected node is the one at the caret: in the Text view and in the blocks of a stylesheet */
+    boolean followsCaret() {
+        return viewMode == ViewMode.TEXT || xsltBlocksShown;
+    }
+
+    /** @return whether the Graphic view shown is the blocks of a stylesheet, not the grid */
+    boolean showsXsltBlocks() {
+        return xsltBlocksShown;
+    }
+
+    private boolean xsltBlocksWanted() {
+        return document.getFileType() == EditorFileType.XSLT && xsltBlocksChosen
+                && view.getCodeArea().getLength() <= xsltBlocksMaxChars;
+    }
+
+    /** Switches the Graphic view of a stylesheet between blocks and grid, at the same place, and remembers the choice. */
+    void chooseXsltBlocks(boolean blocks) {
+        XsltGraphicPreferences.saveBlocksChosen(blocks);
+        xsltBlocksChosen = blocks;
+        if (viewMode == ViewMode.GRAPHIC) {
+            showViewModeAfterTextChange(ViewMode.GRAPHIC);
+            if (onGridCreated != null) {
+                onGridCreated.run(); // the status bar follows the grid's selection only while it shows
+            }
+        }
+    }
+
+    private void ensureXsltBlocks() {
+        if (xsltBlockView == null) {
+            xsltBlockView = new XsltBlockView(this::chooseXsltBlocks);
+            xsltBlockView.setOnBlockSelected(this::moveCaretTo);
+            xsltBlockView.setOnShowLine(line -> goToLineCallback.accept(line));
+            contentStack.getChildren().add(xsltBlockView);
+        }
+    }
+
+    /** The caret follows the block: the Inspector shows its element, the Text view continues there. */
+    private void moveCaretTo(org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlock block) {
+        var area = view.getCodeArea();
+        int offset = block.isElement() ? block.startTag().start() + 1 : block.content().start(); // inside the tag
+        area.moveTo(Math.min(offset, area.getLength()));
+    }
+
+    /** Shows the blocks of the current text (scanned off the FX thread when large); no-op while they are current. */
+    void refreshXsltBlocks() {
+        if (xsltBlockView == null || xsltBlocksRevision == textRevision) {
+            return;
+        }
+        long revision = textRevision;
+        if (view.getCodeArea().getLength() < XSLT_BLOCKS_BACKGROUND_CHARS) {
+            xsltBlocksRevision = revision;
+            xsltBlockView.show(org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockParser.parse(viewText()));
+            return;
+        }
+        var snapshot = view.getCodeArea().getContent().snapshot(); // immutable: its text is read on the worker
+        beginLoading();
+        org.fxt.freexmltoolkit.FxtGui.executorService.submit(() -> {
+            org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockTree tree = null;
+            try {
+                tree = org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockParser.parse(snapshot.getText());
+            } finally {
+                var parsed = tree;
+                Platform.runLater(() -> {
+                    endLoading();
+                    if (parsed != null && !isAbandoned(this) && textRevision == revision) {
+                        xsltBlocksRevision = revision;
+                        xsltBlockView.show(parsed);
+                        revealPendingBlock();
+                    }
+                });
+            }
+        });
+    }
+
+    /** Selects the block at the anchor of the view shown before, once the blocks of the current text are there. */
+    private void revealPendingBlock() {
+        ViewAnchor anchor = pendingBlockAnchor;
+        if (anchor == null || !xsltBlocksShown || xsltBlocksRevision != textRevision || xsltBlockView.tree() == null) {
+            return;
+        }
+        pendingBlockAnchor = null;
+        if (anchor.path() != null) {
+            xsltBlockView.tree().element(anchor.path()).ifPresent(block -> {
+                xsltBlockView.reveal(block);
+                moveCaretTo(block);
+            });
+        } else if (anchor.offset() >= 0) {
+            xsltBlockView.revealOffset(anchor.offset());
+        } else {
+            xsltBlockView.revealPlace(anchor.line(), 0);
         }
     }
 
@@ -4147,6 +4304,15 @@ final class EditorTab extends Tab {
         if (document.isCsv()) {
             if (viewMode == ViewMode.GRAPHIC) {
                 refreshCsvGrid();
+            }
+            return;
+        }
+        if (xsltBlocksShown) {
+            if (xsltBlocksWanted()) {
+                refreshXsltBlocks();
+                xmlCaretDebounce.playFromStart();
+            } else {
+                showViewModeAfterTextChange(ViewMode.GRAPHIC); // grown too large: the grid
             }
             return;
         }

@@ -77,6 +77,22 @@ public record XsltBlockTree(String text, String xsltPrefix, XsltBlock root, Pars
         return List.copyOf(indexes);
     }
 
+    /**
+     * The way back from {@link #indexPath}. Inside a block that is shown as code the block itself is the answer.
+     *
+     * @return the element, or empty when there is none at this place
+     */
+    public Optional<XsltBlock> element(List<Integer> indexPath) {
+        XsltBlock at = root;
+        for (int index : indexPath) {
+            if (at == null || at.kind() == BlockKind.CODE) {
+                break;
+            }
+            at = at.children().stream().filter(XsltBlock::isElement).skip(index).findFirst().orElse(null);
+        }
+        return Optional.ofNullable(at);
+    }
+
     /** @return the name of an XSLT element as this stylesheet writes it, such as {@code xsl:if} */
     public String instruction(String localName) {
         return xsltPrefix == null || xsltPrefix.isEmpty() ? localName : xsltPrefix + ":" + localName;

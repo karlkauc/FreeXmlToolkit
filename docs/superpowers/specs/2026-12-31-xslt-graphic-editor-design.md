@@ -115,7 +115,7 @@ into the text, same input, limit 10 s. One JVM, timings are single runs on the d
 | # | Decision | Why | Rejected |
 |---|---|---|---|
 | D1 | The blocks are a projection of the text. An edit is an `EditPlan` applied as one `replaceTextRegion` | Nothing can be lost that was not touched; one undo history | A stylesheet model with a serializer; `XmlEditorContext` commands |
-| D2 | Graphic keeps its place in the view switch. For XSLT it gets a sub-switch **Blocks \| Grid**. Blocks is the default, the last choice is remembered (`xslt.graphic.subview`). Map and Mapping join the same switch in phase 3 | No new `ViewMode`; the grid stays one click away | Replacing the grid; a sixth segment in the main switch |
+| D2 | Graphic keeps its place in the view switch. For XSLT it gets a sub-switch **Blocks \| Grid**. The last choice is remembered (`xslt.graphic.subview`). Until phase 1 is finished the default is the grid, then Blocks. Map and Mapping join the same switch in phase 3 | No new `ViewMode`; the grid stays one click away | Replacing the grid; a sixth segment in the main switch |
 | D3 | Input tree and outline are a collapsible column **inside** the view | It must stay visible when the user opens another activity | Mock-up 01 shows them in the Transform side panel; this spec wins |
 | D4 | One flat virtualised list with indentation. Loops tint their rows and draw a thicker guide line | Real templates are 14 levels deep | The nested frames of mock-up 01; mock-up 06 shows the binding layout |
 | D5 | The result stays in the existing OUTPUT panel | It already has live preview, HTML preview and errors | The second output pane of mock-up 01 |
@@ -303,6 +303,21 @@ an element name: "Für jedes" + chip, not "Für jede Position" as in the mock-up
 - Insertions respect the content model: `param` first in a template, `sort` first in a loop, attributes before children,
   `when` and `otherwise` only in `choose`. `XsltBlockRules` answers with a reason, like `EditCheck`.
 
+**Settled with task 4.**
+
+- The scope line shows the blocks around the first visible row, as the table says; mock-up 06 shows those of the selection.
+  Its first link selects the template itself.
+- The template selector stands in the place of the title, with the icon of a template before it.
+- In the scope "Stylesheet" templates open folded. An empty stylesheet shows a text; "Add template" comes with the edits.
+- Malformed text keeps the last blocks, greyed, and nothing can be selected in the text from them: their places belong to
+  another text. An emptied document forgets the stylesheet.
+- Folded rows, scope and selection are found again after an edit by their place in the text, else by their place in the
+  structure.
+- `-fxt-wf-signature-fg` is slightly darker in the light theme: value chips had a contrast of 4.3 instead of 4.5.
+- Measured (`XsltBlocksPerfBenchmark`, software rendering): opening the largest example takes 70 to 110 ms, about as long as
+  the grid. **The first time after the start it takes 250 to 750 ms**, because classes and styles are loaded (the grid: about
+  150 ms). An edit takes about 50 ms.
+
 ## Accessibility and limits
 
 - Every row is reachable by keyboard and has an accessible text of label, expression and value.
@@ -318,6 +333,6 @@ stylesheets, packages.
 
 ## Open points for the maintainer
 
-1. **D2:** is Blocks the right default, or should Graphic keep opening the grid until phase 1 has settled?
+1. **D2:** settled on 2026-12-31: Graphic keeps opening the grid until phase 1 is finished; Blocks is offered by the switch.
 2. **D7:** if business users without XSLT knowledge are the main audience, mapping (phase 3) should come before phase 2.
 3. Done with task 2: `release/examples/xsl/FundsXML_TechnicalReport.xsl` was not well-formed (line 462) and is repaired.

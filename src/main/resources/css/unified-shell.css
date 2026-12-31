@@ -1495,6 +1495,227 @@
     -fx-background-color: -fxt-bg-canvas;
 }
 
+/* ----- Blocks of a stylesheet (Graphic view of XSLT, XsltBlockView) ---- */
+.fxt-xslt-blocks {
+    -fx-background-color: -fxt-bg-canvas;
+}
+
+/* As high as the header of the grid: switching between the two must not move the content. */
+.fxt-xslt-blocks > .fxt-grid-header {
+    -fx-min-height: 52;
+}
+
+.fxt-xslt-blocks > .fxt-grid-header > .iconify-icon {
+    -fx-icon-color: -fxt-text-primary;
+}
+
+.fxt-xslt-graphic-switch .fxt-seg {
+    -fx-padding: 3 10 3 10;
+}
+
+.fxt-xslt-graphic-switch .fxt-seg .iconify-icon {
+    -fx-icon-color: -fxt-text-secondary;
+}
+
+.fxt-xslt-graphic-switch .fxt-seg:selected .iconify-icon {
+    -fx-icon-color: -fxt-primary-text;
+}
+
+.fxt-xslt-blocks .fxt-tool-button:selected {
+    -fx-background-color: -fxt-bg-subtle;
+}
+
+.fxt-blocks-error {
+    -fx-padding: 6 14 6 14;
+    -fx-background-color: -fxt-wf-transform-bg;
+    -fx-border-color: transparent transparent -fxt-border transparent;
+}
+
+.fxt-blocks-error .label,
+.fxt-blocks-error .iconify-icon {
+    -fx-text-fill: -fxt-warning-text;
+    -fx-icon-color: -fxt-warning-text;
+}
+
+.fxt-blocks-side {
+    -fx-background-color: -fxt-bg-surface;
+    -fx-border-color: transparent -fxt-border transparent transparent;
+    -fx-padding: 12 8 12 8;
+    -fx-spacing: 8;
+}
+
+.fxt-blocks-side-title {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fxt-text-secondary;
+    -fx-padding: 0 8 0 8;
+}
+
+.fxt-blocks-side-hint {
+    -fx-font-size: 11px;
+    -fx-text-fill: -fxt-text-secondary;
+    -fx-padding: 0 8 0 8;
+}
+
+.fxt-blocks-outline,
+.fxt-blocks-list {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+}
+
+.fxt-blocks-list {
+    -fx-background-color: -fxt-bg-surface;
+}
+
+.fxt-blocks-list:stale {
+    -fx-opacity: 0.5;
+}
+
+.fxt-blocks-outline .fxt-blocks-outline-cell {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-text-fill: -fxt-text-primary;
+    -fx-font-size: 12px;
+    -fx-padding: 6 8 6 8;
+}
+
+.fxt-blocks-outline .fxt-blocks-outline-cell:filled:hover {
+    -fx-background-color: -fxt-bg-surface-2;
+}
+
+.fxt-blocks-outline .fxt-blocks-outline-cell:filled:selected {
+    -fx-background-color: -fxt-bg-subtle;
+    -fx-text-fill: -fxt-primary-text;
+}
+
+.fxt-blocks-scope-line {
+    -fx-padding: 4 14 4 10;
+    -fx-background-color: -fxt-bg-canvas;
+    -fx-border-color: transparent transparent -fxt-border transparent;
+}
+
+.fxt-blocks-scope-line .hyperlink {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fxt-text-secondary;
+    -fx-border-color: transparent;
+    -fx-underline: false;
+}
+
+.fxt-blocks-scope-line .hyperlink:hover {
+    -fx-text-fill: -fxt-primary-text;
+    -fx-underline: true;
+}
+
+.fxt-blocks-scope-line .hyperlink:focused {
+    -fx-border-color: -fxt-primary;
+}
+
+.fxt-blocks-scope-line .fxt-blocks-scope-current {
+    -fx-text-fill: -fxt-text-primary;
+    -fx-font-weight: bold;
+}
+
+.fxt-blocks-scope-separator {
+    -fx-text-fill: -fxt-text-muted;
+}
+
+.fxt-blocks-list .fxt-block-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 1;
+}
+
+.fxt-blocks-list .fxt-block-cell:filled {
+    -fx-border-color: transparent transparent -fxt-bg-surface-2 transparent;
+}
+
+.fxt-blocks-list .fxt-block-cell:filled:hover {
+    -fx-background-color: -fxt-bg-surface-2;
+}
+
+.fxt-blocks-list .fxt-block-cell:filled:selected {
+    -fx-background-color: -fxt-bg-subtle;
+    -fx-border-color: -fxt-primary;
+}
+
+.fxt-block-line {
+    -fx-alignment: center-left;
+    -fx-spacing: 6;
+    -fx-padding: 0 12 0 0;
+}
+
+.fxt-block-line .label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fxt-text-primary;
+}
+
+.fxt-block-arrow {
+    -fx-cursor: hand;
+}
+
+.fxt-block-arrow .iconify-icon {
+    -fx-icon-color: -fxt-text-secondary;
+}
+
+.fxt-block-tile {
+    -fx-background-radius: 6;
+}
+
+.fxt-block-line .fxt-block-name {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-weight: bold;
+}
+
+.fxt-block-line .fxt-block-word {
+    -fx-font-weight: bold;
+}
+
+.fxt-block-line .fxt-block-summary {
+    -fx-text-fill: -fxt-text-secondary;
+}
+
+.fxt-block-line .fxt-block-inline-element {
+    -fx-font-family: "JetBrains Mono";
+    -fx-text-fill: -fxt-text-secondary;
+}
+
+.fxt-block-line .fxt-block-chip {
+    -fx-font-family: "JetBrains Mono";
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+    -fx-border-width: 1;
+    -fx-padding: 1 6 1 6;
+}
+
+/* The colour family of a block: tile and chip (docs: 2026-12-31-xslt-graphic-editor-design.md). */
+.fxt-block-output { -fx-background-color: -fxt-wf-workspace-bg; -fx-border-color: -fxt-wf-workspace-border; }
+.fxt-block-value { -fx-background-color: -fxt-wf-signature-bg; -fx-border-color: -fxt-wf-signature-border; }
+.fxt-block-flow { -fx-background-color: -fxt-wf-schema-bg; -fx-border-color: -fxt-wf-schema-border; }
+.fxt-block-variable { -fx-background-color: -fxt-wf-transform-bg; -fx-border-color: -fxt-wf-transform-border; }
+.fxt-block-neutral { -fx-background-color: -fxt-wf-neutral-bg; -fx-border-color: -fxt-wf-neutral-border; }
+.fxt-block-tile { -fx-border-color: transparent; }
+.fxt-block-output .iconify-icon { -fx-icon-color: -fxt-wf-workspace-fg; }
+.fxt-block-value .iconify-icon { -fx-icon-color: -fxt-wf-signature-fg; }
+.fxt-block-flow .iconify-icon { -fx-icon-color: -fxt-wf-schema-fg; }
+.fxt-block-variable .iconify-icon { -fx-icon-color: -fxt-wf-transform-fg; }
+.fxt-block-neutral .iconify-icon { -fx-icon-color: -fxt-wf-neutral-fg; }
+.fxt-block-line .fxt-block-chip.fxt-block-value { -fx-text-fill: -fxt-wf-signature-fg; }
+.fxt-block-line .fxt-block-chip.fxt-block-flow { -fx-text-fill: -fxt-wf-schema-fg; }
+.fxt-block-line .fxt-block-chip.fxt-block-neutral { -fx-text-fill: -fxt-wf-neutral-fg; }
+
+.fxt-block-guide { -fx-background-color: -fxt-border; }
+.fxt-block-guide-loop { -fx-background-color: -fxt-wf-schema-border; }
+.fxt-block-loop-tint { -fx-background-color: -fxt-wf-schema-bg; -fx-opacity: 0.5; }
+.fxt-block-cell:hover .fxt-block-loop-tint,
+.fxt-block-cell:selected .fxt-block-loop-tint { -fx-background-color: transparent; }
+
+.fxt-block-mark-error .iconify-icon { -fx-icon-color: -fxt-danger; }
+.fxt-block-mark-warning .iconify-icon { -fx-icon-color: -fxt-warning-text; }
+.fxt-block-mark-info .iconify-icon { -fx-icon-color: -fxt-primary; }
+
 .fxt-csv-grid-table {
     -fx-background-color: -fxt-bg-surface;
     -fx-border-width: 0;
