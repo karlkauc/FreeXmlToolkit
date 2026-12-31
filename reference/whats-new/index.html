@@ -4681,6 +4681,15 @@ running is shown under <strong>Help → About FreeXmlToolkit</strong>.</p>
 <li><strong>Properties panel</strong>: Use, Form, Process contents and the schema's form defaults are picked from their two or three
   valid values and no longer take free text. An invalid Use or Form from a file stays until you
   pick another value.</li>
+<li><strong>Schematron rule with AI</strong> (Validation panel) writes a rule from a description such as "the weights add up to 100 %". The
+  rule is checked: it has to accept a correct document and report a wrong one. It goes into a new Schematron or into
+  one that is open.</li>
+<li><strong>Fix group with AI</strong> corrects many problems of the same kind with one change, for example all decimal commas: group the
+  Problems list by rule and right-click the group. The whole changed document is validated, every place is listed with its
+  value before and after, and applying is one undo step.</li>
+<li><strong>Fix with AI</strong> corrects errors in <strong>XSLT stylesheets</strong> and <strong>Schematrons</strong> and checks the result with the check that
+  reported the error: the stylesheet and the Schematron must compile. Removing the element or writing <code>true()</code> does not
+  count as a fix. The data level must allow <em>Excerpts</em>.</li>
 <li><strong>Fix with AI</strong> says <strong>Verified</strong> only when the check really ran. Before, a fix was also marked as verified when the
   validation could not run, when the Schematron was in another folder, or for messages in XSLT, Schematron and
   XProc documents that the validation never reports. Such a fix is now marked <strong>Not checked</strong>, with the reason; a

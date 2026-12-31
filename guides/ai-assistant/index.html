@@ -2738,6 +2738,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-schematron-rule-from-a-description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A Schematron rule from a description
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-stylesheet-from-a-target-sample" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4814,6 +4825,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-schematron-rule-from-a-description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A Schematron rule from a description
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-stylesheet-from-a-target-sample" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4991,15 +5013,20 @@ the <a href="../../automate/mcp-server/">MCP Server</a> instead — that needs n
 </tr>
 <tr>
 <td><strong>Excerpts</strong></td>
-<td>Also the lines around the place in question (for a fix) or sample values (for a query or a stylesheet)</td>
+<td>Also the lines around the place in question (for a fix) or sample values (for a query or a stylesheet). An error in a stylesheet or a Schematron can only be fixed at this level</td>
 </tr>
 </tbody>
 </table>
 <ul>
-<li><strong>Schema only</strong> sends nothing of the document for a query or a stylesheet: the model gets the element paths of the
+<li>For a Schematron rule, only the query binding and the namespaces of an open Schematron are sent, none of its rules.</li>
+<li><strong>Schema only</strong> sends nothing of the document for a query, a stylesheet or a Schematron rule: the model gets the element paths of the
   schema instead. Without an XSD nothing is sent, and the AI panel says that this level is not enough. A new stylesheet
   needs an XSD that the source document declares, and the <strong>schema</strong> of the target sample in the dialog. To send the
   document's outline as well, allow <strong>Structure</strong> under <strong>Settings → AI</strong>.</li>
+<li>To fix an error in an <strong>XSLT stylesheet</strong> or a <strong>Schematron</strong>, the model gets the message, the lines around it and the
+  names the file declares (templates, functions, variables, rules). The file is your document, so this needs
+  <strong>Excerpts</strong>; at a lower level nothing is sent, and the AI panel says so. Remote providers are at <em>Schema only</em> until
+  you change it.</li>
 <li>For a problem, <strong>Schema only</strong> also names the element's place in the document (for example <code>/root/item[2]</code>).</li>
 <li>The location of a schema (<code>xsi:schemaLocation</code>) is sent as file name only, at every level: a full path can hold a user
   name.</li>
@@ -5034,6 +5061,25 @@ as they are.</p>
   <a href="#not-verified">below</a>). When the same message stands at several places, the fix has to solve the one you picked. The AI panel at the bottom shows the change side by side and the checks; <strong>Apply</strong> makes it one edit
   (Ctrl+Z undoes it). Quick fixes from the Schematron stay first in the menu: they are deterministic.</li>
 </ul>
+<p><strong>Errors in stylesheets and Schematrons.</strong> What the editor reports while you type in an XSLT or Schematron tab is fixed
+the same way, but checked by the check that reported it: the stylesheet is compiled, the Schematron is checked and
+compiled. Silencing an error is not a fix, so a change is <em>not verified</em> when it removes an element or turns a test
+into a constant such as <code>true()</code>. A fix that compiles can still mean something else, so read the comparison. Errors in an included
+module are fixed in that module's own tab. A file that is not well-formed has to be repaired by hand first.</p>
+<p><strong>Many problems of the same kind.</strong> Group the <strong>Problems</strong> list by <em>Rule</em>, then right-click the group → <strong>Fix group with
+AI</strong>. The model proposes one change for all places, for example "replace the decimal comma by a point": an XPath that
+selects the values and an expression that computes the new ones. The application runs both without access to files or the
+network and validates the whole changed document. The change is <em>verified</em> only when</p>
+<ul>
+<li>all problems of the group are gone and no new one appeared,</li>
+<li>only places with a problem change,</li>
+<li>no element is removed, and different values do not all become the same value. A constant in 300 places would be valid and
+  would still destroy your data.</li>
+</ul>
+<p>The AI panel lists <strong>every</strong> place with its value before and after. Look through the list: a schema accepts any plausible
+value, not only the right one. <strong>Apply fix</strong> changes all places as one edit. The item is offered for XSD and Schematron
+problems of XML documents, for 2 to 5,000 problems. When a group holds different mistakes (dates and amounts, say), one
+change cannot fix them all; use the follow-up field or fix them one by one.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../img/ai-assistant-proposal.png" data-desc-position="bottom"><img alt="A fix proposed by the model, verified against the schema and shown side by side in the AI panel" src="../../img/ai-assistant-proposal.png"></a></p>
 <h3 id="a-question-xpath-or-xquery">A question → XPath or XQuery<a class="headerlink" href="#a-question-xpath-or-xquery" title="Permanent link">¶</a></h3>
 <p>In the <strong>Query Console</strong>: <strong>Ask AI…</strong>, describe what you want ("the names of the funds in EUR"). The query is checked
@@ -5042,6 +5088,22 @@ against the active document — it compiles and runs; the item count and the fir
 instead of namespace prefixes, so it runs in the console as it was checked.</p>
 <p>When the console already holds a query, <strong>Ask AI…</strong> sends it along and the AI <strong>refines</strong> it ("only the first
 three", "also the currency") instead of starting over — this includes queries you wrote or changed yourself.</p>
+<h3 id="a-schematron-rule-from-a-description">A Schematron rule from a description<a class="headerlink" href="#a-schematron-rule-from-a-description" title="Permanent link">¶</a></h3>
+<p><strong>Validation panel → Schematron rule with AI…</strong>: describe one business rule in your own words ("the weights of all
+positions of a portfolio add up to 100 %"). Choose</p>
+<ul>
+<li>a <strong>correct document</strong>, by default the active XML document,</li>
+<li>if you have one, a <strong>wrong document</strong> that breaks the rule,</li>
+<li>where the rule goes: a <strong>new Schematron</strong>, or one that is <strong>open in a tab</strong>.</li>
+</ul>
+<p>The rule is <em>verified</em> when it compiles, applies to something in the correct document, reports nothing there and does
+report the wrong document. For an open Schematron the whole file must still compile with the new rule. While it is checked, the
+rule sees only these documents: no other file, no network.</p>
+<p>Without a wrong document the AI names a value that breaks the rule, and the report shows it. That proves less: the rule
+reacts to what the AI had in mind. <strong>Check that this is what you had in mind too</strong>, or use a document with a real mistake.
+When the <em>correct</em> document is reported, look at the findings in the report: the rule may be right and the document wrong.</p>
+<p><strong>Open as new document</strong> shows the rule in a new tab, <strong>Add to …</strong> puts it behind the last pattern of the open Schematron as one
+edit; the rest of the file stays as it is. When that Schematron has phases, add the new pattern to the phases it belongs to.</p>
 <h3 id="a-stylesheet-from-a-target-sample">A stylesheet from a target sample<a class="headerlink" href="#a-stylesheet-from-a-target-sample" title="Permanent link">¶</a></h3>
 <p><strong>Transform panel → Generate stylesheet…</strong>: the source is the panel's input document; choose a <strong>target sample</strong> (a
 document with the structure you want), optionally its <strong>schema</strong>, the XSLT version and notes in your own words. The
@@ -5071,7 +5133,8 @@ preview as the first request; only the new message is added.</p>
 unverified…</strong> asks once more; use it only after checking the proposal yourself.</p>
 <p>A fix is shown as <strong>not checked</strong> when the application has no way to confirm it: the validation did not run (the schema
 or Schematron cannot be loaded, or the time limit was reached), or it does not report the problem before the change
-either. The latter applies to the messages the editor shows while you type in XSLT, Schematron and XProc documents. The model is
+either. The latter applies to the messages the editor shows while you type in XProc documents, and to a stylesheet that
+reads a file while it is compiled. The model is
 not asked again in this case; the reason is listed below the proposal.</p>
 <p>An answer that reaches the provider's length limit is cut, typically a long stylesheet. The run then ends at once and
 the panel names the limit: raise <strong>Answer length (tokens)</strong> under <strong>Settings → AI → Edit…</strong> (8192 by default).</p>
@@ -5098,7 +5161,7 @@ the panel names the limit: raise <strong>Answer length (tokens)</strong> under <
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>./gradlew<span class="w"> </span>aiEval<span class="w"> </span>-Pai.baseUrl<span class="o">=</span>http://localhost:11434/v1<span class="w"> </span>-Pai.model<span class="o">=</span>&lt;model&gt;
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nv">FXT_AI_KEY</span><span class="o">=</span>…<span class="w"> </span>./gradlew<span class="w"> </span>aiEval<span class="w"> </span>-Pai.kind<span class="o">=</span>anthropic<span class="w"> </span>-Pai.baseUrl<span class="o">=</span>https://api.anthropic.com<span class="w"> </span>-Pai.model<span class="o">=</span>&lt;model&gt;
 </code></pre></div>
-<p>It runs 42 cases (XPath, XQuery, XSLT, fixes, one explanation; 19 of them on a FundsXML document of 600 KB, most in German) through the same generate–check–repair loop and writes
+<p>It runs 51 cases (XPath, XQuery, XSLT, fixes, fixes of stylesheets and Schematrons, fixes of groups, one explanation; 19 of them on a FundsXML document of 600 KB, most in German) through the same generate–check–repair loop and writes
 <code>build/ai-eval.md</code>: verified on the first try, after repair, or not at all, and whether a query's result is the
 expected one (the report also shows each query the model wrote). <code>-Pai.levels=SCHEMA,STRUCTURE,EXCERPTS</code> runs them at
 several data levels, <code>-Pai.cases=g01,g02</code> only some of them. The large document needs a model with room for about 12,000

@@ -4797,7 +4797,8 @@ its line in the XML, so a click navigates straight to the offending element.</p>
   PROBLEMS panel and in the side panel's list - also offers <strong>Fix with AI</strong> and <strong>Explain with AI</strong>
   (below any quick fixes). A fix is applied to a copy and validated against the same schema and
   Schematron first; the <strong>AI</strong> panel below the editor shows it side by side with the result of the
-  checks, and <strong>Apply</strong> makes it one edit (Ctrl+Z undoes it). See
+  checks, and <strong>Apply</strong> makes it one edit (Ctrl+Z undoes it). In an XSLT stylesheet or a Schematron, the check that
+  reported the error decides instead of a validation. See
   <a href="../../ai-assistant/#fix-or-explain-a-validation-problem">Fix or explain a validation problem</a>.</li>
 </ul>
 <h2 id="large-lists-categories-search-grouping-export">Large lists: categories, search, grouping, export<a class="headerlink" href="#large-lists-categories-search-grouping-export" title="Permanent link">¶</a></h2>
@@ -4827,6 +4828,8 @@ work them off:</p>
   too. The workbook's document properties (title, subject, description, keywords) name the checked document and
   sum up the counts and the filter, so the file can be found and told apart later.</li>
 </ul>
+<p>While the AI assistant is on, the menu of a group with one kind of schema or Schematron problems also offers <strong>Fix group
+with AI</strong>: one change for all places, see <a href="../../ai-assistant/#fix-or-explain-a-validation-problem">Many problems of the same kind</a>.</p>
 <p>The chosen grouping is remembered.</p>
 <p>See <a href="../">Validation Panel</a> for details.</p>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">¶</a></h2>
