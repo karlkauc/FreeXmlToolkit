@@ -230,14 +230,14 @@ others and is hidden when it has nothing to show.
 
 **Files:** create `XsltInputTree`, `InputDropMenu`; test `XsltInputTreeTest`, `InputDropMenuTest`.
 
-- [ ] Tree over the structure of the input: same-name siblings merged with their count, chains without content of their own
+- [x] Tree over the structure of the input: same-name siblings merged with their count, chains without content of their own
       shortened to `… / Positions / Position`, a first value per leaf, a dot on nodes the stylesheet uses.
-- [ ] Scanning the input runs on a worker. Inputs above the Large File limit show a hint instead of the tree.
-- [ ] Dragging a node computes the path relative to the context of the drop target (enclosing template match and loops).
-- [ ] Drop menu: loop with row, own template with `apply-templates`, group, count; the most likely choice first (repeated
+- [x] Scanning the input runs on a worker. Inputs above the Large File limit show a hint instead of the tree.
+- [x] Dragging a node computes the path relative to the context of the drop target (enclosing template match and loops).
+- [x] Drop menu: loop with row, own template with `apply-templates`, group, count; the most likely choice first (repeated
       node: loop; leaf: value). A leaf dropped on an element inserts the value directly, without a menu.
-- [ ] Checkboxes for the columns to create, taken from the leaf children of the dropped node.
-- [ ] Tests: relative paths across loops, a node outside the current context, namespaces and `xpath-default-namespace`,
+- [x] Checkboxes for the columns to create, taken from the leaf children of the dropped node.
+- [x] Tests: relative paths across loops, a node outside the current context, namespaces and `xpath-default-namespace`,
       attributes, generated code runs and gives the expected result for `FundsXML_422_Bond_Fund.xml`.
 
 **UI checklist and check:** as task 4.

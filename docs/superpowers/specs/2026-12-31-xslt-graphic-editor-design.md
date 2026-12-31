@@ -352,6 +352,23 @@ an element name: "Für jedes" + chip, not "Für jede Position" as in the mock-up
 - Global variables with only a `select` have no value: a probe has no place there.
 - The total before a filter ("5 of 222" in the mock-up) is not shown; the text of this spec asks for the hits only.
 
+**Settled with task 7.**
+
+- The input tree stands below the outline in the left column, which is 240 px wide instead of 200, and folds away with it.
+  It uses the input of the example values, up to 20 million characters and 5,000 different places, and is read once per
+  text of the input. It is there without example values too.
+- Leaves show their first value; the count is shown for what repeats inside one parent. In a narrow column the name comes
+  first, and a shortened chain keeps its last name.
+- The dot follows the expressions through paths, conditions and simple variables. A `*` uses everything it selects, so in
+  `Check_FundsXML_File.xslt` nearly every node has a dot. `key()` and called templates are not followed.
+- A path is relative where the context is known and shares more than the root element with the node; else it starts at the
+  root. In an `xsl:function` outside a loop nothing can be dropped: there is no context item.
+- The row follows the place: `tr` with `td` in a table, `li` in a list, else `p`. Columns are leaves of the node and of
+  its children that do not repeat, 12 at most; the first four that have a value are ticked.
+- Groups are offered by a value that most nodes have, that is no number, and that has few different values.
+- "Own template" writes the call and the template in one step, and only the call when a template for that name exists.
+- The same menu opens with Enter or from the context menu of the tree: dragging has a keyboard alternative.
+
 ## Accessibility and limits
 
 - Every row is reachable by keyboard and has an accessible text of label, expression and value.

@@ -25,6 +25,10 @@ import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockDrop;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockEdits;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockRules;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockTree;
+import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputDrop;
+import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputNode;
+import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputPaths;
+import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputStructure;
 
 /**
  * Dragging rows and new blocks from the palette. A line shows where the drop goes; where it is blocked there is no line, and
@@ -46,6 +50,9 @@ final class XsltBlockDragging {
     private XsltNewBlock kind;
     private List<XsltBlock> blocks = List.of();
     private XsltBlockTree draggedFrom;
+    /** A node of the input, when that is dragged. */
+    private InputNode inputNode;
+    private InputPaths inputPaths;
     private XsltBlockDrop drop;
     private Optional<String> reason = Optional.empty();
 
@@ -63,7 +70,7 @@ final class XsltBlockDragging {
         list.setOnDragExited(e -> hide());
         list.setOnDragDropped(e -> {
             boolean ours = e.getDragboard().hasContent(FORMAT) && draggedFrom != null;
-            e.setDropCompleted(ours && drop());
+            e.setDropCompleted(ours && drop(e.getScreenX(), e.getScreenY()));
             e.consume();
         });
         list.setOnDragDone(e -> end());
@@ -79,6 +86,20 @@ final class XsltBlockDragging {
             }
         });
         button.setOnDragDone(e -> end());
+    }
+
+    /** Drags a node of the input tree. */
+    void startInput(Node cell, InputNode node, InputStructure input) {
+        if (view.tree() != null && input != null) {
+            start(node, input);
+            putOn(cell.startDragAndDrop(TransferMode.COPY), node.name());
+        }
+    }
+
+    void start(InputNode node, InputStructure input) {
+        start(null, List.of());
+        inputNode = node;
+        inputPaths = new InputPaths(draggedFrom, input);
     }
 
     private void startRows(MouseEvent event) {
@@ -102,6 +123,8 @@ final class XsltBlockDragging {
     void start(XsltNewBlock dragged, List<XsltBlock> rows) {
         kind = dragged;
         blocks = rows;
+        inputNode = null;
+        inputPaths = null;
         draggedFrom = view.tree();
         drop = null;
     }
@@ -121,7 +144,7 @@ final class XsltBlockDragging {
         boolean possible = cell == null ? over(list.getItems().size(), 0)
                 : over(cell.getIndex(), cell.sceneToLocal(event.getSceneX(), event.getSceneY()).getY() / cell.getHeight());
         if (possible) {
-            event.acceptTransferModes(kind == null ? TransferMode.MOVE : TransferMode.COPY);
+            event.acceptTransferModes(kind == null && inputNode == null ? TransferMode.MOVE : TransferMode.COPY);
         }
         event.consume();
     }
@@ -133,11 +156,12 @@ final class XsltBlockDragging {
             hide(); // the text was changed meanwhile, what is dragged may be gone
             return false;
         }
-        boolean branch = kind == null ? blocks.stream().allMatch(b -> b.kind() == BlockKind.BRANCH) : kind.isBranch();
+        boolean branch = inputNode == null && (kind == null ? blocks.stream().allMatch(b -> b.kind() == BlockKind.BRANCH) : kind.isBranch());
         XsltBlockDrop next = XsltBlockDrop.at(view.state(), row, fraction, branch);
         if (!next.equals(drop)) {
             drop = next;
-            reason = kind == XsltNewBlock.CODE ? Optional.empty() : kind != null
+            reason = inputNode != null ? XsltBlockEditing.reason(inputDrop(tree))
+                    : kind == XsltNewBlock.CODE ? Optional.empty() : kind != null
                     ? XsltBlockRules.insert(tree, next.target(), next.place(), kind.block())
                     : XsltBlockRules.move(tree, editing.withHeadings(blocks), next.target(), next.place());
             editing.status(reason.orElse(null));
@@ -146,14 +170,32 @@ final class XsltBlockDragging {
         return reason.isEmpty();
     }
 
-    /** Puts what is dragged to the place of the last {@link #over}. */
+    private InputDrop inputDrop(XsltBlockTree tree) {
+        return new InputDrop(tree, inputPaths, inputNode, drop.target(), drop.place());
+    }
+
     boolean drop() {
+        return drop(0, 0);
+    }
+
+    /**
+     * Puts what is dragged to the place of the last {@link #over}. A node of the input asks at the given place of the screen
+     * what it becomes; a single value dropped on a block does not have to ask.
+     */
+    private boolean drop(double screenX, double screenY) {
         XsltBlockDrop place = drop;
         XsltNewBlock dragged = kind;
         List<XsltBlock> rows = blocks;
         boolean possible = place != null && reason.isEmpty() && view.tree() == draggedFrom;
+        InputDrop input = possible && inputNode != null ? inputDrop(draggedFrom) : null;
         end();
-        if (possible && dragged != null) {
+        if (input != null) {
+            if (place.edge() == XsltBlockDrop.Edge.ROW && input.choices().getFirst() == InputDrop.Choice.VALUE) {
+                editing.insert(input, InputDrop.Choice.VALUE, List.of());
+            } else {
+                editing.choose(input, screenX, screenY);
+            }
+        } else if (possible && dragged != null) {
             editing.insertAt(dragged, place.target(), place.place());
         } else if (possible) {
             editing.moveTo(rows, place.target(), place.place());
@@ -161,10 +203,12 @@ final class XsltBlockDragging {
         return possible;
     }
 
-    private void end() {
+    void end() {
         hide();
         draggedFrom = null;
         blocks = List.of();
+        inputNode = null;
+        inputPaths = null;
     }
 
     private void hide() {

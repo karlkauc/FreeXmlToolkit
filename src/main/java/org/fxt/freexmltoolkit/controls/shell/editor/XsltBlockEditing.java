@@ -30,6 +30,10 @@ import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockField;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockRules;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockTree;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockViewState;
+import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputDrop;
+import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputNode;
+import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputPaths;
+import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputStructure;
 
 /**
  * What the user can do with the blocks: the actions behind the palette, the context menu, the shortcuts and dragging, and
@@ -44,6 +48,7 @@ final class XsltBlockEditing {
     private final Pane overlay;
     private final Label status;
     private final PauseTransition statusTime = new PauseTransition(STATUS_TIME);
+    private InputDropMenu inputMenu;
     private Supplier<String> inputXml = () -> "";
     private XsltBlockFieldEditor editor;
 
@@ -131,6 +136,51 @@ final class XsltBlockEditing {
                 () -> XsltBlockEdits.insert(tree, target, place, block), 1)) {
             view.whenCurrent(this::editNew);
         }
+    }
+
+    /** Asks what a node of the input becomes behind the selected block. */
+    void insertInput(InputNode node, InputStructure input) {
+        closeEditor(true);
+        XsltBlockTree tree = view.tree();
+        if (tree == null || input == null) {
+            return;
+        }
+        Spot spot = behindSelection(false);
+        InputDrop drop = new InputDrop(tree, new InputPaths(tree, input), node, spot.target(), spot.place());
+        Optional<String> reason = reason(drop);
+        status(reason.orElse(null));
+        if (reason.isEmpty()) {
+            var row = view.placeOf(Math.max(0, view.list().getSelectionModel().getSelectedIndex()), null);
+            var at = view.list().localToScreen(row.getMinX() + 24, row.getMaxY());
+            choose(drop, at.getX(), at.getY());
+        }
+    }
+
+    /** @return why a node of the input cannot be put there, or empty */
+    static Optional<String> reason(InputDrop drop) {
+        if (!drop.hasContext()) {
+            return Optional.of(I18n.t("InputDropMenu.no-context"));
+        }
+        return drop.blocked().map(r -> r.isEmpty() ? I18n.t("InputDropMenu.no-place") : r);
+    }
+
+    /** Shows the choices for a node of the input. */
+    void choose(InputDrop drop, double screenX, double screenY) {
+        inputMenu = new InputDropMenu(drop, (choice, columns) -> insert(drop, choice, columns));
+        inputMenu.show(view.list(), screenX, screenY);
+    }
+
+    void insert(InputDrop drop, InputDrop.Choice choice, List<InputNode> columns) {
+        act(tree -> {
+            if (tree == drop.tree()) { // else the place is gone
+                apply(drop.blocked(choice, columns), () -> drop.edit(choice, columns), 1);
+            }
+        });
+    }
+
+    /** Test seam: the choices shown last, or {@code null}. */
+    InputDropMenu inputMenu() {
+        return inputMenu;
     }
 
     /** Gives an empty stylesheet the template every run starts with, and shows its inside. */

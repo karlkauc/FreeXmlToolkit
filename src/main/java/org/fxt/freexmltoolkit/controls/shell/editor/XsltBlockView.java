@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -36,6 +37,7 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
@@ -53,6 +55,8 @@ import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockField;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockRows;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockTree;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockViewState;
+import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputNode;
+import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputStructure;
 import org.fxt.freexmltoolkit.service.xslt.blocks.values.ExampleValues;
 
 /**
@@ -77,6 +81,8 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
     @FXML private Label errorText;
     @FXML private Hyperlink errorLink;
     @FXML private VBox outlinePane;
+    @FXML private VBox outlineSection;
+    private final XsltInputTree inputTree = new XsltInputTree();
     @FXML private ListView<XsltBlockRows.OutlineEntry> outlineList;
     @FXML private HBox scopeLine;
     @FXML private ListView<BlockRow> list;
@@ -162,6 +168,8 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
         list.setContextMenu(menu);
         list.addEventFilter(ScrollEvent.SCROLL, e -> editing.closeEditor(true)); // the field stands over its row
         dragging = new XsltBlockDragging(this, editing, overlay);
+        inputTree.setActions((cell, node) -> dragging.startInput(cell, node, inputTree.input()), dragging::end,
+                node -> editing.insertInput(node, inputTree.input()));
         for (XsltNewBlock kind : XsltNewBlock.PALETTE) {
             Button button = editing.paletteButton(kind);
             dragging.install(button, kind);
@@ -190,6 +198,8 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
                 select(state.reveal(now.block()), now.block(), true);
             }
         });
+        VBox.setVgrow(inputTree, Priority.ALWAYS);
+        outlinePane.getChildren().add(inputTree);
         outlineToggle.setSelected(XsltGraphicPreferences.outlineShown());
         outlineToggle.selectedProperty().addListener((obs, before, now) -> {
             XsltGraphicPreferences.saveOutlineShown(now);
@@ -307,6 +317,19 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
                 updating = false;
             }
         }
+    }
+
+    // ----- the input --------------------------------------------------------
+
+    /** Shows the structure of the example input. @param why why there is none, or {@code null} */
+    void showInput(InputStructure input, Set<InputNode> used, String name, String why) {
+        inputTree.show(input, used, name, why);
+        showOutline();
+    }
+
+    /** The tree of the input beside the blocks. */
+    XsltInputTree inputTree() {
+        return inputTree;
     }
 
     // ----- example values ----------------------------------------------------
@@ -853,7 +876,10 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
     }
 
     private void showOutline() {
-        boolean any = !state.outline().isEmpty();
+        boolean titles = !state.outline().isEmpty();
+        outlineSection.setVisible(titles);
+        outlineSection.setManaged(titles);
+        boolean any = titles || inputTree.input() != null;
         outlineToggle.setDisable(!any);
         boolean shown = any && outlineToggle.isSelected() && getWidth() >= OUTLINE_FROM_WIDTH;
         outlinePane.setVisible(shown);

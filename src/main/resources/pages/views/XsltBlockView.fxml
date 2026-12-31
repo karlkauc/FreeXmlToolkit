@@ -100,14 +100,18 @@
         </HBox>
         <HBox VBox.vgrow="ALWAYS">
             <children>
-                <VBox fx:id="outlinePane" id="xslt-blocks-outline-pane" styleClass="fxt-blocks-side" minWidth="200"
-                      prefWidth="200" maxWidth="200">
+                <VBox fx:id="outlinePane" id="xslt-blocks-outline-pane" styleClass="fxt-blocks-side" minWidth="240"
+                      prefWidth="240" maxWidth="240">
                     <children>
+                      <VBox fx:id="outlineSection" spacing="8" minHeight="-Infinity" styleClass="fxt-blocks-outline-section">
+                       <children>
                         <Label text="%XsltBlockView.outline.title" styleClass="fxt-blocks-side-title"/>
                         <ListView fx:id="outlineList" id="xslt-blocks-outline" styleClass="fxt-blocks-outline"
                                   accessibleText="%XsltBlockView.outline" fixedCellSize="28" minHeight="0"/>
                         <Label text="%XsltBlockView.outline.hint" wrapText="true" styleClass="fxt-blocks-side-hint"
                                minHeight="-Infinity"/>
+                       </children>
+                      </VBox>
                     </children>
                 </VBox>
                 <VBox HBox.hgrow="ALWAYS" minWidth="0">

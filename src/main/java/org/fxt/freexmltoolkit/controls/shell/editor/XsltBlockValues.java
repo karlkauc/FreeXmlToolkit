@@ -4,11 +4,14 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+
+import javax.xml.stream.XMLStreamException;
 
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -18,6 +21,9 @@ import org.apache.logging.log4j.LogManager;
 import org.fxt.freexmltoolkit.i18n.I18n;
 import org.fxt.freexmltoolkit.service.telemetry.ErrorReportingThreadPoolExecutor;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockTree;
+import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputNode;
+import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputPaths;
+import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputStructure;
 import org.fxt.freexmltoolkit.service.xslt.blocks.values.ExampleValueRunner;
 import org.fxt.freexmltoolkit.service.xslt.blocks.values.ExampleValues;
 import org.reactfx.Subscription;
@@ -67,6 +73,10 @@ final class XsltBlockValues {
                  java.util.function.Function<Runnable, Subscription> changes) {
     }
 
+    /** @param structure {@code null} when the text is not well-formed */
+    private record ReadInput(String text, InputStructure structure) {
+    }
+
     private final XsltBlockView view;
     private final Supplier<Optional<Input>> input;
     private final BooleanSupplier seen;
@@ -77,6 +87,8 @@ final class XsltBlockValues {
     private final AtomicInteger latest = new AtomicInteger();
     private boolean due = true;
     private Subscription inputChanges = Subscription.EMPTY;
+    /** The input read last, so that a change of the stylesheet does not read it again. */
+    private volatile ReadInput lastRead;
     /** The input of the last run. */
     private Input used;
 
@@ -104,11 +116,10 @@ final class XsltBlockValues {
         latest.incrementAndGet(); // what still runs is out of date
         giveUp.stop();
         if (!XsltGraphicPreferences.exampleValuesShown()) {
-            stopFollowing();
-            pause.stop();
             view.showValues(null);
             view.showValueState(XsltBlockView.ValueState.OFF, "");
-        } else if (seen.getAsBoolean()) {
+        }
+        if (seen.getAsBoolean()) {
             pause.playFromStart();
         }
     }
@@ -140,6 +151,7 @@ final class XsltBlockValues {
             due = true; // the input may change unnoticed
         }
         latest.incrementAndGet();
+        lastRead = null;
         pause.stop();
         giveUp.stop();
     }
@@ -159,26 +171,28 @@ final class XsltBlockValues {
         due = false;
         used = source;
         if (source == null) {
-            view.showValues(null);
-            view.showValueState(XsltBlockView.ValueState.NO_INPUT, "");
+            view.showInput(null, Set.of(), null, null);
+            showNothing(XsltBlockView.ValueState.NO_INPUT, "");
             return;
         }
         if (source.changes() != null) {
             inputChanges = source.changes().apply(this::changed);
         }
         if (source.length() > MAX_INPUT_CHARS) {
-            view.showValues(null);
-            view.showValueState(XsltBlockView.ValueState.TOO_LARGE, source.name());
+            showTooLarge(source);
             return;
         }
         if (RUNNING.get() >= MAX_RUNNING) {
-            view.showValueState(XsltBlockView.ValueState.LIMIT, "");
+            showNothing(XsltBlockView.ValueState.LIMIT, "");
             return;
         }
         int run = latest.incrementAndGet();
         Path xslt = stylesheet.get();
-        view.showValueState(XsltBlockView.ValueState.RUNNING, "");
-        giveUp.playFromStart();
+        boolean withValues = XsltGraphicPreferences.exampleValuesShown();
+        if (withValues) {
+            view.showValueState(XsltBlockView.ValueState.RUNNING, "");
+            giveUp.playFromStart();
+        }
         RUNNING.incrementAndGet();
         WORKER.submit(() -> {
             ExampleValues values = null;
@@ -186,7 +200,10 @@ final class XsltBlockValues {
             try {
                 String text = source.text().call();
                 large = text.length() > MAX_INPUT_CHARS;
-                values = large ? null : ExampleValueRunner.run(new ExampleValueRunner.Request(tree, uri(xslt), text,
+                if (!large) {
+                    readStructure(run, tree, text, source.name());
+                }
+                values = large || !withValues ? null : ExampleValueRunner.run(new ExampleValueRunner.Request(tree, uri(xslt), text,
                         uri(source.path()),
                         source.parameters(), TransformRunner.detectXsltOutputFormat(tree.text())), () -> run != latest.get());
             } catch (TooLargeException e) {
@@ -200,11 +217,49 @@ final class XsltBlockValues {
                 Platform.runLater(() -> {
                     if (run == latest.get()) {
                         giveUp.stop();
-                        show(result, source, tooLarge);
+                        if (tooLarge) {
+                            showTooLarge(source);
+                        } else if (withValues) {
+                            show(result, source);
+                        }
                     }
                 });
             }
         });
+    }
+
+    /** Reads the structure of the input once for every text of it, and what the stylesheet uses of it. */
+    private void readStructure(int run, XsltBlockTree tree, String text, String name) {
+        ReadInput last = lastRead;
+        if (last == null || !text.equals(last.text())) {
+            InputStructure structure = null;
+            try {
+                structure = InputStructure.of(text);
+            } catch (XMLStreamException e) {
+                LogManager.getLogger(XsltBlockValues.class).debug("The example input is not well-formed", e);
+            }
+            last = new ReadInput(text, structure);
+            lastRead = last;
+        }
+        InputStructure read = last.structure();
+        Set<InputNode> places = read == null ? Set.of() : new InputPaths(tree, read).used();
+        Platform.runLater(() -> {
+            if (run == latest.get()) {
+                view.showInput(read, places, name, read == null ? I18n.t("XsltInputTree.malformed", name) : null);
+            }
+        });
+    }
+
+    private void showNothing(XsltBlockView.ValueState state, String name) {
+        if (XsltGraphicPreferences.exampleValuesShown()) {
+            view.showValues(null);
+            view.showValueState(state, name);
+        }
+    }
+
+    private void showTooLarge(Input source) {
+        view.showInput(null, Set.of(), source.name(), I18n.t("XsltInputTree.too-large", source.name()));
+        showNothing(XsltBlockView.ValueState.TOO_LARGE, source.name());
     }
 
     /** Asks the file system: only off the FX thread. */
@@ -212,10 +267,9 @@ final class XsltBlockValues {
         return path == null ? null : path.toUri().toString();
     }
 
-    private void show(ExampleValues values, Input source, boolean tooLarge) {
+    private void show(ExampleValues values, Input source) {
         if (values == null) {
-            view.showValueState(tooLarge ? XsltBlockView.ValueState.TOO_LARGE : XsltBlockView.ValueState.UNREADABLE,
-                    source.name());
+            view.showValueState(XsltBlockView.ValueState.UNREADABLE, source.name());
             return;
         }
         if (values.status() == ExampleValues.Status.FAILED && view.values() != null && values.nothingReached()) {

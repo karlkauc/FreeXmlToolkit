@@ -1590,6 +1590,86 @@
     -fx-text-fill: -fxt-primary-text;
 }
 
+/* The input beside the blocks (XsltInputTree) */
+.fxt-blocks-outline-section { -fx-padding: 0 0 12 0; }
+.text-field.fxt-input-search {
+    -fx-background-color: -fxt-bg-surface;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6;
+    -fx-border-color: -fxt-border;
+    -fx-border-radius: 6;
+    -fx-text-fill: -fxt-text-primary;
+    -fx-prompt-text-fill: -fxt-text-secondary;
+    -fx-font-size: 12px;
+    -fx-padding: 5 8 5 8;
+}
+.text-field.fxt-input-search:focused { -fx-border-color: -fxt-primary; }
+.fxt-input-tree {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+}
+
+.fxt-input-tree .fxt-input-cell { -fx-background-color: transparent; -fx-padding: 0 4 0 2; -fx-indent: 12; }
+.fxt-input-tree .fxt-input-cell:filled:hover { -fx-background-color: -fxt-bg-surface-2; }
+.fxt-input-tree .fxt-input-cell:filled:selected { -fx-background-color: -fxt-bg-subtle; }
+.fxt-input-tree .fxt-input-cell .arrow { -fx-background-color: -fxt-text-secondary; }
+.fxt-input-row { -fx-alignment: center-left; }
+.fxt-input-row .iconify-icon { -fx-icon-color: -fxt-primary-text; }
+.fxt-input-row .label { -fx-font-size: 12px; -fx-text-fill: -fxt-text-primary; }
+.fxt-input-cell:used .fxt-input-row .label { -fx-font-weight: bold; }
+.fxt-input-cell .fxt-input-row .fxt-input-detail,
+.fxt-input-cell:used .fxt-input-row .fxt-input-detail {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 11px;
+    -fx-font-weight: normal;
+    -fx-text-fill: -fxt-text-secondary;
+    -fx-alignment: center-right;
+}
+
+.fxt-input-used {
+    -fx-background-color: -fxt-primary;
+    -fx-background-radius: 3;
+    -fx-min-width: 6; -fx-pref-width: 6; -fx-max-width: 6;
+    -fx-min-height: 6; -fx-pref-height: 6; -fx-max-height: 6;
+}
+
+.fxt-input-legend { -fx-padding: 0 8 0 8; }
+.fxt-input-legend .label { -fx-font-size: 11px; -fx-text-fill: -fxt-text-secondary; }
+
+/* What a dropped node of the input becomes (InputDropMenu) */
+.fxt-drop-menu {
+    -fx-font-family: "Inter";
+    -fx-background-color: -fxt-bg-surface;
+    -fx-background-radius: 10;
+    -fx-border-color: -fxt-border;
+    -fx-border-radius: 10;
+    -fx-padding: 14;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 16, 0, 0, 4);
+}
+
+.fxt-drop-title { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: -fxt-text-primary; }
+
+.button.fxt-drop-choice {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: transparent;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-padding: 8 10 8 10;
+    -fx-cursor: hand;
+}
+
+.button.fxt-drop-choice:hover { -fx-background-color: -fxt-bg-surface-2; }
+.button.fxt-drop-choice:focused { -fx-background-color: -fxt-bg-subtle; -fx-border-color: -fxt-primary; }
+.fxt-drop-choice .fxt-drop-choice-name { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: -fxt-text-primary; }
+.fxt-drop-choice .fxt-drop-choice-text { -fx-font-size: 12px; -fx-text-fill: -fxt-text-secondary; }
+.fxt-drop-choice .fxt-drop-choice-code { -fx-font-family: "JetBrains Mono"; -fx-font-size: 11px; -fx-text-fill: -fxt-text-secondary; }
+.fxt-drop-columns-title { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -fxt-text-secondary; }
+.fxt-drop-columns .check-box { -fx-font-family: "JetBrains Mono"; -fx-font-size: 12px; -fx-text-fill: -fxt-text-primary; }
+
 .fxt-blocks-scope-line {
     -fx-padding: 4 14 4 10;
     -fx-background-color: -fxt-bg-canvas;

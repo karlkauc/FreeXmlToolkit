@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.TreeView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- The example input beside the blocks of a stylesheet: file, search, structure and the meaning of the dot (XsltInputTree). -->
+<fx:root type="javafx.scene.layout.VBox" id="xslt-input" spacing="8" minHeight="0"
+         xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+    <children>
+        <Label text="%XsltInputTree.title" styleClass="fxt-blocks-side-title"/>
+        <Label fx:id="file" id="xslt-input-file" styleClass="fxt-blocks-side-hint" minWidth="0"/>
+        <TextField fx:id="search" id="xslt-input-search" styleClass="fxt-input-search" promptText="%XsltInputTree.search"
+                   accessibleText="%XsltInputTree.search" minHeight="-Infinity"/>
+        <TreeView fx:id="tree" id="xslt-input-tree" showRoot="false" fixedCellSize="26" styleClass="fxt-input-tree"
+                  accessibleText="%XsltInputTree.tree" minHeight="0" VBox.vgrow="ALWAYS"/>
+        <Label fx:id="hint" id="xslt-input-hint" wrapText="true" styleClass="fxt-blocks-side-hint" minHeight="-Infinity"/>
+        <HBox fx:id="legend" spacing="6" alignment="CENTER_LEFT" minHeight="-Infinity" styleClass="fxt-input-legend">
+            <children>
+                <Region styleClass="fxt-input-used"/>
+                <Label text="%XsltInputTree.used"/>
+            </children>
+        </HBox>
+    </children>
+</fx:root>

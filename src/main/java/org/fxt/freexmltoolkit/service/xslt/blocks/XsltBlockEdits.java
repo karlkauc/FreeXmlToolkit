@@ -139,6 +139,14 @@ public final class XsltBlockEdits {
         return edit.put(spot, source.replaceAll("\\r\\n|\\r|\\n", style.lineEnd()), style);
     }
 
+    /** Inserts a block and a declaration at the end of the stylesheet, in one step. The block is selected afterwards. */
+    public static Edit insertBoth(XsltBlockTree tree, XsltBlock target, Place place, NewBlock block, NewBlock declaration) {
+        Edit first = insert(tree, target, place, block);
+        List<TextEdit> both = new ArrayList<>(first.plan().edits());
+        both.addAll(insert(tree, tree.root(), Place.INTO, declaration).plan().edits());
+        return new Edit(new EditPlan(both), first.selectOffset());
+    }
+
     /** Deletes blocks with the lines they fill. Afterwards the next block is selected, else the previous one, else the parent. */
     public static Edit delete(XsltBlockTree tree, List<XsltBlock> blocks) {
         allow(XsltBlockRules.delete(tree, blocks));
