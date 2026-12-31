@@ -59,7 +59,6 @@ class ProbeFeasibilityTest {
 
     /** Selects every node of the input again and again; runs into the time limit with probes. */
     private static final String REACHES_THE_LIMIT = "xpath_list.xslt";
-    private static final String MALFORMED = "FundsXML_TechnicalReport.xsl";
 
     private static final String XSLT_NS = "http://www.w3.org/1999/XSL/Transform";
     private static final List<String> REPORT = Collections.synchronizedList(new ArrayList<>());
@@ -79,19 +78,13 @@ class ProbeFeasibilityTest {
                 + String.join("\n", REPORT) + "\n");
     }
 
-    static Stream<Path> wellFormedStylesheets() throws IOException {
-        return stylesheets().stream().filter(ProbeFeasibilityTest::isWellFormed);
-    }
-
     @Test
-    void onlyTheKnownExampleIsMalformed() throws IOException {
-        List<String> malformed = stylesheets().stream().filter(p -> !isWellFormed(p))
-                .map(p -> p.getFileName().toString()).toList();
-        assertEquals(List.of(MALFORMED), malformed);
+    void everyExampleIsWellFormed() throws IOException {
+        assertEquals(List.of(), stylesheets().stream().filter(p -> !isWellFormed(p)).toList());
     }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("wellFormedStylesheets")
+    @MethodSource("stylesheets")
     void probesDoNotChangeTheResult(Path file) throws Exception {
         String xslt = Files.readString(file);
         Probed probed = Prober.probe(xslt);
@@ -235,7 +228,7 @@ class ProbeFeasibilityTest {
 
     // ----- files ------------------------------------------------------------
 
-    private static List<Path> stylesheets() throws IOException {
+    static List<Path> stylesheets() throws IOException {
         List<Path> files = new ArrayList<>();
         for (String folder : List.of("xslt", "xsl")) {
             try (Stream<Path> list = Files.list(EXAMPLES.resolve(folder))) {

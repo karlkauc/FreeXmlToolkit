@@ -81,6 +81,7 @@ Below: what the next release brings. The released versions are on [What's new in
 - **AI help with FundsXML** uses the installed FundsXML knowledge pack: a question in German also finds elements with
   English names, and a problem is sent with the meaning of its element. This needs the FundsXML extension.
 - **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
+- **The example stylesheet `FundsXML_TechnicalReport.xsl`** is well-formed again and creates its PDF.
 
 ## Released versions
 

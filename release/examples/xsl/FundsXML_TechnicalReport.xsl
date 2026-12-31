@@ -459,7 +459,7 @@
 
                                 <!-- FX Rate Attributes -->
                                 <fo:table-cell padding="2mm">
-                                    <fo:block-container background-color="#fff3e0" border="1pt solid "#ff9800"
+                                    <fo:block-container background-color="#fff3e0" border="1pt solid #ff9800"
                                     padding="4mm">
                                     <fo:block font-weight="bold" color="#e65100" space-after="2mm">FX Rate Directions
                                     </fo:block>
