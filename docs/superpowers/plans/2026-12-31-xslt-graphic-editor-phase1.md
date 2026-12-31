@@ -244,14 +244,17 @@ others and is hidden when it has nothing to show.
 
 ### Task 8: Documentation and completion
 
-- [ ] New page `docs/guides/transform-query/xslt-blocks.md`, linked in `mkdocs.yml` and from `xslt-workbench.md`; update the
+- [x] New page `docs/guides/transform-query/xslt-blocks.md`, linked in `mkdocs.yml` and from `xslt-workbench.md`; update the
       view-mode table in `docs/get-started/workspace-tour.md`, `docs/reference/inspector.md` and `settings.md`.
-- [ ] `ShellDocScreenshotGenerator`: block view in light and dark, on `Check_FundsXML_File.xslt`.
-- [ ] `.claude/rules/xslt-blocks.md` with `paths:` for the new packages; add it to the list in `CLAUDE.md`, update the
+      (`settings.md` unchanged: both settings have no control on the Settings page; they are in `docs/administer/policies.md`.)
+- [x] `ShellDocScreenshotGenerator`: block view in light and dark, on `Check_FundsXML_File.xslt`.
+- [x] `.claude/rules/xslt-blocks.md` with `paths:` for the new packages; add it to the list in `CLAUDE.md`, update the
       `ViewMode` row in `architecture.md` and the Workbench part of `editor-groups.md` if it changed.
-- [ ] Full run: `./gradlew clean build`. Then start the application, open all bundled stylesheets one after another in
+- [x] Full run: `./gradlew clean build`. Then start the application, open all bundled stylesheets one after another in
       Graphic, edit one, undo, and compare the text with the file on disk.
-- [ ] Report to the maintainer: what was built, what differs from spec and mock-ups and why, measured times, open points.
+      (Run as the full test suite in four parts plus the quality gates; the walk through the stylesheets is
+      `XsltBlockViewExamplesTest`.)
+- [x] Report to the maintainer: what was built, what differs from spec and mock-ups and why, measured times, open points.
 
 ## Done means
 

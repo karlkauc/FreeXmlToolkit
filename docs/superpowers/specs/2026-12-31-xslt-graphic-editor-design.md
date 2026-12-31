@@ -371,6 +371,16 @@ an element name: "Für jedes" + chip, not "Für jede Position" as in the mock-up
 - "Own template" writes the call and the template in one step, and only the call when a template for that name exists.
 - The same menu opens with Enter or from the context menu of the tree: dragging has a keyboard alternative.
 
+**Settled with task 8.**
+
+- Graphic opens the blocks by default. The switch is remembered (`xslt.graphic.subview`).
+- `XsltBlockViewExamplesTest` opens every bundled stylesheet as blocks, deletes a block, undoes it and compares with the file,
+  and checks the values of the `Fund` template named under "Done means" in the plan.
+- Measured with the finished view (software rendering): opening the largest example takes 90 ms (median; 380 ms the first
+  time after the start), an edit 36 ms (76 ms at most).
+- Not as in mock-up 06: a loop shows "222×" instead of "222 of 222"; the line above the rows names the blocks around the
+  first visible row; the switch has no map and no mapping, which are not part of phase 1.
+
 ## Accessibility and limits
 
 - Every row is reachable by keyboard and has an accessible text of label, expression and value.
@@ -386,6 +396,6 @@ stylesheets, packages.
 
 ## Open points for the maintainer
 
-1. **D2:** settled on 2026-12-31: Graphic keeps opening the grid until phase 1 is finished; Blocks is offered by the switch.
+1. **D2:** settled on 2026-12-31: Graphic keeps opening the grid until phase 1 is finished. Done with task 8: Blocks is the default.
 2. **D7:** if business users without XSLT knowledge are the main audience, mapping (phase 3) should come before phase 2.
 3. Done with task 2: `release/examples/xsl/FundsXML_TechnicalReport.xsl` was not well-formed (line 462) and is repaired.

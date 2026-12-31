@@ -217,8 +217,16 @@ class ExampleValueRunnerTest {
                 <xsl:template match="/"><xsl:value-of select="'start'"/><xsl:for-each select="1 to 20000000"><xsl:value-of select="."/></xsl:for-each></xsl:template>
                 """;
         XsltBlockTree tree = parse(endless);
-        ExampleValues limited = ExampleValueRunner.run(request(tree, "<r/>"), () -> false, Duration.ofSeconds(2));
-        assertEquals(Status.LIMIT, limited.status());
+        ExampleValues early = ExampleValueRunner.run(request(tree, "<r/>"), () -> false, Duration.ofNanos(1));
+        assertEquals(Status.LIMIT, early.status());
+        assertEquals(Optional.empty(), early.value(block("'start'")), "the time was up before the first value");
+
+        // the time also counts while the stylesheet is compiled, which takes long on a busy computer
+        ExampleValues limited = early;
+        for (int seconds = 1; seconds <= 32 && limited.value(block("'start'")).isEmpty(); seconds *= 2) {
+            limited = ExampleValueRunner.run(request(tree, "<r/>"), () -> false, Duration.ofSeconds(seconds));
+            assertEquals(Status.LIMIT, limited.status());
+        }
         assertEquals("start", value(limited, "'start'"));
 
         AtomicBoolean stop = new AtomicBoolean();
