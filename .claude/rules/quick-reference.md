@@ -175,6 +175,7 @@ class MyUITest {
 | Native build fails | Non-public FXML method | Make all @FXML public |
 | ListView IndexOutOfBounds | `items.setAll` while a row is selected | `clearSelection()` first; open files via `Platform.runLater` |
 | Flaky TestFX assertion | Asserting a sibling effect of the same `runLater` pulse | `waitFor`/poll the combined condition |
+| Test JVM ends with exit value 134 although its tests passed | WebKit's destructors abort while the process ends (about 1 in 200 with a WebView, Linux); Gradle reports it only at the end of the suite, the number of the "Gradle Test Executor" tells the class | `testsupport/WebKitExitGuard` (all tests, `META-INF/services`) leaves with `_exit` once WebKit was loaded; keep it registered |
 | Wrong code in search results | Stale `.claude/worktrees/*` copies | Ignore worktree paths |
 | macOS notarization rejects "binary is not signed" in a jar | A dependency ships a native library inside its jar; `jpackage --mac-sign` does not sign jar contents | `scripts/sign-macos-jar-natives.sh` signs `*.dylib`/`*.jnilib` before jpackage (see `scripts/README.md`) |
 | macOS "Open with" lists the app unreliably / "Change All…" fails | jpackage's `--file-associations` export own UTIs for `.xml`/`.json` (conforming to `public.data`); macOS always uses `public.xml`/`public.json` and ignores them | Document types live in `release/macos/Info.plist` (jpackage `--resource-dir`, `DEPLOY_*` placeholders substituted): system types claimed, own types imported on `public.xml`; no `--file-associations` on macOS. `MacInfoPlistTest` |
