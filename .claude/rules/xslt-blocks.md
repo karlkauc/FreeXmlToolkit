@@ -1,0 +1,35 @@
+---
+paths:
+  - "src/**/service/xslt/blocks/**"
+  - "src/**/XsltBlock*"
+  - "src/**/XsltInputTree*"
+  - "src/**/InputDrop*"
+  - "src/**/XsltGraphicPreferences*"
+  - "docs/guides/transform-query/xslt-blocks.md"
+---
+
+# XSLT as blocks (Graphic view of stylesheets)
+
+Design and what was settled per task: `docs/superpowers/specs/2026-12-31-xslt-graphic-editor-design.md`. User docs:
+`docs/guides/transform-query/xslt-blocks.md`.
+
+**The text is the only model.** `XsltBlockParser.parse` (own scanner, exact offsets, never throws: `XsltBlockTree.error`) →
+`XsltBlockRows` / `XsltBlockViewState` (visible rows, folding, scope, found again after an edit) → `XsltBlockView`. Every
+edit is an `EditPlan` of text edits (`XsltBlockEdits.insert / insertBoth / …`), applied by `EditorTab` as one undo step; ask
+`XsltBlockRules` first (reason or empty). Never serialize the tree. `XsltBlockEditsLosslessTest` runs over all
+bundled stylesheets. Above 256 KB the text is scanned on a worker, above 2 MB Graphic opens the grid.
+
+**UI** (`controls/shell/editor/`): `XsltBlockView` (FXML; rows drawn by `XsltBlockCell`), `XsltBlockEditing` (all actions, open
+field `XsltBlockFieldEditor`), `XsltBlockDragging` + pure `XsltBlockDrop` (places), `XsltBlockMenu`, `XsltNewBlock` (palette).
+`XsltGraphicPreferences`: `xslt.graphic.subview` (`blocks` default / `grid`), `xslt.blocks.outline`, `xslt.blocks.exampleValues`.
+Tests that need the grid of a stylesheet set the first one to `grid`.
+
+**Example values** (`service/xslt/blocks/values/`): `ProbeInstrumenter` puts `xsl:message` probes on the lines of the blocks (never
+where they change the result: no probe at the end of a template, none in functions with a context), `ExampleValueRunner` runs
+the copy in the sandbox (5 s), `ProbeCollector` keeps ≤ 200 passes per loop. `XsltBlockValues` (one per view) decides when:
+600 ms after a change, only while seen, ≤ 3 runs at once. Values are document content: never in logs or telemetry.
+
+**Input** (`service/xslt/blocks/input/`): `InputStructure` (StAX, ≤ 5,000 places), `InputPaths` (follows the expressions with
+`InputExpression`: used places, context of a block, relative path; unknown context → path from the root), `InputDrop` (choices,
+columns, edit). `XsltInputTree` shows it, `InputDropMenu` asks; Enter in the tree is the keyboard way. The structure is read by
+`XsltBlockValues`, also with the values switched off.

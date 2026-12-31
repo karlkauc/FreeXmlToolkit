@@ -24,7 +24,8 @@ class ActionColorMenuGuardTest {
             "src/main/java/org/fxt/freexmltoolkit/controls/jsoneditor/editor/JsonContextMenuManager.java",
             "src/main/java/org/fxt/freexmltoolkit/controls/v2/xmleditor/view/XmlGridContextMenu.java",
             "src/main/java/org/fxt/freexmltoolkit/controls/jsoneditor/grid/JsonGridContextMenu.java",
-            "src/main/java/org/fxt/freexmltoolkit/controls/shell/schema/NodeContextMenu.java");
+            "src/main/java/org/fxt/freexmltoolkit/controls/shell/schema/NodeContextMenu.java",
+            "src/main/java/org/fxt/freexmltoolkit/controls/shell/editor/XsltBlockMenu.java");
 
     private static final Pattern RAW_TOKEN =
             Pattern.compile("ColorToken\\.(SUCCESS|DANGER|WARNING|INFO|PRIMARY|NEUTRAL|PURPLE|TEAL|INDIGO|ACCENT)\\b");

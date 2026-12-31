@@ -261,7 +261,8 @@ public final class XsltWorkbench {
 
     // ----- internals -------------------------------------------------------------
 
-    private TransformPanel panel() {
+    /** @return the Transform panel, made when it is first needed; {@code null} without a shell */
+    TransformPanel panel() {
         try {
             return transformPanel != null ? transformPanel.get() : null;
         } catch (RuntimeException e) {
@@ -305,6 +306,19 @@ public final class XsltWorkbench {
      *
      * @return the chosen (now open) document, or {@code null}
      */
+    /** Lets the user choose the input of the Transform panel among the open documents and the files. */
+    void chooseInput() {
+        TransformPanel panel = panel();
+        OpenDocument before = host.getActiveDocument().orElse(null);
+        OpenDocument chosen = panel == null ? null : pick(EditorFileType.XML, I18n.t("XsltWorkbench.pick.input"));
+        if (chosen != null) {
+            panel.useInputDocument(chosen);
+            if (before != null && host.editorTabOf(before) != null) {
+                host.selectTab(host.editorTabOf(before));
+            }
+        }
+    }
+
     private OpenDocument pick(EditorFileType type, String header) {
         List<OpenDocument> candidates = host.getOpenDocuments().stream()
                 .filter(d -> type == EditorFileType.XSLT ? d.getFileType() == EditorFileType.XSLT : isInputCandidate(d))

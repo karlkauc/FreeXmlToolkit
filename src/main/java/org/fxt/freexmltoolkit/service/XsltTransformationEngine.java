@@ -773,6 +773,24 @@ public class XsltTransformationEngine {
                                                       String xsltSystemId, Map<String, Object> parameters,
                                                       OutputFormat outputFormat, java.time.Duration timeout,
                                                       List<java.nio.file.Path> readableRoots) {
+        return transformSandboxed(xmlContent, xmlBaseUri, xsltContent, xsltSystemId, parameters, outputFormat, timeout,
+                readableRoots, message -> false, null);
+    }
+
+    /**
+     * As {@link #transformSandboxed(String, String, String, String, Map, OutputFormat, java.time.Duration, List)}, for a
+     * stylesheet with messages that are no messages of its author (the probes of the example values). Such a message
+     * is neither kept nor logged.
+     *
+     * @param probes gets every {@code xsl:message} first, on the calling thread; {@code true} when it was a probe
+     * @param stop   asked for every instruction; {@code true} ends the run, which then is an error; nullable
+     */
+    public SandboxedTransformation transformSandboxed(String xmlContent, String xmlBaseUri, String xsltContent,
+                                                      String xsltSystemId, Map<String, Object> parameters,
+                                                      OutputFormat outputFormat, java.time.Duration timeout,
+                                                      List<java.nio.file.Path> readableRoots,
+                                                      java.util.function.Predicate<net.sf.saxon.s9api.Message> probes,
+                                                      java.util.function.BooleanSupplier stop) {
         long start = System.nanoTime();
         long deadline = start + timeout.toNanos();
         Map<String, java.util.function.Supplier<String>> documents =
@@ -810,8 +828,12 @@ public class XsltTransformationEngine {
 
             XsltTransformer transformer = executable.load();
             configureTransformer(transformer, parameters, outputFormat, false);
-            transformer.setTraceListener(new XsltSandbox.DeadlineListener(deadline, null, messageListener.traceSink()));
-            transformer.setMessageHandler(messageListener);
+            transformer.setTraceListener(new XsltSandbox.DeadlineListener(deadline, stop, messageListener.traceSink()));
+            transformer.setMessageHandler(message -> {
+                if (!probes.test(message)) {
+                    messageListener.accept(message);
+                }
+            });
             transformer.setTraceFunctionDestination(messageListener.traceLogger());
             transformer.setErrorReporter(messageListener::reportError);
             long[] budget = {XsltSandbox.MAX_OUTPUT_CHARS};
@@ -838,6 +860,9 @@ public class XsltTransformationEngine {
                 if (XsltSandbox.causedBy(e, XsltSandbox.DeadlineExceeded.class)) {
                     timedOut = true;
                     result = XsltTransformationResult.timeout(timeout.toMillis());
+                } else if (XsltSandbox.causedBy(e, XsltSandbox.Stopped.class)) {
+                    result = XsltTransformationResult.error("The transformation was stopped", "cancelled",
+                            XsltTransformationResult.PHASE_RUNTIME);
                 } else if (XsltSandbox.causedBy(e, XsltSandbox.OutputLimitExceeded.class)) {
                     result = XsltTransformationResult.error("The transformation produced more than "
                             + XsltSandbox.MAX_OUTPUT_CHARS + " characters of output and was stopped",

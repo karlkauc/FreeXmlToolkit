@@ -70,6 +70,7 @@ long as both still exist.
 
 - **Switch Live off** for large inputs, then run with **Run Transform** when you are ready.
 - Set **parameters** and the **output method** in the Transform panel; the Workbench uses them.
+- Switch the stylesheet to **Graphic** to edit it [as blocks](xslt-blocks.md), with the values each block gives.
 - To step through the stylesheet, use **Debug** - see the [Debugger](debug.md).
 
 ## Troubleshooting
@@ -83,6 +84,7 @@ long as both still exist.
 
 ## Next steps
 
+- [XSLT Blocks](xslt-blocks.md)
 - [Run a transformation](run-xslt.md)
 - [Debugger](debug.md)
 - [Transform panel reference](../../reference/transform-panel.md)

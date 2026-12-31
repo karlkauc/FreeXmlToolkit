@@ -38,4 +38,6 @@ own trigger only follows the active caret). Closing one of the two documents, th
 reopened by `UnifiedShellView.restoreXsltWorkbench` after start (not in AOT training). Entry points: Transform
 panel tool row `#transform-workbench` (Options & Tools), Tools → XSLT Workbench, tab menu "Open in XSLT Workbench" (XSLT or XML tab);
 `openWith(doc)` asks for the missing document (`DialogHelper.choose`, "Open a file…").
+The block view (`.claude/rules/xslt-blocks.md`) takes its example input from the workbench: `panel()` = the Transform panel in
+use, `chooseInput()` = pick another input.
 Tests: `EditorGroupsTest`, `XsltWorkbenchTest`.

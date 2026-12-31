@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Hyperlink?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import org.fxt.freexmltoolkit.controls.icons.IconifyIcon?>
+
+<!--
+  The Graphic view of a stylesheet as blocks: header (Blocks | Grid, template selector, outline toggle), the palette, a bar with the
+  error while the text is malformed, the outline on the left, and the rows below the line of the blocks around them.
+  Loaded by XsltBlockView (fx:root, root and controller); the rows are drawn by XsltBlockCell.
+-->
+<fx:root type="javafx.scene.layout.VBox" styleClass="fxt-xslt-blocks"
+         xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+    <children>
+        <HBox fx:id="header" spacing="8" alignment="CENTER_LEFT" styleClass="fxt-grid-header">
+            <children>
+                <IconifyIcon iconLiteral="bi-puzzle" iconSize="15"/>
+                <ComboBox fx:id="scopeBox" id="xslt-blocks-scope" styleClass="fxt-neutral-combo" accessibleText="%XsltBlockView.scope" maxWidth="380">
+                    <tooltip>
+                        <Tooltip text="%XsltBlockView.scope"/>
+                    </tooltip>
+                </ComboBox>
+                <Label fx:id="subtitle" id="xslt-blocks-subtitle" styleClass="fxt-grid-subtitle"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <HBox fx:id="valuesBox" id="xslt-blocks-values" spacing="6" alignment="CENTER_RIGHT" minWidth="0" visible="false"
+                      managed="false">
+                    <children>
+                        <ProgressIndicator fx:id="valuesProgress" id="xslt-blocks-values-progress" styleClass="fxt-blocks-progress"
+                                           minWidth="14" prefWidth="14" maxWidth="14" minHeight="14" prefHeight="14" maxHeight="14"
+                                           visible="false" managed="false" accessibleText="%XsltBlockView.values.running"/>
+                        <Label fx:id="valuesText" id="xslt-blocks-values-text" styleClass="fxt-grid-subtitle" minWidth="0"/>
+                        <Hyperlink fx:id="valuesLink" id="xslt-blocks-values-link" onAction="#onValuesLink" minWidth="-Infinity"
+                                   visible="false" managed="false"/>
+                        <HBox fx:id="stepper" id="xslt-blocks-stepper" spacing="4" alignment="CENTER" visible="false"
+                              managed="false" minWidth="-Infinity">
+                            <children>
+                                <Button fx:id="previousPass" id="xslt-blocks-pass-previous" onAction="#onPreviousPass"
+                                        styleClass="toolbar-button, fxt-tool-button" accessibleText="%XsltBlockView.values.previous">
+                                    <graphic>
+                                        <IconifyIcon iconLiteral="bi-chevron-left" iconSize="12"/>
+                                    </graphic>
+                                    <tooltip>
+                                        <Tooltip text="%XsltBlockView.values.previous"/>
+                                    </tooltip>
+                                </Button>
+                                <Label fx:id="passText" id="xslt-blocks-pass" styleClass="fxt-blocks-pass"/>
+                                <Button fx:id="nextPass" id="xslt-blocks-pass-next" onAction="#onNextPass"
+                                        styleClass="toolbar-button, fxt-tool-button" accessibleText="%XsltBlockView.values.next">
+                                    <graphic>
+                                        <IconifyIcon iconLiteral="bi-chevron-right" iconSize="12"/>
+                                    </graphic>
+                                    <tooltip>
+                                        <Tooltip text="%XsltBlockView.values.next"/>
+                                    </tooltip>
+                                </Button>
+                            </children>
+                        </HBox>
+                    </children>
+                </HBox>
+                <ToggleButton fx:id="valuesToggle" id="xslt-blocks-values-toggle" styleClass="toolbar-button, fxt-tool-button"
+                              accessibleText="%XsltBlockView.values.show" minWidth="-Infinity">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-123" iconSize="14"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%XsltBlockView.values.show"/>
+                    </tooltip>
+                </ToggleButton>
+                <ToggleButton fx:id="outlineToggle" id="xslt-blocks-outline-toggle" styleClass="toolbar-button, fxt-tool-button"
+                              accessibleText="%XsltBlockView.outline.show" minWidth="-Infinity">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-layout-sidebar" iconSize="14"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%XsltBlockView.outline.show"/>
+                    </tooltip>
+                </ToggleButton>
+            </children>
+        </HBox>
+        <FlowPane fx:id="palette" id="xslt-blocks-palette" hgap="6" vgap="6" styleClass="fxt-blocks-palette"/>
+        <HBox fx:id="errorBar" id="xslt-blocks-error" spacing="8" alignment="CENTER_LEFT" styleClass="fxt-blocks-error"
+              visible="false" managed="false">
+            <children>
+                <IconifyIcon iconLiteral="bi-exclamation-triangle" iconSize="14"/>
+                <Label fx:id="errorText" wrapText="true" HBox.hgrow="ALWAYS"/>
+                <Hyperlink fx:id="errorLink" id="xslt-blocks-error-link" onAction="#onShowError" minWidth="-Infinity"/>
+            </children>
+        </HBox>
+        <HBox VBox.vgrow="ALWAYS">
+            <children>
+                <VBox fx:id="outlinePane" id="xslt-blocks-outline-pane" styleClass="fxt-blocks-side" minWidth="240"
+                      prefWidth="240" maxWidth="240">
+                    <children>
+                      <VBox fx:id="outlineSection" spacing="8" minHeight="-Infinity" styleClass="fxt-blocks-outline-section">
+                       <children>
+                        <Label text="%XsltBlockView.outline.title" styleClass="fxt-blocks-side-title"/>
+                        <ListView fx:id="outlineList" id="xslt-blocks-outline" styleClass="fxt-blocks-outline"
+                                  accessibleText="%XsltBlockView.outline" fixedCellSize="28" minHeight="0"/>
+                        <Label text="%XsltBlockView.outline.hint" wrapText="true" styleClass="fxt-blocks-side-hint"
+                               minHeight="-Infinity"/>
+                       </children>
+                      </VBox>
+                    </children>
+                </VBox>
+                <VBox HBox.hgrow="ALWAYS" minWidth="0">
+                    <children>
+                        <HBox fx:id="scopeLine" id="xslt-blocks-scope-line" alignment="CENTER_LEFT"
+                              styleClass="fxt-blocks-scope-line"/>
+                        <StackPane VBox.vgrow="ALWAYS">
+                            <children>
+                                <ListView fx:id="list" id="xslt-blocks-list" styleClass="fxt-blocks-list"
+                                          accessibleText="%XsltBlockView.list"/>
+                                <VBox fx:id="placeholder" styleClass="fxt-empty-state" visible="false" managed="false">
+                                    <children>
+                                        <Label fx:id="placeholderText" id="xslt-blocks-placeholder"
+                                               styleClass="fxt-empty-state-text" wrapText="true"/>
+                                        <Button fx:id="addTemplate" id="xslt-blocks-add-template" text="%XsltBlockView.add-template"
+                                                onAction="#onAddTemplate">
+                                            <graphic>
+                                                <IconifyIcon iconLiteral="bi-plus-lg" iconSize="14"/>
+                                            </graphic>
+                                        </Button>
+                                    </children>
+                                </VBox>
+                                <Pane fx:id="overlay" pickOnBounds="false"/>
+                                <Label fx:id="status" id="xslt-blocks-status" styleClass="fxt-blocks-status" wrapText="true"
+                                       visible="false" mouseTransparent="true" StackPane.alignment="BOTTOM_CENTER"/>
+                            </children>
+                        </StackPane>
+                    </children>
+                </VBox>
+            </children>
+        </HBox>
+    </children>
+</fx:root>

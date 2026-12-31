@@ -79,6 +79,10 @@ public final class KeyboardShortcutsDialog {
                 new String[]{mod("Alt+C"), I18n.t("KeyboardShortcutsDialog.grid-view-copy-the-selected")},
                 new String[]{mod("Shift+C"), I18n.t("KeyboardShortcutsDialog.grid-view-copy-the-cell")},
                 new String[]{mod("Shift+L"), I18n.t("KeyboardShortcutsDialog.grid-view-filter-row")},
+                new String[]{I18n.t("KeyboardShortcutsDialog.enter-or-f2"), I18n.t("KeyboardShortcutsDialog.blocks-edit")},
+                new String[]{mod("D"), I18n.t("KeyboardShortcutsDialog.blocks-duplicate")},
+                new String[]{"Alt+↑ / Alt+↓", I18n.t("KeyboardShortcutsDialog.blocks-move")},
+                new String[]{mod("Shift+E"), I18n.t("KeyboardShortcutsDialog.blocks-wrap")},
                 new String[]{I18n.t("KeyboardShortcutsDialog.ctrl-mouse-wheel"), I18n.t("KeyboardShortcutsDialog.zoom-text-view-font-size")},
                 new String[]{"F1", I18n.t("KeyboardShortcutsDialog.show-the-help-menu")}
         );

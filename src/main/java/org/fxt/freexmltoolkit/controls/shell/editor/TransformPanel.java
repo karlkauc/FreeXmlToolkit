@@ -265,6 +265,7 @@ public class TransformPanel extends VBox {
         startChoice.valueProperty().addListener((obs, oldV, newV) -> showStartArguments(newV));
 
         // --- PARAMETERS ----------------------------------------------------------
+        paramRows.getChildren().addListener((javafx.collections.ListChangeListener<javafx.scene.Node>) c -> runSettings.set(runSettings.get() + 1));
         Button addParam = PanelActionList.inlineRow(org.fxt.freexmltoolkit.i18n.I18n.t("TransformPanel.addParameter"), "bi-plus-circle", () -> addParameter("", ""));
         addParam.setId("transform-add-parameter");
         paramsBox.getChildren().add(addParam);
@@ -1070,8 +1071,30 @@ public class TransformPanel extends VBox {
         return isOpen(inputDocumentOverride) ? inputDocumentOverride : null;
     }
 
+    /** Changes with everything a run depends on besides the texts: the choice of the input and the parameters. */
+    private final javafx.beans.property.ReadOnlyLongWrapper runSettings = new javafx.beans.property.ReadOnlyLongWrapper();
+
+    /** @return a number that changes whenever another input is chosen or a parameter changes */
+    javafx.beans.property.ReadOnlyLongProperty runSettingsProperty() {
+        return runSettings.getReadOnlyProperty();
+    }
+
+    /** @return the chosen input file, or {@code null} when {@link #inputDocument()} is the input */
+    File inputFile() {
+        return inputOverride;
+    }
+
+    /** Makes {@code document} the input as if it had been the active document before; another choice stays. */
+    void offerInput(OpenDocument document) {
+        if (lastInputDocument == null && isInputCandidate(document)) {
+            lastInputDocument = document;
+            refreshInputName();
+        }
+    }
+
     /** Updates the INPUT row label: the override file, or the active document (live). */
     private void refreshInputName() {
+        runSettings.set(runSettings.get() + 1);
         refreshUseTabButtons(); // the stylesheet tab can never be the input
         if (inputOverride != null) {
             inputRow.showFile(inputOverride);
@@ -2383,6 +2406,8 @@ public class TransformPanel extends VBox {
             remove.getStyleClass().add("fxt-sp-action");
             remove.setOnAction(e -> paramRows.getChildren().remove(this));
             getChildren().addAll(nameField, eq, valueField, remove);
+            nameField.textProperty().addListener((obs, before, now) -> runSettings.set(runSettings.get() + 1));
+            valueField.textProperty().addListener((obs, before, now) -> runSettings.set(runSettings.get() + 1));
         }
 
         /** Offered for a parameter the stylesheet declares (left out of a run while empty). */

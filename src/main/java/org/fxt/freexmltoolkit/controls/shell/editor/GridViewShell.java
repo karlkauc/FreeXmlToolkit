@@ -42,6 +42,9 @@ public abstract class GridViewShell extends StackPane {
         primary = view;
         secondary = null;
         header = new GridViewHeader(view, subtitle(), this::setSplit, split);
+        if (graphicSwitch != null) {
+            header.getChildren().addFirst(graphicSwitch);
+        }
         layoutRoot = new VBox(header, view);
         getChildren().add(layoutRoot);
         if (split != null) {
@@ -212,7 +215,27 @@ public abstract class GridViewShell extends StackPane {
         getChildren().clear();
         primary = null;
         secondary = null;
-        getChildren().add(placeholder(message));
+        VBox box = placeholder(message);
+        if (graphicSwitch == null) {
+            getChildren().add(box);
+            return;
+        }
+        // The way back to the blocks stays, also for a stylesheet the grid cannot show
+        javafx.scene.layout.HBox bar = new javafx.scene.layout.HBox(graphicSwitch);
+        bar.getStyleClass().add("fxt-grid-header");
+        VBox.setVgrow(box, Priority.ALWAYS);
+        getChildren().add(new VBox(bar, box));
+    }
+
+    /** Blocks | Grid for stylesheets, in front of the header; {@code null} for other documents. */
+    private XsltGraphicSwitch graphicSwitch;
+
+    final void setGraphicSwitch(XsltGraphicSwitch graphicSwitch) {
+        this.graphicSwitch = graphicSwitch;
+    }
+
+    final XsltGraphicSwitch getGraphicSwitch() {
+        return graphicSwitch;
     }
 
     private static VBox placeholder(String message) {

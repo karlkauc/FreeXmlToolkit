@@ -31,6 +31,9 @@ class ContrastTest {
             {"on-primary", "primary-fill"}, {"on-primary", "primary-strong"},
             {"warning-text", "bg-surface"}, {"warning-text", "bg-canvas"},
             {"danger", "bg-surface"}, {"success-text", "success-bg"}, {"type-frame-fg", "type-frame-bg"},
+            // Chips and icon tiles of the XSLT block view, by colour family
+            {"wf-workspace-fg", "wf-workspace-bg"}, {"wf-signature-fg", "wf-signature-bg"},
+            {"wf-schema-fg", "wf-schema-bg"}, {"wf-transform-fg", "wf-transform-bg"}, {"wf-neutral-fg", "wf-neutral-bg"},
             // Dialogs: button bar, sections and info boxes sit on surface-2
             {"text-primary", "bg-surface-2"}, {"primary-text", "bg-surface-2"}, {"success-text", "bg-surface-2"},
     };

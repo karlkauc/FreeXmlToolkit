@@ -134,7 +134,7 @@ public final class DesignTokens {
         WF_PDF_RAIL("-fxt-wf-pdf-rail", "#f783ac", "#f783ac"),
 
         WF_SIGNATURE_ACCENT("-fxt-wf-signature-accent", "#1098ad", "#4dd4e8"),
-        WF_SIGNATURE_FG("-fxt-wf-signature-fg", "#0a7d96", "#4dd4e8"),
+        WF_SIGNATURE_FG("-fxt-wf-signature-fg", "#09788f", "#4dd4e8"),
         WF_SIGNATURE_FILL("-fxt-wf-signature-fill", "#0a7d96", "#0b7285"),
         WF_SIGNATURE_BG("-fxt-wf-signature-bg", "#e7f6f8", "#0e2a30"),
         WF_SIGNATURE_BORDER("-fxt-wf-signature-border", "#b9e3e9", "#1f4a53"),

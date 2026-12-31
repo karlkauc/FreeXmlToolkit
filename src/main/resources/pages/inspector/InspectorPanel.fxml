@@ -598,7 +598,7 @@
                                         <VBox fx:id="examplesBox" spacing="8">
                                             <children>
                                                 <Label text="%InspectorPanel.example-values.text" styleClass="fxt-inspector-sublabel"/>
-                                                <FlowPane fx:id="exampleValuesPane" id="inspector-example-values" hgap="8" vgap="8"/>
+                                                <FlowPane fx:id="exampleValuesPane" id="inspector-block-values" hgap="8" vgap="8"/>
                                             </children>
                                         </VBox>
                                     </children>
@@ -664,6 +664,18 @@
                                 <VBox styleClass="fxt-inspector-section-body">
                                     <children>
                                         <VBox fx:id="xsltBox" id="inspector-xslt" spacing="6"/>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </TitledPane>
+
+                        <!-- XSLT blocks: what the selected block gave with the example input, one row per pass -->
+                        <TitledPane fx:id="exampleValuesSection" id="inspector-example-values-section" text="%InspectorPanel.exampleValuesSection.text" expanded="true" visible="false" managed="false" styleClass="fxt-inspector-section">
+                            <content>
+                                <VBox spacing="6" styleClass="fxt-inspector-section-body">
+                                    <children>
+                                        <ListView fx:id="exampleValuesList" id="inspector-example-passes" fixedCellSize="24" accessibleText="%InspectorPanel.exampleValuesList.accessible" styleClass="fxt-facet-table, fxt-example-values"/>
+                                        <Label fx:id="exampleValuesHint" id="inspector-example-values-hint" wrapText="true" visible="false" managed="false" styleClass="fxt-inspector-doc-text, fxt-inspector-doc-empty"/>
                                     </children>
                                 </VBox>
                             </content>

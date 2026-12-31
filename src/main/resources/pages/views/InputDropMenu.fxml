@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- What a node of the input becomes in the stylesheet: the choices, made in code, and the values that become columns. -->
+<VBox id="xslt-drop-menu" spacing="8" prefWidth="500" maxWidth="500" styleClass="fxt-drop-menu"
+      xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+    <children>
+        <Label fx:id="title" id="xslt-drop-title" styleClass="fxt-drop-title" wrapText="true"/>
+        <VBox fx:id="choices" id="xslt-drop-choices" spacing="2"/>
+        <VBox fx:id="columnsBox" spacing="8">
+            <children>
+                <Separator/>
+                <Label fx:id="columnsTitle" styleClass="fxt-drop-columns-title"/>
+                <FlowPane fx:id="columns" id="xslt-drop-columns" hgap="14" vgap="6" prefWrapLength="470" styleClass="fxt-drop-columns"/>
+            </children>
+        </VBox>
+    </children>
+</VBox>

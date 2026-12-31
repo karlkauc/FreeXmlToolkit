@@ -1,0 +1,30 @@
+$fundCurrency [Currency]
+v div.fund-card
+  > div.fund-header-bar -- 17 elements
+  > details -- Identifiers and Names, 26 elements
+  > If [FundStaticData] -- 11 elements
+  v If [FundDynamicData]
+    v details
+      summary "FundDynamicData"
+      v div
+        TotalAssetValues
+        > For each […/TotalAssetValues/TotalAssetValue] -- TotalAssetValue, 32 elements
+        Portfolios
+        v For each […/Portfolios/Portfolio]
+          $portfolioCcy [PortfolioCurrency]
+          h3.section-heading "Portfolio — " [NavDate] " (" [count(Positions/Position)] " Positions)"
+          v div.overflow-x-auto › table.data-table
+            > thead › tr -- #, UniqueID, Type, CCY, Total Value, %, Details
+            v tbody
+              v For each [Positions/Position] ^TotalPercentage^
+                v tr -- 7 columns
+                  td.text-center [position()]
+                  > td [key('asset-by-id', UniqueID)] -- If / Otherwise, 9 elements
+                  td › span.badge [name(Equity | Bond | ShareClass | Warrant |…]
+                  v td [Currency]
+                    > If [Currency != $portfolioCcy and $portfolioCcy] -- 2 elements
+                  td.text-right [(TotalValue/Amount[@ccy=$fundCurrency], Tot…] ##,##0.00# " " […/@ccy]
+                  td.text-center › span.pct-badge [TotalPercentage] #0.00# "%"
+                  > td {Apply templates} [Equity | Bond | ShareClass | Warrant | Cert…] -- 1 element
+            > tfoot › tr -- 4 columns
+  > If [SingleFund/ShareClasses/ShareClass] -- 58 elements

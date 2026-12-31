@@ -13,6 +13,11 @@ Below: what the next release brings. The released versions are on [What's new in
 
 ## Unreleased
 
+- **XSLT stylesheets as blocks**: the **Graphic** view shows loops, conditions, values and output elements as rows that you
+  edit, insert, move and delete. Beside each row stands what it gives with your XML document, and paths that find nothing are
+  marked. The structure of the input stands on the left: drag an element onto the stylesheet and choose whether it becomes a
+  loop, a template, groups or a count. Your formatting stays as it is. **Blocks | Grid** switches back to the grid.
+  [More](../guides/transform-query/xslt-blocks.md)
 - **Choosing a schema that cannot be loaded** now says why: a message names the schema and, for XML, the line and
   column where it is not well-formed. Before, only the status bar showed an error.
 - **Schemas whose components contain each other** (UBL invoices, SIRI, KML) now offer auto-completion, entry helpers and
@@ -81,6 +86,7 @@ Below: what the next release brings. The released versions are on [What's new in
 - **AI help with FundsXML** uses the installed FundsXML knowledge pack: a question in German also finds elements with
   English names, and a problem is sent with the meaning of its element. This needs the FundsXML extension.
 - **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
+- **The example stylesheet `FundsXML_TechnicalReport.xsl`** is well-formed again and creates its PDF.
 
 ## Released versions
 

@@ -265,6 +265,9 @@ class ShellDocScreenshotGenerator {
         // The pages below fill the main area: close the OUTPUT dock the transform scenes left open.
         onFx(this::hideOutputDock);
         settle();
+        if (checkXslt.exists() && fundsXml.exists()) {
+            captureXsltBlocks(host, checkXslt, fundsXml);
+        }
         onFx(() -> shell.getSelectionModel().select(Activity.SIGNATURE));
         settle();
         shot("unified-shell-signature");
@@ -762,6 +765,24 @@ class ShellDocScreenshotGenerator {
     }
 
     /** Hides the transform/query OUTPUT dock if it is showing. */
+    /** A stylesheet as blocks: the positions of a fund, with outline, input and example values. */
+    private void captureXsltBlocks(EditorHost host, File xslt, File xml) throws Exception {
+        onFx(() -> {
+            shell.getSelectionModel().select(Activity.EXPLORER);
+            host.openFile(xml.toPath());
+            host.openFile(xslt.toPath());
+        });
+        settle(1500);
+        onFx(() -> {
+            String text = host.getActiveText().orElse("");
+            host.moveActiveCaretTo(text.indexOf("<xsl:for-each select=\"Positions/Position\"") + 2);
+            host.setActiveViewMode(ViewMode.GRAPHIC);
+        });
+        settle(9000); // a run of the example values takes up to 5 seconds
+        shot("unified-shell-xslt-blocks");
+        darkShot("unified-shell-xslt-blocks-dark");
+    }
+
     private void hideOutputDock() {
         for (Node node : root.lookupAll("*")) {
             if (node instanceof org.fxt.freexmltoolkit.controls.shell.editor.TransformOutputPanel output

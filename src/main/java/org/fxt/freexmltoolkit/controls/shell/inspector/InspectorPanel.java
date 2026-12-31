@@ -11,6 +11,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -326,6 +327,10 @@ public class InspectorPanel extends VBox {
     @FXML private TitledPane xsltSection;
     @FXML private VBox xsltBox;
     @FXML private TitledPane debugSection;
+    @FXML private TitledPane exampleValuesSection;
+    @FXML private Label exampleValuesHint;
+    @FXML private ListView<String> exampleValuesList;
+    private boolean fillingExamples;
     @FXML private VBox debugBox;
     /** Order for the elements of an XSLT document: its attributes and connections first. */
     private List<Node> xsltOrder = List.of();
@@ -421,6 +426,7 @@ public class InspectorPanel extends VBox {
         initDisplaySettings();
         wireEditing();
         initSectionOrder();
+        initExampleValues();
 
         debounce.setOnFinished(e -> refresh());
         editorHost.activeCaretProperty().addListener((obs, oldV, newV) -> debounce.playFromStart());
@@ -447,6 +453,41 @@ public class InspectorPanel extends VBox {
         refresh();
         // after the first refresh: it decides which sections the empty state shows
         deferHiddenSectionContent();
+    }
+
+    /** EXAMPLE VALUES: what the selected block of a stylesheet gave in each pass; a click looks at that pass. */
+    private void initExampleValues() {
+        exampleValuesList.getSelectionModel().selectedIndexProperty().addListener((obs, before, now) -> {
+            var shown = editorHost.activeXsltExamplesProperty().get();
+            if (!fillingExamples && shown != null && now.intValue() >= 0) {
+                javafx.application.Platform.runLater(() -> shown.choose().accept(now.intValue()));
+            }
+        });
+        editorHost.activeXsltExamplesProperty().addListener((obs, before, now) -> showExampleValues(now));
+        showExampleValues(editorHost.activeXsltExamplesProperty().get());
+    }
+
+    private void showExampleValues(org.fxt.freexmltoolkit.controls.shell.editor.XsltExampleList examples) {
+        show(exampleValuesSection, examples != null);
+        if (examples == null) {
+            return;
+        }
+        fillingExamples = true;
+        try {
+            if (!exampleValuesList.getItems().equals(examples.values())) {
+                exampleValuesList.getSelectionModel().clearSelection();
+                exampleValuesList.getItems().setAll(examples.values());
+                exampleValuesList.setPrefHeight(Math.min(8, examples.values().size()) * 24d + 2);
+            }
+            exampleValuesList.getSelectionModel().select(examples.current());
+            exampleValuesList.scrollTo(Math.max(0, examples.current() - 3));
+        } finally {
+            fillingExamples = false;
+        }
+        boolean cut = examples.passes() > examples.values().size();
+        exampleValuesHint.setText(cut
+                ? I18n.t("InspectorPanel.exampleValues.first", examples.values().size(), examples.passes()) : "");
+        show(exampleValuesHint, cut);
     }
 
     // ----- wiring of the FXML-defined sections ------------------------------
@@ -1604,7 +1645,7 @@ public class InspectorPanel extends VBox {
         instanceOrder = List.copyOf(order);
         // XSLT: an instruction is edited in its attributes; what it is connected to and the debugger follow
         List<Node> xslt = new ArrayList<>(List.of(displaySettingsSection, problemsSection, attributesSection,
-                xsltSection, debugSection, valueSection, docSection));
+                exampleValuesSection, xsltSection, debugSection, valueSection, docSection));
         instanceOrder.stream().filter(n -> !xslt.contains(n)).forEach(xslt::add);
         xsltOrder = List.copyOf(xslt);
         // XQuery: what the construct is connected to, then what it is, then the debugger
