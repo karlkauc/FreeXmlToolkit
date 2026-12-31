@@ -125,18 +125,11 @@ class EditorHostXsltBlocksTest {
     }
 
     @Test
-    void theGridStaysTheDefaultAndTheSwitchIsRemembered() throws Exception {
+    void blocksAreTheDefaultAndTheSwitchIsRemembered() throws Exception {
+        choose(""); // nothing chosen yet
         EditorTab tab = open(XSLT);
         mode(ViewMode.GRAPHIC);
-        assertFalse(tab.showsXsltBlocks());
-
-        fx(() -> {
-            ((ToggleButton) tab.xmlGridView.lookup(".xslt-graphic-blocks")).fire();
-            return null;
-        });
         assertTrue(tab.showsXsltBlocks());
-        assertTrue(fx(() -> tab.xsltBlockView.isVisible() && !tab.xmlGridView.isVisible()));
-        assertTrue(XsltGraphicPreferences.blocksChosen());
         assertEquals(List.of("h1", "table", "For each", "tr", "td", "td"), labels(tab));
 
         fx(() -> {
@@ -145,6 +138,14 @@ class EditorHostXsltBlocksTest {
         });
         until(() -> !tab.showsXsltBlocks() && tab.xmlGridView.isVisible());
         assertFalse(XsltGraphicPreferences.blocksChosen());
+
+        fx(() -> {
+            ((ToggleButton) tab.xmlGridView.lookup(".xslt-graphic-blocks")).fire();
+            return null;
+        });
+        assertTrue(tab.showsXsltBlocks());
+        assertTrue(fx(() -> tab.xsltBlockView.isVisible() && !tab.xmlGridView.isVisible()));
+        assertTrue(XsltGraphicPreferences.blocksChosen());
     }
 
     @Test

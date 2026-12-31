@@ -37,6 +37,9 @@ final class XsltBlockCell extends ListCell<BlockRow> {
     static final double INDENT = 18;
     private static final double LEFT = 6;
     private static final double ARROW = 18;
+    /** Characters of a part that is not shortened, as long as there are not too many of them in a row. */
+    private static final int SHORT_PART = 14;
+    private static final int SHORT_PARTS = 30;
     /** The part of a row its value gets when it does not fit beside the rest. */
     private static final double VALUE_SHARE = 0.4;
 
@@ -174,12 +177,17 @@ final class XsltBlockCell extends ListCell<BlockRow> {
             labelNode = label;
             nodes.add(label);
         }
+        int shortText = 0;
         for (InlinePart part : item.parts()) {
             if (part.kind() == InlinePart.Kind.SORT) {
                 nodes.add(label(I18n.t("XsltBlockView.sorted-by"), "fxt-block-summary"));
             }
             Label node = part(part);
             onMouse(node, item, part);
+            if (part.label().length() <= SHORT_PART && shortText + part.label().length() <= SHORT_PARTS) {
+                shortText += part.label().length();
+                node.setMinWidth(Region.USE_PREF_SIZE); // the long ones give way first
+            }
             partNodes.add(node);
             nodes.add(node);
         }

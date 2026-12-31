@@ -100,6 +100,13 @@ class XsltBlockViewValuesTest {
     }
 
     @Test
+    void textAndValuesOfAnElementAreShownTogether() {
+        open(XSLT.replace("<td><xsl:value-of select=\"Name\"/></td>",
+                "<td>No. &#8470; <b><xsl:value-of select=\"Name\"/></b><xsl:text> </xsl:text>(<xsl:value-of select=\"$unit\"/>)</td>"), XML);
+        awaitValue(NAME, "No. № Bond (EUR)");
+    }
+
+    @Test
     void anEditKeepsThePassAndRunsAgain() {
         open(XSLT, XML);
         awaitValue(NAME, "Bond");

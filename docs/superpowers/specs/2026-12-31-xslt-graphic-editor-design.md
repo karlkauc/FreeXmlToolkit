@@ -349,6 +349,8 @@ an element name: "Für jedes" + chip, not "Für jede Position" as in the mock-up
 - Without an input in the Transform panel the first open XML document becomes its input. Without one the header offers to
   choose a file.
 - Values are computed only while the blocks are visible. The switch in the header is remembered (`xslt.blocks.exampleValues`).
+- A row with text and values shows both as the output has them ("Portfolio — 2021-11-30 (222 Positions)"); where the element
+  holds anything else, the values stand beside each other.
 - Global variables with only a `select` have no value: a probe has no place there.
 - The total before a filter ("5 of 222" in the mock-up) is not shown; the text of this spec asks for the hits only.
 

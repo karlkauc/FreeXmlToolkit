@@ -418,7 +418,7 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
 
     private XsltBlockRowValues.RowValue valueOf(BlockRow row) {
         return values == null || valueState == ValueState.OFF ? XsltBlockRowValues.RowValue.NONE
-                : XsltBlockRowValues.of(row, values, toValues);
+                : XsltBlockRowValues.of(row, state.tree().text(), values, toValues);
     }
 
     /** @return what the row at {@code index} shows as its value (tests) */

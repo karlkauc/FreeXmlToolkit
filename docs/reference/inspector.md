@@ -135,6 +135,8 @@ lets you edit it from whichever view you are in:
   edit its properties.
 - **Graphic view** (the grid) - Select a row to edit its properties. The grid also handles
   structural editing (adding, deleting, and moving nodes) through its right-click context menu.
+- **Graphic view of a stylesheet** (the [blocks](../guides/transform-query/xslt-blocks.md)) - Select a row or a value in it.
+  The section **Example Values** lists what the block gives in each pass with your input; click a pass to show it in the rows.
 
 All three views share one in-memory model per open document, so your edits and Undo/Redo
 history are preserved when you switch between Text, Tree, and Graphic.

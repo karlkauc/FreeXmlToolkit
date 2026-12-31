@@ -39,8 +39,11 @@ final class XsltBlockRowValues {
     private XsltBlockRowValues() {
     }
 
-    /** @param found finds a block of the row among the blocks of the values, which may be those of an earlier text */
-    static RowValue of(BlockRow row, ExampleValues values, Function<XsltBlock, Optional<XsltBlock>> found) {
+    /**
+     * @param source the text the row is from
+     * @param found  finds a block of the row among the blocks of the values, which may be those of an earlier text
+     */
+    static RowValue of(BlockRow row, String source, ExampleValues values, Function<XsltBlock, Optional<XsltBlock>> found) {
         List<String> texts = new ArrayList<>();
         String warning = "";
         for (XsltBlock block : blocks(row)) {
@@ -55,7 +58,56 @@ final class XsltBlockRowValues {
                 }
             }
         }
-        return new RowValue(String.join(" · ", texts), warning);
+        String whole = texts.isEmpty() ? "" : wholeText(row, source, values, found);
+        return new RowValue(whole.isEmpty() ? String.join(" · ", texts) : whole, warning);
+    }
+
+    /** @return text and values of an element together, as the output has them; empty when the row holds anything else */
+    private static String wholeText(BlockRow row, String source, ExampleValues values, Function<XsltBlock, Optional<XsltBlock>> found) {
+        if (row.block().kind() != BlockKind.ELEMENT) {
+            return "";
+        }
+        Set<XsltBlock> used = new LinkedHashSet<>();
+        StringBuilder text = new StringBuilder();
+        if (!append(row.block(), source, values, found, used, text) || !used.equals(blocks(row))) {
+            return "";
+        }
+        boolean anyValue = used.stream().map(found).flatMap(Optional::stream).map(values::value).flatMap(Optional::stream)
+                .anyMatch(v -> !v.text().isBlank());
+        return anyValue ? text.toString().strip().replaceAll("\\s+", " ") : "";
+    }
+
+    /** @return whether the element holds nothing but text, values and elements with these, all reached in this pass */
+    private static boolean append(XsltBlock element, String source, ExampleValues values, Function<XsltBlock, Optional<XsltBlock>> found,
+                                  Set<XsltBlock> used, StringBuilder text) {
+        for (XsltBlock child : element.children()) {
+            switch (child.kind()) {
+                case TEXT -> {
+                    String raw = (child.isElement() ? child.content() : child.range()).of(source);
+                    if (child.isElement() || !raw.isBlank()) {
+                        text.append(XsltBlockParser.decodeText(raw));
+                    }
+                }
+                case VALUE -> {
+                    Optional<Value> value = found.apply(child).flatMap(values::value);
+                    if (value.isEmpty()) {
+                        return false;
+                    }
+                    used.add(child);
+                    text.append(value.get().text());
+                }
+                case ELEMENT -> {
+                    if (!append(child, source, values, found, used, text)) {
+                        return false;
+                    }
+                }
+                case COMMENT -> { }
+                default -> {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /** The blocks whose values the row shows: its own, or those of its parts. */

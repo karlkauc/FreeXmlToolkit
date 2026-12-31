@@ -17,7 +17,7 @@ final class XsltGraphicPreferences {
     }
 
     static boolean blocksChosen() {
-        return BLOCKS.equals(get(SUBVIEW));
+        return !"grid".equals(get(SUBVIEW));
     }
 
     static void saveBlocksChosen(boolean blocks) {

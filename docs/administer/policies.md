@@ -70,6 +70,7 @@ Any key of the user's settings file works. These are the ones most often managed
 | `transform.output.omitDeclaration` | `true` / `false` | Leave out the XML declaration where the stylesheet / query does not say (default `false`) |
 | `xslt.liveCheck` | `true` / `false` | Check XSLT stylesheets while typing and list their errors in PROBLEMS (default `true`) |
 | `xslt.blocks.exampleValues` | `true` / `false` | Run a stylesheet with the open input while its blocks are shown and show what each block gives (default `true`) |
+| `xslt.graphic.subview` | `blocks` / `grid` | What the Graphic view of a stylesheet shows first (default `blocks`) |
 | `xquery.liveCheck`, `xproc.liveCheck`, `schematron.liveCheck`, `jsonSchema.liveCheck`, `yaml.liveCheck`, `csv.liveCheck`, `html.liveCheck`, `markdown.liveCheck`, `text.liveCheck`, `log.liveCheck` | `true` / `false` | The same check while typing for XQuery, XProc, Schematron, JSON Schema, YAML, CSV, HTML, Markdown, text and log files |
 | `largefile.backup` | `true` / `false` | Keep the previous version as `<name>.bak` when the Large File Viewer writes into a file (Settings → Appearance → Memory) |
 | `largefile.indexCache.maxMb` | megabytes, `0` = off | Size of the Large File Viewer's index cache (default 2 GB) |

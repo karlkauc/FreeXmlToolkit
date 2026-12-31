@@ -51,6 +51,7 @@ first when a task concerns the topic but no matching file is open yet:
 - Progress of long jobs → `.claude/rules/progress.md`
 - Startup cache (AOT cache `fxt.aot`, training in the build, JAR times) → `.claude/rules/startup-cache.md`
 - Error messages and error telemetry → `.claude/rules/error-handling.md`
+- XSLT as blocks (Graphic view of stylesheets) → `.claude/rules/xslt-blocks.md`
 - Plugins → `.claude/rules/plugins.md`
 - AI and MCP → `.claude/rules/ai-mcp.md`
 - Website (www.freexmltoolkit.org) → `.claude/rules/website.md`

@@ -144,7 +144,7 @@ Tree; XProc has a Tree but no Graphic view:
 |------|---------------|
 | **Text** | Source code editing with syntax highlighting |
 | **Tree** | The document as a hierarchical tree; while you scroll, a bar at the top shows the parents of the topmost row - click one to go back to it. In XML documents an element's attributes are rows of their own (`name = "value"`) before its children. In XML, JSON and XSD documents **Delete** removes the selected node completely (element, property, array item or schema component - no empty element stays in its place; on an attribute row only that attribute) and selects the next one, so Delete can be pressed again; one **Undo** restores it |
-| **Graphic** | A visual editor that depends on the document type: for **XML**, **XSLT**, **Schematron**, **JSON** and **YAML** files it shows the editable **grid**, for **CSV** files a table; for **XSD** files it shows the **schema diagram** |
+| **Graphic** | A visual editor that depends on the document type: for **XML**, **Schematron**, **JSON** and **YAML** files it shows the editable **grid**, for **XSLT** files the [blocks](../guides/transform-query/xslt-blocks.md) or the grid, for **CSV** files a table; for **XSD** files it shows the **schema diagram** |
 | **Overview** | *(XSD documents only.)* All top-level components of the schema in one table - reorder, sort, add, rename, edit attributes, identity constraints, assertions and namespaces - see [XSD Tools](../guides/design-schemas/overview-view.md) |
 | **Preview** | *(HTML and Markdown documents only.)* The page rendered read-only in an embedded web view - see [HTML Preview](#html-preview) |
 
