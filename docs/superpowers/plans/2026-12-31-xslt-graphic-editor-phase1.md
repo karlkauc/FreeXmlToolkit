@@ -88,17 +88,17 @@ public record XsltBlockTree(String text, String xsltPrefix, XsltBlock root, Pars
 public static XsltBlockTree XsltBlockParser.parse(String text);   // never throws for bad markup
 ```
 
-- [ ] Look at `XmlElementAtCaret`, `XmlNodeSpanLocator` and `FormatPreservingMerge.Doc` first. Each has a private forward
+- [x] Look at `XmlElementAtCaret`, `XmlNodeSpanLocator` and `FormatPreservingMerge.Doc` first. Each has a private forward
       scanner. Extract a shared one if that stays small; otherwise write one here and say so in the commit. Saxon's and
       StAX's column numbers are not reliable enough for offsets.
-- [ ] Failing tests first: attribute with `>` in its value, single quotes, entities, CDATA, comments with markup,
+- [x] Failing tests first: attribute with `>` in its value, single quotes, entities, CDATA, comments with markup,
       processing instructions, `xs:`/other prefixes, a stylesheet with prefix `x` for XSLT, `xsl:transform`, simplified
       stylesheet (literal root with `xsl:version`), CRLF line ends, BOM.
-- [ ] Every kind of the spec's table, including `CONTAINER` for `xsl:copy` with content and `CODE` for unknown elements.
-- [ ] Malformed text returns a tree with `error` (message and offset) and no root.
-- [ ] Examples test over all bundled stylesheets: for each block, `text.substring(range)` starts with `<` and ends with
+- [x] Every kind of the spec's table, including `CONTAINER` for `xsl:copy` with content and `CODE` for unknown elements.
+- [x] Malformed text returns a tree with `error` (message and offset) and no root.
+- [x] Examples test over all bundled stylesheets: for each block, `text.substring(range)` starts with `<` and ends with
       `>`; children lie inside their parent's content and do not overlap; attribute ranges give back the raw value;
-      `FundsXML_TechnicalReport.xsl` reports its error at line 462.
+      the error of the former `FundsXML_TechnicalReport.xsl` (repaired) is a case of `XsltBlockParserTest`.
 
 ### Task 3: Rows and edits
 

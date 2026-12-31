@@ -44,7 +44,8 @@ In phase 1 the sub-switch shows **Blocks | Grid**, not the three entries of the 
 
 ## Facts that shaped the design
 
-Measured on the example stylesheets in `release/examples/xslt`, `xsl` and `xspec`: 46 files, 45 of them well-formed.
+Measured on the example stylesheets in `release/examples/xslt`, `xsl` and `xspec`: 46 files, 45 of them well-formed
+(the 46th, `FundsXML_TechnicalReport.xsl`, was repaired with task 2).
 
 | Fact | Consequence |
 |---|---|
@@ -151,6 +152,12 @@ New package `service/xslt/blocks`, without any JavaFX import.
 | `CODE` | everything else, and elements in unknown extension namespaces | first line of the source | `bi-terminal` | neutral |
 
 `sort` and `on-empty`/`on-non-empty` belong to their parent's row. `when` and `otherwise` are branches of `CHOICE`.
+
+Added with the parser (task 2), because the tree needs a kind for every element: `STYLESHEET` for the root
+(`stylesheet`, `transform`, `package`), `BRANCH` for `when` and `otherwise`, `PART` for `sort`, `on-empty` and
+`on-non-empty`. `value-of`, `sequence` and `copy-of` without `select` are `CONTAINER` when they have content, else `CODE`.
+A `CODE` block has no child blocks. In the bundled examples only declarations (`output`, `mode`, `strip-space`,
+`preserve-space`) are `CODE`: 78 of about 12,000 blocks.
 
 ### Row rules
 
@@ -287,5 +294,4 @@ stylesheets, packages.
 
 1. **D2:** is Blocks the right default, or should Graphic keep opening the grid until phase 1 has settled?
 2. **D7:** if business users without XSLT knowledge are the main audience, mapping (phase 3) should come before phase 2.
-3. Independent of this work: `release/examples/xsl/FundsXML_TechnicalReport.xsl` is not well-formed. Line 462 has
-   `border="1pt solid "#ff9800"`.
+3. Done with task 2: `release/examples/xsl/FundsXML_TechnicalReport.xsl` was not well-formed (line 462) and is repaired.
