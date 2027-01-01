@@ -1,0 +1,162 @@
+# Expression builder for XSLT blocks (phase 2a)
+
+**Date:** 2027-01-01
+**Status:** approved on 2027-01-01, task 1 in progress
+**Basis:** `2026-12-31-xslt-graphic-editor-design.md` (phase 1, on `main`), mock-up
+`assets/2026-12-31-xslt-graphic-editor/03-expression-builder.png`
+
+## Goal
+
+A person without XPath knowledge builds the expression of a value, a condition or a loop from steps and sees after every
+step what it gives with their own document. A person who knows XPath switches to the text at any time and loses nothing.
+The steps are also what the mapping (phase 2b) puts on its connections.
+
+## What real expressions look like
+
+Counted in the 55 stylesheets shipped with the application and its examples (3,506 expressions in `select`, `test`, `use`,
+`group-by` and attribute value templates):
+
+| Form | Share | Example |
+|---|---|---|
+| Path | 42.1 % | `Identifiers/ISIN` |
+| One function call | 20.3 % | `count($positions)` |
+| One comparison | 10.7 % | `count(//Position[not(TotalValue)]) = 0` |
+| Nested function calls | 9.0 % | `format-number(sum($eq/TotalValue/Amount), '#,##0.00')` |
+| Path with a filter | 4.6 % | `Portfolio[1]/Positions/Position` |
+| Path with calls inside | 3.6 % | `$positions[xs:decimal(TotalPercentage) ge 10]` |
+| `and` / `or` | 2.6 % | `$type = 'BO' or $type = 'BD'` |
+| `if … then … else` | 2.4 % | `if ($nav > 0) then … else 0` |
+| Everything else | 4.7 % | arithmetic, literals, joined text, `for`, several operators |
+
+Consequences: field, comparison and a chain of functions cover most of it; a general formula editor is not needed. The
+most used functions are `count`, `not`, `format-number`, `key`, `position`, `sum`, `string`, `exists`. Conditions are
+about a fifth of all expressions, so they need a form of their own and not only the chain of the mock-up.
+
+## Decisions
+
+| # | Decision | Why | Rejected |
+|---|---|---|---|
+| E1 | The text of the expression stays the only model. Steps are read from it and written back into it | Same rule as D1; no second truth, one undo step | Storing steps in comments or extension attributes |
+| E2 | What the builder cannot read is one step **Formula** that holds the text unchanged. Steps can follow it | Any expression opens, nothing is rewritten | Refusing; rewriting into an equivalent form |
+| E3 | Opening and applying without a change leaves the text identical, including spaces and quotes. A change rewrites only the steps concerned | Diffs stay small, trust | Normalising on open |
+| E4 | Three forms, chosen by the place: **Value** (chain of steps), **Condition** (rows with all / any), **Selection** (path, filters, for loops) | A chain does not fit a condition | One form for everything |
+| E5 | The builder is a dialog, as in the mock-up. The field in the row stays for quick changes and gets a button that opens it | Needs room for steps and the table of results | A pane in the Inspector |
+| E6 | Results come from the run that also gives the example values, with one more probe per step | Real context: variables, `key()`, `current()` | Evaluating the steps on their own |
+| E7 | General comparisons only (`=`, `>=`), as in phase 1 | `ge` fails on untyped input | |
+
+## The three forms
+
+### Value
+
+| Step | Writes | Notes |
+|---|---|---|
+| Field | `TotalPercentage`, relative to the block | Chosen from the input tree (`InputPaths` gives the relative path) |
+| Variable or parameter | `$name` | Only those visible at the block |
+| Fixed text, number | `'…'`, `5` | |
+| Count, sum, average, smallest, largest | `count(…)`, `sum(…)` … | Offered first when the field occurs several times |
+| Replace when empty | `if (X != '') then X else '–'` | X is repeated, so offered only for a field or variable |
+| Calculate | `X * 100`, `X div Y` | Brackets are set where needed |
+| Format number | `format-number(X, '0,00', 'de')` | See "Number formats" |
+| Format date | `format-date(xs:date(X), '[D01].[M01].[Y0001]')` | Patterns as examples, not as codes |
+| Add text before / after | `X \|\| ' %'` | `concat(…)` when the stylesheet has `version="1.0"` |
+| Look up | `key('asset-by-id', X)/Name` | Offers the keys the stylesheet declares |
+| Text functions | `upper-case`, `normalize-space`, `substring` … | |
+| All functions… | any function of `FunctionCatalog` | One field per further parameter |
+| Formula | the text as it is | E2 |
+
+### Condition
+
+Rows `[field] [is / is not / greater / at least / less / at most / contains / is empty / exists] [value]`, joined by
+**all** or **any**. One level of groups: a row may be a group with the other word. Deeper nesting is a Formula row.
+For a field with few different values in the document, the value field offers them.
+
+### Selection
+
+Path, then filters in the rows of the condition, then "first / last / number". Sort keys stay in the row of the loop.
+
+## Number formats
+
+`'0,00'` with a decimal comma works only with a declared `xsl:decimal-format`. When the chosen format needs one:
+
+- a matching declaration exists: it is used, whatever its name;
+- none exists: applying adds `<xsl:decimal-format name="de" decimal-separator="," grouping-separator="."/>` behind the
+  last top-level declaration of its kind, in the **same** undo step, and the dialog says so before;
+- the name is taken with other characters: `de-2` and so on.
+
+## Results
+
+- Under every step stands its value for the chosen pass, in the table the result for the first 200 passes. Columns: a name
+  for the pass (as in the header of the block view), the field, the result.
+- The status line says "Valid for all 222 positions", "3 of 222 are empty" or the error with the step that causes it. An
+  error in a step does not hide the values of the steps before it.
+- `NaN` counts as a problem, with the offer to add **Replace when empty** before the step.
+- Without an input document the builder works without values and offers **Choose input…**.
+- Runs start 400 ms after a change; a newer one replaces a running one. Limits as in phase 1: 5 s, sandbox, 200 passes.
+  Values never go into logs or telemetry.
+- Large numbers: XPath writes calculated values from one million on with an exponent (`1.2E7`). The builder then offers
+  **Format number**; it does not add it by itself.
+
+## Opening and applying
+
+| Entry point | Opens |
+|---|---|
+| Button at the end of the open field in a row; Ctrl+Enter in the field | The form for this field |
+| Menu of a row, **Edit expression…** | The main expression of the row |
+| New value block from the palette | The field, as now; the button is there |
+| Input tree, drop as a value | As now; no dialog in between |
+
+**Apply** writes one `EditPlan` and is one undo step. While the dialog is open the stylesheet can change only through other
+windows; if its text is no longer the one the dialog was opened with, Apply says so and keeps the dialog open. An
+expression with a mistake can be applied, as in the field, after a warning.
+
+## Structure
+
+`service/xslt/blocks/expression/`, without JavaFX:
+
+- `ExpressionReader`: text → steps or condition rows, with the character range of each. Never throws.
+- `ExpressionStep` (sealed) and `ConditionRow`: what was read.
+- `ExpressionWriter`: changes → text; unchanged parts are copied from the source by range (E3).
+- `StepCatalog`: the steps, where they fit and their defaults. Functions come from `FunctionCatalog`.
+- `DecimalFormats`: declared formats and the edit that adds one.
+
+`ProbeInstrumenter` gets a list of extra expressions for one block. UI in `controls/shell/editor/`:
+`ExpressionBuilderDialog` (FXML, `DialogHelper`), `ExpressionStepsPane`, `ConditionRowsPane`. Steps are reachable by keyboard:
+arrow keys move between them, Delete removes one, Enter opens its fields.
+
+`ExpressionText` (labels in the rows) keeps its job. The reader replaces its `format` and `comparison` only if the row
+texts stay the same (`fund-template-rows.txt`).
+
+## Tests that decide
+
+1. **Nothing is lost:** every expression of the bundled stylesheets is read and written back unchanged, character by
+   character (3,506 cases).
+2. **Same meaning:** for a sample of every form, a step is changed and changed back; the text is the original one.
+3. **Coverage:** the share of expressions without a Formula step is measured in task 1 and then pinned as a minimum. The
+   target is 80 %; if the reader stays below, we talk before the UI is built.
+4. Writing is checked by compiling with Saxon, for `version="1.0"` and `"3.0"`, with untyped input and with empty fields.
+5. Applying with a new decimal format is one undo step.
+6. A business user's path as a UI test: take a field, format it with a comma, add " %", apply, without typing XPath.
+
+## Order
+
+| Task | Content |
+|---|---|
+| 1 | Reader and writer for values, coverage measured, tests 1 to 3 |
+| 2 | Conditions and selections |
+| 3 | Values per step (probes) |
+| 4 | Dialog for values, entry points, number formats |
+| 5 | Dialog for conditions and selections |
+| 6 | Keyboard, accessibility, German texts, documentation with pictures |
+
+## Not part of this phase
+
+`for`, `let`, `some`, `every`, maps, arrays and own functions as steps (they are a Formula); match patterns; value tables;
+building a `choose`; AI proposals; XQuery and Schematron expressions, although the reader knows nothing of XSLT and could
+serve them later.
+
+## Settled on approval (2027-01-01)
+
+1. **E5:** a dialog.
+2. **Replace when empty** writes `if (X != '') then X else '–'`. For an element that occurs several times the test is true as
+   soon as one is not empty, so the step is then offered only after "first" or a summary such as `count`.
+3. **Formats offered first:** German and English numbers, `31.12.2026`, `2026-12-31`.

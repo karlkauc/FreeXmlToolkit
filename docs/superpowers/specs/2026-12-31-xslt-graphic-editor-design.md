@@ -16,12 +16,15 @@ undo covers everything.
 | Phase | Content | Mock-ups |
 |---|---|---|
 | 1 | Block view: read, navigate, edit, example values, drag from the input tree | 01, 02, 06 |
-| 2 | Expression builder, value tables, grouping, extract template, breakpoints and profile on blocks | 03, 01c |
-| 3 | Template map, mapping to a target schema, AI proposals as blocks | 04, 05 |
+| 2a | Expression builder | 03 |
+| 2b | Mapping to a target schema | 05 |
+| 2c | Value tables, grouping, extract template, breakpoints and profile on blocks | 01c |
+| 3 | Template map, AI proposals as blocks | 04 |
 
-Phases 2 and 3 get their own spec when phase 1 is in use. They are listed here so that phase 1 does not block them.
+Each later phase gets its own spec (order settled on 2027-01-01, see D7). They are listed here so that phase 1 does not block them.
 
-**Who it is for:** people who know XSLT and want to be faster (D7).
+**Who it is for:** people who know XSLT and want to be faster, and business users without XSLT knowledge, both equally
+(D7, settled on 2027-01-01).
 
 ## Mock-ups
 
@@ -397,5 +400,8 @@ stylesheets, packages.
 ## Open points for the maintainer
 
 1. **D2:** settled on 2026-12-31: Graphic keeps opening the grid until phase 1 is finished. Done with task 8: Blocks is the default.
-2. **D7:** if business users without XSLT knowledge are the main audience, mapping (phase 3) should come before phase 2.
+2. **D7:** settled on 2027-01-01: both audiences count equally. Labels stay plain words with the instruction name in the
+   tooltip and the Inspector. Order from here on: the expression builder first (business users need it instead of
+   typing XPath, mapping builds on it), then mapping, then the rest of phase 2 (value tables, grouping, extract template,
+   breakpoints and profile).
 3. Done with task 2: `release/examples/xsl/FundsXML_TechnicalReport.xsl` was not well-formed (line 462) and is repaired.
