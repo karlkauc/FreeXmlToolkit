@@ -34,10 +34,17 @@ the copy in the sandbox (5 s), `ProbeCollector` keeps ≤ 200 passes per loop. `
 columns, edit). `XsltInputTree` shows it, `InputDropMenu` asks; Enter in the tree is the keyboard way. The structure is read by
 `XsltBlockValues`, also with the values switched off.
 
-**Expression builder** (phase 2a, design `docs/superpowers/specs/2027-01-01-xslt-expression-builder-design.md`; no UI yet),
+**Expression builder** (phase 2a, design `docs/superpowers/specs/2027-01-01-xslt-expression-builder-design.md`; values done, conditions and selections to come),
 `service/xslt/blocks/expression/`: `ValueExpression.read` = a chain of `ExpressionStep`s (one `Source`, then `Change`s), never
 throws (unknown → `Formula`). Each step keeps the text around its input, so an unchanged expression is written back character
 by character. `ConditionExpression.read` = rows joined by all / any, one level of groups; filters of a path are the steps
 `Where` (its text is read as a condition) and `Pick`. `BundledExpressionsTest` checks both on all bundled stylesheets and pins
 the share without a formula. Values per step: `ExampleValueRunner.runSteps` → `StepValues` (probes at the place of one block,
 each in its own `xsl:try`; the first expression that does not compile ends the list).
+`StepCatalog` = what can be added (`Offer`, `blocked`, `create`), `ExpressionScope` = variables, keys and functions at a block,
+`DecimalFormats` = declared formats + `declare` (format and value are one edit = one undo step), `NumberPicture` = decimals and
+thousands of a picture. UI: `ExpressionBuilderDialog` (opened non-blocking by `XsltBlockEditing.build`: button / Ctrl+Enter in
+the field, row menu "Edit expression…"; `XsltBlockField.isValue` says where) → `ExpressionStepsPane` (cards, offers, inline
+pickers) → `ExpressionStepFields` (fields per step, tells every change through its `Context`); `ExpressionStepRuns` runs off
+the FX thread, shares worker and limits with `XsltBlockValues`, newest request wins. Values are document content: never log
+them. Test seam `XsltBlockEditing.builder()`; test `ExpressionBuilderDialogTest`.

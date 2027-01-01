@@ -342,6 +342,35 @@
   -fx-background-color: #55521a;
 }
 
+/* XPath and XQuery (XPathSyntaxHighlighter): the plain text rule above out-specifies the rules of unified-shell.css. */
+.root.fxt-theme-dark .code-area .xq-keyword {
+  -fx-fill: -fxt-code-keyword;
+}
+
+.root.fxt-theme-dark .code-area .xq-function {
+  -fx-fill: -fxt-code-decl;
+}
+
+.root.fxt-theme-dark .code-area .xq-axis {
+  -fx-fill: -fxt-code-attr;
+}
+
+.root.fxt-theme-dark .code-area .xq-var {
+  -fx-fill: -fxt-code-number;
+}
+
+.root.fxt-theme-dark .code-area .xq-string {
+  -fx-fill: -fxt-code-val;
+}
+
+.root.fxt-theme-dark .code-area .xq-number {
+  -fx-fill: -fxt-code-attr;
+}
+
+.root.fxt-theme-dark .code-area .xq-comment {
+  -fx-fill: -fxt-code-comment;
+}
+
 /* Caret and selection: RichTextFX defaults are a black caret stroke and a
    dodgerblue selection — restyle both for dark surfaces. */
 .root.fxt-theme-dark .styled-text-area .caret {

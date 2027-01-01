@@ -40,12 +40,12 @@ final class XsltBlockValues {
     /** A run that computes one long expression cannot be stopped; the view then stops waiting for it. */
     private static final Duration GIVE_UP = Duration.millis(ExampleValueRunner.LIMIT.toMillis() + 2_000d);
     /** As many runs that could not be stopped may go on at the same time. */
-    private static final int MAX_RUNNING = 3;
+    static final int MAX_RUNNING = 3;
     /** Larger inputs would be read again with every change. */
     static final int MAX_INPUT_CHARS = 20_000_000;
 
-    private static final AtomicInteger RUNNING = new AtomicInteger();
-    private static final ExecutorService WORKER = ErrorReportingThreadPoolExecutor.cached(r -> {
+    static final AtomicInteger RUNNING = new AtomicInteger();
+    static final ExecutorService WORKER = ErrorReportingThreadPoolExecutor.cached(r -> {
         Thread t = new Thread(r, "xslt-example-values");
         t.setDaemon(true);
         return t;

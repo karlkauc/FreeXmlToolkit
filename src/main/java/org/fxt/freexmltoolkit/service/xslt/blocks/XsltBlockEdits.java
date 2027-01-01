@@ -147,6 +147,25 @@ public final class XsltBlockEdits {
         return new Edit(new EditPlan(both), first.selectOffset());
     }
 
+    /**
+     * Adds declarations to an edit, so that both are one step.
+     *
+     * @param first  an edit of the same tree that does not touch the place of the declarations
+     * @param behind a declaration to put them behind, or {@code null} for the end of the stylesheet
+     */
+    public static Edit withDeclarations(XsltBlockTree tree, Edit first, XsltBlock behind, List<NewBlock> declarations) {
+        BlockSource style = BlockSource.styleOf(tree);
+        NewBlock source = NewBlock.code(declarations.stream().map(d -> style.write(d, ""))
+                .collect(java.util.stream.Collectors.joining("\n")));
+        Edit second = behind == null ? insert(tree, tree.root(), Place.INTO, source)
+                : insert(tree, behind, Place.AFTER, source);
+        List<TextEdit> both = new ArrayList<>(first.plan().edits());
+        both.addAll(second.plan().edits());
+        int moved = second.plan().edits().stream().filter(e -> e.start() <= first.selectOffset())
+                .mapToInt(e -> e.replacement().length() - (e.end() - e.start())).sum();
+        return new Edit(new EditPlan(both), first.selectOffset() + moved);
+    }
+
     /** Deletes blocks with the lines they fill. Afterwards the next block is selected, else the previous one, else the parent. */
     public static Edit delete(XsltBlockTree tree, List<XsltBlock> blocks) {
         allow(XsltBlockRules.delete(tree, blocks));

@@ -1,6 +1,7 @@
 package org.fxt.freexmltoolkit.controls.shell.editor;
 
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -11,7 +12,9 @@ import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -45,10 +48,12 @@ final class XsltBlockFieldEditor extends VBox {
     private static final double CHAR_WIDTH = 7.3;
     private static final double LINE_HEIGHT = 17;
     private static final double MIN_WIDTH = 260;
+    private static final double BUTTON_WIDTH = 28;
     private static final int MAX_LINES = 12;
 
     @FXML private StackPane input;
     @FXML private Label problem;
+    @FXML private Button buildButton;
 
     private final CodeArea area = new CodeArea();
     private final Type type;
@@ -60,6 +65,7 @@ final class XsltBlockFieldEditor extends VBox {
     private XsltCodeCompletion code;
     private double room = MIN_WIDTH;
     private boolean closed;
+    private Consumer<String> builder;
     private long check;
 
     /**
@@ -97,6 +103,20 @@ final class XsltBlockFieldEditor extends VBox {
         highlight();
     }
 
+    /** Offers the expression builder. @param builder told what was typed so far */
+    void setBuilder(Consumer<String> builder) {
+        this.builder = builder;
+        buildButton.setVisible(true);
+        buildButton.setManaged(true);
+    }
+
+    @FXML
+    public void onBuild() {
+        if (builder != null && !closed) {
+            builder.accept(area.getText());
+        }
+    }
+
     /** Opens over a row. @param width the room to the right edge */
     void open(double x, double y, double width) {
         setLayoutX(x);
@@ -128,6 +148,12 @@ final class XsltBlockFieldEditor extends VBox {
     }
 
     private void onKey(KeyEvent event) {
+        if (!event.isConsumed() && event.isShortcutDown() && !event.isAltDown() && !event.isShiftDown()
+                && event.getCode() == KeyCode.ENTER && builder != null) {
+            event.consume();
+            onBuild();
+            return;
+        }
         if (event.isConsumed() || event.isShortcutDown() || event.isAltDown()) {
             return;
         }
@@ -208,8 +234,9 @@ final class XsltBlockFieldEditor extends VBox {
     private void fit() {
         String text = area.getText();
         int longest = text.lines().mapToInt(String::length).max().orElse(0);
-        double width = Math.min(room, Math.max(MIN_WIDTH, longest * CHAR_WIDTH + 36));
-        double perLine = Math.max(1, Math.floor((width - 20) / CHAR_WIDTH));
+        double button = buildButton.isManaged() ? BUTTON_WIDTH : 0;
+        double width = Math.min(room, Math.max(MIN_WIDTH, longest * CHAR_WIDTH + 36 + button));
+        double perLine = Math.max(1, Math.floor((width - 20 - button) / CHAR_WIDTH));
         long lines = 0;
         for (String line : text.split("\n", -1)) {
             lines += Math.max(1, (long) Math.ceil(line.length() / perLine));

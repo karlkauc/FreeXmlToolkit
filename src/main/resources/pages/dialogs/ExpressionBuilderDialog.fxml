@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Hyperlink?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import org.fxt.freexmltoolkit.controls.icons.IconifyIcon?>
+
+<!--
+  Content of ExpressionBuilderDialog: the steps (put in by the code), the expression they give, what it gives with the
+  example input, and a line that says how good it is. Buttons are in code.
+-->
+<VBox fx:id="content" spacing="12" prefWidth="880" prefHeight="660" styleClass="fxt-expr-builder"
+      xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+    <fx:define>
+        <ToggleGroup fx:id="modes"/>
+    </fx:define>
+    <children>
+        <HBox spacing="8" alignment="CENTER_LEFT" minHeight="-Infinity">
+            <children>
+                <Label fx:id="heading" id="xslt-expr-heading" styleClass="fxt-expr-heading" minWidth="0"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <HBox spacing="2" alignment="CENTER_LEFT" styleClass="fxt-seg-group, fxt-xslt-graphic-switch" minWidth="-Infinity">
+                    <children>
+                        <ToggleButton fx:id="stepsToggle" id="xslt-expr-mode-steps" text="%ExpressionBuilder.mode.steps"
+                                      toggleGroup="$modes" styleClass="fxt-seg" selected="true" minWidth="-Infinity">
+                            <graphic>
+                                <IconifyIcon iconLiteral="bi-puzzle" iconSize="14"/>
+                            </graphic>
+                        </ToggleButton>
+                        <ToggleButton fx:id="textToggle" id="xslt-expr-mode-xpath" text="XPath"
+                                      toggleGroup="$modes" styleClass="fxt-seg" minWidth="-Infinity">
+                            <graphic>
+                                <IconifyIcon iconLiteral="bi-code-slash" iconSize="14"/>
+                            </graphic>
+                        </ToggleButton>
+                    </children>
+                </HBox>
+            </children>
+        </HBox>
+        <ScrollPane fx:id="stepsScroll" fitToWidth="true" hbarPolicy="NEVER" styleClass="fxt-expr-scroll" minHeight="120"
+                    prefHeight="400" VBox.vgrow="ALWAYS"/>
+        <StackPane fx:id="expressionBox" styleClass="fxt-expr-text" minHeight="-Infinity"/>
+        <Label fx:id="notice" id="xslt-expr-notice" wrapText="true" minHeight="-Infinity" styleClass="fxt-expr-hint"
+               visible="false" managed="false"/>
+        <TableView fx:id="table" id="xslt-expr-table" styleClass="fxt-analysis-table, fxt-expr-table" minHeight="118" prefHeight="160"
+                   VBox.vgrow="SOMETIMES" accessibleText="%ExpressionBuilder.table">
+            <columns>
+                <TableColumn fx:id="nameColumn" text="%ExpressionBuilder.column.position" sortable="false" prefWidth="360"/>
+                <TableColumn fx:id="sourceColumn" sortable="false" prefWidth="240" styleClass="fxt-expr-value-column"/>
+                <TableColumn fx:id="resultColumn" text="%ExpressionBuilder.column.result" sortable="false" prefWidth="240"
+                             styleClass="fxt-expr-value-column"/>
+            </columns>
+            <placeholder>
+                <Label fx:id="tablePlaceholder" id="xslt-expr-placeholder" wrapText="true"/>
+            </placeholder>
+        </TableView>
+        <HBox spacing="8" alignment="CENTER_LEFT" minHeight="-Infinity">
+            <children>
+                <IconifyIcon fx:id="statusIcon" iconLiteral="bi-check-circle-fill" iconSize="15"/>
+                <ProgressIndicator fx:id="progress" id="xslt-expr-progress" prefWidth="15" prefHeight="15" maxWidth="15"
+                                   maxHeight="15" accessibleText="%XsltBlockView.values.running"/>
+                <Label fx:id="status" id="xslt-expr-status" wrapText="true" styleClass="fxt-expr-status"/>
+                <Hyperlink fx:id="offer" id="xslt-expr-offer" onAction="#onOffer" minWidth="-Infinity"/>
+            </children>
+        </HBox>
+    </children>
+</VBox>

@@ -3754,6 +3754,7 @@ final class EditorTab extends Tab {
             xsltBlockView.setInputXml(() -> transformInputXml.get());
             xsltBlockValues = new XsltBlockValues(xsltBlockView, () -> exampleInput.get(),
                     () -> xsltBlocksShown && isSelected(), document::getPath);
+            xsltBlockView.setExampleInput(() -> exampleInput.get(), document::getPath);
             xsltBlockView.setOnValues(xsltBlockValues::changed, () -> chooseExampleInput.run(),
                     () -> examplesShownCallback.run());
             selectedProperty().addListener((obs, before, now) -> followExampleValues());

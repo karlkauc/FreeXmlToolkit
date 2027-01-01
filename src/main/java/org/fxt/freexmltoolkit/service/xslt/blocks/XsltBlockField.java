@@ -87,6 +87,17 @@ public record XsltBlockField(XsltBlock block, Type type, String attribute, Strin
         };
     }
 
+    /** @return whether it gives a value, and is no condition and no choice of what a loop or a template works on */
+    public boolean isValue() {
+        return type == Type.EXPRESSION && !attribute.equals("test") && !(attribute.equals("select")
+                && (block.kind() == BlockKind.LOOP || block.kind() == BlockKind.GROUP || block.kind() == BlockKind.APPLY));
+    }
+
+    /** @return whether it is evaluated where its block stands; the value of a group or a key is not */
+    public boolean isEvaluatedInPlace() {
+        return "select".equals(attribute);
+    }
+
     /** @return why the value cannot be written, or empty. An expression with a mistake can. */
     public Optional<String> blocked(XsltBlockTree tree, String newValue) {
         return switch (type) {

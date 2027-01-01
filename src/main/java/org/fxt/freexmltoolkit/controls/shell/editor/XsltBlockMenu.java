@@ -29,6 +29,7 @@ final class XsltBlockMenu extends ContextMenu {
         this.view = view;
         this.editing = editing;
         MenuItem edit = item("edit", "bi-pencil", ActionColor.MODIFY, editing::edit);
+        MenuItem build = item("edit-expression", "bi-puzzle", ActionColor.MODIFY, editing::build);
         Menu before = insertMenu("insert-before", "bi-arrow-bar-up", Place.BEFORE);
         Menu after = insertMenu("insert-after", "bi-arrow-bar-down", Place.AFTER);
         Menu into = insertMenu("insert-into", "bi-box-arrow-in-right", Place.INTO);
@@ -44,7 +45,7 @@ final class XsltBlockMenu extends ContextMenu {
         MenuItem paste = item("paste", "bi-clipboard-plus", ActionColor.CREATE, editing::paste);
         MenuItem text = item("show-text", "bi-file-text", ActionColor.NAVIGATE, view::showSelectedInText);
         MenuItem delete = item("delete", "bi-trash", ActionColor.DELETE, editing::delete);
-        getItems().setAll(edit, new SeparatorMenuItem(), before, after, into, wrap, unwrap, duplicate,
+        getItems().setAll(edit, build, new SeparatorMenuItem(), before, after, into, wrap, unwrap, duplicate,
                 new SeparatorMenuItem(), up, down, new SeparatorMenuItem(), cut, copy, paste, new SeparatorMenuItem(),
                 text, new SeparatorMenuItem(), delete);
         setOnShowing(e -> {
@@ -53,6 +54,7 @@ final class XsltBlockMenu extends ContextMenu {
             boolean none = tree == null || blocks.isEmpty();
             boolean one = !none && blocks.size() == 1;
             edit.setDisable(!one);
+            build.setDisable(!one || editing.buildable().isEmpty());
             before.setDisable(!one);
             after.setDisable(!one);
             into.setDisable(!one);

@@ -67,12 +67,9 @@ public final class ExampleValueRunner {
      * @param stop        as for {@link #run(Request, BooleanSupplier)}
      */
     public static StepValues runSteps(Request request, XsltBlock block, List<String> expressions, BooleanSupplier stop) {
-        int usable = 0;
-        String mistake = "";
-        while (usable < expressions.size() && mistake.isEmpty()) {
-            mistake = mistakeIn(expressions.get(usable));
-            usable += mistake.isEmpty() ? 1 : 0;
-        }
+        StepValues checked = checkSteps(expressions);
+        int usable = checked.usable();
+        String mistake = checked.mistake();
         // what only the stylesheet knows, such as its variables and functions, shows when the copy is compiled
         Run run = runFirst(request, block, expressions, usable, stop);
         for (int count = usable; count > 0 && isNotCompiled(run) && !stop.getAsBoolean(); count--) {
@@ -104,6 +101,21 @@ public final class ExampleValueRunner {
                     run.values().failed().getOrDefault(key, 0)));
         }
         return new StepValues(run.status(), run.message(), usable, mistake, rows, results);
+    }
+
+    /**
+     * Checks the syntax of expressions that build on each other, without an input. Not for the FX thread.
+     *
+     * @return no values, only how many are usable and what is wrong with the next one
+     */
+    public static StepValues checkSteps(List<String> expressions) {
+        int usable = 0;
+        String mistake = "";
+        while (usable < expressions.size() && mistake.isEmpty()) {
+            mistake = mistakeIn(expressions.get(usable));
+            usable += mistake.isEmpty() ? 1 : 0;
+        }
+        return new StepValues(Status.DONE, "", usable, mistake, List.of(), List.of());
     }
 
     /** @return the first block whose value tells the passes apart; a constant names nothing. Without one the first block */

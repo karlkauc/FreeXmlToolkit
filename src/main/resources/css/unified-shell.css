@@ -1866,6 +1866,142 @@
 
 .fxt-block-editor-problem:invalid { -fx-text-fill: -fxt-danger; }
 
+.button.fxt-block-editor-build {
+    -fx-background-color: transparent;
+    -fx-padding: 5 7 5 7;
+    -fx-cursor: hand;
+}
+
+.button.fxt-block-editor-build .iconify-icon { -fx-icon-color: -fxt-text-secondary; }
+.button.fxt-block-editor-build:hover .iconify-icon { -fx-icon-color: -fxt-primary-text; }
+
+/* ----- expression builder ----- */
+
+.fxt-expr-heading { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -fxt-text-primary; }
+
+.fxt-expr-hint { -fx-font-size: 12px; -fx-text-fill: -fxt-text-secondary; -fx-padding: 4 4 0 0; }
+
+.fxt-expr-function-text { -fx-font-size: 12px; -fx-text-fill: -fxt-text-secondary; }
+
+.fxt-expr-scroll, .fxt-expr-scroll > .viewport { -fx-background-color: transparent; -fx-padding: 0; }
+
+.toggle-button.fxt-expr-step {
+    -fx-background-color: -fxt-bg-surface;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: -fxt-border;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-padding: 8 14 8 10;
+    -fx-cursor: hand;
+}
+
+.toggle-button.fxt-expr-step:hover,
+.toggle-button.fxt-expr-step:focused { -fx-border-color: -fxt-primary; }
+
+.toggle-button.fxt-expr-step:selected {
+    -fx-background-color: -fxt-wf-workspace-bg;
+    -fx-border-color: -fxt-primary;
+}
+
+.fxt-expr-step .fxt-block-tile { -fx-min-width: 28; -fx-min-height: 28; -fx-max-height: 28; }
+
+.fxt-expr-step-title { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -fxt-text-primary; }
+
+.fxt-expr-step-detail {
+    -fx-font-family: "JetBrains Mono", monospace;
+    -fx-font-size: 11px;
+    -fx-text-fill: -fxt-text-secondary;
+}
+
+.fxt-expr-step-value {
+    -fx-font-family: "JetBrains Mono", monospace;
+    -fx-font-size: 12px;
+    -fx-text-fill: -fxt-text-primary;
+}
+
+.fxt-expr-step-value:problem { -fx-text-fill: -fxt-danger; }
+
+.fxt-expr-details .list-view {
+    -fx-background-color: -fxt-bg-surface;
+    -fx-background-insets: 0;
+    -fx-border-color: -fxt-border;
+    -fx-border-width: 1;
+}
+
+.fxt-expr-details .list-view .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fxt-text-primary;
+    -fx-padding: 4 8 4 8;
+}
+
+.fxt-expr-details .list-view .list-cell:filled:hover,
+.fxt-expr-details .list-view .list-cell:filled:selected { -fx-background-color: -fxt-bg-subtle; }
+
+.fxt-expr-arrow { -fx-padding: 14 0 0 0; -fx-alignment: top-center; }
+
+.fxt-expr-details {
+    -fx-background-color: -fxt-bg-surface-2;
+    -fx-background-radius: 8;
+    -fx-padding: 10 12 12 12;
+}
+
+.fxt-expr-fields { -fx-hgap: 12; -fx-vgap: 8; }
+
+.fxt-expr-text .fxt-expr-area { -fx-padding: 6 8 6 8; -fx-pref-height: 52; -fx-background-color: -fxt-bg-surface-2; }
+
+.fxt-expr-text:editable .fxt-expr-area { -fx-background-color: -fxt-bg-canvas; -fx-border-color: -fxt-primary; }
+
+.fxt-expr-text .code-area .paragraph-box:has-caret,
+.root.fxt-theme-dark .fxt-expr-text .code-area .paragraph-box:has-caret { -fx-background-color: transparent; }
+
+.fxt-expr-builder .fxt-block-palette-button .iconify-icon,
+.fxt-expr-arrow .iconify-icon { -fx-icon-color: -fxt-text-secondary; }
+
+.table-view.fxt-analysis-table.fxt-expr-table .table-cell.fxt-expr-value-column,
+.table-view.fxt-analysis-table.fxt-expr-table .table-cell.fxt-expr-value-column:hover,
+.table-view.fxt-analysis-table.fxt-expr-table .column-header.fxt-expr-value-column .label { -fx-alignment: center-right; }
+
+.table-view.fxt-analysis-table.fxt-expr-table .table-row-cell { -fx-cell-size: 26; }
+
+.menu-button.fxt-block-palette-button,
+.toggle-button.fxt-expr-xpath-toggle {
+    -fx-background-color: -fxt-bg-canvas;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6;
+    -fx-border-color: -fxt-border;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+.toggle-button.fxt-expr-xpath-toggle { -fx-padding: 4 8 4 8; -fx-font-size: 11px; -fx-text-fill: -fxt-text-secondary; }
+
+.menu-button.fxt-block-palette-button > .label { -fx-padding: 5 4 5 12; -fx-text-fill: -fxt-text-primary; }
+.menu-button.fxt-block-palette-button > .arrow-button { -fx-padding: 5 10 5 4; }
+.menu-button.fxt-block-palette-button > .arrow-button > .arrow { -fx-background-color: -fxt-text-secondary; }
+
+.menu-button.fxt-block-palette-button:hover,
+.menu-button.fxt-block-palette-button:focused,
+.toggle-button.fxt-expr-xpath-toggle:hover,
+.toggle-button.fxt-expr-xpath-toggle:focused { -fx-border-color: -fxt-primary; }
+
+.toggle-button.fxt-expr-xpath-toggle:selected {
+    -fx-background-color: -fxt-wf-workspace-bg;
+    -fx-border-color: -fxt-primary;
+    -fx-text-fill: -fxt-primary-text;
+}
+
+.fxt-expr-status { -fx-text-fill: -fxt-text-secondary; }
+.fxt-expr-status:good { -fx-text-fill: -fxt-success-text; }
+.fxt-expr-status:warning { -fx-text-fill: -fxt-warning-text; }
+.fxt-expr-status:error { -fx-text-fill: -fxt-danger; }
+.fxt-expr-builder .iconify-icon:neutral { -fx-icon-color: -fxt-text-secondary; }
+.fxt-expr-builder .iconify-icon:good { -fx-icon-color: -fxt-success-text; }
+.fxt-expr-builder .iconify-icon:warning { -fx-icon-color: -fxt-warning-text; }
+.fxt-expr-builder .iconify-icon:error { -fx-icon-color: -fxt-danger; }
+
 .fxt-block-drop-line { -fx-background-color: -fxt-primary; }
 
 .fxt-block-drop-into {

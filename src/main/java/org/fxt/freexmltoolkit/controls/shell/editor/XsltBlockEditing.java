@@ -1,5 +1,6 @@
 package org.fxt.freexmltoolkit.controls.shell.editor;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -51,6 +52,9 @@ final class XsltBlockEditing {
     private InputDropMenu inputMenu;
     private Supplier<String> inputXml = () -> "";
     private XsltBlockFieldEditor editor;
+    private Supplier<Optional<XsltBlockValues.Input>> exampleInput = Optional::empty;
+    private Supplier<Path> stylesheet = () -> null;
+    private ExpressionBuilderDialog builder;
 
     XsltBlockEditing(XsltBlockView view, Pane overlay, Label status) {
         this.view = view;
@@ -62,6 +66,15 @@ final class XsltBlockEditing {
     /** @param inputXml the document whose element names are offered in expressions */
     void setInputXml(Supplier<String> inputXml) {
         this.inputXml = inputXml;
+    }
+
+    /**
+     * @param input where the expression builder takes its example values from
+     * @param path  where the stylesheet lies, or {@code null}
+     */
+    void setExampleInput(Supplier<Optional<XsltBlockValues.Input>> input, Supplier<Path> path) {
+        exampleInput = input;
+        stylesheet = path;
     }
 
     /** @return a palette button; a click inserts behind the selection */
@@ -347,6 +360,42 @@ final class XsltBlockEditing {
                 .filter(f -> f.block().equals(block)).findFirst()).ifPresent(f -> open(tree, f));
     }
 
+    /** @return the value of the selected row, or of the selected part of it, that the expression builder can show */
+    Optional<XsltBlockField> buildable() {
+        XsltBlockTree tree = view.tree();
+        XsltBlock selected = view.selectedBlock();
+        return tree == null ? Optional.empty() : view.selectedRow().flatMap(row -> {
+            List<XsltBlockField> fields = XsltBlockField.of(tree, row).stream().filter(XsltBlockField::isValue).toList();
+            return fields.stream().filter(f -> f.block().equals(selected)).findFirst().or(() -> fields.stream().findFirst());
+        });
+    }
+
+    /** Opens the expression builder for the selected row. */
+    void build() {
+        act(tree -> buildable().ifPresentOrElse(f -> build(tree, f, f.value()),
+                () -> status(I18n.t("ExpressionBuilder.not-here"))));
+    }
+
+    private void build(XsltBlockTree tree, XsltBlockField field, String value) {
+        builder = new ExpressionBuilderDialog(tree, field, value, new ExpressionBuilderDialog.Environment(exampleInput,
+                stylesheet.get(), () -> view.inputTree().input(), view::chooseInput,
+                () -> view.showsCurrentText() && view.tree() != null && view.tree().text().equals(tree.text())));
+        ExpressionBuilderDialog dialog = builder;
+        dialog.setOnHidden(e -> {
+            builder = null;
+            if (dialog.getResult() != null) {
+                view.apply(dialog.getResult(), 1);
+            }
+            view.list().requestFocus();
+        });
+        dialog.show();
+    }
+
+    /** Test seam: the open expression builder, or {@code null}. */
+    ExpressionBuilderDialog builder() {
+        return builder;
+    }
+
     private void open(XsltBlockTree tree, XsltBlockField field) {
         OptionalInt row = view.state().rowOf(field.block());
         if (row.isEmpty()) {
@@ -371,6 +420,12 @@ final class XsltBlockEditing {
                     }
                     return Optional.empty();
                 });
+        if (field.isValue()) {
+            editor.setBuilder(typed -> {
+                closeEditor(false);
+                build(tree, field, typed);
+            });
+        }
     }
 
     /** Opens a value of the selected row by its position, which an edit of another one does not change. */

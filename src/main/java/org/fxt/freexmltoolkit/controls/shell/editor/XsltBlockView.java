@@ -1,5 +1,6 @@
 package org.fxt.freexmltoolkit.controls.shell.editor;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -343,6 +344,24 @@ final class XsltBlockView extends VBox implements XmlSearchTarget {
         onValuesWanted = wanted;
         onChooseInput = chooseInput;
         onValuesShown = shown;
+    }
+
+    /**
+     * @param input      where the expression builder takes its example values from
+     * @param stylesheet where the stylesheet lies, or {@code null}
+     */
+    void setExampleInput(Supplier<Optional<XsltBlockValues.Input>> input, Supplier<Path> stylesheet) {
+        editing.setExampleInput(input, stylesheet);
+    }
+
+    /** Lets the user choose the input of the example values. */
+    void chooseInput() {
+        onChooseInput.run();
+    }
+
+    /** @return whether the blocks are those of the current text */
+    boolean showsCurrentText() {
+        return current.getAsBoolean();
     }
 
     /** @return the values shown, or {@code null} */

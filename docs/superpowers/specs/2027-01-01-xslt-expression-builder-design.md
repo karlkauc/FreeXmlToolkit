@@ -1,7 +1,7 @@
 # Expression builder for XSLT blocks (phase 2a)
 
 **Date:** 2027-01-01
-**Status:** approved on 2027-01-01, tasks 1 and 2 done
+**Status:** approved on 2027-01-01, tasks 1 to 4 done
 **Basis:** `2026-12-31-xslt-graphic-editor-design.md` (phase 1, on `main`), mock-up
 `assets/2026-12-31-xslt-graphic-editor/03-expression-builder.png`
 
@@ -205,3 +205,16 @@ serve them later.
   Syntax is checked before the run. What only the stylesheet knows (an unknown variable) is found by leaving out the last
   expression until the copy compiles.
 - `results` counts over all passes, also those after the 200th, for "3 of 222 are empty".
+
+**Settled with task 4.**
+
+- The builder opens for everything that gives a value: `value-of`, `copy-of`, `sequence`, variables, parameters, sort keys and
+  the keys of groups. Conditions and what a loop or a template works on wait for task 5.
+- Keys of groups have no example values: they are not evaluated at the place of their block. Only their syntax is checked.
+- The expression stands below the steps all the time and is read-only there. **XPath** makes it editable; back in **Steps** it
+  is read again.
+- A number format with comma needs a `decimal-format`. The dialog says before Apply that it will be added; an existing one
+  with the same characters is used.
+- The status line says the most serious thing: a mistake, a step that fails, NaN, empty results, else "Valid for all n
+  positions". Where a step gets an empty value and gives NaN or an error, one click inserts "Replace when empty" with 0.
+- Enter on a step opens its fields, Left and Right move, Delete removes.

@@ -2,6 +2,7 @@ package org.fxt.freexmltoolkit.service.xslt.blocks.expression;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
 
@@ -73,6 +74,12 @@ final class ExpressionReader {
     static boolean isOneStep(String expression) {
         ExpressionReader in = of(expression);
         return in != null && in.isOneStep(0, in.size());
+    }
+
+    /** @return the text of an expression that is one literal and nothing else */
+    static Optional<String> literalValue(String expression) {
+        return read(expression).steps() instanceof List<ExpressionStep> steps && steps.size() == 1
+                && steps.getFirst() instanceof Text text ? Optional.of(text.value()) : Optional.empty();
     }
 
     static ValueExpression read(String text) {
