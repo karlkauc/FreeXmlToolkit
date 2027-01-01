@@ -57,7 +57,10 @@ public final class ExampleValues {
         /** How many passes there are, 0 when the run does not say. */
         final int size;
         final boolean kept;
+        /** By the place of the block, or {@link ProbeInstrumenter#stepKey}. */
         final Map<Integer, Value> values = new HashMap<>();
+        /** Only for the expressions of a builder. */
+        final Map<Integer, String> errors = new HashMap<>();
         /** The probe that reported last. */
         int lastProbe = -1;
         /** The pass of the loop whose probe reported last. */

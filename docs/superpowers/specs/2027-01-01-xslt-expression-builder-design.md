@@ -191,3 +191,17 @@ serve them later.
   kept until the row is changed.
 - Measured: 86.5 % of the values and 98.7 % of 892 conditions (every `test` and every filter) need no Formula. A row that
   only shows a call which is itself true or false counts as shown. The test pins 85 % and 80 %.
+
+**Settled with task 3.**
+
+- `ExampleValueRunner.runSteps(request, block, expressions, stop)` → `StepValues`. The expressions run at the place of the
+  block, so they see its variables, its context and its namespaces. Possible places: an instruction with an expression, a
+  branch, a parameter, and a `sort`, whose expressions run in every pass of its loop.
+- Only the builder's expressions are reported, and the values around them that name a pass. The name is the first value that
+  differs between the passes: a variable with the same text everywhere names nothing.
+- An error while a step is calculated (`xs:decimal('')`) is the value of that step in that pass. It hides no other step and
+  no other pass, because every expression has its own `xsl:try`.
+- An expression that does not compile ends the list: the steps before it keep their values, and `mistake` says what is wrong.
+  Syntax is checked before the run. What only the stylesheet knows (an unknown variable) is found by leaving out the last
+  expression until the copy compiles.
+- `results` counts over all passes, also those after the 200th, for "3 of 222 are empty".

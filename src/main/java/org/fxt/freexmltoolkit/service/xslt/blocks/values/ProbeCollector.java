@@ -34,6 +34,7 @@ final class ProbeCollector {
     private static final QName BLOCK = new QName("b");
     private static final QName ITEMS = new QName("n");
     private static final QName VALUE = new QName("v");
+    private static final QName ERROR = new QName("e");
     private static final QName POSITION = new QName("i");
     private static final QName LAST = new QName("l");
 
@@ -42,6 +43,8 @@ final class ProbeCollector {
     private final List<Pass> open = new ArrayList<>();
     private final Map<Integer, List<Pass>> passes = new HashMap<>();
     private final Map<Integer, Tally> tallies = new HashMap<>();
+    /** How often an expression of the builder ended with an error, by its key. */
+    private final Map<Integer, Integer> failed = new HashMap<>();
     private int kept;
 
     ProbeCollector(ProbeInstrumenter.Instrumented stylesheet) {
@@ -55,6 +58,10 @@ final class ProbeCollector {
 
     Map<Integer, Tally> tallies() {
         return tallies;
+    }
+
+    Map<Integer, Integer> failed() {
+        return failed;
     }
 
     boolean isFull() {
@@ -81,19 +88,28 @@ final class ProbeCollector {
             begin(number, probe, number(values, POSITION), number(values, LAST));
             return;
         }
-        String text = values.getAttributeValue(VALUE);
+        String error = values.getAttributeValue(ERROR);
+        String text = error == null ? values.getAttributeValue(VALUE) : "";
         boolean holds = "true".equals(text);
         Value value = probe.kind() == Kind.TEST ? new Value(holds ? 1 : 0, "")
                 : new Value(number(values, ITEMS), text.length() > ProbeInstrumenter.MAX_VALUE_CHARS
                         ? text.substring(0, ProbeInstrumenter.MAX_VALUE_CHARS) + "…" : text);
-        tallies.merge(probe.block(), new Tally(0, 0, 0).plus(value), (all, one) -> all.plus(value));
+        if (error == null) {
+            tallies.merge(probe.block(), new Tally(0, 0, 0).plus(value), (all, one) -> all.plus(value));
+        } else {
+            failed.merge(probe.block(), 1, Integer::sum);
+        }
         for (int i = open.size() - 1; i >= 0; i--) {
             Pass pass = open.get(i);
             if (pass.scope == probe.scope() && pass.lastProbe < number) {
                 returnTo(i);
                 pass.lastProbe = number;
                 if (pass.kept) {
-                    pass.values.put(probe.block(), value);
+                    if (error == null) {
+                        pass.values.put(probe.block(), value);
+                    } else {
+                        pass.errors.put(probe.block(), error);
+                    }
                     kept++;
                 }
                 return;

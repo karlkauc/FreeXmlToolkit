@@ -39,4 +39,5 @@ columns, edit). `XsltInputTree` shows it, `InputDropMenu` asks; Enter in the tre
 throws (unknown → `Formula`). Each step keeps the text around its input, so an unchanged expression is written back character
 by character. `ConditionExpression.read` = rows joined by all / any, one level of groups; filters of a path are the steps
 `Where` (its text is read as a condition) and `Pick`. `BundledExpressionsTest` checks both on all bundled stylesheets and pins
-the share without a formula.
+the share without a formula. Values per step: `ExampleValueRunner.runSteps` → `StepValues` (probes at the place of one block,
+each in its own `xsl:try`; the first expression that does not compile ends the list).

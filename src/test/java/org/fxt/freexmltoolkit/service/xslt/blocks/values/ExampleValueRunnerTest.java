@@ -10,7 +10,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import org.fxt.freexmltoolkit.controls.shell.editor.TransformRunner;
@@ -229,10 +229,9 @@ class ExampleValueRunnerTest {
         }
         assertEquals("start", value(limited, "'start'"));
 
-        AtomicBoolean stop = new AtomicBoolean();
-        long start = System.nanoTime();
-        ExampleValueRunner.run(request(tree, "<r/>"), () -> stop.getAndSet(true));
-        assertTrue(System.nanoTime() - start < Duration.ofSeconds(3).toNanos(), "stopped at once");
+        AtomicInteger asked = new AtomicInteger();
+        ExampleValueRunner.run(request(tree, "<r/>"), () -> asked.incrementAndGet() > 1, Duration.ofMinutes(1));
+        assertEquals(2, asked.get(), "no instruction is run after the request to stop");
     }
 
     @Test
