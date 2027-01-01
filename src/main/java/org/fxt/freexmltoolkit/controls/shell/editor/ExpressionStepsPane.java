@@ -6,10 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import javafx.fxml.FXML;
@@ -20,12 +17,10 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
-import javafx.scene.control.TreeCell;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -39,7 +34,6 @@ import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
 import org.fxt.freexmltoolkit.controls.shell.FxmlViews;
 import org.fxt.freexmltoolkit.controls.v2.editor.intellisense.xpath.XPathFunctionLibrary;
 import org.fxt.freexmltoolkit.i18n.I18n;
-import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlock;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.DecimalFormats;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionScope;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep;
@@ -48,13 +42,10 @@ import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Sour
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.StepCatalog;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.StepCatalog.Offer;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ValueExpression;
-import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputNode;
-import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputPaths;
-import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputStructure;
 import org.fxt.freexmltoolkit.service.xslt.blocks.values.StepValues;
 
 /** The chain of steps in the expression builder: choosing, adding, changing and removing them. */
-final class ExpressionStepsPane extends VBox implements ExpressionStepFields.Context {
+final class ExpressionStepsPane extends VBox implements ExpressionForm, ExpressionStepFields.Context {
 
     private static final int MAX_VALUE = 40;
 
@@ -131,9 +122,9 @@ final class ExpressionStepsPane extends VBox implements ExpressionStepFields.Con
     private final Map<String, DecimalFormats.Format> added = new LinkedHashMap<>();
     private final ExpressionScope scope;
     private final DecimalFormats formats;
-    private final Supplier<InputStructure> input;
-    private final Function<InputStructure, InputPaths> paths;
-    private final XsltBlock context;
+    private final ExpressionPlaces places;
+    /** Whether it says what a loop works on, which is no single value. */
+    private final boolean selection;
     private final Runnable changed;
     private ValueExpression value = ValueExpression.read(".");
     private int selected;
@@ -142,22 +133,20 @@ final class ExpressionStepsPane extends VBox implements ExpressionStepFields.Con
     private List<Integer> items = List.of();
 
     /**
-     * @param input   gives the structure of the example input, or {@code null} without one
-     * @param paths   finds the paths in an input
-     * @param context the block the expression sees the input from
+     * @param selection whether it says what a loop, groups or templates work on
      * @param changed told when the user changed a step
      */
-    ExpressionStepsPane(ExpressionScope scope, DecimalFormats formats, Supplier<InputStructure> input,
-                        Function<InputStructure, InputPaths> paths, XsltBlock context, Runnable changed) {
+    ExpressionStepsPane(ExpressionScope scope, DecimalFormats formats, ExpressionPlaces places, boolean selection,
+                        Runnable changed) {
         this.scope = scope;
         this.formats = formats;
-        this.input = input;
-        this.paths = paths;
-        this.context = context;
+        this.places = places;
+        this.selection = selection;
         this.changed = changed;
         FxmlViews.load(this, "/pages/views/ExpressionStepsPane.fxml");
-        for (Offer offer : List.of(Offer.FORMAT_NUMBER, Offer.JOIN, Offer.REPLACE_EMPTY, Offer.CALCULATE, Offer.FORMAT_DATE,
-                Offer.LOOK_UP, Offer.FIRST_OF)) {
+        for (Offer offer : selection ? List.of(Offer.WHERE, Offer.FIRST)
+                : List.of(Offer.FORMAT_NUMBER, Offer.JOIN, Offer.REPLACE_EMPTY, Offer.CALCULATE, Offer.FORMAT_DATE,
+                        Offer.LOOK_UP, Offer.FIRST_OF, Offer.WHERE)) {
             Button button = offerButton(ExpressionStepLabels.key(offer), ExpressionStepLabels.icon(offer),
                     ExpressionStepLabels.title(offer));
             button.setOnAction(e -> add(offer));
@@ -166,7 +155,10 @@ final class ExpressionStepsPane extends VBox implements ExpressionStepFields.Con
         offers.getChildren().addAll(offerButtons.values());
         Button all = offerButton("function", "bi-search", I18n.t("ExpressionBuilder.functions"));
         all.setOnAction(e -> showFunctions(!functionPicker.isVisible()));
-        offers.getChildren().addAll(summaries, menu("text-menu", "bi-fonts", StepCatalog.TEXTS), all);
+        if (!selection) {
+            offers.getChildren().addAll(summaries, menu("text-menu", "bi-fonts", StepCatalog.TEXTS));
+        }
+        offers.getChildren().add(all);
         functionSearch.textProperty().addListener((obs, before, now) -> fillFunctions());
         functionSearch.addEventHandler(KeyEvent.KEY_PRESSED, e -> {
             if (e.getCode() == KeyCode.DOWN) {
@@ -189,12 +181,39 @@ final class ExpressionStepsPane extends VBox implements ExpressionStepFields.Con
 
     // ----- what is shown ---------------------------------------------------------
 
+    @Override
+    public Node node() {
+        return this;
+    }
+
+    @Override
+    public String text() {
+        return value.text();
+    }
+
+    @Override
+    public List<String> probes() {
+        return value.results();
+    }
+
+    @Override
+    public String nameOf(int probe) {
+        return ExpressionStepLabels.title(value.steps().get(Math.min(probe, value.steps().size() - 1)));
+    }
+
+    @Override
+    public String sourceTitle() {
+        String detail = ExpressionStepLabels.detail(value.steps().getFirst());
+        return detail.isEmpty() ? nameOf(0) : detail;
+    }
+
     /** Shows an expression; its last step is chosen. */
-    void show(ValueExpression expression) {
-        value = expression;
+    @Override
+    public void show(String expression) {
+        value = ValueExpression.read(expression);
         values = List.of();
         items = List.of();
-        selected = expression.steps().size() - 1;
+        selected = value.steps().size() - 1;
         showChain();
     }
 
@@ -208,13 +227,8 @@ final class ExpressionStepsPane extends VBox implements ExpressionStepFields.Con
                 && (expression.contains("'" + f.name() + "'") || expression.contains("\"" + f.name() + "\""))).toList());
     }
 
-    /**
-     * Shows what the steps gave.
-     *
-     * @param now      one for every step that was run in the pass looked at
-     * @param most     the most items of every step in any pass
-     */
-    void showValues(List<StepValues.StepValue> now, List<Integer> most) {
+    @Override
+    public void showValues(List<StepValues.StepValue> now, List<Integer> most) {
         values = now;
         items = most;
         for (int i = 0; i < cards.size(); i++) {
@@ -225,6 +239,8 @@ final class ExpressionStepsPane extends VBox implements ExpressionStepFields.Con
                     : new Tooltip(given.error() == null ? given.text() : given.error()));
             result.pseudoClassStateChanged(PROBLEM, given != null && (given.error() != null || given.isNotANumber()));
         }
+        fieldsBox.getChildren().stream().filter(ExpressionStepFields.class::isInstance)
+                .forEach(f -> ((ExpressionStepFields) f).offerValues());
         showOffers();
     }
 
@@ -419,8 +435,12 @@ final class ExpressionStepsPane extends VBox implements ExpressionStepFields.Con
         int here = selected < items.size() ? items.get(selected) : 1;
         offerButtons.forEach((offer, button) -> {
             Optional<String> reason = StepCatalog.blocked(offer, scope, here);
-            button.setDisable(reason.isPresent());
+            button.setDisable(reason.isPresent()
+                    || offer == Offer.WHERE && !StepCatalog.canBeFiltered(value.results().get(selected)));
         });
+        if (selection) {
+            return;
+        }
         int wanted = here > 1 ? 1 : 1 + offerButtons.size();
         if (offers.getChildren().indexOf(summaries) != wanted) {
             offers.getChildren().remove(summaries);
@@ -434,23 +454,8 @@ final class ExpressionStepsPane extends VBox implements ExpressionStepFields.Con
             functionSearch.clear();
             fillFunctions();
             setShown(functionPicker, true);
-            shown(functionPicker);
+            ExpressionPlaces.reveal(functionPicker);
             functionSearch.requestFocus();
-        }
-    }
-
-    /** Scrolls down to a picker, which opens below what is seen. */
-    private void shown(Node node) {
-        for (Node at = getParent(); at != null; at = at.getParent()) {
-            if (at instanceof ScrollPane scroll) {
-                scroll.applyCss();
-                scroll.layout();
-                double hidden = getHeight() - scroll.getViewportBounds().getHeight();
-                if (hidden > 0) {
-                    scroll.setVvalue(Math.min(1, sceneToLocal(node.localToScene(0, 0)).getY() / hidden));
-                }
-                return;
-            }
         }
     }
 
@@ -510,46 +515,18 @@ final class ExpressionStepsPane extends VBox implements ExpressionStepFields.Con
     @Override
     public Runnable placePicker(Consumer<String> chosen) {
         return () -> {
-            boolean shown = !picker.isVisible();
-            hidePickers();
-            if (!shown) {
-                return;
-            }
-            XsltInputTree tree = new XsltInputTree();
-            InputStructure now = input.get();
-            InputPaths from = now == null ? null : paths.apply(now);
-            Consumer<InputNode> take = node -> {
-                chosen.accept(from.path(context, node));
-                hidePickers();
-            };
-            tree.setActions((cell, node) -> { }, () -> { }, take);
-            tree.show(now, now == null ? Set.of() : from.used(), null, null);
-            tree.tree().setContextMenu(null); // it would offer to insert into the stylesheet
-            tree.tree().setOnMouseClicked(e -> {
-                var item = tree.tree().getSelectionModel().getSelectedItem();
-                if (item != null && item.getValue().node() != null && e.getButton() == MouseButton.PRIMARY
-                        && isPlace(e.getPickResult().getIntersectedNode())) {
-                    take.accept(item.getValue().node());
-                }
-            });
-            VBox.setVgrow(tree, Priority.ALWAYS);
-            picker.getChildren().setAll(tree);
-            setShown(picker, true);
-            shown(picker);
-            tree.tree().requestFocus();
+            setShown(functionPicker, false);
+            places.pick(picker, List.of(), chosen);
         };
     }
 
-    /** @return whether a name was clicked, and not the arrow before it or the scroll bar */
-    private static boolean isPlace(Node clicked) {
-        for (Node node = clicked; node != null; node = node.getParent()) {
-            if (node.getStyleClass().contains("tree-disclosure-node")) {
-                return false;
-            }
-            if (node instanceof TreeCell<?>) {
-                return true;
-            }
-        }
-        return false;
+    @Override
+    public ExpressionPlaces places() {
+        return places;
+    }
+
+    @Override
+    public List<String> input() {
+        return selected == 0 ? List.of() : List.of(value.results().get(selected - 1));
     }
 }

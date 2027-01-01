@@ -55,6 +55,9 @@ class ExpressionBuilderDialogTest {
               </xsl:template>
             </xsl:stylesheet>
             """;
+    /** With a condition in the row {@link #SHARE}. */
+    private static final String CONDITION = XSLT.replace("<td><xsl:value-of select=\"Share\"/></td>",
+            "<xsl:if test=\"Share &gt; 5\"><b/></xsl:if>");
     private static final String XML = "<r><Position><Name>Bond</Name><Share>1234.5</Share></Position>"
             + "<Position><Name>Fund</Name><Share>2.25</Share></Position></r>";
     /** The rows of {@link #XSLT}. */
@@ -278,15 +281,98 @@ class ExpressionBuilderDialogTest {
     }
 
     @Test
-    void onlyValuesCanBeBuilt() {
-        open(XSLT, XML);
+    void everyExpressionCanBeBuilt() {
+        open(CONDITION, XML);
         select(H1);
         assertTrue(fx(() -> tab.xsltBlockView.editing().buildable().isEmpty()));
-        select(LOOP);
-        assertTrue(fx(() -> tab.xsltBlockView.editing().buildable().isEmpty()), "what a loop works on comes later");
-        select(SHARE);
-        assertTrue(fx(() -> tab.xsltBlockView.editing().buildable().isPresent()));
+        for (int row : new int[] {LOOP, 2, SHARE}) {
+            select(row);
+            assertTrue(fx(() -> tab.xsltBlockView.editing().buildable().isPresent()), "row " + row);
+        }
         assertNull(fx(this::builder));
+    }
+
+    @Test
+    void aConditionIsBuiltFromRows() {
+        openBuilder(CONDITION, XML, SHARE);
+        awaitStatus("Applies in 1 of 2 positions");
+        assertEquals("1234.5 → yes", label("#xslt-cond-result-0"));
+        fx(() -> this.<TableView<StepValues.Row>>find("#xslt-expr-table"), t -> t.getSelectionModel().select(1));
+        assertEquals("2.25 → no", label("#xslt-cond-result-0"));
+
+        press("#xslt-cond-add");
+        type("#xslt-cond-left-1", "Name");
+        choose("#xslt-cond-operator-1", 1);
+        type("#xslt-cond-value-1", "Bond");
+        assertEquals("Share > 5 and not(Name = 'Bond')", expression());
+        awaitStatus("Applies in 0 of 2 positions");
+        choose("#xslt-cond-word", 1);
+        assertEquals("Share > 5 or not(Name = 'Bond')", expression());
+        awaitStatus("Applies in 2 of 2 positions");
+
+        press("#xslt-expr-apply");
+        await(() -> builder() == null);
+        assertEquals(CONDITION.replace("Share &gt; 5", "Share &gt; 5 or not(Name = 'Bond')"), text());
+    }
+
+    @Test
+    void aGroupStandsInBracketsAndRowsCanBeRemoved() {
+        openBuilder(CONDITION, XML, SHARE);
+        assertTrue(fx(() -> find("#xslt-cond-remove-0").isDisabled()), "a condition needs a row");
+        press("#xslt-cond-add-group");
+        type("#xslt-cond-left-1-0", "Name");
+        type("#xslt-cond-left-1-1", "@id");
+        assertEquals("Share > 5 and (Name != '' or @id != '')", expression());
+        awaitText("#xslt-cond-result-1-0", "Bond → yes");
+        assertFalse(fx(() -> find("#xslt-cond-add-group-1").isVisible()), "groups have one level");
+        press("#xslt-cond-remove-1-1");
+        press("#xslt-cond-remove-0");
+        awaitStatus("Applies in 2 of 2 positions");
+    }
+
+    @Test
+    void whatIsTypedKeepsItsFieldAndAMistakeNamesItsRow() {
+        openBuilder(CONDITION, XML, SHARE);
+        Node before = fx(() -> find("#xslt-cond-left-0"));
+        type("#xslt-cond-left-0", "Share +");
+        await(() -> this.<Label>find("#xslt-expr-status").getText().contains("Condition 1"));
+        assertEquals(before, fx(() -> find("#xslt-cond-left-0")));
+    }
+
+    @Test
+    void aFieldWithFewValuesOffersThem() {
+        openBuilder(CONDITION.replace("Share &gt; 5", "Name = 'x'"), XML, SHARE);
+        MenuButton values = fx(() -> find("#xslt-cond-value-0-values"));
+        await(values::isVisible);
+        assertEquals(java.util.List.of("Bond", "Fund"), fx(() -> values.getItems().stream().map(MenuItem::getText).toList()));
+        fx(() -> {
+            values.getItems().getFirst().fire();
+            return null;
+        });
+        assertEquals("Name = 'Bond'", expression());
+    }
+
+    @Test
+    void aSelectionIsFilteredAndLimited() {
+        openBuilder(XSLT, XML, LOOP);
+        awaitStatus("Finds 2");
+        assertNull(fx(() -> find("#xslt-expr-add-format-number")), "a loop works on nodes");
+        press("#xslt-expr-add-where");
+        type("#xslt-cond-left-0", "Name");
+        choose("#xslt-cond-operator-0", 0);
+        type("#xslt-cond-value-0", "Fund");
+        assertEquals("r/Position[Name = 'Fund']", expression());
+        awaitStatus("Finds 1");
+        press("#xslt-expr-add-first");
+        assertEquals("(r/Position[Name = 'Fund'])[1]", expression());
+        awaitStatus("Finds 1");
+
+        fx(() -> this.<ToggleButton>find("#xslt-expr-step-1"), ToggleButton::fire);
+        type("#xslt-cond-value-0", "Cash");
+        awaitStatus("Finds nothing");
+        press("#xslt-expr-apply");
+        await(() -> builder() == null);
+        assertEquals(XSLT.replace("\"r/Position\"", "\"(r/Position[Name = 'Cash'])[1]\""), text());
     }
 
     // ----- helpers --------------------------------------------------------------

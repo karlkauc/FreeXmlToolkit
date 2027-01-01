@@ -1,7 +1,7 @@
 # Expression builder for XSLT blocks (phase 2a)
 
 **Date:** 2027-01-01
-**Status:** approved on 2027-01-01, tasks 1 to 4 done
+**Status:** approved on 2027-01-01, tasks 1 to 5 done
 **Basis:** `2026-12-31-xslt-graphic-editor-design.md` (phase 1, on `main`), mock-up
 `assets/2026-12-31-xslt-graphic-editor/03-expression-builder.png`
 
@@ -218,3 +218,17 @@ serve them later.
 - The status line says the most serious thing: a mistake, a step that fails, NaN, empty results, else "Valid for all n
   positions". Where a step gets an empty value and gives NaN or an error, one click inserts "Replace when empty" with 0.
 - Enter on a step opens its fields, Left and Right move, Delete removes.
+
+**Settled with task 5.**
+
+- The builder opens for every expression. `test` shows the rows of a condition; `select` of a loop, of groups and of applied
+  templates shows the chain with only "Only where" and "One of several" offered (and all functions); the rest stays as it was.
+- The rows are one pane (`ConditionRowsPane`), used for a condition, for a group in it and for the step "Only where".
+- A condition shows per row what the field holds and whether the row applies, in the chosen pass. In "Only where" it does not:
+  there a row is asked once per item, and the chain already shows how many are left.
+- What is typed is text. It becomes a number only after greater, at least, less and at most, because 10 is less than 9 as text.
+  A decimal comma is accepted. "Is one of" takes a list with commas.
+- A field with 2 to 15 different values in the input offers them; those of the field typed in the row, seen from the filter.
+- An error in one row is no error of the condition as long as the whole gives an answer: an earlier row may guard it. A row that
+  does not compile ends the values of the rows after it.
+- Groups have one level, so a group has no "Add Group".

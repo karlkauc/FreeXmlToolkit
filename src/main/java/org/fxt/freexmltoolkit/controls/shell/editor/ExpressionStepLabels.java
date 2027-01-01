@@ -38,7 +38,7 @@ final class ExpressionStepLabels {
             Map.entry(Offer.FORMAT_DATE, "bi-calendar3"), Map.entry(Offer.LOOK_UP, "bi-key"),
             Map.entry(Offer.FIRST_OF, "bi-layers"), Map.entry(Offer.UPPER_CASE, "bi-fonts"),
             Map.entry(Offer.LOWER_CASE, "bi-fonts"), Map.entry(Offer.TRIM, "bi-fonts"),
-            Map.entry(Offer.PART_OF_TEXT, "bi-scissors"), Map.entry(Offer.REPLACE, "bi-fonts"));
+            Map.entry(Offer.PART_OF_TEXT, "bi-scissors"), Map.entry(Offer.REPLACE, "bi-fonts"), Map.entry(Offer.WHERE, "bi-funnel"));
 
     private ExpressionStepLabels() {
     }

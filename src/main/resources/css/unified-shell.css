@@ -1946,6 +1946,23 @@
     -fx-padding: 10 12 12 12;
 }
 
+/* In a dialog the dark theme would make them grey. */
+.root.fxt-theme-dark .fxt-expr-builder .text-field { -fx-background-color: -fxt-bg-canvas; -fx-border-color: -fxt-border; -fx-text-fill: -fxt-text-primary; }
+.root.fxt-theme-dark .fxt-expr-builder .text-field:focused { -fx-border-color: -fxt-primary; }
+
+/* The rows of a condition; a group stands in a frame. */
+.fxt-cond-group {
+    -fx-background-color: -fxt-bg-surface;
+    -fx-background-radius: 8;
+    -fx-border-color: -fxt-border;
+    -fx-border-radius: 8;
+    -fx-padding: 8 10 8 10;
+}
+
+.button.fxt-block-palette-button.fxt-cond-icon { -fx-padding: 5 7 5 7; }
+.menu-button.fxt-block-palette-button.fxt-cond-icon > .label { -fx-padding: 5 0 5 7; }
+.menu-button.fxt-block-palette-button.fxt-cond-icon > .arrow-button { -fx-padding: 5 6 5 3; }
+
 .fxt-expr-fields { -fx-hgap: 12; -fx-vgap: 8; }
 
 .fxt-expr-text .fxt-expr-area { -fx-padding: 6 8 6 8; -fx-pref-height: 52; -fx-background-color: -fxt-bg-surface-2; }

@@ -19,6 +19,7 @@ import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Join
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.LookUp;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Pick;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.ReplaceEmpty;
+import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Where;
 
 /** The steps a person can add to a value: where they fit and what they say at first. */
 public final class StepCatalog {
@@ -28,6 +29,8 @@ public final class StepCatalog {
         COUNT("count"), SUM("sum"), AVERAGE("avg"), SMALLEST("min"), LARGEST("max"), FIRST(null),
         FORMAT_NUMBER("format-number"), JOIN(null), REPLACE_EMPTY(null), CALCULATE(null), FORMAT_DATE("format-date"),
         LOOK_UP("key"), FIRST_OF(null),
+        /** Only those for which a condition holds. */
+        WHERE(null),
         UPPER_CASE("upper-case"), LOWER_CASE("lower-case"), TRIM("normalize-space"), PART_OF_TEXT("substring"),
         REPLACE("replace");
 
@@ -98,8 +101,14 @@ public final class StepCatalog {
             case CALCULATE -> new Calculate("*", "100");
             case FORMAT_DATE -> formatDate(scope, example);
             case LOOK_UP -> new LookUp(ExpressionWriter.literal(scope.keys().getFirst()), "");
+            case WHERE -> new Where(ConditionExpression.of(ConditionExpression.Word.ALL, ConditionCatalog.newRow()).text());
             case FIRST_OF -> new FirstOf(List.of("'–'"));
         };
+    }
+
+    /** @return whether a value is a path or a variable, of which some can be picked by a condition */
+    public static boolean canBeFiltered(String expression) {
+        return ExpressionReader.precedence(expression) == Precedence.PATH || expression.strip().startsWith("$");
     }
 
     public static FormatNumber format(NumberPicture picture) {

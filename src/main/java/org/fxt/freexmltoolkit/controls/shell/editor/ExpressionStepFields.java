@@ -74,12 +74,27 @@ final class ExpressionStepFields extends GridPane {
 
         void changed(ExpressionStep step);
 
+        /** @return the places of the example input */
+        ExpressionPlaces places();
+
+        /** @return what the chosen step gets, as far as it is an expression */
+        List<String> input();
+
         /** The step is another kind now, which has other fields. */
         void replaced(ExpressionStep step);
     }
 
     private final Context context;
     private int rows;
+    /** The rows of a filter, or {@code null}. */
+    private ConditionRowsPane filter;
+
+    /** Offers the values of the input for a filter, which are known only once the input was read. */
+    void offerValues() {
+        if (filter != null) {
+            filter.showValues(List.of(), List.of());
+        }
+    }
 
     ExpressionStepFields(ExpressionStep step, String expression, Context context) {
         this.context = context;
@@ -101,8 +116,12 @@ final class ExpressionStepFields extends GridPane {
             case FirstOf first -> firstOf(first);
             case ReplaceEmpty replace -> row("otherwise", new ExpressionArgumentField("xslt-expr-otherwise",
                     label("otherwise"), replace.value(), v -> context.changed(new ReplaceEmpty(numberOrText(v)))));
-            case Where where -> row("condition", text("xslt-expr-condition", "condition", where.condition(),
-                    v -> context.changed(new Where(v))));
+            case Where where -> {
+                filter = new ConditionRowsPane(context.places(), context::input, false,
+                        () -> context.changed(new Where(filter.text())));
+                filter.show(where.condition());
+                add(filter, 0, rows++, 2, 1);
+            }
         }
     }
 

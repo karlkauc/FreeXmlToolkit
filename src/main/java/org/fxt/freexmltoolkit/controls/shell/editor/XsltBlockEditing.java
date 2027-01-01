@@ -360,12 +360,12 @@ final class XsltBlockEditing {
                 .filter(f -> f.block().equals(block)).findFirst()).ifPresent(f -> open(tree, f));
     }
 
-    /** @return the value of the selected row, or of the selected part of it, that the expression builder can show */
+    /** @return the expression of the selected row, or of the selected part of it */
     Optional<XsltBlockField> buildable() {
         XsltBlockTree tree = view.tree();
         XsltBlock selected = view.selectedBlock();
         return tree == null ? Optional.empty() : view.selectedRow().flatMap(row -> {
-            List<XsltBlockField> fields = XsltBlockField.of(tree, row).stream().filter(XsltBlockField::isValue).toList();
+            List<XsltBlockField> fields = XsltBlockField.of(tree, row).stream().filter(f -> f.form().isPresent()).toList();
             return fields.stream().filter(f -> f.block().equals(selected)).findFirst().or(() -> fields.stream().findFirst());
         });
     }
@@ -420,7 +420,7 @@ final class XsltBlockEditing {
                     }
                     return Optional.empty();
                 });
-        if (field.isValue()) {
+        if (field.form().isPresent()) {
             editor.setBuilder(typed -> {
                 closeEditor(false);
                 build(tree, field, typed);

@@ -78,6 +78,26 @@ class XsltInputTreeTest {
     }
 
     @Test
+    void aFilterSeesTheInputFromWhatItFilters() throws Exception {
+        XsltBlockTree tree = sheet("", "<xsl:template match=\"Fund\"><b/></xsl:template>");
+        InputStructure input = InputStructure.of(XML);
+        InputPaths paths = new InputPaths(tree, input);
+        XsltBlock at = block(tree, "<b");
+        InputNode id = node(input, "F/Funds/Fund/Ps/P/Id");
+        assertEquals(java.util.Set.of(id), paths.find(at, java.util.List.of("Ps/P", "Id")));
+        assertEquals("Id", paths.path(paths.find(at, java.util.List.of("Ps/P")), at, id));
+        assertEquals(java.util.Set.of(), paths.find(at, java.util.List.of("count(Ps)", "Id")));
+    }
+
+    @Test
+    void onlyFewDifferentValuesAreOffered() throws Exception {
+        InputStructure input = InputStructure.of("<r><c>USD</c><c>EUR</c><c>USD</c><one>1</one></r>");
+        assertEquals(java.util.List.of("EUR", "USD"), node(input, "r/c").choices(2));
+        assertEquals(java.util.List.of(), node(input, "r/c").choices(1));
+        assertEquals(java.util.List.of(), node(input, "r/one").choices(5), "one value is no choice");
+    }
+
+    @Test
     void aFunctionHasNoContext() throws Exception {
         XsltBlockTree tree = sheet("xmlns:f=\"u:f\"", "<xsl:function name=\"f:x\"><a/><xsl:for-each select=\"//P\"><b/></xsl:for-each></xsl:function>");
         InputPaths paths = new InputPaths(tree, InputStructure.of(XML));

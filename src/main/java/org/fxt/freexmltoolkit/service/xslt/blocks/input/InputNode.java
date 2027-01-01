@@ -1,7 +1,7 @@
 package org.fxt.freexmltoolkit.service.xslt.blocks.input;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -19,7 +19,7 @@ public final class InputNode {
     private final String namespace;
     private final boolean attribute;
     private final List<InputNode> children = new ArrayList<>();
-    private final Set<String> values = new HashSet<>();
+    private final Set<String> values = new LinkedHashSet<>();
     private boolean numbers = true;
     int count;
     boolean repeats;
@@ -102,6 +102,12 @@ public final class InputNode {
     /** @return the number of different values that are not blank, or {@link Integer#MAX_VALUE} when they are too many to count */
     int differentValues() {
         return values.size() > MAX_VALUES ? Integer.MAX_VALUE : values.size();
+    }
+
+    /** @return its different values when there are at least two and not more than {@code most}, else nothing */
+    public List<String> choices(int most) {
+        return values.size() < 2 || values.size() > most || values.stream().anyMatch(v -> v.length() >= 200) ? List.of()
+                : values.stream().sorted().toList();
     }
 
     InputNode child(String childName, String childNamespace, boolean childAttribute) {

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import org.fxt.freexmltoolkit.controls.icons.IconifyIcon?>
+
+<!--
+  The rows of a condition and what joins them. Loaded by ConditionRowsPane (fx:root, root and controller), which fills the
+  rows; a group is another ConditionRowsPane inside. The ids are set in code, because there can be several.
+-->
+<fx:root type="javafx.scene.layout.VBox" spacing="8" styleClass="fxt-cond" xmlns="http://javafx.com/javafx/17"
+         xmlns:fx="http://javafx.com/fxml/1">
+    <children>
+        <ComboBox fx:id="wordChoice" styleClass="fxt-neutral-combo" accessibleText="%ConditionRows.word"/>
+        <VBox fx:id="rowsBox" spacing="8"/>
+        <VBox fx:id="picker" spacing="6" prefHeight="220" minHeight="220" visible="false" managed="false"/>
+        <HBox spacing="6">
+            <children>
+                <Button fx:id="addRow" text="%ConditionRows.add" onAction="#onAddRow" styleClass="fxt-block-palette-button">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-funnel" iconSize="13"/>
+                    </graphic>
+                </Button>
+                <Button fx:id="addGroup" text="%ConditionRows.add-group" onAction="#onAddGroup"
+                        styleClass="fxt-block-palette-button">
+                    <graphic>
+                        <IconifyIcon iconLiteral="bi-collection" iconSize="13"/>
+                    </graphic>
+                </Button>
+            </children>
+        </HBox>
+    </children>
+</fx:root>

@@ -87,15 +87,29 @@ public record XsltBlockField(XsltBlock block, Type type, String attribute, Strin
         };
     }
 
-    /** @return whether it gives a value, and is no condition and no choice of what a loop or a template works on */
-    public boolean isValue() {
-        return type == Type.EXPRESSION && !attribute.equals("test") && !(attribute.equals("select")
-                && (block.kind() == BlockKind.LOOP || block.kind() == BlockKind.GROUP || block.kind() == BlockKind.APPLY));
+    /** What an expression is for, which decides how it is built. */
+    public enum Form {
+        /** It gives a value. */
+        VALUE,
+        /** It holds or not. */
+        CONDITION,
+        /** It says what a loop, groups or templates work on. */
+        SELECTION
+    }
+
+    /** @return what the expression is for; empty when it is none */
+    public Optional<Form> form() {
+        if (type != Type.EXPRESSION) {
+            return Optional.empty();
+        }
+        return Optional.of(attribute.equals("test") ? Form.CONDITION : attribute.equals("select")
+                && (block.kind() == BlockKind.LOOP || block.kind() == BlockKind.GROUP || block.kind() == BlockKind.APPLY)
+                ? Form.SELECTION : Form.VALUE);
     }
 
     /** @return whether it is evaluated where its block stands; the value of a group or a key is not */
     public boolean isEvaluatedInPlace() {
-        return "select".equals(attribute);
+        return "select".equals(attribute) || "test".equals(attribute);
     }
 
     /** @return why the value cannot be written, or empty. An expression with a mistake can. */

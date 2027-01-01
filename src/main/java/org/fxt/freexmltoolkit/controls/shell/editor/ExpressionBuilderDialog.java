@@ -40,13 +40,11 @@ import org.fxt.freexmltoolkit.service.xslt.blocks.BlockKind;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlock;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockEdits;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockField;
+import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockField.Form;
 import org.fxt.freexmltoolkit.service.xslt.blocks.XsltBlockTree;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.DecimalFormats;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionScope;
-import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.ReplaceEmpty;
-import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ValueExpression;
-import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputPaths;
 import org.fxt.freexmltoolkit.service.xslt.blocks.input.InputStructure;
 import org.fxt.freexmltoolkit.service.xslt.blocks.values.ExampleValues;
 import org.fxt.freexmltoolkit.service.xslt.blocks.values.StepValues;
@@ -97,6 +95,9 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
     private final XsltBlockTree tree;
     private final XsltBlockField field;
     private final Environment environment;
+    private final Form kind;
+    private final ExpressionForm form;
+    /** The form of a value and of a selection; {@code null} for a condition. */
     private final ExpressionStepsPane steps;
     private final ExpressionStepRuns runs;
     private final CodeArea area = new CodeArea();
@@ -126,9 +127,12 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
 
         XsltBlock block = field.block();
         XsltBlock context = field.isEvaluatedInPlace() ? parentOf(tree, block) : block;
-        steps = new ExpressionStepsPane(ExpressionScope.of(tree, block), DecimalFormats.of(tree), environment.structure(),
-                input -> new InputPaths(tree, input), context, this::stepsChanged);
-        stepsScroll.setContent(steps);
+        kind = field.form().orElse(Form.VALUE);
+        ExpressionPlaces places = new ExpressionPlaces(tree, context, environment.structure());
+        steps = kind == Form.CONDITION ? null : new ExpressionStepsPane(ExpressionScope.of(tree, block),
+                DecimalFormats.of(tree), places, kind == Form.SELECTION, this::stepsChanged);
+        form = steps == null ? new ConditionRowsPane(places, List::of, true, this::stepsChanged) : steps;
+        stepsScroll.setContent(form.node());
         runs = new ExpressionStepRuns(tree, block, field.isEvaluatedInPlace(), environment.input(), environment.stylesheet(),
                 this::showValues);
 
@@ -156,7 +160,7 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
         FxmlColumns.text(nameColumn, row -> row.name().isBlank() ? Integer.toString(row.position())
                 : row.name().replaceAll("\\s+", " "));
         FxmlColumns.text(sourceColumn, row -> valueText(row, 0));
-        FxmlColumns.text(resultColumn, row -> valueText(row, steps.value().steps().size() - 1));
+        FxmlColumns.text(resultColumn, row -> resultText(row));
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         table.getSelectionModel().selectedItemProperty().addListener((obs, before, now) -> showPass());
 
@@ -170,7 +174,7 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
             runs.stop();
             completion.dispose();
         });
-        steps.show(ValueExpression.read(value));
+        form.show(value);
         showExpression(value);
         showMode();
         changed();
@@ -185,6 +189,18 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
         }
         if (!name.isEmpty()) {
             return name;
+        }
+        switch (field.form().orElse(Form.VALUE)) {
+            case CONDITION -> {
+                return I18n.t("ExpressionBuilder.subject.condition");
+            }
+            case SELECTION -> {
+                return I18n.t(block.kind() == BlockKind.APPLY ? "ExpressionBuilder.subject.apply"
+                        : block.kind() == BlockKind.LOOP ? "ExpressionBuilder.subject.loop" : "ExpressionBuilder.subject.groups");
+            }
+            default -> {
+                // named by what it belongs to
+            }
         }
         List<XsltBlock> path = tree.path(block);
         if (block.kind() == BlockKind.PART || block.kind() == BlockKind.GROUP) {
@@ -211,7 +227,7 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
     private void showMode() {
         boolean text = textToggle.isSelected();
         if (!text) {
-            steps.show(ValueExpression.read(area.getText()));
+            form.show(area.getText());
         }
         setShown(stepsScroll, !text);
         area.setEditable(text);
@@ -227,7 +243,7 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
     private static final PseudoClass EDITABLE = PseudoClass.getPseudoClass("editable");
 
     private void stepsChanged() {
-        showExpression(steps.value().text());
+        showExpression(form.text());
         changed();
     }
 
@@ -243,17 +259,17 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
 
     private void changed() {
         if (textToggle.isSelected()) {
-            steps.show(ValueExpression.read(expression()));
+            form.show(expression());
         }
         mistake = "";
         warned = false;
         apply.setText(I18n.t("ExpressionBuilder.apply"));
-        List<DecimalFormats.Format> missing = steps.missingFormats(expression());
+        List<DecimalFormats.Format> missing = missingFormats();
         notice.setText(missing.isEmpty() ? null : I18n.t("ExpressionBuilder.adds-format", missing.stream()
                 .map(DecimalFormats.Format::name).collect(java.util.stream.Collectors.joining(", "))));
         setShown(notice, !missing.isEmpty());
         sayRunning();
-        runs.want(new ExpressionStepRuns.Wanted(steps.value().results(), missing));
+        runs.want(new ExpressionStepRuns.Wanted(form.probes(), missing));
     }
 
     private static void setShown(Node node, boolean shown) {
@@ -270,8 +286,7 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
         int pass = table.getSelectionModel().getSelectedIndex();
         boolean old = values == null;
         mistake = old ? "" : values.mistake();
-        String first = ExpressionStepLabels.detail(steps.value().steps().getFirst());
-        sourceColumn.setText(first.isEmpty() ? ExpressionStepLabels.title(steps.value().steps().getFirst()) : first);
+        sourceColumn.setText(form.sourceTitle());
         sourceColumn.setVisible(wanted.expressions().size() > 1);
         table.setItems(FXCollections.observableArrayList(old ? List.of() : values.rows()));
         table.refresh();
@@ -305,7 +320,7 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
     private void sayMistake(StepValues values) {
         boolean nothing = expression().isBlank();
         say(Level.ERROR, nothing ? I18n.t("ExpressionBuilder.status.nothing")
-                : I18n.t("ExpressionBuilder.status.mistake", stepName(values.usable()), values.mistake()), null, null);
+                : I18n.t("ExpressionBuilder.status.mistake", form.nameOf(values.usable()), values.mistake()), null, null);
     }
 
     /** Says what the run tells about the expression: the most serious thing first. */
@@ -320,6 +335,10 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
             say(Level.NEUTRAL, I18n.t("ExpressionBuilder.status.never"), null, null);
             return;
         }
+        if (kind == Form.CONDITION) {
+            judgeCondition(values, total);
+            return;
+        }
         for (int i = 0; i < results.size(); i++) {
             int at = i;
             StepValues.Row wrong = values.rows().stream().filter(r -> r.values().get(at).error() != null
@@ -329,8 +348,8 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
                 boolean replace = i > 0 && value != null && wrong.values().get(i - 1).items() < 2
                         && wrong.values().get(i - 1).error() == null && wrong.values().get(i - 1).text().isBlank()
                         && !(steps.value().steps().get(i - 1) instanceof ReplaceEmpty);
-                String text = value != null && value.error() == null ? I18n.t("ExpressionBuilder.status.nan", stepName(i))
-                        : I18n.t("ExpressionBuilder.status.error", stepName(i), results.get(i).failed(), total,
+                String text = value != null && value.error() == null ? I18n.t("ExpressionBuilder.status.nan", form.nameOf(i))
+                        : I18n.t("ExpressionBuilder.status.error", form.nameOf(i), results.get(i).failed(), total,
                                 value == null ? "" : value.error());
                 say(Level.ERROR, text, replace ? I18n.t("ExpressionBuilder.offer.replace-empty") : null,
                         // what follows needs a number
@@ -343,12 +362,16 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
             return;
         }
         int last = results.size() - 1;
+        int empty = results.getLast().tally().empty();
+        if (kind == Form.SELECTION) {
+            judgeSelection(values, total, empty);
+            return;
+        }
         if (values.rows().stream().anyMatch(r -> WITH_EXPONENT.matcher(r.values().get(last).text()).matches())) {
             say(Level.WARNING, I18n.t("ExpressionBuilder.status.exponent"), I18n.t("ExpressionBuilder.offer.format-number"),
                     () -> inSteps(() -> steps.addFormatNumber(last)));
             return;
         }
-        int empty = results.getLast().tally().empty();
         if (empty > 0) {
             say(Level.WARNING, empty == total ? I18n.t("ExpressionBuilder.status.all-empty")
                     : I18n.t("ExpressionBuilder.status.empty", empty, total), null, null);
@@ -358,9 +381,44 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
         }
     }
 
-    private String stepName(int index) {
-        List<ExpressionStep> all = steps.value().steps();
-        return ExpressionStepLabels.title(all.get(Math.min(index, all.size() - 1)));
+    /** An error in one row does not matter as long as the whole condition gives an answer: a row before it may guard it. */
+    private void judgeCondition(StepValues values, int total) {
+        StepValues.Result whole = values.results().getLast();
+        if (whole.failed() > 0) {
+            int last = values.results().size() - 1;
+            StepValues.Row row = values.rows().stream().filter(r -> r.values().get(last).error() != null).findFirst()
+                    .orElse(null);
+            int at = last;
+            for (int i = last; row != null && i >= 0; i--) {
+                at = row.values().get(i).error() != null ? i : at;
+            }
+            say(Level.ERROR, I18n.t("ExpressionBuilder.status.error", form.nameOf(at), whole.failed(), total,
+                    row == null ? "" : row.values().get(at).error()), null, null);
+            return;
+        }
+        if (values.status() == ExampleValues.Status.LIMIT) {
+            say(Level.WARNING, I18n.t("ExpressionBuilder.status.limit"), null, null);
+            return;
+        }
+        int holds = total - whole.tally().empty();
+        say(Level.GOOD, total == 1 ? I18n.t(holds == 1 ? "ConditionRows.holds" : "ConditionRows.holds-not")
+                : I18n.t("ConditionRows.holds-in", holds, total), null, null);
+    }
+
+    private void judgeSelection(StepValues values, int total, int nothing) {
+        if (nothing > 0) {
+            say(Level.WARNING, nothing == total ? I18n.t("ExpressionBuilder.status.finds-nothing")
+                    : I18n.t("ExpressionBuilder.status.finds-nothing-in", nothing, total), null, null);
+        } else if (total == 1 && !values.rows().isEmpty()) {
+            say(Level.GOOD, I18n.t("ExpressionBuilder.status.finds", values.rows().getFirst().values().getLast().items()),
+                    null, null);
+        } else {
+            say(Level.GOOD, I18n.t("ExpressionBuilder.status.finds-in-all", total), null, null);
+        }
+    }
+
+    private List<DecimalFormats.Format> missingFormats() {
+        return steps == null ? List.of() : steps.missingFormats(expression());
     }
 
     /** @param link what can be done about it, or {@code null}; only with the steps shown */
@@ -410,7 +468,7 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
     private void showPass() {
         StepValues.Row row = table.getSelectionModel().getSelectedItem();
         if (row == null) {
-            steps.showValues(List.of(), List.of());
+            form.showValues(List.of(), List.of());
             return;
         }
         List<Integer> most = new ArrayList<>();
@@ -418,11 +476,16 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
             int at = i;
             most.add(table.getItems().stream().mapToInt(r -> r.values().get(at).items()).max().orElse(1));
         }
-        steps.showValues(row.values(), most);
+        form.showValues(row.values(), most);
     }
 
     private static String valueText(StepValues.Row row, int step) {
         return step < row.values().size() ? ExpressionStepsPane.text(row.values().get(step), 200) : "";
+    }
+
+    private String resultText(StepValues.Row row) {
+        return kind == Form.CONDITION ? ConditionRowsPane.holds(row.values().getLast())
+                : valueText(row, row.values().size() - 1);
     }
 
     // ----- applying ----------------------------------------------------------------------
@@ -448,7 +511,7 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
     }
 
     private XsltBlockEdits.Edit edit() {
-        return DecimalFormats.of(tree).declare(field.edit(tree, expression()), steps.missingFormats(expression()));
+        return DecimalFormats.of(tree).declare(field.edit(tree, expression()), missingFormats());
     }
 
     /** Test seam: the input for the expression as text. */

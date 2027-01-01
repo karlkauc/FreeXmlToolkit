@@ -190,9 +190,29 @@ public final class InputPaths {
      * @return the path to {@code target}: relative to the context where that is known, else from the root
      */
     public String path(XsltBlock container, InputNode target) {
+        return path(context(container).orElse(Set.of()), container, target);
+    }
+
+    /**
+     * Finds what an expression leads to.
+     *
+     * @param container   the block the expression is in
+     * @param expressions each one is evaluated from where the one before it leads, like a filter in the path it belongs to
+     * @return the places of the input; empty when that cannot be told
+     */
+    public Set<InputNode> find(XsltBlock container, List<String> expressions) {
+        Set<InputNode> nodes = context(container).orElse(null);
+        for (String expression : expressions) {
+            nodes = new InputExpression(expression, nodes, scope(container), this).result();
+        }
+        return nodes == null ? Set.of() : nodes;
+    }
+
+    /** @return the path to {@code target} from the nearest of some places, or from the root when it is not near one */
+    public String path(Set<InputNode> places, XsltBlock container, InputNode target) {
         Map<String, String> scope = scope(container);
         InputNode from = null;
-        for (InputNode node : context(container).orElse(Set.of())) {
+        for (InputNode node : places) {
             int common = common(node, target);
             if (from == null || common > common(from, target)) {
                 from = node;
