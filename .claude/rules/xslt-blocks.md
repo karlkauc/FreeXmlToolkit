@@ -33,3 +33,8 @@ the copy in the sandbox (5 s), `ProbeCollector` keeps ≤ 200 passes per loop. `
 `InputExpression`: used places, context of a block, relative path; unknown context → path from the root), `InputDrop` (choices,
 columns, edit). `XsltInputTree` shows it, `InputDropMenu` asks; Enter in the tree is the keyboard way. The structure is read by
 `XsltBlockValues`, also with the values switched off.
+
+**Expression builder** (phase 2a, design `docs/superpowers/specs/2027-01-01-xslt-expression-builder-design.md`; no UI yet),
+`service/xslt/blocks/expression/`: `ValueExpression.read` = a chain of `ExpressionStep`s (one `Source`, then `Change`s), never
+throws (unknown → `Formula`). Each step keeps the text around its input, so an unchanged expression is written back character
+by character; `BundledExpressionsTest` checks this on all bundled stylesheets and pins the share without a formula (80 %).

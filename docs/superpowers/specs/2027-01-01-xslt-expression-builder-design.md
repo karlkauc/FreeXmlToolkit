@@ -1,7 +1,7 @@
 # Expression builder for XSLT blocks (phase 2a)
 
 **Date:** 2027-01-01
-**Status:** approved on 2027-01-01, task 1 in progress
+**Status:** approved on 2027-01-01, task 1 done
 **Basis:** `2026-12-31-xslt-graphic-editor-design.md` (phase 1, on `main`), mock-up
 `assets/2026-12-31-xslt-graphic-editor/03-expression-builder.png`
 
@@ -55,6 +55,7 @@ about a fifth of all expressions, so they need a form of their own and not only 
 | Fixed text, number | `'…'`, `5` | |
 | Count, sum, average, smallest, largest | `count(…)`, `sum(…)` … | Offered first when the field occurs several times |
 | Replace when empty | `if (X != '') then X else '–'` | X is repeated, so offered only for a field or variable |
+| First one available | `(X, Title, 'N/A')[1]` | Added with task 1. An empty element counts as available |
 | Calculate | `X * 100`, `X div Y` | Brackets are set where needed |
 | Format number | `format-number(X, '0,00', 'de')` | See "Number formats" |
 | Format date | `format-date(xs:date(X), '[D01].[M01].[Y0001]')` | Patterns as examples, not as codes |
@@ -113,7 +114,8 @@ expression with a mistake can be applied, as in the field, after a warning.
 
 `service/xslt/blocks/expression/`, without JavaFX:
 
-- `ExpressionReader`: text → steps or condition rows, with the character range of each. Never throws.
+- `ValueExpression`: the chain of steps, with insert, change, remove and the expression after every step.
+- `ExpressionReader`: text → steps or condition rows, each with the text on both sides of its input. Never throws.
 - `ExpressionStep` (sealed) and `ConditionRow`: what was read.
 - `ExpressionWriter`: changes → text; unchanged parts are copied from the source by range (E3).
 - `StepCatalog`: the steps, where they fit and their defaults. Functions come from `FunctionCatalog`.
@@ -160,3 +162,15 @@ serve them later.
 2. **Replace when empty** writes `if (X != '') then X else '–'`. For an element that occurs several times the test is true as
    soon as one is not empty, so the step is then offered only after "first" or a summary such as `count`.
 3. **Formats offered first:** German and English numbers, `31.12.2026`, `2026-12-31`.
+
+**Settled with task 1.**
+
+- A step keeps the text before and after its input. So nothing has to be compared on writing: what was not changed is the
+  same text, including brackets and comments. Brackets are added only where a change needs them.
+- Measured on the values (without `test`, 2,875 expressions): 77.6 % without a Formula step at first, 81.5 % with the step
+  **First one available**, which the bundled stylesheets write more than a hundred times. The test pins 80 %.
+- What is left: calls of the stylesheet's own functions (the largest group, about 250), comparisons and `and` / `or` used as
+  a value, `if` with a real condition, unions (`a | b`), sequences.
+- **Replace when empty** tests `string(X) != ''` for everything that is no path, because a number cannot be compared with a
+  text.
+- A join is one step with texts before and after the value, not one step per text.
