@@ -19,9 +19,11 @@ import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Form
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Given;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Join;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.LookUp;
+import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Pick;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.ReplaceEmpty;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Text;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Variable;
+import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Where;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -65,7 +67,8 @@ class ValueExpressionTest {
         assertEquals(List.of(new Field("Position"), new Call("count", List.of())), steps("count(Position)"));
         assertEquals(List.of(new Field("NavDate"), new FormatDate("format-date", "xs:date", List.of("'[D01].[M01].[Y]'"))),
                 steps("format-date(xs:date(NavDate), '[D01].[M01].[Y]')"));
-        assertEquals(List.of(new Field("UniqueID"), new LookUp("'asset-by-id'", "/Name[1]")),
+        assertEquals(List.of(new Field("UniqueID"), new LookUp("'asset-by-id'", "/Name"),
+                new Pick("1", false)),
                 steps("key('asset-by-id', UniqueID)/Name[1]"));
         assertEquals(List.of(new Field("Name"), new ReplaceEmpty("'–'")), steps("if (Name != '') then Name else '–'"));
         assertEquals(List.of(new Field("Name"), new FirstOf(List.of("AssetDetails/*/Name", "'N/A'"))),
@@ -77,11 +80,45 @@ class ValueExpressionTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "  ", "a b", "count(", "'open", "a = b", "a and b", "for $x in a return $x", "a | b", "-1", "(a, b)[2]", "(a)[1]",
-            "my:f(a)", "()", "(a, b)", "(: open", "a[", "a]", "if (a) then b else c", "count()", "a instance of xs:string",
+    @ValueSource(strings = {"", "  ", "a b", "count(", "'open", "a = b", "a and b", "for $x in a return $x", "a | b", "-1", 
+            "unknown(a)", "()", "(a, b)", "(: open", "a[", "a]", "if (a) then b else c", "count()", "a instance of xs:string",
             "$", "a !b", "#", "if (x) then", "position()/", "a//", "[1]", "::a", "@"})
     void whatIsNoChainIsAFormula(String expression) {
         assertEquals(List.of(new Formula(expression)), steps(expression));
+    }
+
+    @Test
+    void functionsOfTheStylesheet() {
+        assertEquals(List.of(new Field("@bw"), new Call("pk:fmt", List.of("()"))), steps("pk:fmt(@bw, ())"));
+        assertEquals(List.of(new Variable("v"), new Call("pk:fact", List.of("'PK.000.01'"), List.of("'R000'"))),
+                steps("pk:fact('PK.000.01', $v, 'R000')"));
+        assertEquals(List.of(new Given("my:today")), steps("my:today()"));
+        assertEquals("pk:fact('PK.000.01', $w, 'R000')",
+                ValueExpression.read("pk:fact('PK.000.01', $v, 'R000')").withSource(new Variable("w")).text());
+    }
+
+    @Test
+    void filtersAndPlaces() {
+        assertEquals(List.of(new Variable("positions"), new Where("Share > 5"), new Call("count", List.of())),
+                steps("count($positions[Share > 5])"));
+        assertEquals(List.of(new Field("Fund/Position"), new Pick("1", false)), steps("Fund/Position[1]"));
+        assertEquals(List.of(new Field("Fund/Position"), new Pick("1", true)), steps("(Fund/Position)[1]"));
+        assertEquals(List.of(new Field("Position"), new Where("@x"), new Pick("last()", true)), steps("Position[@x][last()]"));
+        assertEquals(List.of(new Formula("(a, b)"), new Pick("2", true)), steps("(a, b)[2]"));
+        assertEquals(List.of(new Formula("/[a]")), steps("/[a]"));
+        assertEquals(List.of(new Formula("a[]")), steps("a[]"));
+    }
+
+    @Test
+    void theFirstOfAllGetsBracketsWhereItNeedsThem() {
+        ValueExpression path = ValueExpression.of(new Field("Fund/Position"));
+        assertEquals("(Fund/Position)[1]", path.insert(1, new Pick("1", true)).text());
+        assertEquals("Fund/Position[1]", path.insert(1, new Pick("1", false)).text());
+        assertEquals("(Fund/Position[Share > 5])[1]",
+                path.insert(1, new Where("Share > 5")).insert(2, new Pick("1", true)).text());
+        assertEquals("$p[1]", ValueExpression.of(new Variable("p")).insert(1, new Pick("1", true)).text());
+        assertEquals("(Fund/Position)[1]", ValueExpression.read("$p[1]").withSource(new Field("Fund/Position")).text());
+        assertEquals("(a | b)[c]", ValueExpression.read("a | b").insert(1, new Where("c")).text());
     }
 
     @Test

@@ -17,9 +17,11 @@ import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Form
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Given;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Join;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.LookUp;
+import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Pick;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.ReplaceEmpty;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Text;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Variable;
+import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Where;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionTokens.Kind;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionTokens.Token;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ValueExpression.Link;
@@ -49,6 +51,30 @@ final class ExpressionReader {
         this.tokens = tokens;
     }
 
+    /** @return a reader of the tokens, or {@code null} when there are none or they make no sense */
+    static ExpressionReader of(String text) {
+        List<Token> tokens = ExpressionTokens.of(text);
+        return tokens == null || tokens.isEmpty() ? null : new ExpressionReader(text, tokens);
+    }
+
+    int size() {
+        return tokens.size();
+    }
+
+    Token token(int index) {
+        return tokens.get(index);
+    }
+
+    String text(int start, int end) {
+        return text.substring(start, end);
+    }
+
+    /** @return whether an expression is a variable or one step from the context, so that {@code [1]} means one of all */
+    static boolean isOneStep(String expression) {
+        ExpressionReader in = of(expression);
+        return in != null && in.isOneStep(0, in.size());
+    }
+
     static ValueExpression read(String text) {
         List<Token> tokens = ExpressionTokens.of(text);
         if (tokens == null || tokens.isEmpty()) {
@@ -73,11 +99,12 @@ final class ExpressionReader {
         return switch (step) {
             case Calculate calculate -> Precedence.of(calculate.operator());
             case Join join when !join.concat() -> Precedence.JOIN;
+            case Where _ -> Precedence.PATH;
             default -> Precedence.SINGLE;
         };
     }
 
-    private int precedence(int from, int to) {
+    int precedence(int from, int to) {
         if (isClause(from)) {
             return Precedence.SINGLE;
         }
@@ -92,14 +119,14 @@ final class ExpressionReader {
         return isPath(from, to) ? Precedence.PATH : Precedence.OTHER;
     }
 
-    private boolean isClause(int at) {
+    boolean isClause(int at) {
         Token token = tokens.get(at);
         return token.kind() == Kind.NAME && at + 1 < tokens.size() && (token.text().equals("if") && tokens.get(at + 1).is("(")
                 || CLAUSES.contains(token.text()) && tokens.get(at + 1).kind() == Kind.VARIABLE);
     }
 
     /** @return the last of the weakest operators outside brackets, or -1. A sign before an operand counts as one, too. */
-    private int weakest(int from, int to) {
+    int weakest(int from, int to) {
         int found = -1;
         int strength = Integer.MAX_VALUE;
         for (int i = from; i < to; i++) {
@@ -140,7 +167,9 @@ final class ExpressionReader {
             } else if (isCall(from, to)) {
                 links = call(from, to);
             } else {
-                links = first.is("(") ? firstOf(from, to) : lookUp(from, to, from + 1);
+                links = first.is("(") ? firstOf(from, to) : null;
+                links = links != null ? links : filter(from, to);
+                links = links != null ? links : lookUp(from, to, from + 1);
             }
         }
         return links != null ? links : List.of(new Link(source(from, to),
@@ -220,7 +249,7 @@ final class ExpressionReader {
     }
 
     /** A call and nothing else. */
-    private boolean isCall(int from, int to) {
+    boolean isCall(int from, int to) {
         return to - from >= 3 && tokens.get(from).kind() == Kind.NAME && tokens.get(from + 1).is("(")
                 && tokens.get(from + 1).match() == to - 1 && !KIND_TESTS.contains(tokens.get(from).text());
     }
@@ -241,9 +270,13 @@ final class ExpressionReader {
         if (name.equals("concat")) {
             return join(arguments, from, to, true);
         }
-        int[] input = arguments.getFirst();
-        List<String> further = arguments.stream().skip(1).map(a -> between(a[0], a[1])).toList();
-        ExpressionStep step = new Call(function, further);
+        // the first argument of a function of the stylesheet is often a fixed name
+        int value = name.equals(function) || function.startsWith("fn:") || isSchemaType(function) ? 0
+                : IntStream.range(0, arguments.size()).filter(i -> !isString(arguments.get(i))).findFirst().orElse(0);
+        int[] input = arguments.get(value);
+        List<String> further = arguments.stream().skip(value + 1).map(a -> between(a[0], a[1])).toList();
+        ExpressionStep step = new Call(function,
+                arguments.stream().limit(value).map(a -> between(a[0], a[1])).toList(), further);
         if (function.equals("format-number") && !further.isEmpty()) {
             step = new FormatNumber(further.getFirst(), further.size() > 1 ? further.get(1) : null);
         } else if (DATE_FORMATS.contains(function) && !further.isEmpty()) {
@@ -299,6 +332,48 @@ final class ExpressionReader {
                 new FirstOf(parts.stream().skip(1).map(p -> between(p[0], p[1])).toList()), Precedence.PATH);
     }
 
+    /** A condition or a place in square brackets behind a path, a call or something in brackets. */
+    private List<Link> filter(int from, int to) {
+        int open = tokens.get(to - 1).is("]") ? tokens.get(to - 1).match() : -1;
+        if (open <= from || open == to - 2 || tokens.get(open - 1).is("/") || tokens.get(open - 1).is("//")) {
+            return null;
+        }
+        List<Link> links = chain(from, open);
+        if (links.size() == 1 && links.getFirst().step() instanceof Formula && !isBracketed(from, open)) {
+            return null;
+        }
+        boolean place = to - open == 3 && tokens.get(open + 1).text().matches("\\d+")
+                || between(open + 1, to - 1).equals("last()");
+        ExpressionStep step = place
+                ? new Pick(between(open + 1, to - 1), isOneStep(from, open) || !isPath(from, open) && !isLookUpPath(from, open))
+                : new Where(between(open + 1, to - 1));
+        return after(links, from, open, from, to, step, Precedence.PATH);
+    }
+
+    private boolean isLookUpPath(int from, int to) {
+        return tokens.get(from).is("key") && !isCall(from, to);
+    }
+
+    private boolean isOneStep(int from, int to) {
+        int base = to;
+        while (base - 1 > from && tokens.get(base - 1).is("]")) {
+            base = tokens.get(base - 1).match();
+        }
+        return base - from == 1 && (tokens.get(from).kind() == Kind.VARIABLE || tokens.get(from).kind() == Kind.NAME
+                || tokens.get(from).is("*") || tokens.get(from).is("."));
+    }
+
+    boolean isBracketed(int from, int to) {
+        return to - from > 2 && tokens.get(from).is("(") && tokens.get(from).match() == to - 1;
+    }
+
+    /** @return whether the tokens are a list of literals in brackets */
+    boolean isLiteralList(int from, int to) {
+        List<int[]> parts = isBracketed(from, to) ? parts(from + 1, to - 1, ",") : null;
+        return parts != null && parts.stream().allMatch(p -> p[1] - p[0] == 1
+                && (isString(p) || tokens.get(p[0]).kind() == Kind.NUMBER));
+    }
+
     /** {@code if (X != '') then X else …}. */
     private List<Link> replaceEmpty(int from, int to) {
         int close = tokens.get(from + 1).match();
@@ -342,19 +417,19 @@ final class ExpressionReader {
         return links;
     }
 
-    private String between(int from, int to) {
+    String between(int from, int to) {
         return text.substring(tokens.get(from).start(), tokens.get(to - 1).end());
     }
 
     /** @return the parts between the separators outside brackets, or {@code null} when one of them is empty */
-    private List<int[]> parts(int from, int to, String separator) {
+    List<int[]> parts(int from, int to, String separator) {
         List<int[]> parts = new ArrayList<>();
         int start = from;
         for (int i = from; i < to; i++) {
             Token token = tokens.get(i);
             if (token.match() > i) {
                 i = token.match();
-            } else if (token.is(separator)) {
+            } else if (token.is(separator) && token.kind() != Kind.NAME) {
                 if (i == start) {
                     return null;
                 }
@@ -370,7 +445,7 @@ final class ExpressionReader {
     }
 
     /** A path whose start is known: the context, the root, a variable or a function without arguments. */
-    private boolean isPath(int from, int to) {
+    boolean isPath(int from, int to) {
         int at = from;
         Token first = tokens.get(at);
         if (first.is("/") && to - from == 1) {
@@ -445,9 +520,11 @@ final class ExpressionReader {
         if (isSchemaType(function)) {
             return arguments == 1;
         }
+        if (function.contains(":") && !function.startsWith("fn:")) {
+            return true; // of the stylesheet
+        }
         String name = local(function);
-        return (name.equals(function) || function.startsWith("fn:"))
-                && (XSLT_FUNCTIONS.contains(name) || FunctionCatalog.exists(XPathVersion.V3_1, name, arguments));
+        return (XSLT_FUNCTIONS.contains(name) || FunctionCatalog.exists(XPathVersion.V3_1, name, arguments));
     }
 
     private static boolean isSchemaType(String function) {

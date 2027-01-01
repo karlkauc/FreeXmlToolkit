@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Change;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Formula;
+import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Pick;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.ReplaceEmpty;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Source;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionWriter.Piece;
@@ -124,7 +125,8 @@ public final class ValueExpression {
     private static Piece next(Link link, Piece input) {
         Written written = link.written();
         boolean sameInput = written != null && written.input().equals(input.text());
-        if (written == null || link.step() instanceof ReplaceEmpty && !sameInput) { // the input stands in it twice
+        if (written == null || !sameInput && (link.step() instanceof ReplaceEmpty || link.step() instanceof Pick)) {
+            // the input stands in it twice; whether "the first" needs brackets depends on the input
             return ExpressionWriter.change((Change) link.step(), input);
         }
         String text = sameInput ? input.text() : input.as(ExpressionReader.expected(link.step()));

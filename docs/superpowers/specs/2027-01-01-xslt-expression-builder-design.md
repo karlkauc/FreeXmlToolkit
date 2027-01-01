@@ -1,7 +1,7 @@
 # Expression builder for XSLT blocks (phase 2a)
 
 **Date:** 2027-01-01
-**Status:** approved on 2027-01-01, task 1 done
+**Status:** approved on 2027-01-01, tasks 1 and 2 done
 **Basis:** `2026-12-31-xslt-graphic-editor-design.md` (phase 1, on `main`), mock-up
 `assets/2026-12-31-xslt-graphic-editor/03-expression-builder.png`
 
@@ -62,7 +62,9 @@ about a fifth of all expressions, so they need a form of their own and not only 
 | Add text before / after | `X \|\| ' %'` | `concat(…)` when the stylesheet has `version="1.0"` |
 | Look up | `key('asset-by-id', X)/Name` | Offers the keys the stylesheet declares |
 | Text functions | `upper-case`, `normalize-space`, `substring` … | |
-| All functions… | any function of `FunctionCatalog` | One field per further parameter |
+| All functions… | any function of `FunctionCatalog`, and those the stylesheet declares | One field per further parameter |
+| Only where | `X[Share > 5]` | The rows of the condition |
+| First, last, number | `(X)[1]` | See "Settled with task 2" |
 | Formula | the text as it is | E2 |
 
 ### Condition
@@ -152,7 +154,7 @@ texts stay the same (`fund-template-rows.txt`).
 
 ## Not part of this phase
 
-`for`, `let`, `some`, `every`, maps, arrays and own functions as steps (they are a Formula); match patterns; value tables;
+`for`, `let`, `some`, `every`, maps and arrays as steps (they are a Formula); match patterns; value tables;
 building a `choose`; AI proposals; XQuery and Schematron expressions, although the reader knows nothing of XSLT and could
 serve them later.
 
@@ -174,3 +176,18 @@ serve them later.
 - **Replace when empty** tests `string(X) != ''` for everything that is no path, because a number cannot be compared with a
   text.
 - A join is one step with texts before and after the value, not one step per text.
+
+**Settled with task 2.**
+
+- Functions of the stylesheet are steps, too. Their value is the first argument that is no fixed text, because the first one
+  is often a name (`my:fact('PK.01', $row)`).
+- Selection is no reader of its own. Filters and places are steps (`Only where`, `First`), so `count($positions[Share > 5])`
+  shows how many there are, how many are left and the count.
+- **First of all or of every parent:** `Fund/Position[1]` is the first position of every fund. The step says which one is
+  meant; "first of all" writes `(Fund/Position)[1]`.
+- **Is empty** writes `not(X != '')`, which also holds when the element is missing. `X = ''` does not, so it is read as
+  "is" with an empty text.
+- **Is not** is the negated row, `not(X = 'a')`, which also holds without a value. `!=` does not; it is read as it is and
+  kept until the row is changed.
+- Measured: 86.5 % of the values and 98.7 % of 892 conditions (every `test` and every filter) need no Formula. A row that
+  only shows a call which is itself true or false counts as shown. The test pins 85 % and 80 %.

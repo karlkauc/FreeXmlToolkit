@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.BundledExpressions.Found;
+import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ConditionExpression.Group;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Change;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Source;
 import org.junit.jupiter.api.BeforeAll;
@@ -67,7 +68,68 @@ class BundledExpressionsTest {
                     .sorted((a, b) -> Long.compare(b.getValue(), a.getValue()))
                     .forEach(e -> System.out.println(e.getValue() + "  " + e.getKey().replaceAll("\\s+", " ")));
         }
+        assertTrue(share >= 85, "only " + share);
+    }
+
+    @Test
+    void everyConditionIsWrittenBackAsItWas() {
+        for (String text : conditions()) {
+            ConditionExpression read = ConditionExpression.read(text);
+            assertEquals(text, read.text());
+            assertEquals(text, read.insert(0, new ConditionExpression.Formula("x")).remove(0).text());
+            assertEquals(text, read.insert(read.items().size(), new ConditionExpression.Formula("x"))
+                    .remove(read.items().size()).text());
+        }
+    }
+
+    @Test
+    void theRowsAloneSayTheSame() {
+        for (String text : conditions()) {
+            ConditionExpression read = ConditionExpression.read(text);
+            ConditionExpression again = ConditionExpression.read(rebuilt(read).text());
+            assertEquals(read.word(), again.word(), text);
+            assertEquals(described(read), described(again), text);
+        }
+    }
+
+    private static ConditionExpression rebuilt(ConditionExpression read) {
+        List<ConditionExpression.Item> items = read.items().stream().map(item -> item instanceof Group group
+                ? new Group(rebuilt(group.rows())) : item).toList();
+        ConditionExpression built = ConditionExpression.of(read.word(), items.getFirst());
+        for (int i = 1; i < items.size(); i++) {
+            built = built.insert(i, items.get(i));
+        }
+        return built;
+    }
+
+    private static String described(ConditionExpression read) {
+        return read.items().stream().map(item -> item instanceof Group group
+                ? group.rows().word() + described(group.rows()) : item.toString()).toList().toString();
+    }
+
+    @Test
+    void mostConditionsAreRowsWithoutAFormula() {
+        List<String> conditions = conditions();
+        List<String> formulas = conditions.stream().filter(t -> ConditionExpression.read(t).hasFormula()).toList();
+        double share = 100.0 * (conditions.size() - formulas.size()) / conditions.size();
+        System.out.printf("rows without a formula: %.1f %% of %d conditions%n", share, conditions.size());
+        if (Boolean.getBoolean("fxt.expressions.list")) {
+            formulas.forEach(f -> System.out.println("C  " + f.replaceAll("\\s+", " ")));
+        }
         assertTrue(share >= 80, "only " + share);
+    }
+
+    /** Every {@code test} and every filter of a path. */
+    private static List<String> conditions() {
+        List<String> conditions = new ArrayList<>();
+        for (Found found : all) {
+            if (found.where().equals("test")) {
+                conditions.add(found.text());
+            }
+            ValueExpression.read(found.text()).steps().stream().filter(ExpressionStep.Where.class::isInstance)
+                    .map(s -> ((ExpressionStep.Where) s).condition()).forEach(conditions::add);
+        }
+        return conditions;
     }
 
     private static ValueExpression rebuilt(ValueExpression read) {

@@ -14,10 +14,12 @@ import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Form
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Given;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Join;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.LookUp;
+import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Pick;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.ReplaceEmpty;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Source;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Text;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Variable;
+import org.fxt.freexmltoolkit.service.xslt.blocks.expression.ExpressionStep.Where;
 
 /** Writes a step that is new or changed as XPath. */
 final class ExpressionWriter {
@@ -52,7 +54,14 @@ final class ExpressionWriter {
 
     static Piece change(Change change, Piece input) {
         return switch (change) {
-            case Call call -> call(call.function(), input.as(Precedence.SINGLE), call.arguments());
+            case Call call -> {
+                StringBuilder value = new StringBuilder();
+                call.before().forEach(before -> value.append(argument(before)).append(", "));
+                yield call(call.function(), value.append(input.as(Precedence.SINGLE)).toString(), call.after());
+            }
+            case Where where -> new Piece(input.as(Precedence.PATH) + "[" + where.condition() + "]", Precedence.PATH);
+            case Pick pick -> new Piece((pick.ofAll() && !ExpressionReader.isOneStep(input.text()) ? input.as(Precedence.PRIMARY)
+                    : input.as(Precedence.PATH)) + "[" + pick.place() + "]", Precedence.PATH);
             case FormatNumber format -> call("format-number", input.as(Precedence.SINGLE),
                     format.format() == null ? List.of(format.picture()) : List.of(format.picture(), format.format()));
             case FormatDate format -> call(format.function(), format.type() == null ? input.as(Precedence.SINGLE)

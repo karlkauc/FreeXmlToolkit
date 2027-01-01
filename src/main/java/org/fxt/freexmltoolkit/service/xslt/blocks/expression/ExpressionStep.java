@@ -16,7 +16,7 @@ public sealed interface ExpressionStep {
     sealed interface Change extends ExpressionStep {
     }
 
-    /** A path, perhaps with filters, as it is written. */
+    /** A path as it is written, perhaps with filters before its last step. */
     record Field(String path) implements Source {
     }
 
@@ -41,14 +41,37 @@ public sealed interface ExpressionStep {
     }
 
     /**
-     * A function that gets the value as its first argument.
+     * A function that gets the value as one of its arguments.
      *
-     * @param arguments the further ones
+     * @param before the arguments before the value: only functions of the stylesheet have some
+     * @param after  the arguments after it
      */
-    record Call(String function, List<String> arguments) implements Change {
+    record Call(String function, List<String> before, List<String> after) implements Change {
         public Call {
-            arguments = List.copyOf(arguments);
+            before = List.copyOf(before);
+            after = List.copyOf(after);
         }
+
+        public Call(String function, List<String> after) {
+            this(function, List.of(), after);
+        }
+    }
+
+    /**
+     * Only the nodes or values for which a condition holds.
+     *
+     * @param condition an expression for {@link ConditionExpression#read}
+     */
+    record Where(String condition) implements Change {
+    }
+
+    /**
+     * One of several.
+     *
+     * @param place a whole number or {@code last()}
+     * @param ofAll of all there are; else of every parent: {@code Fund/Position[1]} is the first position of every fund
+     */
+    record Pick(String place, boolean ofAll) implements Change {
     }
 
     /** @param format the name of a decimal format, or {@code null} for the default one */
