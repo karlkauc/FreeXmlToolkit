@@ -1,4 +1,4 @@
-package org.fxt.freexmltoolkit.testsupport;
+package org.fxt.freexmltoolkit.app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -12,13 +12,20 @@ import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The guard is active in every test JVM, and a JVM that uses it ends like any other. */
+/** The guard is active in the application and in every test JVM, and a JVM that uses it ends like any other. */
 @EnabledOnOs(OS.LINUX)
 class WebKitExitGuardTest {
 
     @Test
     void everyTestJvmHasTheGuard() {
         assertTrue(WebKitExitGuard.isInstalled(), "registered in META-INF/services");
+    }
+
+    @Test
+    void theApplicationInstallsTheGuardBeforeTheToolkitStarts() throws Exception {
+        String main = Files.readString(Path.of("src/main/java/org/fxt/freexmltoolkit/FxtGui.java"));
+        int install = main.indexOf("WebKitExitGuard.install()");
+        assertTrue(install > 0 && install < main.indexOf("        launch(args);"), "FxtGui.main installs it");
     }
 
     @Test

@@ -87,6 +87,8 @@ Below: what the next release brings. The released versions are on [What's new in
   English names, and a problem is sent with the meaning of its element. This needs the FundsXML extension.
 - **Scan languages** on the Documentation page only reads the schema files and also works with such schemas.
 - **The example stylesheet `FundsXML_TechnicalReport.xsl`** is well-formed again and creates its PDF.
+- **Closing the application on Linux** after an HTML preview can no longer end in a crash report of the system.
+  Nothing was lost by it: settings and the session were saved before.
 
 ## Released versions
 

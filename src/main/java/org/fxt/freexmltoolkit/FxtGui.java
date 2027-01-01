@@ -876,6 +876,8 @@ public class FxtGui extends Application {
             System.exit(0);
             return;
         }
+        // Linux: after an HTML preview, WebKit sometimes aborts the process while it ends
+        org.fxt.freexmltoolkit.app.WebKitExitGuard.install();
         // Enable hardware acceleration for JavaFX rendering
         configureHardwareAcceleration();
 
