@@ -2265,6 +2265,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#build-an-expression" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Build an expression
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build an expression">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-value-from-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A value from steps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-condition-from-rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A condition from rows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#check-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check the result
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#use-the-input" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4740,6 +4790,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#build-an-expression" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Build an expression
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Build an expression">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-value-from-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A value from steps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-condition-from-rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A condition from rows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#check-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check the result
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#use-the-input" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4881,9 +4981,97 @@ what it has found so far. Switch the values off with the <strong>123</strong> bu
   <strong>Escape</strong> leaves the field unchanged.</li>
 <li><strong>Insert a block</strong>: click a button in the bar above the rows to insert behind the selection, or drag the button to its place.</li>
 <li><strong>Move blocks</strong>: drag the selected rows, or use <strong>Alt+↑</strong> and <strong>Alt+↓</strong>.</li>
-<li><strong>More</strong>: right-click a row to wrap it in a loop or condition, duplicate it or delete it.</li>
+<li>
+<p><strong>More</strong>: right-click a row to wrap it in a loop or condition, duplicate it or delete it.</p>
+</li>
+<li>
+<p><strong>Build an expression</strong>: right-click a row and choose <strong>Edit Expression…</strong>, see <a href="#build-an-expression">below</a>.</p>
+</li>
 </ul>
 <p>A place that XSLT does not allow is refused, and the line below the rows says why.</p>
+<h2 id="build-an-expression">Build an expression<a class="headerlink" href="#build-an-expression" title="Permanent link">¶</a></h2>
+<p>The expression builder puts a value, a condition or the content of a loop together without typing XPath. To open it,
+right-click the row and choose <strong>Edit Expression…</strong>. While you edit a value in its row, press <strong>Ctrl+Enter</strong> or click the
+puzzle button beside the field.</p>
+<h3 id="a-value-from-steps">A value from steps<a class="headerlink" href="#a-value-from-steps" title="Permanent link">¶</a></h3>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../img/xslt-expression-value.png#only-light" data-desc-position="bottom"><img alt="The steps of a value: the field, the number format and the text behind it" src="../../../img/xslt-expression-value.png#only-light"></a>
+<a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../img/xslt-expression-value-dark.png#only-dark" data-desc-position="bottom"><img alt="The steps of a value: the field, the number format and the text behind it" src="../../../img/xslt-expression-value-dark.png#only-dark"></a></p>
+<p>A value starts with a field and goes through steps from left to right. Under each step you see what it gives.</p>
+<ol>
+<li>Click <strong>Choose…</strong> to pick the field from your XML document.</li>
+<li>Click a step to add it, for example <strong>Format number</strong> or <strong>Add text</strong>.</li>
+<li>Fill in its fields. What you type is a fixed text; press <strong>XPath</strong> beside a field to type an expression instead.</li>
+<li>Click <strong>Apply</strong>.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Format number</strong>, <strong>Format date</strong></td>
+<td>Shows a number as <code>1.234,56</code> or <code>1,234.56</code>, or a date in the order you choose</td>
+</tr>
+<tr>
+<td><strong>Add text</strong></td>
+<td>Puts a text before or behind, such as a unit</td>
+</tr>
+<tr>
+<td><strong>Replace when empty</strong></td>
+<td>Gives another value when there is none</td>
+</tr>
+<tr>
+<td><strong>Calculate</strong></td>
+<td>Adds, subtracts, multiplies or divides</td>
+</tr>
+<tr>
+<td><strong>Only where</strong></td>
+<td>Keeps only the items that meet a condition</td>
+</tr>
+<tr>
+<td><strong>Summarize</strong></td>
+<td>Makes one value of several: count, sum, average, smallest, largest or one of them</td>
+</tr>
+<tr>
+<td><strong>Look up</strong></td>
+<td>Finds a value through a key (<code>xsl:key</code>) of the stylesheet</td>
+</tr>
+<tr>
+<td><strong>First one available</strong></td>
+<td>Takes the first value that exists</td>
+</tr>
+<tr>
+<td><strong>Change Text</strong></td>
+<td>Upper and lower case, extra spaces, a part of the text, replacing text</td>
+</tr>
+<tr>
+<td><strong>All Functions…</strong></td>
+<td>Every XPath function, and the functions of the stylesheet</td>
+</tr>
+</tbody>
+</table>
+<p>A number format with a decimal comma needs a declaration in the stylesheet. The builder adds it when you apply, and <strong>Undo</strong>
+takes both back together.</p>
+<h3 id="a-condition-from-rows">A condition from rows<a class="headerlink" href="#a-condition-from-rows" title="Permanent link">¶</a></h3>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../img/xslt-expression-condition.png#only-light" data-desc-position="bottom"><img alt="A condition of three comparisons, two of them in a group" src="../../../img/xslt-expression-condition.png#only-light"></a>
+<a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../img/xslt-expression-condition-dark.png#only-dark" data-desc-position="bottom"><img alt="A condition of three comparisons, two of them in a group" src="../../../img/xslt-expression-condition-dark.png#only-dark"></a></p>
+<p>Each row compares a field with a value. Behind it you see what the field holds and whether the row applies. Choose at the
+top whether <strong>all</strong> rows must apply or <strong>at least one</strong>. For "A and (B or C)", put B and C into a group with <strong>Add Group</strong>.</p>
+<p>The list button beside a value offers what the field contains in your XML document, if there are 2 to 15 different values.</p>
+<p>A loop, groups and applied templates are built from a field too. <strong>Only where</strong> filters them with the same rows, and
+<strong>One of several</strong> takes a single item.</p>
+<h3 id="check-the-result">Check the result<a class="headerlink" href="#check-the-result" title="Permanent link">¶</a></h3>
+<ul>
+<li>The <strong>table</strong> lists the value in every position. Click a row to see its values in the steps.</li>
+<li>The <strong>line below</strong> says whether the expression is valid everywhere, is empty somewhere or fails, and offers a remedy for
+  common problems.</li>
+<li><strong>XPath</strong> at the top right shows the expression as text, which you can edit. Back under <strong>Steps</strong>, it is read as steps
+  again. What has no step of its own is shown as a <strong>Formula</strong>.</li>
+</ul>
+<p>An expression with an error is applied only if you confirm it with <strong>Apply Anyway</strong>.</p>
 <h2 id="use-the-input">Use the input<a class="headerlink" href="#use-the-input" title="Permanent link">¶</a></h2>
 <p>The <strong>Input</strong> section lists every element and attribute of your XML document once, with its count or first value. A dot
 marks what the stylesheet uses. Type in the search field to find an element.</p>
@@ -4926,6 +5114,8 @@ element. A single value dropped on a block is inserted without asking.</p>
 <li>Stylesheets above 2 MB open in the grid.</li>
 <li>Inputs above 20 million characters give no example values and no input structure.</li>
 <li>While the stylesheet is not well-formed, the last blocks stay visible in grey and cannot be edited.</li>
+<li>In a condition, rows behind a row with a syntax error show no result until it is corrected.</li>
+<li>Conditions have one level of groups. A deeper one is shown as a formula.</li>
 <li>Inside a function there is no current element, so nothing can be dragged there from the input.</li>
 </ul>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">¶</a></h2>
