@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 
 import javafx.scene.Scene;
@@ -101,10 +102,18 @@ class StructuralEditRulesShellTest {
         WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS, () -> name.equals(inspector.getNodeNameText()));
     }
 
+    /** Looked up once and on the FX thread: the Inspector may be rebuilding the section, which joins the scene graph when first shown. */
+    private TypePickerField typePicker() throws Exception {
+        AtomicReference<TypePickerField> found = new AtomicReference<>();
+        WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS, () -> {
+            found.set(WaitForAsyncUtils.waitForAsyncFx(2000, () -> (TypePickerField) inspector.lookup("#inspector-type")));
+            return found.get() != null;
+        });
+        return found.get();
+    }
+
     private void typeInPicker(FxRobot robot, String type) throws Exception {
-        // the section joins the scene graph when it is first shown
-        WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS, () -> inspector.lookup("#inspector-type") != null);
-        TypePickerField picker = (TypePickerField) inspector.lookup("#inspector-type");
+        TypePickerField picker = typePicker();
         robot.clickOn(picker.getEditor());
         robot.push(KeyCode.CONTROL, KeyCode.A);
         robot.write(type);
@@ -131,9 +140,7 @@ class StructuralEditRulesShellTest {
         assertTrue(asked.getFirst().reason().contains("sequence of 2 elements"), asked.getFirst().reason());
         WaitForAsyncUtils.sleep(300, TimeUnit.MILLISECONDS);
         assertEquals(before, text(), "cancelled: the schema is unchanged");
-        // the section joins the scene graph when it is first shown
-        WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS, () -> inspector.lookup("#inspector-type") != null);
-        TypePickerField picker = (TypePickerField) inspector.lookup("#inspector-type");
+        TypePickerField picker = typePicker();
         WaitForAsyncUtils.waitFor(3, TimeUnit.SECONDS, () -> picker.getEditor().getText().isEmpty());
     }
 
