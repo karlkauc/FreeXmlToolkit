@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import javafx.fxml.FXML;
@@ -99,8 +100,14 @@ final class ExpressionStepsPane extends VBox implements ExpressionForm, Expressi
             detail.setText(text);
             detail.setVisible(!text.isEmpty());
             detail.setManaged(!text.isEmpty());
-            button.setAccessibleText(title.getText() + (text.isEmpty() ? "" : ", " + text));
+            tell();
             button.setTooltip(text.length() < 28 ? null : new Tooltip(text));
+        }
+
+        /** Names the step for a screen reader, with what it gives. */
+        private void tell() {
+            button.setAccessibleText(Stream.of(title.getText(), detail.getText(), result.getText())
+                    .filter(t -> t != null && !t.isEmpty()).collect(Collectors.joining(", ")));
         }
     }
 
@@ -170,6 +177,7 @@ final class ExpressionStepsPane extends VBox implements ExpressionForm, Expressi
                 e.consume();
             }
         });
+        ExpressionPlaces.closeOnEscape(functionPicker, all);
         functionList.setCellFactory(list -> new FunctionCell());
         functionList.addEventHandler(KeyEvent.KEY_PRESSED, e -> {
             if (e.getCode() == KeyCode.ENTER) {
@@ -217,6 +225,11 @@ final class ExpressionStepsPane extends VBox implements ExpressionForm, Expressi
         showChain();
     }
 
+    @Override
+    public void focusStart() {
+        cards.get(selected).button.requestFocus();
+    }
+
     ValueExpression value() {
         return value;
     }
@@ -238,6 +251,7 @@ final class ExpressionStepsPane extends VBox implements ExpressionForm, Expressi
             result.setTooltip(given == null || given.error() == null && given.text().length() < MAX_VALUE ? null
                     : new Tooltip(given.error() == null ? given.text() : given.error()));
             result.pseudoClassStateChanged(PROBLEM, given != null && (given.error() != null || given.isNotANumber()));
+            cards.get(i).tell();
         }
         fieldsBox.getChildren().stream().filter(ExpressionStepFields.class::isInstance)
                 .forEach(f -> ((ExpressionStepFields) f).offerValues());
@@ -314,7 +328,6 @@ final class ExpressionStepsPane extends VBox implements ExpressionForm, Expressi
                 if (index > 0) {
                     select(index);
                     onRemove();
-                    cards.get(selected).button.requestFocus();
                 }
                 event.consume();
             }
@@ -335,6 +348,7 @@ final class ExpressionStepsPane extends VBox implements ExpressionForm, Expressi
         selected--;
         showChain();
         changed.run();
+        focusStart(); // the button is gone with the step
     }
 
     private void add(Offer offer) {
@@ -383,8 +397,14 @@ final class ExpressionStepsPane extends VBox implements ExpressionForm, Expressi
 
     @Override
     public void replaced(ExpressionStep step) {
+        Node focused = getScene() == null ? null : getScene().getFocusOwner();
         changed(step);
         select(selected);
+        // the fields are others now; the keyboard stays at the one it was in
+        Node again = focused == null || focused.getId() == null ? null : fieldsBox.lookup("#" + focused.getId());
+        if (again != null) {
+            again.requestFocus();
+        }
     }
 
     @Override
@@ -513,10 +533,10 @@ final class ExpressionStepsPane extends VBox implements ExpressionForm, Expressi
     // ----- a place of the input ---------------------------------------------------------
 
     @Override
-    public Runnable placePicker(Consumer<String> chosen) {
+    public Runnable placePicker(Consumer<String> chosen, Node back) {
         return () -> {
             setShown(functionPicker, false);
-            places.pick(picker, List.of(), chosen);
+            places.pick(picker, List.of(), chosen, back);
         };
     }
 

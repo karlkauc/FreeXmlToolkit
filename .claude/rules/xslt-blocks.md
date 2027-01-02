@@ -49,4 +49,7 @@ pickers) → `ExpressionStepFields` (fields per step, tells every change through
 the FX thread, shares worker and limits with `XsltBlockValues`, newest request wins. Values are document content: never log
 them. The dialog talks to its form through `ExpressionForm` (`probes` / `showValues`): `ExpressionStepsPane` or, for a condition,
 `ConditionRowsPane` (also the fields of `Where`; operators and what is typed ↔ argument in `ConditionCatalog`). `ExpressionPlaces` =
-the input as seen from the expression or its filter: place picker, few different values. Test seam `XsltBlockEditing.builder()`; test `ExpressionBuilderDialogTest`.
+the input as seen from the expression or its filter: place picker, few different values. Keys: `ExpressionBuilderDialog.installKeys`
+(Enter presses the focused button, Ctrl+Enter applies), `ExpressionPlaces.closeOnEscape` for lists opened in the dialog; whatever
+rebuilds fields gives the focus back. New fields need an accessible name, in rows with the row (`named`). Pictures:
+`ExpressionBuilderDocScreenshotGenerator`. Test seam `XsltBlockEditing.builder()`; test `ExpressionBuilderDialogTest`.

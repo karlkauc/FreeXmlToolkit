@@ -13,18 +13,25 @@ import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
+import javafx.scene.TraversalDirection;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -169,6 +176,8 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
                 e.consume();
             }
         });
+        apply.setTooltip(new Tooltip(I18n.t("ExpressionBuilder.apply.tip")));
+        installKeys();
         setResultConverter(button -> button == applyType ? edit() : null);
         setOnCloseRequest(e -> {
             runs.stop();
@@ -178,6 +187,42 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
         showExpression(value);
         showMode();
         changed();
+        setOnShown(e -> form.focusStart());
+    }
+
+    /** Everything works without the mouse: Enter presses the button it is on, Ctrl+Enter applies. */
+    private void installKeys() {
+        boolean[] held = new boolean[1]; // a key that is held down must not pass the warning
+        getDialogPane().addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == KeyCode.ENTER && e.isShortcutDown()) {
+                if (!held[0]) {
+                    held[0] = true;
+                    apply.fire();
+                }
+                e.consume();
+            }
+        });
+        getDialogPane().addEventFilter(KeyEvent.KEY_RELEASED, e -> held[0] = false);
+        content.addEventHandler(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() != KeyCode.ENTER || e.isShiftDown() || e.isAltDown()) {
+                return;
+            }
+            switch (content.getScene().getFocusOwner()) {
+                case MenuButton menu -> menu.show();
+                case ButtonBase button -> button.fire();
+                case ComboBox<?> box -> box.show();
+                case null, default -> {
+                    return; // as usual: applies
+                }
+            }
+            e.consume();
+        });
+        area.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == KeyCode.TAB && !e.isConsumed()) { // not the one that takes a suggestion
+                area.requestFocusTraversal(e.isShiftDown() ? TraversalDirection.PREVIOUS : TraversalDirection.NEXT);
+                e.consume();
+            }
+        });
     }
 
     /** @return what the expression belongs to, such as a variable or the element around a value */
@@ -426,6 +471,8 @@ final class ExpressionBuilderDialog extends Dialog<XsltBlockEdits.Edit> {
         setShown(progress, false);
         setShown(statusIcon, true);
         status.setText(text);
+        apply.setAccessibleHelp(text);
+        table.setAccessibleHelp(text);
         for (Level each : Level.values()) {
             PseudoClass is = PseudoClass.getPseudoClass(each.name().toLowerCase(java.util.Locale.ROOT));
             status.pseudoClassStateChanged(is, each == level);

@@ -5,10 +5,14 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.control.TreeCell;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -66,8 +70,9 @@ final class ExpressionPlaces {
      *
      * @param within as for {@link #values}
      * @param chosen told the path
+     * @param back   has the keyboard again when the box closes
      */
-    void pick(VBox box, List<String> within, Consumer<String> chosen) {
+    void pick(VBox box, List<String> within, Consumer<String> chosen, Node back) {
         if (box.isVisible()) {
             setShown(box, false);
             return;
@@ -77,6 +82,7 @@ final class ExpressionPlaces {
         Consumer<InputNode> take = node -> {
             chosen.accept(within.isEmpty() ? from.path(context, node) : from.path(from.find(context, within), context, node));
             setShown(box, false);
+            back.requestFocus();
         };
         view.setActions((cell, node) -> { }, () -> { }, take);
         view.show(known, from == null ? Set.of() : new InputPaths(tree, known).used(), null, null);
@@ -90,9 +96,28 @@ final class ExpressionPlaces {
         });
         VBox.setVgrow(view, Priority.ALWAYS);
         box.getChildren().setAll(view);
+        closeOnEscape(box, back);
         setShown(box, true);
         reveal(box);
         view.tree().requestFocus();
+    }
+
+    /** Escape empties the search field of a box that was opened in the dialog, then leaves the box; the dialog stays. */
+    static void closeOnEscape(VBox box, Node back) {
+        EventHandler<KeyEvent> leave = e -> {
+            if (e.getCode() != KeyCode.ESCAPE) {
+                return;
+            }
+            e.consume();
+            if (e.getTarget() instanceof TextField search && !search.getText().isEmpty()) {
+                search.clear();
+                return;
+            }
+            setShown(box, false);
+            back.requestFocus();
+        };
+        // on what is inside, because a list and a tree take Escape for themselves; new content comes with a new one
+        box.getChildren().forEach(child -> child.addEventFilter(KeyEvent.KEY_PRESSED, leave));
     }
 
     /** @return whether a name was clicked, and not the arrow before it or the scroll bar */

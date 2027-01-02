@@ -13,6 +13,9 @@ interface ExpressionForm {
 
     void show(String expression);
 
+    /** Puts the keyboard where building starts. */
+    void focusStart();
+
     String text();
 
     /** @return the expressions whose values are wanted; the last one is the result */

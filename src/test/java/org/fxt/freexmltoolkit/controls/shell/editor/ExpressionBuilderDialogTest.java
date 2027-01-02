@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
 
@@ -27,6 +28,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 
 import org.fxmisc.richtext.CodeArea;
+import org.fxt.freexmltoolkit.a11y.AccessibilityAudit;
 import org.fxt.freexmltoolkit.di.ServiceRegistry;
 import org.fxt.freexmltoolkit.service.PropertiesService;
 import org.fxt.freexmltoolkit.service.xslt.blocks.BlockRow;
@@ -34,6 +36,7 @@ import org.fxt.freexmltoolkit.service.xslt.blocks.values.StepValues;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.testfx.api.FxRobot;
 import org.testfx.framework.junit5.ApplicationExtension;
 import org.testfx.framework.junit5.Start;
 import org.testfx.util.WaitForAsyncUtils;
@@ -373,6 +376,127 @@ class ExpressionBuilderDialogTest {
         press("#xslt-expr-apply");
         await(() -> builder() == null);
         assertEquals(XSLT.replace("\"r/Position\"", "\"(r/Position[Name = 'Cash'])[1]\""), text());
+    }
+
+    // ----- without the mouse, and for a screen reader ----------------------------
+
+    @Test
+    void aValueIsBuiltWithTheKeyboardAlone(FxRobot robot) {
+        openBuilder(XSLT, XML, SHARE);
+        await(() -> find("#xslt-expr-step-0").isFocused());
+        focus("#xslt-expr-add-join");
+        robot.push(KeyCode.ENTER); // presses the button and not the one that applies
+        await(() -> find("#xslt-expr-after").isFocused());
+        robot.push(KeyCode.X);
+        assertEquals("Share || 'x'", expression());
+        focus("#xslt-expr-mode-xpath");
+        robot.push(KeyCode.ENTER);
+        await(() -> area().isFocused());
+        robot.push(KeyCode.TAB);
+        await(() -> !area().isFocused());
+        assertEquals("Share || 'x'", expression(), "Tab leaves the text");
+        fx(() -> {
+            area().requestFocus();
+            return null;
+        });
+        robot.push(KeyCode.CONTROL, KeyCode.ENTER);
+        await(() -> builder() == null);
+        assertEquals(XSLT.replace("\"Share\"", "\"Share || 'x'\""), text());
+    }
+
+    @Test
+    void escapeLeavesWhatWasOpenedAndNotTheDialog(FxRobot robot) {
+        openBuilder(XSLT, XML, SHARE);
+        focus("#xslt-expr-add-function");
+        robot.push(KeyCode.ENTER);
+        await(() -> find("#xslt-expr-function-search").isFocused());
+        robot.push(KeyCode.S);
+        robot.push(KeyCode.ESCAPE);
+        assertEquals("", fx(() -> this.<TextField>find("#xslt-expr-function-search").getText()));
+        robot.push(KeyCode.DOWN);
+        await(() -> find("#xslt-expr-function-list").isFocused());
+        robot.push(KeyCode.ESCAPE);
+        await(() -> find("#xslt-expr-add-function").isFocused());
+        assertFalse(fx(() -> find("#xslt-expr-functions").isVisible()));
+
+        focus("#xslt-expr-choose-place");
+        robot.push(KeyCode.ENTER);
+        await(() -> find("#xslt-expr-picker").isVisible());
+        robot.push(KeyCode.ESCAPE);
+        await(() -> find("#xslt-expr-path").isFocused());
+
+        focus("#xslt-expr-source");
+        robot.push(KeyCode.ENTER);
+        await(() -> this.<ComboBox<?>>find("#xslt-expr-source").isShowing());
+        robot.push(KeyCode.ESCAPE);
+        await(() -> !this.<ComboBox<?>>find("#xslt-expr-source").isShowing());
+        assertNotNull(fx(this::builder));
+        robot.push(KeyCode.ESCAPE);
+        await(() -> builder() == null);
+        assertEquals(XSLT, text());
+    }
+
+    @Test
+    void theKeyboardStaysWhenAStepIsRemovedOrTheFieldsChange(FxRobot robot) {
+        openBuilder(XSLT.replace("\"Share\"", "\"upper-case(Share)\""), XML, SHARE);
+        focus("#xslt-expr-remove");
+        robot.push(KeyCode.ENTER);
+        await(() -> find("#xslt-expr-step-0").isFocused());
+        assertEquals("Share", expression());
+        focus("#xslt-expr-source");
+        choose("#xslt-expr-source", 1);
+        await(() -> find("#xslt-expr-source").isFocused());
+    }
+
+    @Test
+    void anEnterKeyHeldDownDoesNotPassTheWarning() {
+        openBuilder(XSLT.replace("\"Share\"", "\"sum(Share\""), XML, SHARE);
+        KeyEvent press = new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, true, false, false);
+        fx(() -> {
+            for (int i = 0; i < 3; i++) {
+                find("#xslt-expr-step-0").fireEvent(press);
+            }
+            return null;
+        });
+        assertEquals("Apply Anyway", fx(() -> this.<Button>find("#xslt-expr-apply").getText()));
+    }
+
+    @Test
+    void aScreenReaderHearsEveryPartAndWhatItGives() {
+        openBuilder(XSLT.replace("\"Share\"", "\"Share || ' %'\""), XML, SHARE);
+        awaitStatus("Valid for all 2 positions");
+        assertEquals("Field, Share, 1234.5", fx(() -> find("#xslt-expr-step-0").getAccessibleText()));
+        assertEquals("Valid for all 2 positions", fx(() -> find("#xslt-expr-apply").getAccessibleHelp()));
+        assertEquals(List.of(), unnamed());
+        fx(() -> this.<ToggleButton>find("#xslt-expr-mode-xpath"), ToggleButton::fire);
+        assertEquals(List.of(), unnamed());
+    }
+
+    @Test
+    void theRowsOfAConditionAreToldApart() {
+        openBuilder(CONDITION, XML, SHARE);
+        press("#xslt-cond-add-group");
+        awaitText("#xslt-cond-result-0", "1234.5 → yes");
+        await(() -> find("#xslt-cond-left-1-0").isFocused());
+        assertEquals("Condition 1: Field", fx(() -> find("#xslt-cond-left-0").getAccessibleText()));
+        assertEquals("1234.5 → yes", fx(() -> find("#xslt-cond-left-0").getAccessibleHelp()));
+        assertEquals("Condition 2.1: Field", fx(() -> find("#xslt-cond-left-1-0").getAccessibleText()));
+        assertEquals(List.of(), unnamed());
+    }
+
+    private List<AccessibilityAudit.Finding> unnamed() {
+        return fx(() -> AccessibilityAudit.audit(builder().getDialogPane(), "expression builder"));
+    }
+
+    private CodeArea area() {
+        return builder().area();
+    }
+
+    private void focus(String selector) {
+        fx(() -> {
+            find(selector).requestFocus();
+            return null;
+        });
     }
 
     // ----- helpers --------------------------------------------------------------

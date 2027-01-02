@@ -18,6 +18,9 @@ Below: what the next release brings. The released versions are on [What's new in
   marked. The structure of the input stands on the left: drag an element onto the stylesheet and choose whether it becomes a
   loop, a template, groups or a count. Your formatting stays as it is. **Blocks | Grid** switches back to the grid.
   [More](../guides/transform-query/xslt-blocks.md)
+- **Expressions without XPath**: **Edit Expression…** in the menu of a block opens a builder that puts a value together from steps, such as
+  a number format or a text behind it, and a condition from rows of field, comparison and value. Every step shows what it
+  gives with your XML document. [More](../guides/transform-query/xslt-blocks.md#build-an-expression)
 - **Choosing a schema that cannot be loaded** now says why: a message names the schema and, for XML, the line and
   column where it is not well-formed. Before, only the status bar showed an error.
 - **Schemas whose components contain each other** (UBL invoices, SIRI, KML) now offer auto-completion, entry helpers and

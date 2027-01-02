@@ -136,6 +136,19 @@ These work on the selected blocks of a stylesheet when the Graphic view shows **
 | Ctrl+D | Duplicate |
 | Alt+Up / Alt+Down | Move among the blocks of the same level |
 | Ctrl+Shift+E | Wrap in a loop, a condition or an element |
+| Ctrl+Enter | While editing an expression: open the expression builder |
+
+In the [expression builder](../guides/transform-query/xslt-blocks.md#build-an-expression):
+
+| Shortcut | Action |
+|----------|--------|
+| Tab / Shift+Tab | Next / previous field or button, also out of the XPath text |
+| Left / Right | Previous / next step, on a step |
+| Enter | On a step: go to its fields. On a button or list: press or open it. In a field: apply |
+| Delete | Remove the step, on a step |
+| Ctrl+Space | Suggestions in the XPath text |
+| Ctrl+Enter | Apply |
+| Escape | Close the opened input or function list, then the builder |
 
 ## Large File Viewer
 

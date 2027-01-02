@@ -60,7 +60,66 @@ what it has found so far. Switch the values off with the **123** button.
 - **Move blocks**: drag the selected rows, or use **Alt+↑** and **Alt+↓**.
 - **More**: right-click a row to wrap it in a loop or condition, duplicate it or delete it.
 
+- **Build an expression**: right-click a row and choose **Edit Expression…**, see [below](#build-an-expression).
+
 A place that XSLT does not allow is refused, and the line below the rows says why.
+
+## Build an expression
+
+The expression builder puts a value, a condition or the content of a loop together without typing XPath. To open it,
+right-click the row and choose **Edit Expression…**. While you edit a value in its row, press **Ctrl+Enter** or click the
+puzzle button beside the field.
+
+### A value from steps
+
+![The steps of a value: the field, the number format and the text behind it](../../img/xslt-expression-value.png#only-light)
+![The steps of a value: the field, the number format and the text behind it](../../img/xslt-expression-value-dark.png#only-dark)
+
+A value starts with a field and goes through steps from left to right. Under each step you see what it gives.
+
+1. Click **Choose…** to pick the field from your XML document.
+2. Click a step to add it, for example **Format number** or **Add text**.
+3. Fill in its fields. What you type is a fixed text; press **XPath** beside a field to type an expression instead.
+4. Click **Apply**.
+
+| Step | What it does |
+|------|--------------|
+| **Format number**, **Format date** | Shows a number as `1.234,56` or `1,234.56`, or a date in the order you choose |
+| **Add text** | Puts a text before or behind, such as a unit |
+| **Replace when empty** | Gives another value when there is none |
+| **Calculate** | Adds, subtracts, multiplies or divides |
+| **Only where** | Keeps only the items that meet a condition |
+| **Summarize** | Makes one value of several: count, sum, average, smallest, largest or one of them |
+| **Look up** | Finds a value through a key (`xsl:key`) of the stylesheet |
+| **First one available** | Takes the first value that exists |
+| **Change Text** | Upper and lower case, extra spaces, a part of the text, replacing text |
+| **All Functions…** | Every XPath function, and the functions of the stylesheet |
+
+A number format with a decimal comma needs a declaration in the stylesheet. The builder adds it when you apply, and **Undo**
+takes both back together.
+
+### A condition from rows
+
+![A condition of three comparisons, two of them in a group](../../img/xslt-expression-condition.png#only-light)
+![A condition of three comparisons, two of them in a group](../../img/xslt-expression-condition-dark.png#only-dark)
+
+Each row compares a field with a value. Behind it you see what the field holds and whether the row applies. Choose at the
+top whether **all** rows must apply or **at least one**. For "A and (B or C)", put B and C into a group with **Add Group**.
+
+The list button beside a value offers what the field contains in your XML document, if there are 2 to 15 different values.
+
+A loop, groups and applied templates are built from a field too. **Only where** filters them with the same rows, and
+**One of several** takes a single item.
+
+### Check the result
+
+- The **table** lists the value in every position. Click a row to see its values in the steps.
+- The **line below** says whether the expression is valid everywhere, is empty somewhere or fails, and offers a remedy for
+  common problems.
+- **XPath** at the top right shows the expression as text, which you can edit. Back under **Steps**, it is read as steps
+  again. What has no step of its own is shown as a **Formula**.
+
+An expression with an error is applied only if you confirm it with **Apply Anyway**.
 
 ## Use the input
 
@@ -86,6 +145,8 @@ element. A single value dropped on a block is inserted without asking.
 - Stylesheets above 2 MB open in the grid.
 - Inputs above 20 million characters give no example values and no input structure.
 - While the stylesheet is not well-formed, the last blocks stay visible in grey and cannot be edited.
+- In a condition, rows behind a row with a syntax error show no result until it is corrected.
+- Conditions have one level of groups. A deeper one is shown as a formula.
 - Inside a function there is no current element, so nothing can be dragged there from the input.
 
 ## Next steps

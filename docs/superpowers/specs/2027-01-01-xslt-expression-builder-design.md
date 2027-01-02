@@ -1,7 +1,7 @@
 # Expression builder for XSLT blocks (phase 2a)
 
 **Date:** 2027-01-01
-**Status:** approved on 2027-01-01, tasks 1 to 5 done
+**Status:** approved on 2027-01-01, tasks 1 to 6 done
 **Basis:** `2026-12-31-xslt-graphic-editor-design.md` (phase 1, on `main`), mock-up
 `assets/2026-12-31-xslt-graphic-editor/03-expression-builder.png`
 
@@ -232,3 +232,14 @@ serve them later.
 - An error in one row is no error of the condition as long as the whole gives an answer: an earlier row may guard it. A row that
   does not compile ends the values of the rows after it.
 - Groups have one level, so a group has no "Add Group".
+
+**Settled with task 6.**
+
+- Enter presses the button or opens the list it is on and applies only from a field. Ctrl+Enter applies from everywhere, but
+  a key held down does not pass the warning. Tab leaves the XPath text, unless it takes a suggestion.
+- Escape empties the search field of an opened input or function list, then closes the list, then the dialog.
+- The keyboard never gets lost: it starts at the last step or the first field, and goes back to what opened a list, to the
+  step before a removed one and to the same field when the fields are built again.
+- For a screen reader a step is named with its value, and a part of a row with its row ("Condition 2.1: Field"); the value of
+  a row is the help text of its field. The status line is the help text of Apply and of the table, because JavaFX has no live
+  regions.

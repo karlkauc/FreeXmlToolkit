@@ -61,6 +61,7 @@ final class ExpressionArgumentField extends HBox {
         xpath.setId(id + "-xpath");
         xpath.getStyleClass().add("fxt-expr-xpath-toggle");
         xpath.setMinWidth(USE_PREF_SIZE);
+        xpath.setAccessibleText(I18n.t("ConditionRows.part", label, "XPath"));
         xpath.setTooltip(new Tooltip(I18n.t("ExpressionBuilder.argument.xpath")));
         IconifyIcon list = new IconifyIcon("bi-list-ul");
         list.setIconSize(13);
@@ -69,6 +70,7 @@ final class ExpressionArgumentField extends HBox {
         values.getStyleClass().addAll("fxt-block-palette-button", "fxt-cond-icon");
         values.setMinWidth(USE_PREF_SIZE);
         values.setTooltip(new Tooltip(I18n.t("ConditionRows.values")));
+        values.setAccessibleText(I18n.t("ConditionRows.part", label, I18n.t("ConditionRows.values")));
         ExpressionPlaces.setShown(values, false);
         HBox.setHgrow(text, Priority.ALWAYS);
         setMaxWidth(420);
@@ -94,6 +96,7 @@ final class ExpressionArgumentField extends HBox {
                 String before = xpath.isSelected() ? "" : text.getText();
                 xpath.setSelected(false);
                 text.setText(style.chosen().apply(before, choice));
+                text.requestFocus();
             });
             return item;
         }).toList());

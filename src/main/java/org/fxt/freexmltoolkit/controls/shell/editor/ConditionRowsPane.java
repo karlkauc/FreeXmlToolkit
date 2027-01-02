@@ -43,6 +43,8 @@ final class ConditionRowsPane extends VBox implements ExpressionForm {
         private final int index;
         /** Offers the values of the field again, which are known only once the input was read. */
         private Runnable offer = () -> { };
+        /** What the row starts with; it tells a screen reader what the row gives. */
+        private Node start;
 
         RowView(int index) {
             this.index = index;
@@ -58,12 +60,14 @@ final class ConditionRowsPane extends VBox implements ExpressionForm {
             if (holds == null) {
                 result.setText("");
                 result.setTooltip(null);
+                start.setAccessibleHelp(null);
                 result.pseudoClassStateChanged(ExpressionStepsPane.PROBLEM, false);
                 return;
             }
             String text = value == null ? "" : ExpressionStepsPane.text(value, MAX_VALUE) + " → ";
             result.setText(text + holds(holds));
             result.setTooltip(new Tooltip(holds.error() == null ? result.getText() : holds.error()));
+            start.setAccessibleHelp(result.getTooltip().getText());
             result.pseudoClassStateChanged(ExpressionStepsPane.PROBLEM, holds.error() != null);
         }
     }
@@ -124,6 +128,12 @@ final class ConditionRowsPane extends VBox implements ExpressionForm {
         return "xslt-cond-" + part + "-" + (outer.isEmpty() ? "" : outer + "-") + index;
     }
 
+    /** @return the name of a part for a screen reader, with the row it stands in */
+    private String named(String key, int index) {
+        String number = outer.isEmpty() ? Integer.toString(index + 1) : Integer.parseInt(outer) + 1 + "." + (index + 1);
+        return I18n.t("ConditionRows.part", I18n.t("ConditionRows.row", number), I18n.t(key));
+    }
+
     // ----- the form ---------------------------------------------------------------
 
     @Override
@@ -134,6 +144,11 @@ final class ConditionRowsPane extends VBox implements ExpressionForm {
     @Override
     public void show(String expression) {
         show(ConditionExpression.read(expression));
+    }
+
+    @Override
+    public void focusStart() {
+        rowsBox.lookup(".text-field").requestFocus();
     }
 
     private void show(ConditionExpression expression) {
@@ -260,6 +275,7 @@ final class ConditionRowsPane extends VBox implements ExpressionForm {
             case Formula formula -> {
                 TextField text = field("formula", index, formula.text());
                 text.textProperty().addListener((obs, before, now) -> update(index, new Formula(now)));
+                view.start = text;
                 row.getChildren().addAll(new Label(I18n.t("ExpressionBuilder.step.formula")), text);
                 HBox.setHgrow(text, Priority.ALWAYS);
             }
@@ -284,10 +300,11 @@ final class ConditionRowsPane extends VBox implements ExpressionForm {
     private List<Node> test(int index, Test first, RowView view) {
         Test[] now = {first};
         TextField left = field("left", index, first.left());
+        view.start = left;
         left.setPrefWidth(210);
         left.setMinWidth(90);
         Button pick = icon("pick", index, "bi-search", "ConditionRows.pick");
-        pick.setOnAction(e -> places.pick(picker, within.get(), left::setText));
+        pick.setOnAction(e -> places.pick(picker, within.get(), left::setText, left));
         List<Node> nodes = new ArrayList<>(List.of(left, pick, operator(index, now)));
         ExpressionArgumentField right = first.right() == null ? null : value(index, now);
         if (right != null) {
@@ -310,7 +327,7 @@ final class ConditionRowsPane extends VBox implements ExpressionForm {
 
     private ExpressionArgumentField value(int index, Test[] now) {
         Operator operator = now[0].operator();
-        return new ExpressionArgumentField(id("value", index), I18n.t("ConditionRows.value"), now[0].right(),
+        return new ExpressionArgumentField(id("value", index), named("ConditionRows.value", index), now[0].right(),
                 new ExpressionArgumentField.Style(a -> ConditionCatalog.typed(operator, a),
                         t -> ConditionCatalog.argument(operator, t),
                         operator == Operator.ONE_OF ? ConditionCatalog::toggled : (typed, chosen) -> chosen), right -> {
@@ -324,7 +341,7 @@ final class ConditionRowsPane extends VBox implements ExpressionForm {
         Choice current = new Choice(now[0].operator(), now[0].negated());
         box.setId(id("operator", index));
         box.getStyleClass().add("fxt-neutral-combo");
-        box.setAccessibleText(I18n.t("ConditionRows.operator"));
+        box.setAccessibleText(named("ConditionRows.operator", index));
         box.setMinWidth(USE_PREF_SIZE);
         if (!ConditionCatalog.CHOICES.contains(current)) {
             box.getItems().add(current);
@@ -364,7 +381,7 @@ final class ConditionRowsPane extends VBox implements ExpressionForm {
         TextField field = new TextField(text);
         field.setId(id(part, index));
         field.getStyleClass().add("fxt-expr-input");
-        field.setAccessibleText(I18n.t("ConditionRows." + part));
+        field.setAccessibleText(named("ConditionRows." + part, index));
         return field;
     }
 
@@ -376,6 +393,7 @@ final class ConditionRowsPane extends VBox implements ExpressionForm {
         button.getStyleClass().addAll("fxt-block-palette-button", "fxt-cond-icon");
         button.setMinWidth(USE_PREF_SIZE);
         button.setTooltip(new Tooltip(I18n.t(text)));
+        button.setAccessibleText(named(text, index));
         return button;
     }
 

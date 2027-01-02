@@ -102,7 +102,7 @@ final class ExpressionStepLabels {
         return switch (step) {
             case Field field -> field.path();
             case Variable variable -> "$" + variable.name();
-            case Text text -> "“" + text.value() + "”";
+            case Text text -> quoted(text.value());
             case ExpressionStep.Number number -> number.value();
             case Given given -> given(given.function());
             case Formula formula -> formula.text();
@@ -143,7 +143,7 @@ final class ExpressionStepLabels {
 
     private static String arguments(List<String> arguments) {
         return String.join(", ", arguments.stream()
-                .map(a -> StepCatalog.unquoted(a).map(text -> "“" + text + "”").orElse(a)).toList());
+                .map(a -> StepCatalog.unquoted(a).map(ExpressionStepLabels::quoted).orElse(a)).toList());
     }
 
     private static String plain(String argument) {
@@ -159,5 +159,10 @@ final class ExpressionStepLabels {
             text = text.replace(part.getKey(), part.getValue());
         }
         return text.contains("[") ? picture : text;
+    }
+
+    /** @return a fixed text with the quotation marks of the interface language */
+    private static String quoted(String text) {
+        return I18n.t("ExpressionBuilder.quoted", text);
     }
 }

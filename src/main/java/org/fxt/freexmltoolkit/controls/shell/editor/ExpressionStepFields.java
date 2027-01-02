@@ -23,6 +23,7 @@ import javafx.scene.layout.Priority;
 import javafx.util.StringConverter;
 
 import org.fxt.freexmltoolkit.controls.icons.IconifyIcon;
+import org.fxt.freexmltoolkit.controls.shared.SpinnerInput;
 import org.fxt.freexmltoolkit.controls.v2.editor.intellisense.xpath.XPathFunctionLibrary;
 import org.fxt.freexmltoolkit.i18n.I18n;
 import org.fxt.freexmltoolkit.service.xslt.blocks.expression.DecimalFormats;
@@ -70,7 +71,7 @@ final class ExpressionStepFields extends GridPane {
         java.util.Map<String, DecimalFormats.Format> added();
 
         /** Shows the input to choose a place. @param chosen told its path */
-        Runnable placePicker(Consumer<String> chosen);
+        Runnable placePicker(Consumer<String> chosen, Node back);
 
         void changed(ExpressionStep step);
 
@@ -157,7 +158,7 @@ final class ExpressionStepFields extends GridPane {
         switch (source) {
             case Field field -> {
                 TextField path = text("xslt-expr-path", "path", field.path(), v -> context.changed(new Field(v.strip())));
-                Runnable picker = context.placePicker(path::setText);
+                Runnable picker = context.placePicker(path::setText, path);
                 IconifyIcon search = new IconifyIcon("bi-search");
                 search.setIconSize(13);
                 Button choose = new Button(I18n.t("ExpressionBuilder.choose-place"), search);
@@ -212,6 +213,7 @@ final class ExpressionStepFields extends GridPane {
             return;
         }
         Spinner<Integer> decimals = new Spinner<>(0, NumberPicture.MAX_DECIMALS, picture.decimals());
+        SpinnerInput.keepValueOnInvalidText(decimals);
         decimals.setId("xslt-expr-decimals");
         decimals.setAccessibleText(label("decimals"));
         decimals.setPrefWidth(90);

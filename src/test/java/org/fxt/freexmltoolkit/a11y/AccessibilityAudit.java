@@ -22,17 +22,17 @@ import javafx.scene.control.Tooltip;
  * without a name (no text and no accessible text), input fields without a label (no accessible
  * text, no {@code Label.labelFor}), buttons the keyboard cannot reach, and canvas-drawn content.
  */
-final class AccessibilityAudit {
+public final class AccessibilityAudit {
 
-    enum Kind { UNNAMED_BUTTON, UNLABELED_INPUT, NOT_KEYBOARD_REACHABLE, CANVAS }
+    public enum Kind { UNNAMED_BUTTON, UNLABELED_INPUT, NOT_KEYBOARD_REACHABLE, CANVAS }
 
-    record Finding(Kind kind, String where, String what) {
+    public record Finding(Kind kind, String where, String what) {
     }
 
     private final List<Finding> findings = new ArrayList<>();
     private final Map<Node, Label> labelled = new LinkedHashMap<>();
 
-    static List<Finding> audit(Parent root, String where) {
+    public static List<Finding> audit(Parent root, String where) {
         AccessibilityAudit audit = new AccessibilityAudit();
         audit.collectLabels(root);
         audit.visit(root, where);
